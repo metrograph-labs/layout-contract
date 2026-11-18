@@ -7,7 +7,7 @@ name: Surrogate pairs
 on:
   schedule:
     # Sunday, after the window of the nightly sweep ends at 14:00 UTC. Each scheduled heavy run of the fleet has its own minute (the rule of 2026-10-30, the check runner-budget).
-    - cron: "20 15 * * 0"
+    - cron: "33 15 * * 0"
   workflow_dispatch:
 
 permissions:

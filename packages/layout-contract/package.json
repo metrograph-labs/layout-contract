@@ -11,13 +11,13 @@
     "contract",
     "typescript"
   ],
-  "homepage": "https://github.com/mark1russell7/layout-contract#readme",
+  "homepage": "https://github.com/metrograph-labs/layout-contract#readme",
   "bugs": {
-    "url": "https://github.com/mark1russell7/layout-contract/issues"
+    "url": "https://github.com/metrograph-labs/layout-contract/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mark1russell7/layout-contract.git",
+    "url": "git+https://github.com/metrograph-labs/layout-contract.git",
     "directory": "packages/layout-contract"
   },
   "license": "MIT",
