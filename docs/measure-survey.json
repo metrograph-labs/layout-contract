@@ -1,6 +1,6 @@
 {
   "schema": "measure-survey/1",
-  "date": "2026-11-27",
+  "date": "2026-11-28",
   "sources": [
     {
       "package": "@mark1russell7/layout-contract",
@@ -80,7 +80,7 @@
     },
     {
       "package": "@mark1russell7/packing",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "measures": [
         {
           "id": "pack.area",

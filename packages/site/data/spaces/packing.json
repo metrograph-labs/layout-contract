@@ -1,7 +1,7 @@
 {
   "schema": "site-space/1",
-  "source": "packing 0.19.0",
-  "date": "2026-11-27",
+  "source": "packing 0.20.0",
+  "date": "2026-11-28",
   "space": {
     "schema": "strategy-space/1",
     "engine": "packing",
