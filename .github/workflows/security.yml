@@ -32,7 +32,7 @@ jobs:
       security-events: write
       actions: read
     steps:
-      - uses: mark1russell7/template/.github/actions/security-scan@d15870a3cf885acf80dd4c1d404d417d74e425ee # main
+      - uses: mark1russell7/template/.github/actions/security-scan@27910b1fe5fe4a5f47f5ba86642b345d2e35872a # main
 
   # The check that the ruleset of main names for the scans (template #81). It fails when a scan did not pass, also on a skip that ALLOW_SKIP does not name (template #85).
   # The scans stay in this file: release.yml calls ci.yml with contents: read, and a scan needs security-events: write.
