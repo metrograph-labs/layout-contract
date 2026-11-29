@@ -719,7 +719,140 @@
     "budget": "The budget of the gate is 976 minutes, from 3 gates.",
     "thin": false
    }
+  },
+  "joint-v2_packing-0.20.0_highways-0.19.3_space-bench-3": {
+   "corpus": "joint-v2",
+   "nights": 1,
+   "last": "2026-11-29",
+   "missing": 238,
+   "configs": 34,
+   "counts": {
+    "baseline": 3,
+    "screened": 0,
+    "alive": 5,
+    "dropped": 17,
+    "halved": 9,
+    "design": 0
+   },
+   "step": {
+    "from": "joint-v2_packing-0.19.0_highways-0.19.3_space-bench-3",
+    "to": "joint-v2_packing-0.20.0_highways-0.19.3_space-bench-3",
+    "pairs": 888,
+    "dropped": {
+     "space": 0,
+     "input": 0,
+     "hash": 0,
+     "config": 0,
+     "missing": 21
+    },
+    "metrics": {
+     "joint.fill": {
+      "n": 888,
+      "median": 1,
+      "q10": 1,
+      "q90": 1
+     },
+     "hard": {
+      "n": 506,
+      "median": 1,
+      "q10": 1,
+      "q90": 1
+     },
+     "joint.straight.crossings": {
+      "n": 766,
+      "median": 1,
+      "q10": 1,
+      "q90": 1
+     }
+    },
+    "routes": {
+     "route.detour.mean": {
+      "ratio": {
+       "n": 888,
+       "median": 1,
+       "q10": 1,
+       "q90": 1
+      },
+      "noOld": 0,
+      "noNew": 0,
+      "oldZero": 0,
+      "mixed": 0
+     },
+     "route.detour.q95": {
+      "ratio": {
+       "n": 888,
+       "median": 1,
+       "q10": 1,
+       "q90": 1
+      },
+      "noOld": 0,
+      "noNew": 0,
+      "oldZero": 0,
+      "mixed": 0
+     },
+     "joint.route.length": {
+      "ratio": {
+       "n": 859,
+       "median": 1,
+       "q10": 1,
+       "q90": 1
+      },
+      "noOld": 29,
+      "noNew": 0,
+      "oldZero": 0,
+      "mixed": 0
+     },
+     "route.crossings": {
+      "ratio": {
+       "n": 779,
+       "median": 1,
+       "q10": 1,
+       "q90": 1
+      },
+      "noOld": 0,
+      "noNew": 0,
+      "oldZero": 109,
+      "mixed": 0
+     }
+    }
+   },
+   "cost": {
+    "date": "2026-11-29",
+    "jobMinutes": {
+     "planned": 125.13673455025297,
+     "lo": 45.10483677197188,
+     "hi": 331.6845440441459,
+     "real": 245.17241631336668,
+     "side": "hit",
+     "brier": 0.03999999999999998
+    },
+    "jobMinutesStatus": "scored",
+    "wall": {
+     "planned": 41.71347542376142,
+     "lo": 18.783524425001186,
+     "hi": 116.89650086940551,
+     "real": 100.38333333333333,
+     "side": "hit",
+     "brier": 0.03999999999999998
+    },
+    "wallStatus": "scored",
+    "shards": {
+     "lo": 0.269329130162202,
+     "hi": 4.712576132973564,
+     "width": 17.497461674997577,
+     "overCap": true,
+     "shards": 6,
+     "hits": 4,
+     "low": 0,
+     "high": 2,
+     "stopped": 2,
+     "brier": 0.24000000000000002
+    },
+    "widthCap": 5,
+    "budget": "The budget of the gate is 988 minutes, from 3 gates.",
+    "thin": false
+   }
   }
  },
- "latest": "joint-v2_packing-0.19.0_highways-0.19.3_space-bench-3"
+ "latest": "joint-v2_packing-0.20.0_highways-0.19.3_space-bench-3"
 }
