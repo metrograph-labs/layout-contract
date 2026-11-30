@@ -1,7 +1,7 @@
 {
   "schema": "site-space/1",
   "source": "highways 0.19.3",
-  "date": "2026-11-29",
+  "date": "2026-11-30",
   "space": {
     "schema": "strategy-space/1",
     "engine": "highways",
