@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.1
+
+### Patch Changes
+
+- b1dbce9: `clipPolyline` gives the parts of a polyline inside a rectangle, and `clipRingToRect` gives the part of a ring inside a rectangle.
+- b70f5ee: An automated dependency update changes the shipped files, so this PATCH ships them.
+
 ## 0.12.0
 
 The release train changes the range of `@mark1russell7/collections`, `@mark1russell7/typeset` to a version outside the old range. The public types name @mark1russell7/collections, @mark1russell7/typeset, so its new version outside the old range can change them.
