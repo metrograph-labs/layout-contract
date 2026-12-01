@@ -4,7 +4,7 @@
   "sources": [
     {
       "package": "@mark1russell7/layout-contract",
-      "version": "0.12.0",
+      "version": "0.12.1",
       "measures": [
         {
           "id": "joint.aspectError",
