@@ -852,7 +852,140 @@
     "budget": "The budget of the gate is 988 minutes, from 3 gates.",
     "thin": false
    }
+  },
+  "joint-v2_packing-0.20.0_highways-0.19.5_space-bench-3": {
+   "corpus": "joint-v2",
+   "nights": 1,
+   "last": "2026-12-01",
+   "missing": 203,
+   "configs": 118,
+   "counts": {
+    "baseline": 3,
+    "screened": 69,
+    "alive": 9,
+    "dropped": 21,
+    "halved": 16,
+    "design": 0
+   },
+   "step": {
+    "from": "joint-v2_packing-0.20.0_highways-0.19.3_space-bench-3",
+    "to": "joint-v2_packing-0.20.0_highways-0.19.5_space-bench-3",
+    "pairs": 909,
+    "dropped": {
+     "space": 0,
+     "input": 0,
+     "hash": 0,
+     "config": 0,
+     "missing": 0
+    },
+    "metrics": {
+     "joint.fill": {
+      "n": 909,
+      "median": 1,
+      "q10": 1,
+      "q90": 1
+     },
+     "hard": {
+      "n": 521,
+      "median": 1,
+      "q10": 1,
+      "q90": 1
+     },
+     "joint.straight.crossings": {
+      "n": 787,
+      "median": 1,
+      "q10": 1,
+      "q90": 1
+     }
+    },
+    "routes": {
+     "route.detour.mean": {
+      "ratio": {
+       "n": 909,
+       "median": 1,
+       "q10": 1,
+       "q90": 1
+      },
+      "noOld": 0,
+      "noNew": 0,
+      "oldZero": 0,
+      "mixed": 0
+     },
+     "route.detour.q95": {
+      "ratio": {
+       "n": 909,
+       "median": 1,
+       "q10": 1,
+       "q90": 1
+      },
+      "noOld": 0,
+      "noNew": 0,
+      "oldZero": 0,
+      "mixed": 0
+     },
+     "joint.route.length": {
+      "ratio": {
+       "n": 880,
+       "median": 1,
+       "q10": 1,
+       "q90": 1
+      },
+      "noOld": 29,
+      "noNew": 0,
+      "oldZero": 0,
+      "mixed": 0
+     },
+     "route.crossings": {
+      "ratio": {
+       "n": 800,
+       "median": 1,
+       "q10": 1,
+       "q90": 1
+      },
+      "noOld": 0,
+      "noNew": 0,
+      "oldZero": 109,
+      "mixed": 0
+     }
+    }
+   },
+   "cost": {
+    "date": "2026-12-01",
+    "jobMinutes": {
+     "planned": 683.5899857180032,
+     "lo": 246.39619081943508,
+     "hi": 1645.331226788043,
+     "real": 1481.34816979215,
+     "side": "hit",
+     "brier": 0.03999999999999998
+    },
+    "jobMinutesStatus": "scored",
+    "wall": {
+     "planned": 227.8633285726677,
+     "lo": 102.60656428950287,
+     "hi": 588.3906772262756,
+     "real": 574.1666666666666,
+     "side": "hit",
+     "brier": 0.03999999999999998
+    },
+    "wallStatus": "scored",
+    "shards": {
+     "lo": 0.18439202504131302,
+     "hi": 5.8100604984500785,
+     "width": 31.509282991758102,
+     "overCap": true,
+     "shards": 36,
+     "hits": 29,
+     "low": 0,
+     "high": 7,
+     "stopped": 7,
+     "brier": 0.15666666666666673
+    },
+    "widthCap": 5,
+    "budget": null,
+    "thin": false
+   }
   }
  },
- "latest": "joint-v2_packing-0.20.0_highways-0.19.3_space-bench-3"
+ "latest": "joint-v2_packing-0.20.0_highways-0.19.5_space-bench-3"
 }
