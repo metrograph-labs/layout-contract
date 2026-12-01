@@ -339,7 +339,9 @@ checkSurvey: build/index.d.ts#checkSurvey
 circleOverlaps: build/index.d.ts#circleOverlaps
 circlesOutside: build/index.d.ts#circlesOutside
 clampOptions: @mark1russell7/strategy-space#clampOptions (external)
+clipPolyline: build/measures.chunk.d.ts#clipPolyline
 clipRing: build/measures.chunk.d.ts#clipRing
+clipRingToRect: build/measures.chunk.d.ts#clipRingToRect
 compareMeasure: build/measures.chunk.d.ts#compareMeasure
 composeFamily: build/index.d.ts#composeFamily
 composeRotations3: build/index.d.ts#composeRotations3
@@ -2631,8 +2633,14 @@ declare function checkShapes(input: ShapeInput, uses: readonly ShapeSupport[], o
 ### build/measures.chunk.d.ts#checkSplit
 declare function checkSplit(split: unknown, corpus: SplitCorpus, name?: string): ClaimBreak[];
 
+### build/measures.chunk.d.ts#clipPolyline
+declare function clipPolyline(points: readonly Point[], rect: Rect): Point[][];
+
 ### build/measures.chunk.d.ts#clipRing
 declare function clipRing(ring: Ring, a: number, b: number, c: number): Ring;
+
+### build/measures.chunk.d.ts#clipRingToRect
+declare function clipRingToRect(ring: Ring, rect: Rect): Ring;
 
 ### build/measures.chunk.d.ts#compareMeasure
 declare function compareMeasure(candidate: number, baseline: number, spec: Pick<MeasureSpec, "direction" | "minEffect">): Verdict;

@@ -498,6 +498,82 @@ export function chainPolylines(lines: readonly (readonly Point[])[]): Point[][] 
   return chains;
 }
 
+/**
+ * This function gives the parts of a polyline inside a rectangle, by the steps of Liang and Barsky for each segment.
+ *
+ * - A corner inside the rectangle stays as it is, in the same object. A new corner goes where a segment crosses the border.
+ * - Each part is one polyline with 2 or more corners. A polyline that leaves the rectangle and comes back gives two parts.
+ * - A segment on the border is inside. A polyline of one corner inside the rectangle gives one part of one corner.
+ */
+export function clipPolyline(points: readonly Point[], rect: Rect): Point[][] {
+  const parts: Point[][] = [];
+  if (points.length === 1) {
+    const p = points[0]!;
+    return p.x >= rect.x && p.x <= rect.x + rect.w && p.y >= rect.y && p.y <= rect.y + rect.h ? [[p]] : [];
+  }
+  let open: Point[] | undefined;
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i - 1]!;
+    const q = points[i]!;
+    const span = segmentSpan(p, q, rect);
+    if (span === undefined) {
+      open = undefined;
+      continue;
+    }
+    const [t0, t1] = span;
+    // A touch of the border at one point gives no part. A rounded crossing at a corner strictly inside keeps that corner.
+    if (t0 === t1 && !(t1 === 1 && strictlyInside(q, rect)) && !(t0 === 0 && open !== undefined)) {
+      open = undefined;
+      continue;
+    }
+    const at = (t: number): Point => ({ x: p.x + t * (q.x - p.x), y: p.y + t * (q.y - p.y) });
+    const start = t0 === 0 ? p : at(t0);
+    const end = t1 === 1 ? q : at(t1);
+    if (open !== undefined && t0 === 0) open.push(end);
+    else {
+      open = [start, end];
+      parts.push(open);
+    }
+    if (t1 !== 1) open = undefined;
+  }
+  return parts;
+}
+
+/** This function tells if a point is inside a rectangle and not on its border. */
+function strictlyInside(p: Point, rect: Rect): boolean {
+  return p.x > rect.x && p.x < rect.x + rect.w && p.y > rect.y && p.y < rect.y + rect.h;
+}
+
+/** This function gives the part `[t0, t1]` of the segment from `p` to `q` inside a rectangle, or `undefined` when no part is inside. */
+function segmentSpan(p: Point, q: Point, rect: Rect): readonly [number, number] | undefined {
+  const dx = q.x - p.x;
+  const dy = q.y - p.y;
+  let t0 = 0;
+  let t1 = 1;
+  // Each pair is a side of the rectangle: the inside is where the distance r - t * d stays 0 or more.
+  const sides: readonly (readonly [number, number])[] = [
+    [-dx, p.x - rect.x],
+    [dx, rect.x + rect.w - p.x],
+    [-dy, p.y - rect.y],
+    [dy, rect.y + rect.h - p.y],
+  ];
+  for (const [d, r] of sides) {
+    if (d === 0) {
+      if (r < 0) return undefined;
+      continue;
+    }
+    const t = r / d;
+    if (d < 0) {
+      if (t > t1) return undefined;
+      if (t > t0) t0 = t;
+    } else {
+      if (t < t0) return undefined;
+      if (t < t1) t1 = t;
+    }
+  }
+  return [t0, t1];
+}
+
 /** A ring of a polygon: its corners in order, as `[x, y]` pairs. The last corner connects to the first. */
 export type Ring = readonly (readonly [number, number])[];
 
@@ -611,6 +687,17 @@ export function clipRing(ring: Ring, a: number, b: number, c: number): Ring {
     }
   }
   return out;
+}
+
+/**
+ * This function gives the part of a ring inside a rectangle: `clipRing` with each side of the rectangle.
+ * A ring with no part inside gives an empty ring. The part of a concave ring can have sides of length 0 on the border.
+ */
+export function clipRingToRect(ring: Ring, rect: Rect): Ring {
+  let out = clipRing(ring, -1, 0, -rect.x);
+  out = clipRing(out, 1, 0, rect.x + rect.w);
+  out = clipRing(out, 0, -1, -rect.y);
+  return clipRing(out, 0, 1, rect.y + rect.h);
 }
 
 /** This function gives the middle of a rectangle. */
