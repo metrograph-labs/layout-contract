@@ -39,7 +39,7 @@ jobs:
           npm install --no-audit --no-fund --ignore-scripts "playwright@$PLAYWRIGHT_VERSION"
       # The action of the template installs Chromium from a cache, with a time limit and a second try.
       - name: Chromium
-        uses: mark1russell7/template/.github/actions/setup-playwright@b9a3306274be6ddb52a682c7ddad376e0c813d4b # main
+        uses: mark1russell7/template/.github/actions/setup-playwright@4605cac4db7763867688c1461973008a85002fa6 # main
         with:
           browsers: chromium
           command: npx --no-install playwright
