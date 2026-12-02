@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { checkSurvey, surveyFindings, type MeasureSurvey } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
-import { measureSurvey, surveyRow } from "./measure-survey.ts";
+import { measureSurvey, surveyRow, surveyVersion } from "./measure-survey.ts";
 
 const file = JSON.parse(readFileSync(new URL("../../../docs/measure-survey.json", import.meta.url), "utf8")) as MeasureSurvey;
 
@@ -17,6 +17,18 @@ describe("docs/measure-survey.json", () => {
     expect(f.conflicts).toEqual([]);
     const twinIds = new Set(f.twins.flatMap((t) => t.values.map((v) => v.id)));
     expect(twinIds.size / f.ids).toBeLessThan(0.15);
+  });
+});
+
+describe("surveyVersion", () => {
+  it("records a package of the same workspace as workspace, so a Version PR does not make the file stale", () => {
+    expect(surveyVersion("workspace:*", "0.12.1")).toBe("workspace");
+    expect(surveyVersion("workspace:*", "0.13.0")).toBe("workspace");
+  });
+
+  it("records the installed version of a package from npm", () => {
+    expect(surveyVersion("^0.20.0", "0.20.0")).toBe("0.20.0");
+    expect(surveyVersion(undefined, "1.0.0")).toBe("1.0.0");
   });
 });
 
