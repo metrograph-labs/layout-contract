@@ -6,7 +6,17 @@ import { MEASURE_REGISTRY, MEASURE_SURVEY_SCHEMA, type MeasureSpec, type Measure
 import { MEASURE_SPECS } from "@mark1russell7/packing";
 
 const require = createRequire(import.meta.url);
-const versionOf = (name: string): string => (require(`${name}/package.json`) as { version: string }).version;
+const ownDeps = (require("../package.json") as { dependencies?: Record<string, string> }).dependencies ?? {};
+
+/**
+ * This function gives the version of a source package that the survey records.
+ * A package of the same workspace (a `workspace:` range) gives "workspace": its version changes with each Version PR, and the survey must not change with it.
+ */
+export function surveyVersion(range: string | undefined, installed: string): string {
+  return range?.startsWith("workspace:") ? "workspace" : installed;
+}
+
+const versionOf = (name: string): string => surveyVersion(ownDeps[name], (require(`${name}/package.json`) as { version: string }).version);
 
 /** This function gives the survey row of a spec of the contract type. JSON has no `Infinity`, so a spec without an upper limit gets `max: null`. */
 export function surveyRow(spec: MeasureSpec): SurveyMeasure {
