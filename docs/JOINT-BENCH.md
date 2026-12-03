@@ -1596,8 +1596,9 @@ The gate takes its inputs from the bench, so it cannot leave out a family.
 - The job `gate` fails when an input has no probe, an OOM or another error, or a peak RSS at the ceiling or more. The limits of input F are in "The limits of the memory gate".
 - The seeds of a family often have the same planned cost. Then the gate probes each of these seeds, and it fails on the worst seed. A gate on seed 1 alone is a gate on a chosen input. The seeds of the dense input with hubs peaked from 3438 MB to 4287 MB.
 - `joint-v2` gives 293 inputs in 101 groups: a group of 3 seeds, or a group of 1 input. A matrix of GitHub has a maximum of 256 jobs, so each job probes one group. Each seed of the group runs in its own process, one after the other.
-- The gate runs each night on main when the sweep on main ends, also after a failed sweep. Thus the heavy jobs of the two do not overlap. The gate writes the sweep run that it followed in `gate.md`.
-- A night with no sweep gets the gate at 05:53 UTC. This scheduled run stops when a sweep on main started on the same day.
+- The gate runs each week on main when the sweep on main ends on a Sunday (UTC), also after a failed sweep. Thus the heavy jobs of the two do not overlap. The gate writes the sweep run that it followed in `gate.md`.
+- Until 2026-12-03, the gate ran each night. A gate held up to 72 jobs in the queue of the account for a day. Since then, the end of a sweep on another day starts only the plan job, and the plan stops.
+- A Sunday with no sweep gets the gate at 05:28 UTC. This scheduled run stops when a sweep on main started on the same day.
 - A nightly gate stops at its start when the last nightly gate examined the same commit of main. You can also start the gate. The full gate costs about as many CI minutes as one full bench.
 - The gate runs 3 probe jobs at the same time. The account runs at most 20 jobs at once for all repos, and a rule of 2026-10-30 gives a heavy workflow 3 of them.
 

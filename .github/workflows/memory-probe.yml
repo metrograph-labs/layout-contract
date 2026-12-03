@@ -39,16 +39,18 @@ on:
         description: "The count of the runs of each job, from 1 to 9. Each run has its own job and artifact."
         type: string
         default: "1"
-  # The nightly gate on main finds a change that brings a peak back within a day. It uses the defaults of the inputs.
-  # It starts when the sweep on main ends, also after a failed sweep. Thus the heavy jobs of the two nights do not overlap (a rule of 2026-10-30).
+  # The weekly gate on main finds a change that brings a peak back within a week. It uses the defaults of the inputs.
+  # It starts when the sweep on main ends on a Sunday (UTC), also after a failed sweep. Thus the heavy jobs of the two do not overlap (a rule of 2026-10-30).
+  # The end of a sweep on another day starts only the plan job, and the plan stops at once (the weekly rule of 2026-12-03).
+  # A daily gate held up to 72 jobs in the queue of the account for a day, so the gates and releases of each repo waited for runners.
   workflow_run:
     workflows: [Sweep]
     types: [completed]
     branches: [main]
-  # The schedule is the fallback for a night with no sweep. It stops when a sweep on main started on the same day.
+  # The schedule is the fallback for a Sunday with no sweep. It stops when a sweep on main started on the same day.
   schedule:
     # Each scheduled heavy run of the account has its own minute (the rule of 2026-10-30).
-    - cron: "28 5 * * *"
+    - cron: "28 5 * * 0"
 
 # A new run on the same ref waits for the run before it. A gate record that runs halfway has no value when it stops.
 # The event is in the key: GitHub keeps one pending run per group, and a dispatch with other inputs must not cancel a pending gate (fleet STRATEGY 0e36301bc).
@@ -84,9 +86,11 @@ jobs:
       refit: ${{ steps.plan.outputs.refit }}
       change: ${{ steps.plan.outputs.change }}
     steps:
-      # A nightly run stops here in two cases. It has no new data.
+      # A nightly run stops here in three cases. It has no new data, or it is not the day of the gate.
       # (1) The last nightly gate examined the same commit of main. Only a run whose job gate passed or failed counts, because a run that stopped here also ends as a success.
       # (2) A scheduled run is the fallback, and a sweep on main started today. The end of that sweep starts the gate.
+      # (3) The end of a sweep starts the run, and the day is not a Sunday (UTC). The schedule starts only on a Sunday.
+      # The red rule below comes before case (3). Thus each plan stays red after a failed gate until main changes.
       # A skip is green only after a pass. When the last nightly gate failed on this commit, the plan fails at no heavy cost. A new commit of main or a rerun of the failed run ends it.
       # On 2026-10-31 and 2026-11-01 a skip after the failed gate of 2026-10-30 ended as a green run.
       # A failed read does not stop the gate. Each read has 4 tries with a backoff. After that the plan states it and the gate runs, the safe side.
@@ -106,7 +110,7 @@ jobs:
           fi
           if [ "$skip" = false ] && { [ "$EVENT" = schedule ] || [ "$EVENT" = workflow_run ]; }; then
             last=""; result=""
-            ids="$(read_api gh run list -R "$REPO" --workflow memory-probe.yml --branch main --status completed --limit 20 --json databaseId,event --jq '.[] | select(.event == "schedule" or .event == "workflow_run") | .databaseId')" || { echo "::warning::The read of the runs failed after 4 tries, so the gate runs." | tee -a "$GITHUB_STEP_SUMMARY"; ids=""; }
+            ids="$(read_api gh run list -R "$REPO" --workflow memory-probe.yml --branch main --status completed --limit 50 --json databaseId,event --jq '.[] | select(.event == "schedule" or .event == "workflow_run") | .databaseId')" || { echo "::warning::The read of the runs failed after 4 tries, so the gate runs." | tee -a "$GITHUB_STEP_SUMMARY"; ids=""; }
             for id in $ids; do
               row="$(read_api gh run view "$id" -R "$REPO" --json jobs,headSha --jq '[.jobs[] | select(.name == "gate" and (.conclusion == "success" or .conclusion == "failure")) | .conclusion] as $gate | if ($gate | length) > 0 then "\(.headSha) \($gate[0])" else "" end')" || { echo "::warning::The read of the run $id failed after 4 tries, so the gate runs." | tee -a "$GITHUB_STEP_SUMMARY"; break; }
               if [ -n "$row" ]; then last="${row%% *}"; result="${row##* }"; break; fi
@@ -114,6 +118,8 @@ jobs:
             if [ "$last" = "$SHA" ] && [ "$result" = failure ]; then echo "::error::The last nightly gate failed on $SHA, and main has not changed. This run stops and stays red." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; fi
             if [ "$last" = "$SHA" ]; then skip=true; echo "The last nightly gate passed on $SHA. This run stops." | tee -a "$GITHUB_STEP_SUMMARY"; fi
           fi
+          day="$(date -u +%u)"
+          if [ "$skip" = false ] && [ "$EVENT" = workflow_run ] && [ "$day" != 7 ]; then skip=true; echo "The gate runs weekly, after the sweep of main on a Sunday (UTC). Today is day $day of the week, so this run stops." | tee -a "$GITHUB_STEP_SUMMARY"; fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
       - if: steps.changed.outputs.skip != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
