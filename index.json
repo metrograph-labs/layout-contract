@@ -985,7 +985,140 @@
     "budget": "The budget of the gate is 360 minutes, from 0 gates. The read of the run 46775736537 failed after 4 tries, so the budget uses only the runs that it read. The estimate is the fallback, because no gate has job times.",
     "thin": true
    }
+  },
+  "joint-v2_packing-0.20.0_highways-0.20.0_space-bench-3": {
+   "corpus": "joint-v2",
+   "nights": 1,
+   "last": "2026-12-04",
+   "missing": 33,
+   "configs": 16,
+   "counts": {
+    "baseline": 3,
+    "screened": 0,
+    "alive": 3,
+    "dropped": 6,
+    "halved": 4,
+    "design": 0
+   },
+   "step": {
+    "from": "joint-v2_packing-0.20.0_highways-0.19.5_space-bench-3",
+    "to": "joint-v2_packing-0.20.0_highways-0.20.0_space-bench-3",
+    "pairs": 903,
+    "dropped": {
+     "space": 0,
+     "input": 0,
+     "hash": 0,
+     "config": 0,
+     "missing": 6
+    },
+    "metrics": {
+     "joint.fill": {
+      "n": 903,
+      "median": 1,
+      "q10": 1,
+      "q90": 1
+     },
+     "hard": {
+      "n": 517,
+      "median": 1,
+      "q10": 1,
+      "q90": 1
+     },
+     "joint.straight.crossings": {
+      "n": 781,
+      "median": 1,
+      "q10": 1,
+      "q90": 1
+     }
+    },
+    "routes": {
+     "route.detour.mean": {
+      "ratio": {
+       "n": 903,
+       "median": 1,
+       "q10": 1,
+       "q90": 1
+      },
+      "noOld": 0,
+      "noNew": 0,
+      "oldZero": 0,
+      "mixed": 0
+     },
+     "route.detour.q95": {
+      "ratio": {
+       "n": 903,
+       "median": 1,
+       "q10": 1,
+       "q90": 1
+      },
+      "noOld": 0,
+      "noNew": 0,
+      "oldZero": 0,
+      "mixed": 0
+     },
+     "joint.route.length": {
+      "ratio": {
+       "n": 874,
+       "median": 1,
+       "q10": 1,
+       "q90": 1
+      },
+      "noOld": 29,
+      "noNew": 0,
+      "oldZero": 0,
+      "mixed": 0
+     },
+     "route.crossings": {
+      "ratio": {
+       "n": 794,
+       "median": 1,
+       "q10": 1,
+       "q90": 1
+      },
+      "noOld": 0,
+      "noNew": 0,
+      "oldZero": 109,
+      "mixed": 0
+     }
+    }
+   },
+   "cost": {
+    "date": "2026-12-04",
+    "jobMinutes": {
+     "planned": 102.02804175537499,
+     "lo": 85.06362157146786,
+     "hi": 205.36481979401816,
+     "real": 185.0464155122667,
+     "side": "hit",
+     "brier": 0.03999999999999998
+    },
+    "jobMinutesStatus": "scored",
+    "wall": {
+     "planned": 34.010699273537526,
+     "lo": 34.440630180025664,
+     "hi": 87.68138326980075,
+     "real": 89.80000000000001,
+     "side": "high",
+     "brier": 0.6400000000000001
+    },
+    "wallStatus": "scored",
+    "shards": {
+     "lo": 0.5388926251348136,
+     "hi": 3.9275274864272305,
+     "width": 7.288144805182089,
+     "overCap": true,
+     "shards": 6,
+     "hits": 5,
+     "low": 0,
+     "high": 1,
+     "stopped": 1,
+     "brier": 0.14
+    },
+    "widthCap": 5,
+    "budget": "The budget of the gate is 569 minutes, from 2 gates. The read of the run 46775736537 failed after 4 tries, so the budget uses only the runs that it read.",
+    "thin": true
+   }
   }
  },
- "latest": "joint-v2_packing-0.20.0_highways-0.19.5_space-bench-3"
+ "latest": "joint-v2_packing-0.20.0_highways-0.20.0_space-bench-3"
 }
