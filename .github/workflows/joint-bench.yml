@@ -157,7 +157,7 @@ jobs:
   plan:
     needs: smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
       count: ${{ steps.plan.outputs.count }}
@@ -581,7 +581,7 @@ jobs:
     if: ${{ !cancelled() }}
     needs: [check, smoke, stop-flip, plan, probe, prior, run, carry-audit, analyze, reanalyze]
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 10
     permissions: {}
     steps:
       - name: Each job passed
