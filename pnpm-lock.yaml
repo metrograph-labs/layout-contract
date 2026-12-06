@@ -199,7 +199,7 @@ importers:
         version: 0.4.0(@swc/core@1.16.22)(dependency-cruiser@18.9.0)
       '@mark1russell7/conventions':
         specifier: ^0.65.0
-        version: 0.65.0
+        version: 0.65.2
       '@mark1russell7/cue':
         specifier: ^2.1.1
         version: 2.1.5
@@ -284,7 +284,7 @@ importers:
         version: 0.1.2
       '@mark1russell7/typeset':
         specifier: ^0.8.1
-        version: 0.8.1
+        version: 0.8.2
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.1.1
@@ -681,8 +681,8 @@ packages:
     resolution: {integrity: sha512-2ppARE+EX+IpgP8/pePW4aALhUIpPhgs1BlyzxCvLl3xtMUghINvlFX6UT5qXdRBn5LxOkPjCxGxFqa7z7dS3A==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/conventions@0.65.0':
-    resolution: {integrity: sha512-iVjbdMQCEWzUQfu33jakJseSYkNSwoPp+jOutVBvpP0XClGHEDKyK8LPG/VdOeJ7/YzTA9kpRHhF6rcBG885Jg==}
+  '@mark1russell7/conventions@0.65.2':
+    resolution: {integrity: sha512-43V2xzx0l3aDVjl+DRt7KwQhjsTxR5k/hx+vT+bcO2flebWSmEfqlh6dZRHJPONrPKC8wFFm64OzhoDGSE7AZQ==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -784,8 +784,8 @@ packages:
     resolution: {integrity: sha512-784yCnN1oA7XnqfE1k0ZEiXG+MeYvLgS8nP05nZxMBdYqIgaKkOKC7DrSmYduWIZYKpbeg9aPUN126nQNvSnUg==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/typeset@0.8.1':
-    resolution: {integrity: sha512-yLMDxfMz2LJdt0kRhMMQK8e8auAtF2Z0wzG74pjEoFCwOhsNqwFykaf5IgqfA2V/TGdDW72TBQWSHq+8n/+CXA==}
+  '@mark1russell7/typeset@0.8.2':
+    resolution: {integrity: sha512-OEvTyTuUtdTwAH0g45ezaBI6EsS/wPiv13XDg4ZymdePjJofGch7Sdm76mclpQqmPNKwWaSgIBRjtEEzDrWJIA==}
     engines: {node: '>=22.12'}
 
   '@oxc-project/types@0.160.0':
@@ -2107,7 +2107,7 @@ snapshots:
 
   '@mark1russell7/api-report@0.5.35':
     dependencies:
-      '@mark1russell7/conventions': 0.65.0
+      '@mark1russell7/conventions': 0.65.2
 
   '@mark1russell7/boundaries@0.4.0(@swc/core@1.16.22)(dependency-cruiser@18.9.0)':
     optionalDependencies:
@@ -2132,7 +2132,7 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
-  '@mark1russell7/conventions@0.65.0':
+  '@mark1russell7/conventions@0.65.2':
     dependencies:
       '@mark1russell7/code-shape': 0.0.2
       '@mark1russell7/text': 0.0.33
@@ -2158,7 +2158,7 @@ snapshots:
       '@mark1russell7/rigor-generators': 0.2.10
       '@mark1russell7/rigor-statistics': 0.2.42
       '@mark1russell7/strategy-space': 0.1.2
-      '@mark1russell7/typeset': 0.8.1
+      '@mark1russell7/typeset': 0.8.2
     transitivePeerDependencies:
       - zod
 
@@ -2222,9 +2222,9 @@ snapshots:
 
   '@mark1russell7/text@0.0.33': {}
 
-  '@mark1russell7/typeset@0.8.1':
+  '@mark1russell7/typeset@0.8.2':
     dependencies:
-      '@mark1russell7/collections': 0.12.5
+      '@mark1russell7/collections': 0.12.4
       '@mark1russell7/rigor-generators': 0.2.10
     transitivePeerDependencies:
       - zod
