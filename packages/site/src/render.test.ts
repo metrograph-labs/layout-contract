@@ -46,7 +46,9 @@ describe("the sections", () => {
     expect(root.innerHTML).toContain("A code audit of 340 pairs gave no difference");
     expect(root.innerHTML).toContain("1.1 %");
     expect(root.innerHTML).toContain("the next full run measures each kept record again");
-    renderJoint(asElement(root), [newest]);
+    // The newest data file can be a carry run, so this case removes the carry.
+    const noCarry = Object.fromEntries(Object.entries(newest).filter(([k]) => k !== "carry")) as unknown as JointData;
+    renderJoint(asElement(root), [noCarry]);
     expect(root.innerHTML).not.toContain("measured ");
   });
 
