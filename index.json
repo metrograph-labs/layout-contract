@@ -988,16 +988,16 @@
   },
   "joint-v2_packing-0.20.0_highways-0.20.0_space-bench-3": {
    "corpus": "joint-v2",
-   "nights": 2,
-   "last": "2026-12-05",
-   "missing": 8,
-   "configs": 28,
+   "nights": 3,
+   "last": "2026-12-06",
+   "missing": 166,
+   "configs": 112,
    "counts": {
     "baseline": 3,
-    "screened": 0,
-    "alive": 5,
-    "dropped": 12,
-    "halved": 8,
+    "screened": 40,
+    "alive": 12,
+    "dropped": 37,
+    "halved": 20,
     "design": 0
    },
    "step": {
@@ -1083,40 +1083,40 @@
     }
    },
    "cost": {
-    "date": "2026-12-05",
+    "date": "2026-12-06",
     "jobMinutes": {
-     "planned": 134.4028724032471,
-     "lo": 108.76026710088726,
-     "hi": 318.2827656486906,
-     "real": 273.54578853789997,
+     "planned": 579.9730990915637,
+     "lo": 469.3205438294181,
+     "hi": 1386.0755592136204,
+     "real": 938.3043009694668,
      "side": "hit",
      "brier": 0.03999999999999998
     },
     "jobMinutesStatus": "scored",
     "wall": {
-     "planned": 44.80195578174628,
-     "lo": 43.04030282237243,
-     "hi": 137.95651632696922,
-     "real": 113.26666666666668,
+     "planned": 193.32436636385455,
+     "lo": 185.72267942449292,
+     "hi": 573.271016734441,
+     "real": 346.41666666666663,
      "side": "hit",
      "brier": 0.03999999999999998
     },
     "wallStatus": "scored",
     "shards": {
      "lo": 0.5384555689039201,
-     "hi": 3.9275274864272305,
-     "width": 7.294060481948591,
+     "hi": 4.06376584166342,
+     "width": 7.547077375270943,
      "overCap": true,
-     "shards": 6,
-     "hits": 4,
-     "low": 0,
-     "high": 2,
-     "stopped": 2,
-     "brier": 0.24000000000000002
+     "shards": 36,
+     "hits": 22,
+     "low": 5,
+     "high": 9,
+     "stopped": 6,
+     "brier": 0.2733333333333335
     },
     "widthCap": 5,
-    "budget": "The budget of the gate is 569 minutes, from 2 gates. The read of the run 46775736537 failed after 4 tries, so the budget uses only the runs that it read.",
-    "thin": true
+    "budget": null,
+    "thin": false
    }
   }
  },
