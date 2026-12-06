@@ -1,60 +1,60 @@
 {
   "runs": [
-    46775736537
+    47553176124
   ],
-  "head": "2dfa445",
+  "head": "5ddd774",
   "engines": {
     "node": "26.13.1",
-    "highways": "0.19.5",
+    "highways": "0.20.0",
     "packing": "0.20.0"
   },
   "probes": {
     "joint-v2/rect-grid.freeHeight.holes.none.bimodal.n1000.e-dense.hubs.none.free.sp-gap/s1": {
       "allocMb": [
-        2901496,
-        2906137,
-        2931384,
-        2930666,
-        2906613
+        2900403,
+        2904160,
+        2900577,
+        2939130,
+        2900869
       ],
       "liveMaxMb": [
-        476,
-        476,
         475,
-        476,
-        476
+        475,
+        475,
+        475,
+        475
       ]
     },
     "joint-v2/rect-grid.freeHeight.holes.none.bimodal.n1000.e-dense.hubs.none.free.sp-gap/s2": {
       "allocMb": [
-        3768952,
-        3774066,
-        3773421,
-        3769966,
-        3769866
+        3785884,
+        3769678,
+        3769094,
+        3767441,
+        3768258
       ],
       "liveMaxMb": [
-        510,
-        510,
-        510,
-        510,
-        510
+        509,
+        509,
+        509,
+        509,
+        509
       ]
     },
     "joint-v2/rect-grid.freeHeight.holes.none.bimodal.n1000.e-dense.hubs.none.free.sp-gap/s3": {
       "allocMb": [
-        4066719,
-        4067389,
-        4066003,
-        4068507,
-        4068897
+        4068813,
+        4067625,
+        4064565,
+        4063824,
+        4073454
       ],
       "liveMaxMb": [
-        615,
-        615,
-        615,
-        615,
-        615
+        614,
+        614,
+        614,
+        614,
+        614
       ]
     }
   }
