@@ -1,9 +1,0 @@
-* text=auto eol=lf
-*.png binary
-*.jpg binary
-*.jpeg binary
-*.ico binary
-*.woff2 binary
-*.pdf binary
-*.gz binary linguist-vendored
-packages/layout-contract/test/fixtures/corpus/*.json linguist-generated
