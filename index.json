@@ -988,16 +988,16 @@
   },
   "joint-v2_packing-0.20.0_highways-0.20.0_space-bench-3": {
    "corpus": "joint-v2",
-   "nights": 4,
-   "last": "2026-12-07",
-   "missing": 206,
-   "configs": 198,
+   "nights": 5,
+   "last": "2026-12-08",
+   "missing": 522,
+   "configs": 328,
    "counts": {
     "baseline": 3,
     "screened": 0,
-    "alive": 31,
-    "dropped": 106,
-    "halved": 58,
+    "alive": 50,
+    "dropped": 180,
+    "halved": 95,
     "design": 0
    },
    "step": {
@@ -1083,36 +1083,36 @@
     }
    },
    "cost": {
-    "date": "2026-12-07",
+    "date": "2026-12-08",
     "jobMinutes": {
-     "planned": 946.6306345096901,
-     "lo": 766.0238119484486,
-     "hi": 2262.3490436917905,
-     "real": 995.5203097911331,
+     "planned": 1102.9978428106213,
+     "lo": 798.689334259188,
+     "hi": 2636.050455063921,
+     "real": 1509.3434716996671,
      "side": "hit",
      "brier": 0.03999999999999998
     },
     "jobMinutesStatus": "scored",
     "wall": {
-     "planned": 315.54354483656334,
-     "lo": 303.13609052183165,
-     "hi": 935.6915125328316,
-     "real": 375.25,
+     "planned": 367.6659476035404,
+     "lo": 343.63884979792863,
+     "hi": 1090.251764770408,
+     "real": 529.2333333333333,
      "side": "hit",
      "brier": 0.03999999999999998
     },
     "wallStatus": "scored",
     "shards": {
-     "lo": 0.464782052274747,
-     "hi": 5.1971707880777895,
-     "width": 11.1819524068145,
+     "lo": 0.38589371043627835,
+     "hi": 5.149801850984346,
+     "width": 13.345130308452436,
      "overCap": true,
      "shards": 37,
-     "hits": 27,
-     "low": 7,
-     "high": 3,
-     "stopped": 3,
-     "brier": 0.20216216216216226
+     "hits": 28,
+     "low": 2,
+     "high": 7,
+     "stopped": 7,
+     "brier": 0.18594594594594602
     },
     "widthCap": 5,
     "budget": null,
