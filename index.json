@@ -988,16 +988,16 @@
   },
   "joint-v2_packing-0.20.0_highways-0.20.0_space-bench-3": {
    "corpus": "joint-v2",
-   "nights": 12,
-   "last": "2026-12-15",
-   "missing": 494,
-   "configs": 982,
+   "nights": 13,
+   "last": "2026-12-16",
+   "missing": 0,
+   "configs": 997,
    "counts": {
     "baseline": 3,
     "screened": 0,
-    "alive": 148,
-    "dropped": 540,
-    "halved": 291,
+    "alive": 150,
+    "dropped": 551,
+    "halved": 293,
     "design": 0
    },
    "step": {
@@ -1083,39 +1083,39 @@
     }
    },
    "cost": {
-    "date": "2026-12-15",
+    "date": "2026-12-16",
     "jobMinutes": {
-     "planned": 1049.808792293179,
-     "lo": 620.4983421122281,
-     "hi": 1620.9178813209985,
-     "real": 1540.1475151731834,
+     "planned": 163.79998148387972,
+     "lo": 125.56533744283297,
+     "hi": 276.9457455332448,
+     "real": 155.65714667685,
      "side": "hit",
      "brier": 0.03999999999999998
     },
     "jobMinutesStatus": "scored",
     "wall": {
-     "planned": 349.9362640977264,
-     "lo": 240.24630351056393,
-     "hi": 794.2143678638736,
-     "real": 535.5833333333334,
+     "planned": 54.60189968132211,
+     "lo": 43.898199131894785,
+     "hi": 124.24546891272188,
+     "real": 60.55,
      "side": "hit",
      "brier": 0.03999999999999998
     },
     "wallStatus": "scored",
     "shards": {
-     "lo": 0.26946934140645984,
-     "hi": 2.9908049964874923,
-     "width": 11.098869284636903,
+     "lo": 0.29056256798105295,
+     "hi": 3.8538827811302254,
+     "width": 13.263521202708842,
      "overCap": true,
-     "shards": 37,
-     "hits": 30,
+     "shards": 6,
+     "hits": 6,
      "low": 0,
-     "high": 7,
-     "stopped": 7,
-     "brier": 0.15351351351351356
+     "high": 0,
+     "stopped": 0,
+     "brier": 0.03999999999999998
     },
     "widthCap": 5,
-    "budget": null,
+    "budget": "The budget of the gate is 536 minutes, from 2 gates.",
     "thin": false
    }
   }
