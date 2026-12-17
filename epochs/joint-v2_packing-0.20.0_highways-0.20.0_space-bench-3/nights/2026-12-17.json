@@ -1,0 +1,397 @@
+{
+ "date": "2026-12-17",
+ "seed": 20261217,
+ "drift": 0,
+ "values": 2823,
+ "missing": 0,
+ "shards": [
+  {
+   "round": 1,
+   "shard": 0,
+   "planned": 28.044696517943073,
+   "real": 49.183532712133335,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 1,
+   "shard": 1,
+   "planned": 28.044502473070168,
+   "real": 39.508554478833325,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 1,
+   "shard": 2,
+   "planned": 28.044500695193854,
+   "real": 69.85255962835,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 2,
+   "shard": 0,
+   "planned": 28.73369522925868,
+   "real": 41.95496488068333,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 2,
+   "shard": 1,
+   "planned": 28.73372358456118,
+   "real": 36.606934592066665,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 2,
+   "shard": 2,
+   "planned": 28.734037897759634,
+   "real": 48.96280043061667,
+   "costModel": "factors-2026-11-02"
+  }
+ ],
+ "waiting": {
+  "1": {
+   "configs": 0,
+   "pairs": 0,
+   "overBudgetPairs": 0,
+   "overBudgetInputs": 0,
+   "noFresh": false
+  },
+  "2": {
+   "configs": 10,
+   "pairs": 1947,
+   "overBudgetPairs": 0,
+   "overBudgetInputs": 0,
+   "noFresh": true
+  }
+ },
+ "round1": {
+  "configs": 16,
+  "sampled": 13,
+  "jobs": 2222,
+  "units": 306,
+  "shards": 3,
+  "minutes": 84.1336996862071,
+  "longest": 28.044696517943073
+ },
+ "history": {
+  "model": "factors-2026-11-02",
+  "nights": [
+   "2026-12-12",
+   "2026-12-13",
+   "2026-12-14",
+   "2026-12-15",
+   "2026-12-16"
+  ],
+  "shard": {
+   "lo": 0.3562796283338,
+   "hi": 3.3186719722053946,
+   "width": 9.314795762322161,
+   "n": 124
+  },
+  "round": {
+   "lo": 0.5715332335687618,
+   "hi": 1.6907556583606833,
+   "width": 2.9582805671741683,
+   "n": 10
+  },
+  "wall": {
+   "lo": 0.6276716427452209,
+   "hi": 2.2754788686449863,
+   "width": 3.6252695098552175,
+   "n": 10
+  }
+ },
+ "cost": {
+  "1": {
+   "scale": 0.9550992153057039,
+   "budget": 30,
+   "maxShards": 3,
+   "plannedMinutes": 84.1336996862071,
+   "plannedWall": 28.044696517943073
+  },
+  "2": {
+   "scale": 0.9396589270847395,
+   "budget": 30,
+   "maxShards": 3,
+   "plannedMinutes": 86.20145671157948,
+   "plannedWall": 28.734037897759634
+  }
+ },
+ "budget": {
+  "gateMinutes": 536,
+  "estimate": "the median at 3 lanes over 49105858467: longest job 315, 1566 job minutes; 49140674250: longest job 265, 1648 job minutes",
+  "runsRead": 2,
+  "failedRead": null,
+  "fallback": false,
+  "windowEnd": "2026-12-17T14:00Z",
+  "lastGate": "5fab0b481d21df1bbad1022e67656fceacfdb130"
+ },
+ "lost": {
+  "rounds": {
+   "1": {
+    "planned": 2222,
+    "noRecord": 0,
+    "noReference": 0,
+    "censored": 0
+   },
+   "2": {
+    "planned": 1510,
+    "noRecord": 0,
+    "noReference": 0,
+    "censored": 0
+   }
+  }
+ },
+ "race": {
+  "raced": 13,
+  "dropped": 7,
+  "halved": 4,
+  "alive": 2,
+  "full": 135,
+  "fullDropped": 0,
+  "aliveAtStart": 150,
+  "held": [
+   {
+    "config": "7e622f6d9f6d7ab0",
+    "status": "alive",
+    "missing": 205,
+    "of": 303,
+    "reason": "205 of 303 inputs have no value"
+   },
+   {
+    "config": "55248d4ae773dfed",
+    "status": "alive",
+    "missing": 208,
+    "of": 303,
+    "reason": "208 of 303 inputs have no value"
+   },
+   {
+    "config": "611c7c521b8bd45e",
+    "status": "alive",
+    "missing": 205,
+    "of": 303,
+    "reason": "205 of 303 inputs have no value"
+   },
+   {
+    "config": "fca1bbe9d892a63e",
+    "status": "alive",
+    "missing": 204,
+    "of": 303,
+    "reason": "204 of 303 inputs have no value"
+   },
+   {
+    "config": "9c00eb501a4bf169",
+    "status": "alive",
+    "missing": 205,
+    "of": 303,
+    "reason": "205 of 303 inputs have no value"
+   },
+   {
+    "config": "4038347cf4569945",
+    "status": "alive",
+    "missing": 208,
+    "of": 303,
+    "reason": "208 of 303 inputs have no value"
+   },
+   {
+    "config": "093dcc98fd081849",
+    "status": "alive",
+    "missing": 205,
+    "of": 303,
+    "reason": "205 of 303 inputs have no value"
+   },
+   {
+    "config": "453f59a424681fba",
+    "status": "alive",
+    "missing": 180,
+    "of": 303,
+    "reason": "180 of 303 inputs have no value"
+   },
+   {
+    "config": "f88d5da7092dff37",
+    "status": "alive",
+    "missing": 209,
+    "of": 303,
+    "reason": "209 of 303 inputs have no value"
+   },
+   {
+    "config": "afda799fa608fd93",
+    "status": "alive",
+    "missing": 206,
+    "of": 303,
+    "reason": "206 of 303 inputs have no value"
+   },
+   {
+    "config": "3432e340bb28e525",
+    "status": "alive",
+    "missing": 206,
+    "of": 303,
+    "reason": "206 of 303 inputs have no value"
+   },
+   {
+    "config": "1ebc7726431a55d5",
+    "status": "alive",
+    "missing": 204,
+    "of": 303,
+    "reason": "204 of 303 inputs have no value"
+   },
+   {
+    "config": "084f1e714c76ff90",
+    "status": "alive",
+    "missing": 204,
+    "of": 303,
+    "reason": "204 of 303 inputs have no value"
+   },
+   {
+    "config": "e78af43ae9f78a08",
+    "status": "alive",
+    "missing": 202,
+    "of": 303,
+    "reason": "202 of 303 inputs have no value"
+   },
+   {
+    "config": "558ab95ae1a9a27a",
+    "status": "alive",
+    "missing": 202,
+    "of": 303,
+    "reason": "202 of 303 inputs have no value"
+   }
+  ],
+  "withRows": 2
+ },
+ "round2": {
+  "configs": 8,
+  "sampled": 0,
+  "jobs": 1510,
+  "units": 212,
+  "shards": 3,
+  "minutes": 86.20145671157948,
+  "longest": 28.734037897759634
+ },
+ "run": "50022753143",
+ "wall": {
+  "rounds": {
+   "1": 70.23333333333333,
+   "2": 49.35
+  }
+ },
+ "counts": {
+  "baseline": 3,
+  "screened": 0,
+  "alive": 152,
+  "dropped": 558,
+  "halved": 297,
+  "design": 0
+ },
+ "facts": {
+  "costModel": {
+   "p": 0.6,
+   "within": 0.25,
+   "shards": 6,
+   "hits": 0,
+   "stopped": 0,
+   "brier": 0.35999999999999993,
+   "cost": {
+    "1": {
+     "scale": 0.9550992153057039,
+     "budget": 30,
+     "maxShards": 3,
+     "plannedMinutes": 84.1336996862071,
+     "plannedWall": 28.044696517943073
+    },
+    "2": {
+     "scale": 0.9396589270847395,
+     "budget": 30,
+     "maxShards": 3,
+     "plannedMinutes": 86.20145671157948,
+     "plannedWall": 28.734037897759634
+    }
+   },
+   "interval": {
+    "p": 0.8,
+    "widthCap": 5,
+    "capNote": "The cap of the width is provisional, and it was chosen after the back-test.",
+    "history": {
+     "model": "factors-2026-11-02",
+     "nights": [
+      "2026-12-12",
+      "2026-12-13",
+      "2026-12-14",
+      "2026-12-15",
+      "2026-12-16"
+     ],
+     "shard": {
+      "lo": 0.3562796283338,
+      "hi": 3.3186719722053946,
+      "width": 9.314795762322161,
+      "n": 124
+     },
+     "round": {
+      "lo": 0.5715332335687618,
+      "hi": 1.6907556583606833,
+      "width": 2.9582805671741683,
+      "n": 10
+     },
+     "wall": {
+      "lo": 0.6276716427452209,
+      "hi": 2.2754788686449863,
+      "width": 3.6252695098552175,
+      "n": 10
+     }
+    },
+    "jobMinutes": {
+     "planned": 170.3351563977866,
+     "lo": 97.35220272646774,
+     "hi": 287.9951294973096,
+     "real": 286.0693467226833,
+     "side": "hit",
+     "brier": 0.03999999999999998
+    },
+    "jobMinutesStatus": "scored",
+    "wall": {
+     "planned": 56.77873441570271,
+     "lo": 35.63840150369873,
+     "hi": 129.19881035133736,
+     "real": 119.58333333333334,
+     "side": "hit",
+     "brier": 0.03999999999999998
+    },
+    "wallStatus": "scored",
+    "shards": {
+     "lo": 0.3562796283338,
+     "hi": 3.3186719722053946,
+     "width": 9.314795762322161,
+     "overCap": true,
+     "shards": 6,
+     "hits": 6,
+     "low": 0,
+     "high": 0,
+     "stopped": 0,
+     "brier": 0.03999999999999998
+    }
+   }
+  },
+  "longestShard": 69.85255962835,
+  "newConfigs": 13,
+  "raced": 13,
+  "dropShare": 0.5384615384615384,
+  "better": 74,
+  "plannedMinutes": 170.3351563977866,
+  "realMinutes": 286.0693467226833,
+  "misses": {
+   "rows+portfolio": {
+    "misses": 143,
+    "of": 222
+   },
+   "select+portfolio": {
+    "misses": 140,
+    "of": 222
+   },
+   "lanes-sides.maxrects-cp.corners+corners": {
+    "misses": 3,
+    "of": 222
+   }
+  },
+  "incumbent": "lanes-sides.maxrects-cp.corners+corners"
+ }
+}
