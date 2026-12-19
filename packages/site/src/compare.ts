@@ -1,7 +1,7 @@
 // The page "Compare all pairs": one input, each chosen packer with each chosen router, side by side and in the order of the benchmark.
 import { marked } from "marked";
 import aboutText from "../content/compare.md?raw";
-import { exceptionNote, VARIANT_TEXT, type JointPair, type PackChoice, type RouterChoice } from "./catalog.ts";
+import { exceptionNote, skipNote, skipTag, skipText, VARIANT_TEXT, type JointPair, type PackChoice, type RouterChoice } from "./catalog.ts";
 import { initBuild, initTheme } from "./chrome.ts";
 import { pairSvg } from "./draw.ts";
 import { boxesOf, parsePicked, pickedText, pickerHtml, PRESETS, readPicker, refOf, shortId, type Picked } from "./inputs.ts";
@@ -55,13 +55,17 @@ function writeHash(): void {
 }
 
 /**
- * This function gives the tag of a pack entry with no bench result. The entry is an exception, or its strategy waits for the first cover run, or it is newer than the newest run.
+ * This function gives the tag of a pack entry with no bench result.
+ * The entry is an exception, or its strategy waits for the first cover run.
+ * Or the newest run skipped each of its inputs, or the entry is newer than that run.
  * Each other entry has no tag.
  */
 function resultTag(strategy: string, id: string): string {
   const exception = catalog.packExceptions[strategy];
   if (exception !== undefined) return ` <span class="tag" title="${esc(exception.reason)}">no joint input</span>`;
   if (catalog.packWaiting.includes(strategy)) return ` <span class="tag" title="This strategy has no bench result at this time. You can run it here on one input.">waiting for the first cover run</span>`;
+  const skip = catalog.packSkips.find((s) => s.id === id);
+  if (skip !== undefined) return ` <span class="tag" title="${esc(skipText(skip))}">${esc(skipTag(skip))}</span>`;
   if (catalog.packNoResult.includes(id)) return ` <span class="tag" title="The newest published run does not hold this entry. You can run it here on one input.">no result in the newest run</span>`;
   return "";
 }
@@ -145,6 +149,7 @@ root.innerHTML = `
     <div class="filter"><button type="button" data-all="packs">All</button><button type="button" data-bench="packs">Default bench</button><button type="button" data-none="packs">None</button></div>
     <div id="setup-packs" class="strategy-rows"></div>
     ${exceptionNote(catalog.packExceptions)}
+    ${skipNote(catalog.packSkips)}
     <h2 class="panel-title">3. The routers <span class="count-note">(${routers.length})</span></h2>
     <div class="filter"><button type="button" data-all="routers">All</button><button type="button" data-none="routers">None</button></div>
     <div id="setup-routers" class="chips"></div>
