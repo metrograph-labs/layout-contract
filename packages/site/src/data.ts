@@ -454,3 +454,27 @@ export function shownAge(files: readonly JointData[]): ShownAge | undefined {
   if (dates.length === 0) return undefined;
   return { oldest: dates[0]!, median: dates[Math.floor((dates.length - 1) / 2)]!, pairs: dates.length };
 }
+
+/** This function tells what a view has of one packer: no pair of it, only skipped pairs, or a result. */
+function packerInView(view: CellView, id: string): "none" | "skipped" | "ran" {
+  const rows = view.ranking.filter((row) => row.members.some((pair) => pair.split("+")[0] === id));
+  const row = rows[0];
+  if (row === undefined) return "none";
+  const routers = new Set(row.members.map((pair) => pair.split("+")[1]));
+  return rows.length === 1 && row.misses === view.inputs && row.score === 0 && routers.size > 1 ? "skipped" : "ran";
+}
+
+/**
+ * This function gives the packers that have rows in the run, but no result: the run skipped each of their inputs.
+ * The ranking puts the pairs with the same output on each input in one group, and a skip is an output too.
+ * Thus all the pairs of such a packer are in one group of different routers, which misses each input with the score 0.
+ * A packer that ran and missed each input is not in the list, because its routers gave different outputs.
+ */
+export function skippedPacks(run: JointData): string[] {
+  return run.stress.byPacker
+    .map((packer) => packer.id)
+    .filter((id) => {
+      const seen = [run.headline, run.stress].map((view) => packerInView(view, id));
+      return seen.includes("skipped") && !seen.includes("ran");
+    });
+}

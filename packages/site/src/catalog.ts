@@ -106,6 +106,30 @@ export function laneFormSpace(lanes: StrategySpace): StrategySpace {
   return { ...lanes, stages: lanes.stages.map((s) => (s.name === LANE_STAGE ? { ...s, options: [{ id: LANE_NONE, params: [] }, ...s.options] } : s)) };
 }
 
+/** The newest published run with a result of a packer. */
+export interface PackResult {
+  readonly run: string;
+  readonly date: string;
+  readonly corpus: string;
+  readonly versions: Readonly<Record<string, string>>;
+  /** The value `true` tells that the run has the engine versions of the newest full run. */
+  readonly current: boolean;
+}
+
+/** A pack entry that the newest full run skipped on each input. */
+export interface PackSkip {
+  readonly id: string;
+  /** The newest run that has a result of the entry. The field is absent when no published run has one. */
+  readonly last?: PackResult;
+}
+
+/** The inputs that each special packer needs. The corpus `joint-v2` of the weekly run has no such input, and the array `shapes` of `joint-v3` has them. */
+export const PACK_NEEDS: Readonly<Record<string, string>> = {
+  "hole-degree": "It packs only circles in a rectangle.",
+  "circle-quasi-physical": "It packs only circles in a circle.",
+  "exact-strip": "It packs only a small strip of boxes with whole sizes and no gap.",
+};
+
 /** The catalog of the joint pages. */
 export interface JointCatalog {
   readonly versions: Readonly<Record<string, string>>;
@@ -132,6 +156,8 @@ export interface JointCatalog {
   readonly packWaiting: readonly string[];
   /** The ids of the pack chips of the compare page with no result in the newest run of `data/joint/`. A new run moves this list. */
   readonly packNoResult: readonly string[];
+  /** The pack entries that the newest full run skipped on each input, with the last result of each. */
+  readonly packSkips: readonly PackSkip[];
   /** The routers of the joint benchmark (`ROUTERS`). */
   readonly routers: readonly string[];
   /** The open routers of the playground (`OPEN_ROUTERS`): the other highway strategies and the member forms of the portfolio. */
@@ -200,6 +226,29 @@ export function packConfig(space: StrategySpace, entry: Omit<PackChoice, "id">):
 export function exceptionNote(exceptions: JointCatalog["packExceptions"]): string {
   const rows = Object.entries(exceptions).map(([id, e]) => `<code>${esc(id)}</code>: ${esc(e.reason)} Roadmap item ${esc(e.removedBy)} ends this limit.`);
   return rows.length === 0 ? "" : `<p class="hint">No joint input can run these strategies, so they have no bench result. ${rows.join(" ")}</p>`;
+}
+
+/** This function gives the text of the tag of a packer that the newest run skipped. A current result of another corpus gives the name of the corpus. */
+export function skipTag(skip: PackSkip): string {
+  return skip.last?.current === true ? `result on ${skip.last.corpus}` : "no input in the newest run";
+}
+
+/** This function tells why a packer has no result in the newest run, and names the last result. */
+export function skipText(skip: PackSkip): string {
+  const need = PACK_NEEDS[skip.id] ?? "It does not support an input of this run.";
+  if (skip.last === undefined) return `${need} No published run has a result of it.`;
+  const engines = Object.entries(skip.last.versions).map(([name, version]) => `${name} ${version}`).join(", ");
+  return `${need} Its last result is of ${skip.last.date}, on the corpus ${skip.last.corpus}, with ${engines}.`;
+}
+
+/** This function gives the line that tells why some packers have no result in the newest run. The line is text, because a phone does not show the title of a tag. */
+export function skipNote(skips: readonly PackSkip[]): string {
+  if (skips.length === 0) return "";
+  const rows = skips.map((skip) => {
+    const link = skip.last === undefined ? "" : ` <a href="https://github.com/metrograph-labs/layout-contract/actions/runs/${esc(skip.last.run)}">Open that run</a>.`;
+    return `<li><code>${esc(skip.id)}</code>: ${esc(skipText(skip))}${link}</li>`;
+  });
+  return `<div class="hint"><p>The newest run has no input for these packers, so it gives them no result:</p><ul>${rows.join("")}</ul></div>`;
 }
 
 /** This function gives the config of the route space for a router entry. */

@@ -41,6 +41,16 @@ The data folder has these files:
 
 The time `at` of `kpi.json` is the date of the oldest pair that the page shows, and the age of the data reads it (L132). The page shows the newest full run, and each short run of its date or later. The date of a pair is the date of the newest shown run that has it. So a short run refreshes only its own pairs, and old pairs do not read as new. The measure `pairs-shown` counts the shown pairs, with the date of the median pair. The measure `pairs-in-run` counts the newest cover run, with the date of that run. When no run is a cover run, it counts the newest full run. The measures `packers-measured` and `routers-on-compare` count each run with the versions of `packing` and `highways` of that run. Thus a run of some pairs of the cover adds its strategies. The date of such a count is the oldest of the newest dates of its names. So a default run after a cover run does not lower the coverage, and a new date does not make old coverage look new.
 
+A run can have rows of a packer and no result of it, because the run skipped each of its inputs. Such a packer does not count in `packers-measured`. The function `skippedPacks` of `src/data.ts` finds it: all its pairs are in one output group of different routers, with the score 0 on each input. The compare page gives it the tag "no input in the newest run". A list below the packers gives the reason and the last result.
+
+The packers `hole-degree`, `circle-quasi-physical` and `exact-strip` have no input in `joint-v2`, and the weekly run uses `joint-v2`. A short run on `joint-v3` at the engines of the weekly run gives them a result. Start the workflow with `corpus` set to `joint-v3`, `pair-budget` set to `5`, and these `pairs`:
+
+```text
+exact-strip+corners,exact-strip+portfolio,hole-degree+corners,hole-degree+portfolio,circle-quasi-physical+corners,circle-quasi-physical+portfolio
+```
+
+Then add its data file with `--short on` and `--corpus joint-v3`. The tag changes to "result on joint-v3", and the count includes the three packers.
+
 The measure `coverage-shown` of `kpi.json` is 1 when the page shows a week view with its engine steps, and 0 when it does not. The build reads `sweep-data` at its start, as the page does, and the daily build reads it again. Its time is the latest night of the trend. A failed read gives a warning and no measure.
 
 The measure `engines-current` of `kpi.json` counts the engines of the newest run that have the newest stable version on npm. The measure `engine-releases-behind-<engine>` counts the stable versions after the run. The build reads npm, and the daily build reads it again, so these numbers fall when an engine has a release. This limit is stricter than the freshness gate, on purpose. If npm does not answer, the file has no such measures, and each stamped page says that the gap is unknown. So the reading ages, and the KPI rules see it. A scheduled build stops when the last deploy also has no read of npm.

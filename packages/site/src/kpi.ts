@@ -2,8 +2,8 @@
 // So no reader copies a number from a page, and no number has a person as its source.
 import { spaceSize, type StrategySpace } from "@mark1russell7/layout-contract";
 import { compareVersions, parseVersion } from "@mark1russell7/site-pages";
-import type { JointCatalog } from "./catalog.ts";
-import { latestFull, latestJoint, shownAge, type JointData } from "./data.ts";
+import type { JointCatalog, PackSkip } from "./catalog.ts";
+import { latestFull, latestJoint, shownAge, skippedPacks, type JointData } from "./data.ts";
 
 /** The npm scope of the engines of a joint run. */
 export const ENGINE_SCOPE = "@mark1russell7/";
@@ -115,10 +115,11 @@ export function packersMeasured(run: JointData, catalog: KpiCatalog, entries: re
   return packersOf(run, catalog, entries).length;
 }
 
-/** This function gives the strategies of the catalog with a result in the run. */
+/** This function gives the strategies of the catalog with a result in the run. A packer that skipped each input has a row, but no result. */
 function packersOf(run: JointData, catalog: KpiCatalog, entries: readonly BenchEntry[]): string[] {
   const strategyOf = new Map(entries.map((entry) => [entry.id, entry.strategy]));
-  const measured = new Set(run.stress.byPacker.map((packer) => strategyOf.get(packer.id)));
+  const skipped = new Set(skippedPacks(run));
+  const measured = new Set(run.stress.byPacker.filter((packer) => !skipped.has(packer.id)).map((packer) => strategyOf.get(packer.id)));
   return Object.keys(catalog.about.packing).filter((strategy) => measured.has(strategy));
 }
 
@@ -164,6 +165,23 @@ export function coverageRuns(files: readonly JointData[]): JointData[] {
   const cover = coverageRun(files);
   if (cover === undefined) return [];
   return files.filter((file) => COVERAGE_ENGINES.every((engine) => file.versions[engine] === cover.versions[engine]));
+}
+
+/**
+ * This function gives the pack entries that the newest full run skipped on each input, with the newest run that has a result of each.
+ * That run can have older engines. The field `current` tells if its engines are the engines of the newest full run.
+ *
+ * @param files - The data files of `data/joint/`.
+ */
+export function packSkips(files: readonly JointData[]): PackSkip[] {
+  const full = latestFull(files);
+  if (full === undefined) return [];
+  return skippedPacks(full).map((id) => {
+    const last = latestJoint(files.filter((file) => file.stress.byPacker.some((packer) => packer.id === id) && !skippedPacks(file).includes(id)));
+    if (last === undefined) return { id };
+    const current = COVERAGE_ENGINES.every((engine) => last.versions[engine] === full.versions[engine]);
+    return { id, last: { run: last.run, date: last.date, corpus: last.corpus, versions: last.versions, current } };
+  });
 }
 
 /** The run that gives one counted name: the newest run of the count with a result of the name. */
