@@ -37,7 +37,7 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@f398e6e8af7ca0ad66dd49bd45f3ec445d5fc5db # main
+        uses: mark1russell7/template/.github/actions/changes@a1e9f7b2d2a9d42d612eea53cb681a091c0a2ed0 # main
         with:
           paths: |
             packages/layout-contract/src/text.ts
@@ -95,6 +95,6 @@ jobs:
     timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@f398e6e8af7ca0ad66dd49bd45f3ec445d5fc5db # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@a1e9f7b2d2a9d42d612eea53cb681a091c0a2ed0 # main
         with:
           needs: ${{ toJSON(needs) }}
