@@ -4,10 +4,10 @@
 import type { NamedText } from "./carry-files.ts";
 import { doneKey } from "./shard-run.ts";
 
-/** The names of the record files of a run, at any depth: the files of the shards, and the files that a resume or a carry keeps. */
+/** The names of the record files of a run, at any depth. They are the files of the shards, and the files that a resume or a carry keeps. */
 const RUN_RECORD_FILE = /(^|[\\/])(records-[^\\/]*|prior-\d+)\.jsonl$/;
 
-/** The kept records of a resume or a carry: they come before the records of the shards, so a pair that both hold takes the record of the shard. */
+/** The kept records of a resume or a carry. They come before the records of the shards. Thus a pair that both hold takes the record of the shard. */
 const PRIOR_FILE = /(^|[\\/])prior-\d+\.jsonl$/;
 
 /** This function tells if a file name below the folder of a run is a record file of the run. */

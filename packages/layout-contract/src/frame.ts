@@ -96,8 +96,8 @@ function presenceAt(mode: Presence, up: boolean, from: number, t: number): numbe
 
 /**
  * This function gives the frame at the time `t` of the change from `from` to `to`. The time is a number from 0 to 1.
- * A box in the two frames moves on a straight line, and its size and presence change on a straight line. It keeps the turn of `from` before the time 1.
- * Its state is the state of `from`, but a state `stay` or a state `leave` of `from` gives the state of `to` when `to` does not have `leave`. Thus a box that left and comes back is not lost by `outputOf`.
+ * A box in the two frames moves on a straight line. Its size and presence also change on a straight line. It keeps the turn of `from` before the time 1.
+ * Its state is the state of `from`. The state `stay` of `from` gives the state of `to`. The state `leave` of `from` does the same when `to` does not have `leave`. Thus `outputOf` keeps a box that left and comes back.
  *
  * A box only in `to` enters at its place in `to`. A box only in `from` leaves at its place in `from`. `options` sets how their presence changes.
  * At the time 1, the result has the boxes of `to`. At the time 0, the result has the boxes of `from` and the entering boxes.
@@ -193,7 +193,7 @@ export function frameDifference(a: LayoutFrame, b: LayoutFrame): FrameDifference
 /**
  * This function gives the move of an engine from a start frame: `frameMove(start, run(start))`.
  * The gate of a start: a start that is a fixed point of the engine gives 0.
- * An engine that loses a box, adds a box, or changes a size or a turn does not keep the layout, so the move is `Infinity` (see `frameDifference`).
+ * An engine can lose a box, add a box, or change a size or a turn (see `frameDifference`). Then it does not keep the layout, so the move is `Infinity`.
  */
 export function fixedPointMove(start: LayoutFrame, run: (start: LayoutFrame) => LayoutFrame): number {
   const result = run(start);

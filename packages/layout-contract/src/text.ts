@@ -397,7 +397,7 @@ interface Line {
   units: number;
 }
 
-/** This function throws a `RangeError` for a number option of `layoutText` that has no sense: it would give `NaN`, an infinite or a negative box, or a cut that never happens. */
+/** This function throws a `RangeError` for a number option of `layoutText` that has no sense. Such a number gives `NaN`, an infinite box, a negative box, or a cut that does not happen. */
 function checkNumbers(options: TextLayoutOptions): void {
   const bad = (name: string, rule: string, value: unknown): never => {
     throw new RangeError(`layoutText: ${name} is ${rule}, not ${String(value)}.`);

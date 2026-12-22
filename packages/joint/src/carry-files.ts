@@ -11,7 +11,7 @@ export interface NamedText {
   readonly text: string;
 }
 
-/** This function gives the lines of a pair file that join a run: the lines of its stamp, for a pair of the run, on an input with the same hash. */
+/** This function gives the lines of a pair file that join a run. A line joins when it has the stamp of the run, a pair of the run, and an input with the same hash. */
 export function joinLines(text: string, stamp: string, hashes: ReadonlyMap<string, string>, wanted: ReadonlySet<string>): ReturnType<typeof parsePairLines> {
   const read = parsePairLines(text, stamp);
   return { ...read, lines: read.lines.filter((line) => hashes.get(line.input) === line.inputHash && wanted.has(line.strategy)) };
@@ -37,7 +37,7 @@ export interface CommandFiles {
 const sortedFiles = (files: readonly NamedText[]): NamedText[] => [...files].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 
 /**
- * This function is the command resume. It keeps the pairs of an earlier run that have the stamp of this code, an input with the same hash, and a pair of this run.
+ * This function is the command resume. It keeps the pairs of an earlier run that have the stamp of this code and a pair of this run. Their input has the same hash.
  * It gives the record files `prior-<n>.jsonl` and the pair file `PRIOR_PAIRS_FILE`. A pair line with no whole record is not a finished pair, so it goes out.
  * Each kept record file comes from one file of the earlier run, so no file grows past the size that a reader takes.
  */
@@ -91,7 +91,7 @@ export interface CarryFilesFacts extends ResumeFacts {
 const CARRY_CHUNK = 20000;
 
 /**
- * This function is the command carry. A record of an earlier run joins this run with no new measure when the probes of its pack and its router agree at the two versions.
+ * This function is the command carry. A record of an earlier run joins this run with no new measure. The probes of its pack and its router must agree at the two versions.
  * The earlier run has one stamp: the stamp of most of its pair lines. The function gives `prior-<n>.jsonl`, `PRIOR_PAIRS_FILE`, `carry-audit.jsonl` and `carry.json`.
  * The pairs of the audit are measured again, so they are not in the prior files.
  * It throws a `RangeError` when the files have no pair lines.

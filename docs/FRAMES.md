@@ -21,7 +21,7 @@ interface FrameBox {
 - A box with the state `stay` is in the start layout and in the end layout.
 - A box with the state `enter` is only in the end layout.
 - A box with the state `leave` is only in the start layout.
-- In `frameAt`, a box with the state `leave` in the start frame and another state in the end frame takes the state of the end frame. Thus `outputOf` keeps a box that comes back.
+- A box can have the state `leave` in the start frame and another state in the end frame. Then `frameAt` gives it the state of the end frame. Thus `outputOf` keeps a box that comes back.
 - Each function gives a `RangeError` for a frame with one of these errors:
   - an id two times
   - a value that is not finite
@@ -72,7 +72,7 @@ The tolerance of a compare of numbers is `1e-9 × (1 + |value|)`.
 
 ## The gate of a start frame
 
-An engine that takes a start frame does not move a layout that is a fixed point of the engine. Thus `fixedPointMove(start, run)` is 0 for that start. The packing engine examines this gate on each strategy that reads a start. The test of `fixedPointMove` also examines the flips: an engine that moves each box gives a move above 0, and an engine that loses each box, changes each size or changes each turn gives `Infinity`. A distance alone gives 0 for these three engines.
+An engine that takes a start frame does not move a layout that is a fixed point of the engine. Thus `fixedPointMove(start, run)` is 0 for that start. The packing engine examines this gate on each strategy that reads a start. The test of `fixedPointMove` also examines the flips. An engine that moves each box gives a move above 0. An engine that loses each box, changes each size or changes each turn gives `Infinity`. A distance alone gives 0 for these three engines.
 
 ## Its place beside the stability measures
 

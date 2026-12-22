@@ -757,7 +757,7 @@ export function encodeOptionValue(value: unknown, declaration: AnyOption | ListI
 
 /**
  * This function gives the options of a chosen entry for a call of the engine, from their JSON form. It is the one walk of this rule.
- * A number option, a list of numbers, a member inside a `strategy` option and the object of an `optionsKey` option all follow the declarations of the entry that they belong to.
+ * Each option follows the declaration of the entry that it belongs to. This holds for a number option, a list of numbers, a member inside a `strategy` option and the object of an `optionsKey` option.
  * An option that the entry does not declare stays as it is.
  */
 export function decodeOptions(strategies: readonly CatalogEntry[], entry: CatalogEntry, values: Readonly<Record<string, unknown>>): Record<string, unknown> {
@@ -856,8 +856,9 @@ export function writeStrategyCatalog(source: StrategyCatalogSource, version: str
 const isPlain = (v: unknown): v is Fields => isFields(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 
 /**
- * This function gives the first place where a value from the file differs from the value of the source, or `undefined` when they are the same.
- * A number needs `Object.is`, so `-0` and `NaN` count. A number that is not finite equals its name in the file. An object has the same own keys, and only plain objects and lists are the same as JSON gives.
+ * This function gives the first place where a value from the file differs from the source. It gives `undefined` when they are the same.
+ * A number needs `Object.is`, so `-0` and `NaN` count. A number that is not finite equals its name in the file.
+ * An object has the same own keys. Only a plain object and a list are the same as the JSON that they give.
  */
 function firstDifference(source: unknown, read: unknown, at: string): string | undefined {
   if (typeof source === "number" || typeof read === "number") {

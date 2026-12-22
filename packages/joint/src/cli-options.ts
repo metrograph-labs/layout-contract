@@ -34,8 +34,14 @@ function checkNumber(name: string, option: CliOption, text: string): void {
 
 /**
  * This function reads the options of a command line (the arguments after the command), as `--name value` pairs.
- * It throws a `RangeError` for a name that `options` does not have, for a name with no value, for a value that is not a number where the option is a number, and for a text where the option has `choices`.
- * It throws a `RangeError` for an argument that is not an option. An option that the line gives two times takes the last value.
+ * It throws a `RangeError` in these cases:
+ * - A name that `options` does not have.
+ * - A name with no value.
+ * - A value that is not a number, for a number option.
+ * - A value outside the `choices` of an option.
+ * - An argument that is not an option.
+ *
+ * An option that the line gives two times takes the last value.
  */
 export function parseCliOptions(options: CliOptions, argv: readonly string[]): CliArgs {
   // A flag with an optional value gets the value "" when the next argument is another option or does not exist.

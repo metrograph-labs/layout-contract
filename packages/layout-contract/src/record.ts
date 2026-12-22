@@ -158,7 +158,7 @@ const isFields = (v: unknown): v is Fields => typeof v === "object" && v !== nul
 
 const STAGES: readonly string[] = ["pack", "route", "joint"];
 const RECORD_STRINGS = ["step", "strategy", "corpus", "input", "inputHash", "set"] as const;
-/** The number fields of a record, each with its rule. A number that is not finite is never a good value. */
+/** The number fields of a record, each with its rule. A number that is not finite is not a good value. */
 const RECORD_NUMBERS: readonly (readonly [string, (n: number) => boolean, string])[] = [
   ["seed", Number.isInteger, "a whole number"],
   ["nodes", (n) => Number.isInteger(n) && n >= 0, "a count"],
