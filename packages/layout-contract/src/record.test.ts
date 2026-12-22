@@ -65,8 +65,24 @@ describe("parseLayoutRecord", () => {
   });
 
   it("keeps fields that the format does not know", () => {
-    const extra = { ...line(run) as object, trace: { id: "t", measures: { "move.powerEdge": 2 } } };
+    const extra = { ...line(run) as object, screen: { id: "t", rows: 2 } };
     expect(parseLayoutRecord(extra)).toEqual(extra);
+  });
+
+  it("keeps the trace of the stages", () => {
+    const traced: LayoutRecord = { ...run, trace: [{ id: "trunk", ms: 0.4, measures: { "move.powerEdge": 2 } }, { id: "plug" }] };
+    expect(checkLayoutRecord(line(traced))).toEqual([]);
+    expect(parseLayoutRecord(line(traced)).trace).toEqual(traced.trace);
+  });
+
+  it("refuses a trace that is not a list of stages", () => {
+    expect(checkLayoutRecord({ ...run, trace: { id: "t" } })).toEqual(["trace is not a list"]);
+    expect(checkLayoutRecord({ ...run, trace: [null, { ms: "1", measures: 3 }] })).toEqual([
+      "trace[0] is not an object",
+      "trace[1].id is not a string",
+      "trace[1].ms is not a number",
+      "trace[1].measures is not an object",
+    ]);
   });
 
   it("refuses a wrong type of deterministic", () => {

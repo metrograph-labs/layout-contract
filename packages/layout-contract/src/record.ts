@@ -1,5 +1,6 @@
 import type { Tolerance } from "./tolerance.ts";
 import type { LayoutInput } from "./input.ts";
+import type { StageTrace } from "./output.ts";
 import { isShapeKind, shapeKindsOf, type ShapeKind } from "./shapes.ts";
 
 /** The stage of a record: the packer, the router, or both together. */
@@ -62,6 +63,11 @@ export interface LayoutRecord {
    * The packer hashes its placements by the order of the ids. The router hashes its routes by the order of the edge ids.
    */
   readonly outputHash?: string;
+  /**
+   * The facts of each stage of the strategy, in the order of the run. The trace of a `PackOutput` has the same form.
+   * A move count of a stage is the measure `move.<name>`, and `exercised` reads it (`docs/PROMOTION.md`).
+   */
+  readonly trace?: readonly StageTrace[];
   /** The facts of the computer of the run. */
   readonly env?: RunEnv;
   /** The reason when the strategy did not run, for example an input over its `maxNodes`. Then the record has no measures. */
@@ -206,6 +212,22 @@ function carriedProblems(carried: unknown): string[] {
   return out;
 }
 
+/** This function gives the problems of the field `trace` of a record. */
+function traceProblems(trace: unknown): string[] {
+  if (!Array.isArray(trace)) return ["trace is not a list"];
+  const out: string[] = [];
+  trace.forEach((stage: unknown, i) => {
+    if (!isFields(stage)) {
+      out.push(`trace[${i}] is not an object`);
+      return;
+    }
+    if (typeof stage["id"] !== "string") out.push(`trace[${i}].id is not a string`);
+    if (stage["ms"] !== undefined && typeof stage["ms"] !== "number") out.push(`trace[${i}].ms is not a number`);
+    if (stage["measures"] !== undefined) numberMap(out, stage["measures"], `trace[${i}].measures`);
+  });
+  return out;
+}
+
 /** This function gives the problems of the field `env` of a record. */
 function envProblems(env: unknown): string[] {
   if (!isFields(env)) return ["env is not an object"];
@@ -250,6 +272,7 @@ export function checkLayoutRecord(value: unknown): string[] {
   for (const key of RECORD_OPTIONAL_NUMBERS) if (v[key] !== undefined && typeof v[key] !== "number") out.push(`${key} is not a number`);
   const because = v["because"];
   if (because !== undefined && (!Array.isArray(because) || !because.every((s) => typeof s === "string"))) out.push("because is not a list of strings");
+  if (v["trace"] !== undefined) out.push(...traceProblems(v["trace"]));
   if (v["env"] !== undefined) out.push(...envProblems(v["env"]));
   if (v["carried"] !== undefined) {
     out.push(...carriedProblems(v["carried"]));
