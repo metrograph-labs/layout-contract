@@ -1,7 +1,7 @@
 // The skeleton pairs (`docs/JOINT-BENCH.md`, "The route-first skeleton").
 // A sketch routes the edges on a coarse grid. The corridors of the sketch become obstacles, and the packer packs around them.
 import { dist } from "@mark1russell7/highways";
-import { clipPolyline, marginSides, type LayoutBox, type LayoutContainer, type Obstacle, type Point, type Rect } from "@mark1russell7/layout-contract";
+import { clipPolyline, grow, marginSides, type LayoutBox, type LayoutContainer, type Obstacle, type Point, type Rect } from "@mark1russell7/layout-contract";
 import { LANE_CAP, LANE_PACKS, LANE_PREFIX, LANE_ROUTERS, LANE_SEPARATOR, laneNeed, laneParts, mergeSpans, type LaneOptions } from "./lanes.ts";
 
 /** The variant of each skeleton pair. It starts with `LANE_PREFIX`, so the analysis reports a skeleton pair as a lane pair. */
@@ -308,7 +308,7 @@ export function corridorObstacles(skeleton: Skeleton): Obstacle[] {
  * A corridor is the free space between the boxes on its two sides. Thus each rectangle grows by `side`, the space that the packer adds between a box and an obstacle.
  */
 export function corridorUse(skeleton: Skeleton, routes: readonly { readonly points: readonly Point[] }[], side = 0): number {
-  const rects = skeleton.rects.map((r) => ({ x: r.x - side, y: r.y - side, w: r.w + 2 * side, h: r.h + 2 * side }));
+  const rects = skeleton.rects.map((r) => grow(r, side));
   let all = 0;
   let inside = 0;
   for (const { points } of routes)
