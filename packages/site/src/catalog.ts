@@ -1,7 +1,7 @@
 // The catalog of the joint pages: the strategy spaces of the two engines, the controls of each option and the inputs.
 // This file does not import the engines. `src/engines.ts` makes the catalog at build time, and the pages read it as data.
 import type { IterEntry, LaneEntry } from "@layout-contract/joint/browser";
-import { canonicalConfig, configId, type ParamValue, type SpaceParam, type StageChoice, type StageOption, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
+import { canonicalConfig, configId, type MeasureSurvey, type ParamValue, type SpaceParam, type StageChoice, type StageOption, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
 import { esc } from "./ui.ts";
 
 /** The value of an `enum` param that tells "do not set this option": the engine uses its own default. */
@@ -135,6 +135,8 @@ export const PACK_NEEDS: Readonly<Record<string, string>> = {
 
 /** The catalog of the joint pages. */
 export interface JointCatalog {
+  /** The measures that the objectives of the compare page read, from the survey of the engines. */
+  readonly measures: MeasureSurvey;
   readonly versions: Readonly<Record<string, string>>;
   readonly pack: StrategySpace;
   readonly route: StrategySpace;

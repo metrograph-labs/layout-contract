@@ -7,6 +7,8 @@ import { initBuild, initTheme } from "./chrome.ts";
 import { compareCountsHtml } from "./compare-counts.ts";
 import runCounts from "virtual:compare-counts";
 import { pairSvg } from "./draw.ts";
+import { BENCHMARK, choiceOf, DEFAULT_SPACING, OBJECTIVE_CHOICES, objectiveOf, type ObjectiveChoice, rankViews, SPACING_RANGE, spacingOf } from "./objectives.ts";
+import type { LayoutRecord } from "@mark1russell7/layout-contract";
 import { boxesOf, parsePicked, pickedText, pickerHtml, PRESETS, readPicker, refOf, shortId, type Picked } from "./inputs.ts";
 import { catalog } from "./joint-catalog.ts";
 import { crossingsText, type PairView, type RankView, type RunJob, type WorkerMessage } from "./protocol.ts";
@@ -28,12 +30,17 @@ const jointOf = new Map(joints.map((j) => [j.pair, j]));
 const onJoints = new Set(joints.map((j) => j.pair));
 let picked: Picked = { kind: "preset", id: PRESETS[0]!.id };
 let mode: Picked["kind"] = "preset";
+/** The objective that gives the order of the cards, and the spacing of the objective `spacing`. A change ranks the finished pairs again, with no new run. */
+let choice: ObjectiveChoice = choiceOf(BENCHMARK);
+let spacing = DEFAULT_SPACING;
 
 /** This function reads the state of the page from the params of the address: the input, the packers and the routers. A param that is absent gives its default. */
 function readState(h: URLSearchParams): void {
   const p = parsePicked(catalog, h.get("input") ?? "");
   picked = p !== undefined && boxesOf(catalog, p) <= catalog.compareMaxBoxes ? p : { kind: "preset", id: PRESETS[0]!.id };
   mode = picked.kind;
+  choice = choiceOf(h.get("objective"));
+  spacing = spacingOf(h.get("spacing"));
   const list = (key: string, all: Set<string>, ids: readonly string[]): void => {
     const v = h.get(key)?.split(",") ?? ids;
     all.clear();
@@ -50,6 +57,8 @@ function writeHash(): void {
   if (onPacks.size !== packs.length) h.set("packs", [...onPacks].join(","));
   if (onRouters.size !== routers.length) h.set("routers", [...onRouters].join(","));
   if (onJoints.size !== joints.length) h.set("joint", [...onJoints].join(","));
+  if (choice.id !== BENCHMARK) h.set("objective", choice.id);
+  if (choice.id === "spacing") h.set("spacing", String(spacing));
   history.replaceState(null, "", `#${h.toString()}`);
 }
 
@@ -117,6 +126,15 @@ function jointChips(): string {
     .join("");
 }
 
+/** This function draws the control of the objective: one button for each choice, the spacing control and the line that tells the order. */
+function renderObjective(): void {
+  const { min, max, step } = SPACING_RANGE;
+  const buttons = OBJECTIVE_CHOICES.map((c) => `<button type="button" data-objective="${esc(c.id)}" aria-pressed="${c.id === choice.id}">${esc(c.label)}</button>`).join("");
+  const slider = `<label><input type="range" id="spacing" min="${min}" max="${max}" step="${step}" value="${spacing}" aria-label="The spacing in layout units"> <output id="spacing-value">${spacing}</output></label>`;
+  byId("objective").innerHTML = `Best by: ${buttons}${choice.id === "spacing" ? slider : ""}`;
+  byId("objective-note").innerHTML = marked.parseInline(choice.note, { async: false });
+}
+
 /** The cost of a joint pair in pairs without lanes. A lane pass packs and routes again, and an iteration chain has up to 3 rounds. */
 const JOINT_COST = 3;
 
@@ -165,6 +183,8 @@ root.innerHTML = `
   </div>
   <div id="status" class="status" role="status" aria-live="polite"></div>
   <div id="summary" class="tiles"></div>
+  <div class="filter view-filter" id="objective" role="group" aria-label="The objective"></div>
+  <p id="objective-note" class="hint"></p>
   <div class="filter view-filter" id="show" hidden>Show:
     <button type="button" data-show="all" aria-pressed="true">All</button>
     <button type="button" data-show="floor" aria-pressed="false">Reach the floor</button>
@@ -176,7 +196,10 @@ root.innerHTML = `
 let worker: Worker | undefined;
 let job = 0;
 let views = new Map<string, PairView>();
+/** The ranks of the benchmark, as the worker gives them, and the ranks of the chosen objective. */
+let benchmarkRanks: readonly RankView[] = [];
 let ranks: readonly RankView[] = [];
+let records = new Map<string, LayoutRecord>();
 let cards = new Map<string, HTMLLIElement>();
 let started = 0;
 let frame = 0;
@@ -241,6 +264,7 @@ function updateCard(li: HTMLLIElement, view: PairView, rank: RankView | undefine
 /** This function puts the cards in the order of the ranks, and refreshes the rank, the verdict and the score of each card. */
 function reorder(): void {
   frame = 0;
+  ranks = rankViews(benchmarkRanks, records, objectiveOf(choice, spacing), catalog.measures);
   const list = byId("cards");
   const byPair = new Map(ranks.map((r) => [r.pair, r]));
   const order = [...ranks.map((r) => r.pair).filter((p) => cards.has(p)), ...[...cards.keys()].filter((p) => !byPair.has(p))];
@@ -272,7 +296,7 @@ function renderSummary(): void {
   const best = ranks.find((r) => r.rank === 1);
   const tile = (label: string, value: string, hint: string): string => `<div class="tile"><div class="tile-label">${label}</div><div class="tile-value">${value}</div><div class="tile-hint">${hint}</div></div>`;
   byId("summary").innerHTML = [
-    tile("Best pair", best === undefined ? "–" : `<code>${esc(best.pair)}</code>`, best === undefined ? "" : `score ${f3(best.score)}`),
+    tile("Best pair", best === undefined ? "–" : `<code>${esc(best.pair)}</code>`, best === undefined ? "" : choice.id === BENCHMARK ? `score ${f3(best.score)}` : `by the objective ${esc(choice.label)}`),
     tile("Reach the floor", String(counts.floor), "the lowest hard count"),
     tile("Miss the floor", String(counts.miss), "a higher hard count"),
     tile("Skipped", String(counts.skip), "the packer or the router does not support the input"),
@@ -302,7 +326,8 @@ function onMessage(m: WorkerMessage): void {
     li.className = "pair-card";
     cards.set(m.view.pair, li);
   }
-  ranks = m.ranks;
+  benchmarkRanks = m.ranks;
+  records.set(m.view.pair, m.record);
   const s = ((performance.now() - started) / 1000).toFixed(1);
   status.innerHTML = `<div class="progress-line"><progress max="${m.total}" value="${m.done}"></progress><span>${m.done} of ${m.total} pairs · ${s} s · ${esc(status.dataset["input"] ?? "")}</span></div>`;
   if (frame === 0) frame = requestAnimationFrame(reorder);
@@ -324,6 +349,8 @@ function start(): void {
   writeHash();
   job++;
   views = new Map();
+  records = new Map();
+  benchmarkRanks = [];
   ranks = [];
   cards = new Map();
   byId("cards").innerHTML = "";
@@ -379,6 +406,12 @@ root.addEventListener("click", (e) => {
   else if (d["bench"] !== undefined) {
     onPacks.clear();
     for (const p of catalog.benchPacks) onPacks.add(p.id);
+  } else if (d["objective"] !== undefined) {
+    choice = choiceOf(d["objective"]);
+    renderObjective();
+    writeHash();
+    reorder();
+    return;
   } else if (d["show"] !== undefined) {
     show = d["show"];
     for (const b of byId("show").querySelectorAll<HTMLButtonElement>("button")) b.setAttribute("aria-pressed", String(b.dataset["show"] === show));
@@ -386,6 +419,15 @@ root.addEventListener("click", (e) => {
     return;
   } else return;
   renderSetup();
+});
+
+root.addEventListener("input", (e) => {
+  const t = e.target as HTMLInputElement;
+  if (t.id !== "spacing") return;
+  spacing = spacingOf(t.value);
+  byId("spacing-value").textContent = String(spacing);
+  writeHash();
+  if (frame === 0) frame = requestAnimationFrame(reorder);
 });
 
 root.addEventListener("change", (e) => {
@@ -400,5 +442,6 @@ followAddress((params) => {
   if (worker !== undefined) stop();
   readState(params);
   renderSetup();
+  renderObjective();
   start();
 });

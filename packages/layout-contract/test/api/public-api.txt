@@ -153,10 +153,16 @@ type NoDefault: @mark1russell7/strategy-space#NoDefault (external)
 type NoDefaultReason: @mark1russell7/strategy-space#NoDefaultReason (external)
 NoiseKind: build/index.d.ts#NoiseKind
 type NumberOption: @mark1russell7/strategy-space#NumberOption (external)
+OBJECTIVE_SCHEMA: build/index.d.ts#OBJECTIVE_SCHEMA
 ORIGIN3: build/index.d.ts#ORIGIN3
 OUTPUT_CLASS_MIN_INPUTS: build/index.d.ts#OUTPUT_CLASS_MIN_INPUTS
 OUTPUT_GRID_PROPERTIES: build/index.d.ts#OUTPUT_GRID_PROPERTIES
 OUTPUT_NEAR_WHOLE: build/index.d.ts#OUTPUT_NEAR_WHOLE
+Objective: build/index.d.ts#Objective
+ObjectiveCandidate: build/index.d.ts#ObjectiveCandidate
+ObjectiveRank: build/index.d.ts#ObjectiveRank
+ObjectiveTerm: build/index.d.ts#ObjectiveTerm
+ObjectiveTier: build/index.d.ts#ObjectiveTier
 Obstacle: build/measures.chunk.d.ts#Obstacle
 type OptionDeclaration: @mark1russell7/strategy-space#OptionDeclaration (external)
 type OptionIssue: @mark1russell7/strategy-space#OptionIssue (external)
@@ -337,6 +343,7 @@ box3Volume: build/index.d.ts#box3Volume
 boxArea: build/measures.chunk.d.ts#boxArea
 boxCenterDistance: build/measures.chunk.d.ts#boxCenterDistance
 boxTree: build/index.d.ts#boxTree
+candidateOfRecord: build/index.d.ts#candidateOfRecord
 canonicalConfig: @mark1russell7/strategy-space#canonicalConfig (external)
 canonicalInput: build/measures.chunk.d.ts#canonicalInput
 canonicalJson: build/index.d.ts#canonicalJson
@@ -459,6 +466,7 @@ nearestGaps: build/index.d.ts#nearestGaps
 nearestOnSegment: build/measures.chunk.d.ts#nearestOnSegment
 normalizeMeasure: build/index.d.ts#normalizeMeasure
 normalizeRotation3: build/index.d.ts#normalizeRotation3
+objectiveProblems: build/index.d.ts#objectiveProblems
 optionDefaults: @mark1russell7/strategy-space#optionDefaults (external)
 optionIssue: @mark1russell7/strategy-space#optionIssue (external)
 outputGridClass: build/index.d.ts#outputGridClass
@@ -507,6 +515,7 @@ probeHash: build/index.d.ts#probeHash
 procrustesOf: build/index.d.ts#procrustesOf
 productSpace: @mark1russell7/strategy-space#productSpace (external)
 randomInt: build/index.d.ts#randomInt
+rankByObjective: build/index.d.ts#rankByObjective
 rectCenter: build/measures.chunk.d.ts#rectCenter
 rectInRegion: build/index.d.ts#rectInRegion
 rectPolylineDistance: build/measures.chunk.d.ts#rectPolylineDistance
@@ -553,6 +562,7 @@ spreadBoxes: build/index.d.ts#spreadBoxes
 stepRandom: build/index.d.ts#stepRandom
 straightenWalk: build/index.d.ts#straightenWalk
 subtractPoints3: build/index.d.ts#subtractPoints3
+surveyEntries: build/index.d.ts#surveyEntries
 surveyFindings: build/index.d.ts#surveyFindings
 sweepGrid: @mark1russell7/strategy-space#sweepGrid (external)
 sweepOf: @mark1russell7/strategy-space#sweepOf (external)
@@ -1251,6 +1261,9 @@ export declare const NO_UNIT = "no unit";
 ### build/index.d.ts#NoiseKind
 export type NoiseKind = "exact" | "sampled" | "timed";
 
+### build/index.d.ts#OBJECTIVE_SCHEMA
+export declare const OBJECTIVE_SCHEMA = "layout-objective/1";
+
 ### build/index.d.ts#ORIGIN3
 export declare const ORIGIN3: Point3;
 
@@ -1262,6 +1275,43 @@ export declare const OUTPUT_GRID_PROPERTIES: readonly string[];
 
 ### build/index.d.ts#OUTPUT_NEAR_WHOLE
 export declare const OUTPUT_NEAR_WHOLE = 1e-9;
+
+### build/index.d.ts#Objective
+export interface Objective {
+  readonly schema: typeof OBJECTIVE_SCHEMA;
+  readonly id: string;
+  readonly tiers: readonly ObjectiveTier[];
+}
+
+### build/index.d.ts#ObjectiveCandidate
+export interface ObjectiveCandidate {
+  readonly measures: Readonly<Record<string, number>>;
+  readonly hard?: number;
+  readonly skipped?: string;
+}
+
+### build/index.d.ts#ObjectiveRank
+export interface ObjectiveRank {
+  readonly index: number;
+  readonly rank: number | undefined;
+  readonly hard: number;
+  readonly losses: readonly number[];
+  readonly missing: readonly string[];
+}
+
+### build/index.d.ts#ObjectiveTerm
+export interface ObjectiveTerm {
+  readonly measure: string;
+  readonly weight?: number;
+  readonly target?: number;
+  readonly half?: number;
+}
+
+### build/index.d.ts#ObjectiveTier
+export interface ObjectiveTier {
+  readonly terms: readonly ObjectiveTerm[];
+  readonly tolerance?: number;
+}
 
 ### build/index.d.ts#OutputEvidence
 export interface OutputEvidence {
@@ -1984,6 +2034,9 @@ export declare function box3Volume(box: Box3): number;
 ### build/index.d.ts#boxTree
 export declare function boxTree(boxes: readonly LayoutBox[]): BoxNode[];
 
+### build/index.d.ts#candidateOfRecord
+export declare function candidateOfRecord(record: Pick<LayoutRecord, "measures" | "hard" | "skipped">): ObjectiveCandidate;
+
 ### build/index.d.ts#canonicalJson
 export declare function canonicalJson(value: unknown): string;
 
@@ -2242,6 +2295,9 @@ export declare function normalizeMeasure(value: number, entry: Pick<MeasureEntry
 ### build/index.d.ts#normalizeRotation3
 export declare function normalizeRotation3(rotation: Rotation3): Rotation3;
 
+### build/index.d.ts#objectiveProblems
+export declare function objectiveProblems(objective: Objective, registry: readonly MeasureEntry[]): string[];
+
 ### build/index.d.ts#outputGridClass
 export declare function outputGridClass(counts: OutputGridCounts): OutputGridClass;
 
@@ -2334,6 +2390,9 @@ export declare function procrustesOf(base: readonly PlacedBox[], next: readonly 
 ### build/index.d.ts#randomInt
 export declare function randomInt(r: () => number, lo: number, hi: number): number;
 
+### build/index.d.ts#rankByObjective
+export declare function rankByObjective(candidates: readonly ObjectiveCandidate[], objective: Objective, registry: readonly MeasureEntry[]): ObjectiveRank[];
+
 ### build/index.d.ts#rectInRegion
 export declare function rectInRegion(region: Region, rect: Rect): boolean;
 
@@ -2417,6 +2476,9 @@ export declare function straightenWalk(grid: CellGrid, points: readonly GridPoin
 
 ### build/index.d.ts#subtractPoints3
 export declare function subtractPoints3(a: Point3, b: Point3): Point3;
+
+### build/index.d.ts#surveyEntries
+export declare function surveyEntries(survey: MeasureSurvey, facts?: Readonly<Record<string, Omit<EntryFacts, "source">>>): MeasureEntry[];
 
 ### build/index.d.ts#surveyFindings
 export declare function surveyFindings(survey: MeasureSurvey): SurveyFindings;
