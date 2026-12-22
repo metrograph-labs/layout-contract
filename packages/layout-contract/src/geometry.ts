@@ -319,6 +319,16 @@ export function cornersInConvex(inner: Ring, outer: Ring, inset = 0, tolerance =
   return true;
 }
 
+/**
+ * This function gives the signed area of a ring. It is over 0 when the corners go from the x axis to the y axis.
+ * That direction is counterclockwise with y up, and clockwise on a screen with y down. The other direction gives the same area below 0.
+ * The sums use the corners relative to the first corner. Thus a small ring far from the origin keeps its digits.
+ * A ring with fewer than 3 corners has the area 0. `regionArea` gives the area with no sign.
+ */
+export function signedArea(ring: Ring): number {
+  return ringTwiceArea(ring) / 2;
+}
+
 /** This function gives two times the signed area of a ring, by the shoelace formula, relative to its first corner. */
 function ringTwiceArea(ring: Ring): number {
   if (ring.length === 0) return 0;
@@ -644,17 +654,23 @@ export function pointRegionDistance(p: Point, region: Region): number {
     case "polygon": {
       const rings = region.holes === undefined ? [region.points] : [region.points, ...region.holes];
       if (pointInRings(p.x, p.y, rings)) return 0;
-      let best = Infinity;
-      for (const ring of rings) {
-        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-          const [ax, ay] = ring[j]!;
-          const [bx, by] = ring[i]!;
-          best = Math.min(best, pointSegmentDistance(p, { x: ax, y: ay }, { x: bx, y: by }));
-        }
-      }
-      return best;
+      return rings.reduce((best, ring) => Math.min(best, ringDistance(p, ring)), Infinity);
     }
   }
+}
+
+/**
+ * This function gives the shortest distance from `p` to the border of a ring. A point inside the ring also gets its distance to the border.
+ * `pointRegionDistance` gives 0 for such a point. A ring with one corner is a point, and a ring with no corner gives `Infinity`.
+ */
+export function ringDistance(p: Point, ring: Ring): number {
+  let best = Infinity;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, ay] = ring[j]!;
+    const [bx, by] = ring[i]!;
+    best = Math.min(best, pointSegmentDistance(p, { x: ax, y: ay }, { x: bx, y: by }));
+  }
+  return best;
 }
 
 /**
@@ -686,14 +702,7 @@ export function signedRegionDistance(p: Point, region: Region): number {
     }
     case "polygon": {
       const rings = region.holes === undefined ? [region.points] : [region.points, ...region.holes];
-      let best = Infinity;
-      for (const ring of rings) {
-        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-          const [ax, ay] = ring[j]!;
-          const [bx, by] = ring[i]!;
-          best = Math.min(best, pointSegmentDistance(p, { x: ax, y: ay }, { x: bx, y: by }));
-        }
-      }
+      const best = rings.reduce((least, ring) => Math.min(least, ringDistance(p, ring)), Infinity);
       return best > 0 && pointInRings(p.x, p.y, rings) ? -best : best;
     }
   }
