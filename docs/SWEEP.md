@@ -321,11 +321,12 @@ A new engine version starts a new epoch, and the trend of each epoch starts agai
 - A pair counts only when the input id, the input hash, the config id and `BENCH_SPACE_VERSION` are equal. Each other pair drops, and the step states the count.
 - The field `inputHashes` of a state has the hash of each input. An older state has no such field, so `LEGACY_INPUT_LISTS` has the hash of its list, from the manifest at its last night.
 - The step is a measure of the engines. It does not extend the skill line, and the charts stop that line at the step.
-- The step also reads route values: `route.detour.mean`, `route.detour.q95` and `route.crossings`. The field `stepValues` of a state keeps them apart from the pick values. The 5 levels of the pick stay as they are, so no verdict moves.
+- The step also reads route values: `route.detour.mean`, `route.detour.q95`, `joint.route.length`, `route.crossings` and `route.crossings.pairs`. The field `stepValues` of a state keeps them apart from the pick values. The 5 levels of the pick stay as they are, so no verdict moves.
 - A pair with no old value reads "no old value", and it does not read as a pass. Old nights are not filled, so a state from before the field reads this on each pair. The step then states that it reads routes only by violation and cap counts.
 - A pack change also moves a detour, because the straight length is its denominator. A move in a detour alone does not read as a change of a router.
-- A router that shares segments cuts `route.crossings`, so that count alone is no win.
-- A ratio of `route.crossings` needs the same method on both sides. A sample on one side and a full count on the other side gives no ratio, and the step counts the pair.
+- A router that shares segments cuts `route.crossings`, so that count alone is no win. Its partner `route.crossings.pairs` counts the crossings between two routes, also at a shared stretch. Read the two values together.
+- `joint.route.length` is a mean over the routes. The length of `highways` is a sum over the routes. In each of them, a shared stretch counts one time for each route.
+- A ratio of `route.crossings` or `route.crossings.pairs` needs the same method on both sides. A sample on one side and a full count on the other side gives no ratio, and the step counts the pair.
 
 ### The check of each night
 
@@ -637,7 +638,7 @@ The rules of the claim:
 - A band has at least 3 ratios. With fewer, the claim reads "no history" and has no score.
 - Each miss states its side, high or low, for each night. A miss on one side is a bias that a change can repair.
 - The wall of a round is the first start to the last end of its jobs. The wall of a night is the sum of its rounds, so it does not count the jobs between two rounds. If the read of the jobs fails, the wall reads "not read" and has no score.
-- `PAST_ROUND_WALLS` gives the walls of 11-03 and 11-05, so that the wall has a band on the first nights.
+- A night with no wall in its record gives no ratio for the wall band.
 - The planned value of round 2 comes after the race. So the night claim is known in full only after the plan of round 2.
 - The night record keeps the facts of its budget (`budget`): the gate minutes, the gates that it read, a failed read and the fallback. The page shows a thin budget with a warning.
 
@@ -648,6 +649,17 @@ The limits of the claim, stated before the first scored night:
 - **A wider interval buys hits.** So each night reports the width and the hits together. The partner of the width is a control: the q10 to the q90 of real shard minutes with the plan ignored. The control held on 28 of 47, at a mean width of x4.43, with 16 low and 3 high.
 - **The control tests the fill, not the model.** The planner fills each shard to the target, so the plan varies little inside a night. On units, the Spearman correlation of plan cost and real time reads 0.84 to 0.92. The model ranks units well, and does not tell one shard's time.
 - **Three nights are few.** The back-test of the night claim holds on 2 of 3 nights for job minutes (931 to 1,219 against 1,125, 211 to 320 against 354, 69 to 169 against 108). The first of these has a history of 2 rounds, so it proves almost nothing. A pass on the next 3 nights is reported as read.
+
+The reading of the first 46 scored nights, from 2026-11-06 to 2026-12-21, with `costClaimScore` on the records of `sweep-data`:
+
+| Claim | In the interval | Low | High |
+|---|---|---|---|
+| Job minutes of the night | 36 of 46 (78%) | 3 | 7 |
+| Wall of the night | 34 of 46 (74%) | 4 | 8 |
+
+- The first 3 scored nights have a Brier score of 0.04 on the job minutes. Their shard scores are 0.229, 0.100 and 0.095. So the claim passes the line of 0.25 that the change set.
+- The claim of the job minutes holds at 78%, close to its p of 0.8. The misses are more on the high side, so a night takes longer than its plan more often than shorter.
+- The width of the shard interval is over the provisional cap x5 on 44 of the 46 nights, and it goes up to x31.5. The night is the claim to plan with. The shard interval is too wide to plan one shard.
 
 ## The settings of the repository
 
