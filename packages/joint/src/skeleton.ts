@@ -1,5 +1,6 @@
 // The skeleton pairs (`docs/JOINT-BENCH.md`, "The route-first skeleton").
 // A sketch routes the edges on a coarse grid. The corridors of the sketch become obstacles, and the packer packs around them.
+import { dist } from "@mark1russell7/highways";
 import { clipPolyline, marginSides, type LayoutBox, type LayoutContainer, type Obstacle, type Point, type Rect } from "@mark1russell7/layout-contract";
 import { LANE_CAP, LANE_PACKS, LANE_PREFIX, LANE_ROUTERS, LANE_SEPARATOR, laneNeed, laneParts, mergeSpans, type LaneOptions } from "./lanes.ts";
 
@@ -313,7 +314,7 @@ export function corridorUse(skeleton: Skeleton, routes: readonly { readonly poin
   for (const { points } of routes)
     for (let i = 1; i < points.length; i++) {
       const [p, q] = [points[i - 1]!, points[i]!];
-      const from = (o: Point): number => Math.hypot(o.x - p.x, o.y - p.y);
+      const from = (o: Point): number => dist(o, p);
       all += from(q);
       // The grown rectangles overlap, so the spans of one segment join before the sum.
       const spans = rects.flatMap((r) => clipPolyline([p, q], r).map((part): [number, number] => [from(part[0]!), from(part[part.length - 1]!)]));

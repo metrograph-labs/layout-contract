@@ -84,7 +84,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L16 | blocked by L36 | P1 | A learned selector over the pair |
 | L25 | later | P3 | A cooperative time budget for portfolio() members |
 | L38 | later | P2 | A select rule learned on the joint records |
-| L48 | in progress | P2 | Route-first skeleton. The skeleton pairs, their measures and the prediction are done ("The route-first skeleton" of `docs/JOINT-BENCH.md`). The run of the 14 pairs on `joint-v2` is open |
+| L48 | in progress (the run of the 14 pairs is open) | P2 | Route-first skeleton |
 | L50 | blocked by the order after L101 | P1 | Force-directed refinement after pack |
 | L53 | blocked by the full cover run | P1 | Mark solved regions in the atlas |
 | L67 | later | P2 | Any objective, answered post hoc by the atlas |
