@@ -110,7 +110,7 @@ describe("the note of the types", () => {
   it("counts the types, the constraints, the rules and the gaps in its summary", () => {
     const summary = section("Summary");
     const [nodes, edges, constraints, document, out] = GROUPS.map((g) => rows(g).length);
-    expect(summary).toContain(`The contract has ${model.size} types: ${nodes} for the nodes, ${edges} for the edges, ${constraints} for the constraints, ${document} for the document and ${out} for the output.`);
+    expect(summary).toContain(`The contract has ${model.size} types. They are ${nodes} for the nodes, ${edges} for the edges, ${constraints} for the constraints, ${document} for the document and ${out} for the output.`);
     const held = rows("The constraints of an input").map((r) => r[3]!);
     const count = (value: string): number => held.filter((h) => h === value).length;
     expect(summary).toContain(
