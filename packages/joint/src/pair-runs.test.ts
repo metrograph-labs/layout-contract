@@ -120,3 +120,64 @@ describe("the browser entry", () => {
     expect(seen.has("env.ts")).toBe(false);
   });
 });
+
+describe("pairRuns with an engine that throws", () => {
+  const rows = PACK_ENTRIES.find((p) => p.id === "rows")!;
+  /** A pack entry that the shelf strategy refuses with an error, and a router entry that the predicates refuse with an error. */
+  const badPack = { id: "shelf-bad", strategy: "shelf", options: { fit: 3 } };
+  const badRouter = { id: "corners-bad", router: "corners", options: { margin: Number.NaN } };
+
+  it("writes a skipped record with the reason error: for a pack, and the pairs after it run", () => {
+    const records = runInput(three, undefined, { packs: [badPack, rows], routers: ["straight", "corners"] });
+    expect(records.map((r) => r.strategy)).toEqual(["shelf-bad+straight", "shelf-bad+corners", "rows+straight", "rows+corners"]);
+    for (const r of records.slice(0, 2)) {
+      expect(r.skipped).toMatch(/^error: .*shelf fit/);
+      expect(r.measures).toEqual({});
+      expect(r.deterministic).toBeNull();
+    }
+    // The pairs of the next pack entry have a hash, measures and no skip.
+    for (const r of records.slice(2)) {
+      expect(r.skipped).toBeUndefined();
+      expect(r.outputHash).toMatch(/^[0-9a-f]{16}$/);
+      expect(r.measures["route.ms"]).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("writes a skipped record with the reason error: for a router, and the routers after it run", () => {
+    const records = runInput(three, undefined, { packs: [rows], routers: [badRouter, "straight"] });
+    expect(records.map((r) => r.strategy)).toEqual(["rows+corners-bad", "rows+straight"]);
+    expect(records[0]!.skipped).toMatch(/^error: .*finite/);
+    expect(records[0]!.measures).toEqual({});
+    expect(records[1]!.skipped).toBeUndefined();
+    expect(records[1]!.outputHash).toMatch(/^[0-9a-f]{16}$/);
+  });
+
+  it("gives the reason of a lane pair and of an iteration pair whose pack or router throws", () => {
+    const variant = LANE_VARIANTS.find((v) => v.name === "lanes-sides")!;
+    const lane = (pack: string, router: string) => ({ id: `${variant.name}.${pack}.${router}`, variant, pack, router });
+    const iter = (pack: string, router: string) => ({ id: `${ITER_VARIANTS[0]!.name}.${pack}.${router}`, variant: ITER_VARIANTS[0]!, pack, router });
+    const records = runInput(three, undefined, {
+      packs: [badPack, rows],
+      routers: [badRouter, "corners"],
+      lanes: [lane("shelf-bad", "corners"), lane("rows", "corners-bad"), lane("rows", "corners")],
+      iterate: [iter("shelf-bad", "corners"), iter("rows", "corners-bad"), iter("rows", "corners")],
+    });
+    const byStrategy = new Map(records.map((r) => [r.strategy, r]));
+    for (const id of ["lanes-sides.shelf-bad.corners+corners", "lanes-iter1.shelf-bad.corners+corners"]) expect(byStrategy.get(id)?.skipped, id).toMatch(/^error: .*shelf fit/);
+    for (const id of ["lanes-sides.rows.corners-bad+corners-bad", "lanes-iter1.rows.corners-bad+corners-bad"]) expect(byStrategy.get(id)?.skipped, id).toMatch(/^error: .*finite/);
+    // The pairs after the failed pairs run to the end.
+    for (const id of ["lanes-sides.rows.corners+corners", "lanes-iter1.rows.corners+corners"]) {
+      expect(byStrategy.get(id)?.skipped, id).toBeUndefined();
+      expect(byStrategy.get(id)?.outputHash, id).toMatch(/^[0-9a-f]{16}$/);
+    }
+  });
+
+  it("skips a router for a graph above its limit of nodes, and runs the next router", () => {
+    const boxes = Array.from({ length: 10_001 }, (_, i) => ({ id: `b${i}`, w: 5, h: 5 }));
+    const big: LayoutInput = { schema: "layout-input/1", id: "test/many/s1", seed: 1, container: { fixed: "none" }, boxes, edges: [{ id: "e0", source: "b0", target: "b1" }] };
+    const records = runInput(big, undefined, { packs: [rows], routers: ["corners", "straight"] });
+    expect(records.map((r) => r.strategy)).toEqual(["rows+corners", "rows+straight"]);
+    expect(records[0]!.skipped).toBe("The graph has 10001 nodes, above the limit 10000 of the router.");
+    expect(records[1]!.skipped).toBeUndefined();
+  }, 60_000);
+});
