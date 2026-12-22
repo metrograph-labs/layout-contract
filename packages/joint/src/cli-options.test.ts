@@ -65,11 +65,11 @@ describe("the scripts take their options from the module", () => {
   };
 
   it("each script stops on a wrong option name and on a number that is not a number", { timeout: 60_000 }, () => {
-    for (const [script, command] of [["bench.mjs", ["plan"]], ["sweep.mjs", ["plan"]], ["fit-cost.mjs", []], ["fit-config-cost.ts", []], ["time-arms.ts", ["verdict"]], ["sensitivity.mjs", []]] as const) {
+    for (const [script, command] of [["bench.ts", ["plan"]], ["sweep.ts", ["plan"]], ["fit-cost.ts", []], ["fit-config-cost.ts", []], ["time-arms.ts", ["verdict"]], ["sensitivity.ts", []]] as const) {
       expect(run(script, [...command, "--no-such-option", "1"]), script).toMatch(/Unknown option '--no-such-option'/);
     }
-    expect(run("bench.mjs", ["plan", "--shards", "two"])).toContain('The option --shards is a whole number of 1 or more, not "two".');
-    expect(run("sweep.mjs", ["plan", "--max-shards", "x"])).toContain('The option --max-shards is a number above 0, not "x".');
-    expect(run("sensitivity.mjs", ["--state", "x.json", "--draws", "many"])).toContain('The option --draws is a whole number of 1 or more, not "many".');
+    expect(run("bench.ts", ["plan", "--shards", "two"])).toContain('The option --shards is a whole number of 1 or more, not "two".');
+    expect(run("sweep.ts", ["plan", "--max-shards", "x"])).toContain('The option --max-shards is a number above 0, not "x".');
+    expect(run("sensitivity.ts", ["--state", "x.json", "--draws", "many"])).toContain('The option --draws is a whole number of 1 or more, not "many".');
   });
 });

@@ -58,6 +58,8 @@ The measure `routers-on-compare` counts the routers with a row in the newest joi
 
 The compare page shows the same counts below its routers, for the packers and the routers. It gives the count of pairs of the cover run, and each denominator from the registry of the pinned engine. It also gives the engine versions of the run and of the site. A strategy with no row in the run is in a list with its reason. `src/run-counts.ts` makes these counts at build time from the same names as `kpi-sources.json`.
 
+The measure `pairs-covered` counts the pairs of a packing strategy and a keyed router with a result. It reads the same runs as `packers-measured`. Two bench entries of one strategy count one time, and a packer that skipped each input gives no pair. The measure `pairs-keyed` gives the count of all such pairs. The section "A cover that grows" of `docs/JOINT-BENCH.md` tells how the first measure reaches the second.
+
 The measure `space-configs-<engine>` of `kpi.json` counts the configs of the stored space of an engine in `data/spaces/` (L148). It is the count `base` of `spaceSize` with 3 levels of each numeric param, so it has no meta option. The measure `space-configs-product` counts the pairs of the two spaces. Its time is the date of the older file. A new release of an engine changes the count only after `scripts/engine-spaces.ts` writes the new space.
 
 A run changes `data/stamps.json`. Set `inFlight` when a run starts on newer engines. Move the run to `runs` in the pull request of its data file. While a run is in flight, a test refuses another version of `packing` or `highways` in the joint benchmark (`inFlightFaults`). So a raise of an engine lands between two runs. The `runs` of a page name only the newest joint run, because the figures of the page come from it. An older result shows its own date in the list of results. The build stops when the stamp does not agree with the newest joint run. The Pages workflow runs the freshness gate on this file at each build and each morning. The age limit is the field `limit` (14 days), or a newer run in flight. The engine limit is 1 minor version behind npm at the start of the run. A run in flight for more than 14 days fails the gate, also when it is complete. So move it to `runs`, remove it, or put a resume run in its place in `inFlight`. The text `reason` of the limit states its arithmetic: 7 days between two starts, 2 days for the run, and 5 days for a repeat.
@@ -76,7 +78,7 @@ The Pages workflow and the site check start `pnpm --filter @layout-contract/site
 
 1. The script reads the list of the successful scheduled runs of `joint-bench.yml` on `main`. It takes the newest run that started after the run of `data/stamps.json`.
 2. It downloads the artifacts `joint-report` and `joint-carry-audit` of that run. The versions of the engines come from `carry.json`.
-3. It writes `data/joint/<run>.json` with `scripts/joint-data.mjs`, and puts the run in the stamp of each page. It removes a run in flight that started earlier.
+3. It writes `data/joint/<run>.json` with `scripts/joint-data.ts`, and puts the run in the stamp of each page. It removes a run in flight that started earlier.
 
 A failed read or a bad result gives a warning in the log, and the committed data stays. The freshness gate then judges the age of the committed data, so a site that does not refresh turns red after 14 days.
 
@@ -145,7 +147,7 @@ The steps below are for a manual run. The records of a run are CI artifacts, and
 
 3. Commit `packages/site/data/joint/<run>.json`. The site shows the newest result first, and a list gives the other results. Give `--cover on` for a cover run. The site marks that result and tells that its floors do not compare with older runs. Give `--short on` for a short run of some chosen pairs (the workflow input `pairs`). The site marks it, and opens on the newest full run. A short run is not a cover run, so the script refuses both flags on one file. Until a cover run is in `data/joint/`, each covered entry has the tag "waiting for the first cover run". The next build removes the tag when that file lands.
 
-The option `--response <dir>/response.json` also writes `data/response/<run>.json`, the record of the response explorer. `bench.mjs analyze` puts `response.json` beside `report.json`. Keep only the newest file, because each file has approximately 5 MB. The weekly run gives this option itself, so the explorer shows the run of the home page. A bad `response.json` gives a warning, and the site then shows the run without a new record of the explorer.
+The option `--response <dir>/response.json` also writes `data/response/<run>.json`, the record of the response explorer. `bench.ts analyze` puts `response.json` beside `report.json`. Keep only the newest file, because each file has approximately 5 MB. The weekly run gives this option itself, so the explorer shows the run of the home page. A bad `response.json` gives a warning, and the site then shows the run without a new record of the explorer.
 
 A run that kept records of an earlier run (a carry, L147) gives three more options:
 
@@ -155,7 +157,7 @@ A run that kept records of an earlier run (a carry, L147) gives three more optio
 
 The script refuses one of these options without the other two. The page then shows the date of the measure run next to the date of the run, with the count of the kept records. A code bridge (rule B, `docs/JOINT-BENCH.md`) also shows its two commits and the size of its code audit. It also shows the 95 % upper bound of the rate of a difference. The age of the data reads the date of the run.
 
-The script `scripts/joint-data.mjs` keeps the headline cell (the rule `all` with the cap 1.25) and the same cell on the stress inputs. It also keeps the 6 cells of the headline inputs and the predictions of the run. The corpus is `joint-v2` by default. The option `--corpus` changes it.
+The script `scripts/joint-data.ts` keeps the headline cell (the rule `all` with the cap 1.25) and the same cell on the stress inputs. It also keeps the 6 cells of the headline inputs and the predictions of the run. The corpus is `joint-v2` by default. The option `--corpus` changes it.
 
 ### The strategy space of an engine
 

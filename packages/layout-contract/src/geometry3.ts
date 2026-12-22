@@ -6,8 +6,11 @@
 
 /** A point or a vector in 3D. */
 export interface Point3 {
+  /** The coordinate on the x axis. */
   readonly x: number;
+  /** The coordinate on the y axis. */
   readonly y: number;
+  /** The coordinate on the z axis. */
   readonly z: number;
 }
 
@@ -19,11 +22,17 @@ export const ORIGIN3: Point3 = { x: 0, y: 0, z: 0 };
  * `w` is the size along x, `h` is the size along y, and `d` is the size along z.
  */
 export interface Box3 {
+  /** The least coordinate on the x axis. */
   readonly x: number;
+  /** The least coordinate on the y axis. */
   readonly y: number;
+  /** The least coordinate on the z axis. */
   readonly z: number;
+  /** The size along the x axis. */
   readonly w: number;
+  /** The size along the y axis. */
   readonly h: number;
+  /** The size along the z axis. */
   readonly d: number;
 }
 
@@ -32,9 +41,13 @@ export interface Box3 {
  * The glTF format and three.js keep the four numbers in the same order.
  */
 export interface Rotation3 {
+  /** The x part of the quaternion. */
   readonly x: number;
+  /** The y part of the quaternion. */
   readonly y: number;
+  /** The z part of the quaternion. */
   readonly z: number;
+  /** The scalar part of the quaternion. */
   readonly w: number;
 }
 
@@ -46,7 +59,9 @@ export const NO_ROTATION3: Rotation3 = { x: 0, y: 0, z: 0, w: 1 };
  * It has no scale, because the size of a box is in the box.
  */
 export interface Transform3 {
+  /** The move, after the rotation. */
   readonly position: Point3;
+  /** The rotation about the origin. */
   readonly rotation: Rotation3;
 }
 

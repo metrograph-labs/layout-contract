@@ -1,4 +1,4 @@
-// The commands resume, carry and carry-audit of `scripts/bench.mjs`, as functions of texts (docs/JOINT-BENCH.md, section "Carry").
+// The commands resume, carry and carry-audit of `scripts/bench.ts`, as functions of texts (docs/JOINT-BENCH.md, section "Carry").
 // Each function takes the texts of the files that a command reads and gives the texts that it writes, so a test needs no folder and no process.
 // The script only reads the folder, calls the function, and writes the files.
 import { type LayoutRecord } from "@mark1russell7/layout-contract";

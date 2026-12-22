@@ -162,6 +162,8 @@ describe("siteKpiInput", () => {
       "packers-measured": "2026-10-28T00:00:00Z",
       "routers-on-compare": "2026-10-28T00:00:00Z",
       "routers-keyed": commitAt,
+      "pairs-covered": "2026-10-28T00:00:00Z",
+      "pairs-keyed": commitAt,
       "engines-current": npm.at,
       "engine-releases-behind-highways": npm.at,
       "engine-releases-behind-packing": npm.at,
@@ -176,7 +178,7 @@ describe("siteKpiInput", () => {
 
   it("leaves out each measure that reads npm when the read failed", () => {
     const input = siteKpiInput([run("2026-10-28", 130, {})], catalog, undefined, entries, commitAt, keyed);
-    expect(input?.measures.map((m) => m.id)).toEqual(["pairs-in-run", "pairs-shown", "packers-measured", "routers-on-compare", "routers-keyed"]);
+    expect(input?.measures.map((m) => m.id)).toEqual(["pairs-in-run", "pairs-shown", "packers-measured", "routers-on-compare", "routers-keyed", "pairs-covered", "pairs-keyed"]);
   });
 
   it("gives coverage-shown 1 only when the page shows a week view, with the date of the latest night (L52)", () => {
@@ -196,6 +198,8 @@ describe("siteKpiInput", () => {
       "packers-measured": [3, "2026-11-04T00:00:00Z"],
       "routers-on-compare": [3, "2026-11-04T00:00:00Z"],
       "routers-keyed": [3, commitAt],
+      "pairs-covered": [9, "2026-11-04T00:00:00Z"],
+      "pairs-keyed": [12, commitAt],
     });
   });
 
@@ -206,6 +210,26 @@ describe("siteKpiInput", () => {
     expect(input?.measures.find((m) => m.id === "packers-measured")?.value).toBe(1);
     expect(input?.measures.find((m) => m.id === "routers-on-compare")?.value).toBe(1);
     expect(input?.measures.find((m) => m.id === "routers-keyed")?.value).toBe(3);
+  });
+});
+
+describe("the measures pairs-covered and pairs-keyed", () => {
+  const now = { packing: "0.10.2", highways: "0.15.0" };
+  const covered = (files: readonly JointData[]) => siteKpiInput(files, catalog, npm, entries, commitAt, keyed)?.measures.find((m) => m.id === "pairs-covered")?.value;
+
+  it("counts a pair of a strategy one time, also with two entries of the strategy", () => {
+    expect(covered([coverOf(run("2026-11-07", 4, now, ["shelf", "shelf-next"], ["corners", "trunks"]))])).toBe(2);
+  });
+
+  it("counts no pair of a router outside the registry, and no pair of a strategy that is not in the catalog", () => {
+    expect(covered([coverOf(run("2026-11-07", 6, now, ["shelf", "gone"], ["corners", "portfolio", "shared-p2"]))])).toBe(1);
+  });
+
+  it("adds the pairs of a short run at the engines of the cover run, and not of other engines", () => {
+    const cover = coverOf(run("2026-11-07", 2, now, ["shelf"], ["corners", "trunks"]));
+    const added = shortOf(run("2026-11-08", 2, now, ["rows"], ["corners", "steiner"]));
+    expect(covered([cover, added])).toBe(4);
+    expect(covered([cover, { ...added, versions: { packing: "0.7.0", highways: "0.14.0" } }])).toBe(2);
   });
 });
 
@@ -223,6 +247,8 @@ describe("coverageRuns and countOverRuns", () => {
       "pairs-shown": [5, "2026-11-07T00:00:00Z"],
       "packers-measured": [3, "2026-11-07T00:00:00Z"],
       "routers-on-compare": [3, "2026-11-07T00:00:00Z"],
+      "pairs-covered": [5, "2026-11-07T00:00:00Z"],
+      "pairs-keyed": [12, commitAt],
     });
   });
 

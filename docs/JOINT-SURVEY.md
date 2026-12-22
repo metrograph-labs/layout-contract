@@ -64,7 +64,7 @@ The session checked `layout-contract`, `packing` and `highways` for each row. Fo
 | J1 | Edge routing inside a force-directed layout | Dwyer 2006 | graph drawing | built | L87 |
 | J2 | Layout that keeps the topology of poly-line connectors | Dwyer 2009 | graph drawing | built | L87 |
 | J3 | Stress layout with ports and flow | Ruegg 2014 | graph drawing | queued | L62 |
-| J4 | Grid-like layout by soft and hard constraints | Kieffer 2013 | graph drawing | queued | L91 |
+| J4 | Grid-like layout by soft and hard constraints | Kieffer 2013 | graph drawing | built | L91 |
 | J5 | Curved edges by dummy vertices in a force layout | Finkel 2005 | graph drawing | rejected | L87 |
 | J6 | Near-Lombardi drawing by forces | Chernobelskiy 2012 | graph drawing | rejected | L87 |
 | J7 | Minimum-bend shape by network flow | Tamassia 1987 | graph drawing | queued | L48 |
@@ -83,9 +83,9 @@ The session checked `layout-contract`, `packing` and `highways` for each row. Fo
 | J20 | Lookahead routing and cell bloating | Kim 2011 | VLSI | built | L11 |
 | J21 | Iterated spreading by temporary inflation | Roy 2009 | VLSI | built | L11 |
 | J22 | White space by congestion | Yang 2003 | VLSI | built | L13 |
-| J23 | Joint learning of placement and routing | Cheng 2021 | VLSI | queued | L92 |
-| J24 | A graph network as a differentiable routability term | Hou 2024 | VLSI | queued | L92 |
-| J25 | Placement objectives that evolve from routing feedback | Chen 2026 | VLSI | queued | L90 |
+| J23 | Joint learning of placement and routing | Cheng 2021 | VLSI | rejected | L92 |
+| J24 | A graph network as a differentiable routability term | Hou 2024 | VLSI | built | L92 |
+| J25 | Placement objectives that evolve from routing feedback | Chen 2026 | VLSI | built | L90 |
 | J26 | Early global routing on a floorplan | Kar 2018 | VLSI | queued | L48 |
 | J27 | Floorplanning with pin assignment | Pedram 1990 | VLSI | rejected | L14 |
 | J28 | Pin assignment inside the floorplanner | Xu 2025 | VLSI | rejected | L14 |

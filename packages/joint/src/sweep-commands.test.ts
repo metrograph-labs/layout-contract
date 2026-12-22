@@ -1,6 +1,6 @@
-// Each command of `scripts/sweep.mjs` on a small fixture, each in its own process, with the flags of `sweep.yml` (roadmap item L85).
-// The commands of `bench.mjs` and `sensitivity.mjs` that no job of a pull request starts also run here, on small inputs.
-// `fit-cost.mjs` also runs here, on the log of a few inputs.
+// Each command of `scripts/sweep.ts` on a small fixture, each in its own process, with the flags of `sweep.yml` (roadmap item L85).
+// The commands of `bench.ts` and `sensitivity.ts` that no job of a pull request starts also run here, on small inputs.
+// `fit-cost.ts` also runs here, on the log of a few inputs.
 // A crash at load time or in a command then fails the pull request, not the night. The night of 2026-11-02 failed in summarize on such a crash.
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -57,13 +57,13 @@ function trim(night: string): void {
 /** This function runs one night as `sweep.yml` does: plan, run, race, run, summarize, and the check before the push. It gives the date that the check prints. */
 function night(date: string, data: string, branch: string, extra: readonly string[] = []): string {
   const at = (name: string) => join(dir, date, name);
-  start("sweep.mjs", ["plan", "--data", data, "--out", at("night"), "--date", date, ...LIMITS, ...extra]);
+  start("sweep.ts", ["plan", "--data", data, "--out", at("night"), "--date", date, ...LIMITS, ...extra]);
   trim(join(date, "night"));
-  start("sweep.mjs", ["run", "--plan", at("night"), "--shard", "0", "--out", at("records1"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
-  start("sweep.mjs", ["race", "--night", at("night"), "--records", at("records1"), "--out", at("night2"), ...LIMITS]);
+  start("sweep.ts", ["run", "--plan", at("night"), "--shard", "0", "--out", at("records1"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
+  start("sweep.ts", ["race", "--night", at("night"), "--records", at("records1"), "--out", at("night2"), ...LIMITS]);
   trim(join(date, "night2"));
-  start("sweep.mjs", ["run", "--plan", at("night2"), "--shard", "0", "--out", at("records2"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
-  start("sweep.mjs", ["summarize", "--night", at("night2"), "--records", at("records2"), "--data", data, "--out", at("out"), "--run", "1"]);
+  start("sweep.ts", ["run", "--plan", at("night2"), "--shard", "0", "--out", at("records2"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
+  start("sweep.ts", ["summarize", "--night", at("night2"), "--records", at("records2"), "--data", data, "--out", at("out"), "--run", "1"]);
   return start("next-night.ts", [at("out"), branch]).trim();
 }
 
@@ -108,7 +108,7 @@ describe("the commands of the sweep script", () => {
 
     // The sensitivity script reads the state of an epoch of the data branch.
     const state = join(dir, "2026-01-02", "out", "epochs", index.latest, "state.json");
-    expect(start("sensitivity.mjs", ["--state", state, "--draws", "20", "--seed", "1"])).toContain("|");
+    expect(start("sensitivity.ts", ["--state", state, "--draws", "20", "--seed", "1"])).toContain("|");
 
     // The first night of a new epoch measures the step. Here the old epoch has the same engines, so each ratio is 1.
     const old = index.latest.replace("packing-", "packing-old-");
@@ -119,7 +119,7 @@ describe("the commands of the sweep script", () => {
     writeFileSync(oldState, JSON.stringify({ ...JSON.parse(readFileSync(oldState, "utf8")), epoch: old }));
     writeFileSync(join(data, "index.json"), JSON.stringify({ ...index, latest: old, epochs: { [old]: index.epochs[index.latest] } }));
     const out = join(dir, "step-out");
-    start("sweep.mjs", ["summarize", "--night", join(dir, "2026-01-02", "night2"), "--records", join(dir, "2026-01-02", "records2"), "--data", data, "--out", out, "--run", "1"]);
+    start("sweep.ts", ["summarize", "--night", join(dir, "2026-01-02", "night2"), "--records", join(dir, "2026-01-02", "records2"), "--data", data, "--out", out, "--run", "1"]);
     const stepped = JSON.parse(readFileSync(join(out, "index.json"), "utf8")) as { epochs: Record<string, { step: EpochStep }> };
     const step = stepped.epochs[index.latest]!.step;
     // The same run states what the old epoch left open. The line is absent on the later nights of an epoch.
@@ -154,20 +154,20 @@ describe("the command of the sweep script that reads the last gates", () => {
     mkdirSync(gates);
     const jobs = [{ name: "probe", conclusion: "success", startedAt: "2026-11-04T00:00:00Z", completedAt: "2026-11-04T05:03:00Z" }];
     writeFileSync(join(gates, "1.json"), JSON.stringify({ headSha: "a", jobs }));
-    const text = start("sweep.mjs", ["gate-estimate", "--runs", gates, "--date", "2026-12-20"]);
+    const text = start("sweep.ts", ["gate-estimate", "--runs", gates, "--date", "2026-12-20"]);
     expect(text.split(" ")[0]).toBe("303");
     expect(text).toContain("1: longest job 303, 303 job minutes");
   });
 
   it("holds no time for the weekly gate on a day that is not a Sunday", { timeout: 60_000 }, () => {
-    const text = start("sweep.mjs", ["gate-estimate", "--runs", join(dir, "gates"), "--date", "2026-12-21"]);
+    const text = start("sweep.ts", ["gate-estimate", "--runs", join(dir, "gates"), "--date", "2026-12-21"]);
     // The budget step takes the first word as the minutes, and it reads the word "fallback" as a thin budget.
     expect(text.trim()).toBe(`0 ${NO_GATE_TODAY}`);
     expect(text).not.toContain("fallback");
   });
 
   it("gives the fallback when the folder holds no gate", { timeout: 60_000 }, () => {
-    const text = start("sweep.mjs", ["gate-estimate", "--runs", join(dir, "no-gates"), "--date", "2026-12-20"]);
+    const text = start("sweep.ts", ["gate-estimate", "--runs", join(dir, "no-gates"), "--date", "2026-12-20"]);
     expect(text.split(" ")[0]).toBe("360");
     expect(text).toContain("no gate with job times, so the fallback");
   });
@@ -176,24 +176,24 @@ describe("the command of the sweep script that reads the last gates", () => {
 describe("the commands of the bench script that the nightly gate starts", () => {
   it("plan the gate, probe a small input and examine the probe", { timeout: 120_000 }, () => {
     const at = (name: string) => join(dir, "bench", name);
-    const groups = start("bench.mjs", ["families"]);
+    const groups = start("bench.ts", ["families"]);
     expect((JSON.parse(groups) as string[]).length).toBe(101);
     writeFileSync(join(dir, "groups.json"), groups);
-    const jobs = JSON.parse(start("bench.mjs", ["jobs", "--groups", join(dir, "groups.json"), "--modes", "bench-6144", "--repeats", "1", "--limits", "on"])) as { mode: string }[];
+    const jobs = JSON.parse(start("bench.ts", ["jobs", "--groups", join(dir, "groups.json"), "--modes", "bench-6144", "--repeats", "1", "--limits", "on"])) as { mode: string }[];
     expect(jobs.filter((j) => j.mode === "measure-6144")).toHaveLength(3);
     // The nightly gives the jobs with limits the probes of a refit after a change of the versions.
-    const change = start("bench.mjs", ["engine-change"]).trim();
-    const auto = JSON.parse(start("bench.mjs", ["jobs", "--groups", join(dir, "groups.json"), "--modes", "bench-6144", "--repeats", "1", "--limits", "on", "--limit-repeats", "auto"])) as { mode: string }[];
+    const change = start("bench.ts", ["engine-change"]).trim();
+    const auto = JSON.parse(start("bench.ts", ["jobs", "--groups", join(dir, "groups.json"), "--modes", "bench-6144", "--repeats", "1", "--limits", "on", "--limit-repeats", "auto"])) as { mode: string }[];
     expect(auto.filter((j) => j.mode === "measure-6144")).toHaveLength(change === "" ? 3 : 15);
-    expect(start("bench.mjs", ["plan", "--shards", "2", "--slice", "pr"])).not.toBe("");
+    expect(start("bench.ts", ["plan", "--shards", "2", "--slice", "pr"])).not.toBe("");
 
     // The probe step of `memory-probe.yml` writes these files next to the output of the probe.
     const input = "joint-v2/edge-cases.empty.e-medium.random.none.free.sp-both/s2";
-    start("bench.mjs", ["probe", "--inputs", input, "--out", at("probes/1")]);
+    start("bench.ts", ["probe", "--inputs", input, "--out", at("probes/1")]);
     for (const [name, text] of [["status.txt", "0"], ["input.txt", input], ["mode.txt", "bench-6144"]]) writeFileSync(at(`probes/1/${name}`), `${text}
 `);
     writeFileSync(at("jobs.json"), JSON.stringify([{ input, mode: "bench-6144", repeat: 1 }]));
-    expect(start("bench.mjs", ["gate", "--probes", at("probes"), "--expected", at("jobs.json")])).toContain("gate: pass");
+    expect(start("bench.ts", ["gate", "--probes", at("probes"), "--expected", at("jobs.json")])).toContain("gate: pass");
     expect(readFileSync(at("probes/gate.md"), "utf8")).toContain("### Memory gate: pass");
   });
 
@@ -213,7 +213,7 @@ describe("the commands of the bench script that the nightly gate starts", () => 
       }
     }
     const head = "ef71e84000000000000000000000000000000000";
-    expect(start("bench.mjs", ["refit", "--probes", at("probes"), "--run", "7", "--url", "https://example.test/7", "--head", head, "--out", at("out")])).toContain("refit: valid.");
+    expect(start("bench.ts", ["refit", "--probes", at("probes"), "--run", "7", "--url", "https://example.test/7", "--head", head, "--out", at("out")])).toContain("refit: valid.");
     const refit = JSON.parse(readFileSync(at("out/refit.json"), "utf8")) as { run: number; head: string; refused: string[]; data: { head: string; engines: unknown; probes: Record<string, { allocMb: number[] }> } };
     expect(refit).toMatchObject({ run: 7, head, refused: [], data: { head: "ef71e84", engines } });
     expect(Object.keys(refit.data.probes)).toEqual(inputs);
@@ -225,7 +225,7 @@ describe("the commands of the bench script that the nightly gate starts", () => 
 describe("the command of the bench script that the probe of a carry starts", () => {
   it("prints the engines of the lockfile of a commit as name@version", () => {
     // The probe job of `joint-bench.yml` gives this output to `pnpm add` (L147).
-    const out = start("bench.mjs", ["carry-engines", "--commit", "HEAD"]).trim();
+    const out = start("bench.ts", ["carry-engines", "--commit", "HEAD"]).trim();
     expect(out).toMatch(/^@mark1russell7\/packing@\d+\.\d+\.\d+ @mark1russell7\/highways@\d+\.\d+\.\d+$|^@mark1russell7\/highways@\d+\.\d+\.\d+ @mark1russell7\/packing@\d+\.\d+\.\d+$/);
   });
 });
@@ -249,18 +249,18 @@ describe("the commands of the bench script that resume and carry a run", () => {
   it("resume keeps the pair of the stamp of this code, and leaves out a pair of another stamp", { timeout: 120_000 }, () => {
     const records = earlier("resume", "0000000000000000");
     const left = join(dir, "resume", "left");
-    const out = start("bench.mjs", ["resume", "--records", records, "--out", left]);
+    const out = start("bench.ts", ["resume", "--records", records, "--out", left]);
     expect(out).toMatch(/^Stamp [0-9a-f]{16}: 0 of \d+ pairs kept\. Left out: 1 of another stamp,/m);
     expect(readFileSync(join(left, PRIOR_PAIRS_FILE), "utf8")).toBe("");
     // The line has the printed stamp now, so the pair stays.
     const stamp = /^Stamp ([0-9a-f]{16})/.exec(out)![1]!;
     const same = earlier("resume2", stamp);
     const kept = join(dir, "resume2", "kept");
-    expect(start("bench.mjs", ["resume", "--records", same, "--out", kept])).toMatch(/: 1 of \d+ pairs kept\. Left out: 0 of another stamp, 0 of another input or pair, 0 cut lines, 0 with no record\./);
+    expect(start("bench.ts", ["resume", "--records", same, "--out", kept])).toMatch(/: 1 of \d+ pairs kept\. Left out: 0 of another stamp, 0 of another input or pair, 0 cut lines, 0 with no record\./);
     expect(readFileSync(join(kept, "prior-0.jsonl"), "utf8")).toBe(`${JSON.stringify(record)}\n`);
     expect(JSON.parse(readFileSync(join(kept, PRIOR_PAIRS_FILE), "utf8")) as { stamp: string }).toMatchObject({ stamp, input: record.input, strategy: record.strategy });
     // A resume without --out stops with an error.
-    expect(() => start("bench.mjs", ["resume", "--records", same])).toThrow();
+    expect(() => start("bench.ts", ["resume", "--records", same])).toThrow();
   });
 
   it("carry keeps the records over two engine versions, and carry-audit passes on equal records and fails on another record", { timeout: 120_000 }, () => {
@@ -272,7 +272,7 @@ describe("the commands of the bench script that resume and carry a run", () => {
       return file;
     };
     const out = join(dir, "carry", "out");
-    const printed = start("bench.mjs", ["carry", "--records", records, "--from", probe("1.0.0"), "--to", probe("1.0.1"), "--from-commit", "HEAD", "--run", "7", "--out", out]);
+    const printed = start("bench.ts", ["carry", "--records", records, "--from", probe("1.0.0"), "--to", probe("1.0.1"), "--from-commit", "HEAD", "--run", "7", "--out", out]);
     expect(printed).toContain("Carry from stamp 1111111111111111 to ");
     expect(printed).toContain("1 records, 1 carried (1 of them in the audit");
     const summary = JSON.parse(readFileSync(join(out, "carry.json"), "utf8")) as { records: number; audit: number; kept: number };
@@ -284,10 +284,10 @@ describe("the commands of the bench script that resume and carry a run", () => {
     mkdirSync(measured, { recursive: true });
     writeFileSync(join(measured, "records-0.jsonl"), `${JSON.stringify(record)}\n`);
     const report = join(dir, "carry", "audit.json");
-    expect(start("bench.mjs", ["carry-audit", "--audit", join(out, "carry-audit.jsonl"), "--records", measured, "--out", report])).toContain("1 pairs, 0 with another record, 0 not measured");
+    expect(start("bench.ts", ["carry-audit", "--audit", join(out, "carry-audit.jsonl"), "--records", measured, "--out", report])).toContain("1 pairs, 0 with another record, 0 not measured");
     expect(JSON.parse(readFileSync(report, "utf8")) as { pairs: number }).toMatchObject({ pairs: 1 });
     writeFileSync(join(measured, "records-0.jsonl"), `${JSON.stringify({ ...record, hard: { ...record.hard, "pack.overlap": 5 } })}\n`);
-    expect(() => start("bench.mjs", ["carry-audit", "--audit", join(out, "carry-audit.jsonl"), "--records", measured])).toThrow();
+    expect(() => start("bench.ts", ["carry-audit", "--audit", join(out, "carry-audit.jsonl"), "--records", measured])).toThrow();
   });
 });
 
@@ -301,27 +301,27 @@ describe("the commands of the bench script on a run that stopped", () => {
 
   it("run stops at its deadline, resume keeps its pairs, and the next run measures only the other pairs", { timeout: 120_000 }, () => {
     // One shard of 8 ends, and one run stops at its deadline before its first pair.
-    start("bench.mjs", ["run", ...short, "--shards", "8", "--shard", "0", "--out", at("records/first")]);
-    expect(start("bench.mjs", ["run", ...short, "--deadline-minutes", "0", "--out", at("records/late")])).toContain("stopped at the deadline of 0 minutes");
+    start("bench.ts", ["run", ...short, "--shards", "8", "--shard", "0", "--out", at("records/first")]);
+    expect(start("bench.ts", ["run", ...short, "--deadline-minutes", "0", "--out", at("records/late")])).toContain("stopped at the deadline of 0 minutes");
     const late = endOf("records/late") as { pairsMissing: number };
     expect(late).toMatchObject({ state: "ended", pairsDone: 0, stopped: true });
     const first = keysOf(at("records/first/records-0.jsonl"));
     expect(first.length).toBeGreaterThan(0);
     expect(first.length).toBeLessThan(late.pairsMissing);
 
-    expect(start("bench.mjs", ["resume", ...short, "--records", at("records"), "--out", at("prior")])).toContain(`${first.length} of ${late.pairsMissing} pairs kept.`);
+    expect(start("bench.ts", ["resume", ...short, "--records", at("records"), "--out", at("prior")])).toContain(`${first.length} of ${late.pairsMissing} pairs kept.`);
     const prior = ["--prior", at(join("prior", PRIOR_PAIRS_FILE))];
-    expect(start("bench.mjs", ["plan", ...short, "--shards", "2", ...prior])).toContain(`${first.length} pairs of ${late.pairsMissing} have records. The plan holds only the missing pairs.`);
+    expect(start("bench.ts", ["plan", ...short, "--shards", "2", ...prior])).toContain(`${first.length} pairs of ${late.pairsMissing} have records. The plan holds only the missing pairs.`);
 
     // The second run ends with no missing pair. The two runs together have each pair one time.
-    start("bench.mjs", ["run", ...short, ...prior, "--out", at("next")]);
+    start("bench.ts", ["run", ...short, ...prior, "--out", at("next")]);
     expect(endOf("next")).toMatchObject({ state: "ended", pairsDone: late.pairsMissing - first.length, pairsMissing: 0, stopped: false });
     const all = [...first, ...keysOf(at("next/records-0.jsonl"))];
     expect(all).toHaveLength(late.pairsMissing);
     expect(new Set(all).size).toBe(all.length);
 
     // The margin set of a run reads the same pair files.
-    const margins = JSON.parse(start("bench.mjs", ["margins", "--slice", "pr", "--records", at("next"), "--run", "7", "--commit", "abc", "--engines", "packing=1.0.0,highways=2.0.0"])) as { specs: Record<string, number> };
+    const margins = JSON.parse(start("bench.ts", ["margins", "--slice", "pr", "--records", at("next"), "--run", "7", "--commit", "abc", "--engines", "packing=1.0.0,highways=2.0.0"])) as { specs: Record<string, number> };
     expect(margins).toMatchObject({ corpus: SET_V2, run: 7, commit: "abc", engines: { packing: "1.0.0", highways: "2.0.0" }, pairs: ["rows+corners", "rows+portfolio"] });
     expect(Object.keys(margins.specs).length).toBeGreaterThan(0);
   });
@@ -329,20 +329,20 @@ describe("the commands of the bench script on a run that stopped", () => {
   it("carry-probe writes a probe that the command carry reads, with the engines of this process", { timeout: 60_000 }, () => {
     // Shard 1 has one input and no routers. The routers of shard 0 take 40 s, and `carry.test.ts` examines them on one input.
     const file = at("probe/1.json");
-    expect(start("bench.mjs", ["carry-probe", "--slice", "pr", "--shards", "30", "--shard", "1", "--out", file])).toContain(`Probe of shard 1 of 30: ${PACK_ENTRIES.length} pack probes, 0 routers`);
+    expect(start("bench.ts", ["carry-probe", "--slice", "pr", "--shards", "30", "--shard", "1", "--out", file])).toContain(`Probe of shard 1 of 30: ${PACK_ENTRIES.length} pack probes, 0 routers`);
     const probe = JSON.parse(readFileSync(file, "utf8")) as { schema: string; engines: Record<string, string>; packs: Record<string, string> };
     expect(probe).toMatchObject({ schema: CARRY_PROBE_SCHEMA, corpus: SET_V2, routers: {} });
     expect(Object.keys(probe.engines).sort()).toEqual(["highways", "layout-contract", "packing"]);
     const input = Object.keys(probe.packs)[0]!.split("\n")[1]!;
     expect(Object.keys(probe.packs)).toEqual(PACK_ENTRIES.map((p) => packKey(p.id, input)));
-    expect(() => start("bench.mjs", ["carry-probe"])).toThrow();
+    expect(() => start("bench.ts", ["carry-probe"])).toThrow();
   });
 
   it("analyze prints the claims of a run with a skeleton pair, and gives no decision for a part of the pairs", { timeout: 120_000 }, () => {
     // The job plan of the workflow takes a run of chosen pairs only with a pair budget, so the budget holds the skeleton pair too.
     const pairs = ["--slice", "pr", "--pairs", "lanes-skeleton.rows.corners+corners", "--pair-budget", "5"];
-    expect(start("bench.mjs", ["run", ...pairs, "--out", at("skeleton")])).toMatch(/0 pairs missing, 0 over budget, 0 not run, 1 processes/);
-    expect(start("bench.mjs", ["analyze", "--slice", "pr", "--records", at("skeleton"), "--out", at("skeleton-report")])).toContain("Decision: The records give no decision.");
+    expect(start("bench.ts", ["run", ...pairs, "--out", at("skeleton")])).toMatch(/0 pairs missing, 0 over budget, 0 not run, 1 processes/);
+    expect(start("bench.ts", ["analyze", "--slice", "pr", "--records", at("skeleton"), "--out", at("skeleton-report")])).toContain("Decision: The records give no decision.");
     const read = JSON.parse(readFileSync(at("skeleton-report/skeletons.json"), "utf8")) as { claims: { id: string; noRead?: true }[]; gains: { pair: string }[]; decision: string };
     expect(read.claims.map((c) => c.id)).toEqual(["K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9"]);
     expect(read.gains.map((g) => g.pair)).toEqual(["lanes-skeleton.rows.corners+corners"]);
@@ -358,12 +358,12 @@ describe("the commands of the bench script on a run that stopped", () => {
       CONFIRM_PAIRS.map((strategy) => JSON.stringify({ strategy, input: e.id, seed: Number(/\d+$/.exec(e.id)![0]), hard: {}, measures: { ...guards, "joint.fill": (fills[strategy] ?? 0.5) + (i % 3) * 1e-4 }, ms: 10 })));
     mkdirSync(at("confirm"), { recursive: true });
     writeFileSync(at("confirm/records-0.jsonl"), `${made.join("\n")}\n`);
-    expect(start("bench.mjs", ["confirm", "--confirm", "on", "--records", at("confirm"), "--out", at("decision")])).toContain(`The confirmation: confirmed, the chosen pair ${CONFIRM_ITER2}.`);
+    expect(start("bench.ts", ["confirm", "--confirm", "on", "--records", at("confirm"), "--out", at("decision")])).toContain(`The confirmation: confirmed, the chosen pair ${CONFIRM_ITER2}.`);
     const report = JSON.parse(readFileSync(at("decision/confirm.json"), "utf8")) as { confirmed: boolean };
     expect(report.confirmed).toBe(true);
     expect(readFileSync(at("decision/confirm.md"), "utf8")).toContain(CONFIRM_ITER2);
     // The records of another run cannot give the decision by mistake.
-    expect(() => start("bench.mjs", ["confirm", "--records", at("confirm")])).toThrow();
+    expect(() => start("bench.ts", ["confirm", "--records", at("confirm")])).toThrow();
   });
 });
 
@@ -375,7 +375,7 @@ describe("the command of the fit script that writes the cost model", () => {
     mkdirSync(join(dir, "fit-logs"));
     writeFileSync(join(dir, "fit-logs", "run.log"), `${log}\n`);
     const out = join(dir, "fit-cost.json");
-    const text = start("fit-cost.mjs", ["--logs", join(dir, "fit-logs"), "--run", "5", "--commit", "abc", "--out", out]);
+    const text = start("fit-cost.ts", ["--logs", join(dir, "fit-logs"), "--run", "5", "--commit", "abc", "--out", out]);
     expect(text).toContain("12 inputs");
     expect(text).toContain("the terms pair");
     const model = parseCostModel(readFileSync(out, "utf8"));
@@ -383,6 +383,6 @@ describe("the command of the fit script that writes the cost model", () => {
     expect(Object.keys(model.specs).length).toBeGreaterThan(0);
     // A log with no input of the corpus is an error.
     writeFileSync(join(dir, "fit-logs", "run.log"), "nothing here\n");
-    expect(() => start("fit-cost.mjs", ["--logs", join(dir, "fit-logs"), "--run", "5", "--commit", "abc", "--out", out])).toThrow();
+    expect(() => start("fit-cost.ts", ["--logs", join(dir, "fit-logs"), "--run", "5", "--commit", "abc", "--out", out])).toThrow();
   });
 });

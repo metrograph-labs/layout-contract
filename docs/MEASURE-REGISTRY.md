@@ -118,9 +118,9 @@ The first survey read the contract 0.9.5:
   - `stability.moved`: `pack.stability.moved` is "share", and the other two are "0 to 1".
 - The 116 measures of `highways` have no range. The rows of `MEASURES` have no `min` and no `max`.
 
-After the unit rules of L65 part 2, the contract uses `share`, and the twin `fill` has no conflict. Two twins stay, with 6 of 160 ids: `stability.mean` and `stability.moved`. The units of `packing` and `highways` change in their next versions:
+After the unit rules of L65 part 2, the contract uses `share`, and the twin `fill` has no conflict. Two twins stay, with 6 of 160 ids: `stability.mean` and `stability.moved`. The units of `packing` and `highways` change in the next version of each. The main branches have the change since 2026-12-22, and 0.20.0 of each engine does not have it:
 
-- `highways` 0.19.0: `min` and `max` on each row of `MEASURES`. The unit `share` for each share and flag, `no unit` for a signed range, and `W` for the lengths of stability.
+- `highways`: `min` and `max` on each row of `MEASURES`. The unit `share` for each share and flag, `no unit` for a signed range, and `W` for the lengths of stability.
 - `packing`: the unit `share` for the rows `0 to 1` and `boolean`, and `W` for the lengths of stability.
 
 The L65 predictions:
@@ -131,7 +131,7 @@ The L65 predictions:
 The ideas of the survey, and their state:
 
 - One word for a share from 0 to 1 in each source: the unit rules above. The contract follows them, and `packing` and `highways` change in their next versions.
-- A range for each row of the `highways` measures, so that an objective can normalize them: `highways` 0.19.0. Until then, a row with no range gets the rule `none` with a reason.
+- A range for each row of the `highways` measures, so that an objective can normalize them: the version of `highways` after 0.20.0. Until then, a row with no range gets the rule `none` with a reason.
 - One unit for the length of stability in each stage: `W`.
 - A spec with no code is debt. The two joint stability measures were planned at that time. The stability read of the sweep (`docs/SWEEP.md`) computes them since 2026-12-22.
 
@@ -148,3 +148,5 @@ The joint bench moves to `packing` 0.17.3 and `highways` 0.17.1 (L163). Thus `do
 ### The survey of 2026-12-22
 
 The contract has 9 more measures: the structure family and the two orbit measures. The survey has 174 distinct ids: 19 of the contract, 35 of `packing` and 120 of `highways`. No id has two units or two directions, and the two twins stay.
+
+The survey keeps the range of a row of `highways` as soon as the row has one. Thus an update of the engine gives each route measure its rule, with no change of code here.

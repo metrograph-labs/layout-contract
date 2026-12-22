@@ -1,7 +1,7 @@
-import { type LayoutBox, type LayoutInput, type Port, SIDES } from "@mark1russell7/layout-contract";
+import { type LayoutBox, type LayoutInput, type Port, SIDES, stepRandom } from "@mark1russell7/layout-contract";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { CO_TERMS, DEMAND_LEAST, DEMAND_TERM, PORTS_TERM, WIRE_TERM } from "./co-terms.ts";
+import { ALIGN_MOVE, ALIGN_TERM, CO_TERMS, DEMAND_LEAST, DEMAND_TERM, PORTS_TERM, WIRE_TERM } from "./co-terms.ts";
 import { type EnergyTerm, energyProblem, placesOf } from "./energy.ts";
 import { placementFacts } from "./joint-measures.ts";
 
@@ -63,6 +63,45 @@ describe("the terms of the routes", () => {
     expect(read(DEMAND_TERM, inputOf([box("a", 0, 0), box("b", 60, 0), box("c", 30, 20)], [["a", "b"]]))).toBe(0);
     // Two edges between the same boxes share the whole area, so the overlap of the pair is the area times the square of the density.
     expect(read(DEMAND_TERM, inputOf([box("a", 0, 0), box("b", 60, 0)], [["a", "b"], ["a", "b"]]))).toBeCloseTo((60 * thin * density ** 2) / 2, 12);
+  });
+
+  it("give the distance to a straight edge", () => {
+    // The doors of a side of 10 go from 2.5 to 7.5, and the unit is 10.
+    const pair = (x: number, y: number): number => read(ALIGN_TERM, inputOf([box("a", 0, 0), box("b", x, y)], [["a", "b"]]));
+    expect(pair(40, 0)).toBe(0);
+    expect(pair(40, 5)).toBe(0);
+    expect(pair(40, 8)).toBeCloseTo(0.3, 12);
+    expect(pair(9, 40)).toBeCloseTo(0.4, 12);
+    expect(pair(60, 60)).toBe(1);
+    expect(read(ALIGN_TERM, inputOf([box("a", 0, 0), box("b", 60, 60)], []))).toBe(0);
+  });
+
+  it("give the distance to a straight edge between ports", () => {
+    const two = (a: Partial<LayoutBox>, x: number, y: number): number => read(ALIGN_TERM, { ...inputOf([box("a", 0, 0, a), box("b", x, y)], []), edges: [{ id: "e", source: "a", target: "b", sourcePort: "p" }] });
+    // The port is at (10, 1) and looks right. The door of `b` starts at 2.5, so `b` must move by 1.5.
+    expect(two({ ports: [{ id: "p", side: "right", along: 0.1 }] }, 40, 0)).toBeCloseTo(0.15, 12);
+    // A port on the other side, and a port on the top, cannot have a straight edge to a box at the right.
+    expect(two({ ports: [{ id: "p", side: "left", along: 0.1 }] }, 40, 0)).toBe(1);
+    expect(two({ ports: [{ id: "p", side: "top" }] }, 40, 0)).toBe(1);
+    expect(two({ ports: [{ id: "p", side: "top" }] }, 0, -40)).toBe(0);
+  });
+
+  it("move one end of a link by the least distance", () => {
+    const input = inputOf([box("a", 0, 0), box("b", 40, 8), box("c", 0, 40)], [["a", "b"], ["a", "c"]]);
+    const problem = energyProblem(input, { w: 100, h: 100 });
+    const next = ALIGN_MOVE.prepare(problem, input);
+    const random = stepRandom(3, "align");
+    const places = placesOf(problem);
+    const seen = Array.from({ length: 40 }, () => next(places, random, 0));
+    // The link to `c` is straight, so it gives no try. The other link moves `a` down or `b` up by 3, or one of them by 35 along x.
+    expect(seen).toContain(undefined);
+    const tries = new Set(seen.filter((t) => t !== undefined).map((t) => JSON.stringify(t)));
+    expect([...tries].sort()).toEqual([
+      { items: [0], to: [{ x: 0, y: 3 }] },
+      { items: [0], to: [{ x: 35, y: 0 }] },
+      { items: [1], to: [{ x: 40, y: 5 }] },
+      { items: [1], to: [{ x: 5, y: 8 }] },
+    ].map((t) => JSON.stringify(t)).sort());
   });
 
   it("change by the same number in the part of the moved boxes and in the full read", () => {

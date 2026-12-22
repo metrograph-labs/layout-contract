@@ -108,12 +108,13 @@ describe("no-overlap on two circles", () => {
     expect(shapesOverlap(disc("a", 0, 0, 10), disc("b", 27, 0, 10), undefined, 8)).toBe(true);
   });
 
-  it("counts by the bounding box for a circle beside a rectangle", () => {
+  it("counts by the distance to the corner for a circle beside a rectangle, since version 5", () => {
     const pair = [disc("a", 0, 0, 10), rect("r", 8, 8, 20, 20)];
     expect(Math.hypot(8, 8)).toBeGreaterThan(10);
-    expect(countOverlaps(pair)).toBe(1);
-    expect(shapesOverlap(pair[0]!, pair[1]!)).toBe(true);
-    expect(countOverlaps(pair, undefined, [{ a: "a", b: "r", gap: 0 }])).toBe(1);
+    expect(countOverlaps(pair)).toBe(0);
+    expect(shapesOverlap(pair[0]!, pair[1]!)).toBe(false);
+    expect(countOverlaps(pair, undefined, [{ a: "a", b: "r", gap: 0 }])).toBe(0);
+    expect(countOverlaps(pair, undefined, [{ a: "a", b: "r", gap: 2 }])).toBe(1);
   });
 });
 
@@ -245,18 +246,19 @@ describe("in-container on a circle", () => {
   });
 });
 
-describe("the stated limit of the exact count", () => {
-  const noOverlap = PACK_HARD_RULES.find((r) => r.id === "no-overlap")!;
-  const contained = PACK_HARD_RULES.find((r) => r.id === "in-container")!;
+describe("the stated limit of an exact count", () => {
+  // The two rules of version 4 had these limits. A rule of another package can state a limit in the same way.
+  const noOverlap = { ...PACK_HARD_RULES.find((r) => r.id === "no-overlap")!, limit: { reads: "neighbours", because: "a test", until: "2026-11-28" } } as const;
+  const contained = { ...PACK_HARD_RULES.find((r) => r.id === "in-container")!, limit: { reads: "container", because: "a test", until: "2026-11-28" } } as const;
   const circles = inContainer({ fixed: "size", shape: circleRegion }, [disc("a", 50, 50, 5), disc("b", 30, 50, 5)]);
   const beside = inContainer({ fixed: "size", w: 100, h: 100 }, [disc("a", 50, 50, 5), rect("r", 0, 0, 5, 5)]);
   const hole = inContainer({ fixed: "size", w: 100, h: 100 }, [disc("a", 50, 50, 5)], [{ id: "o", region: { kind: "rect", x: 0, y: 0, w: 5, h: 5 } }]);
   const polygon = inContainer({ fixed: "size", shape: { kind: "polygon", points: [[0, 0], [100, 0], [100, 100]] } }, [disc("a", 50, 50, 5)]);
 
-  it("reads each row of the table with a date", () => {
+  it("is in no row of the table since version 5", () => {
     expect(shapeSupportProblems(PACK_HARD_RULES)).toEqual([]);
-    expect(noOverlap.limit?.until).toBe("2026-11-28");
-    expect(contained.limit?.until).toBe("2026-11-28");
+    expect(PACK_HARD_RULES.filter((r) => r.limit !== undefined)).toEqual([]);
+    for (const input of [circles, beside, hole, polygon]) expect(checkShapes(input, PACK_HARD_RULES)).toEqual([]);
   });
 
   it("gives exact on circles alone, and safe on the inputs that the limit names", () => {
@@ -275,10 +277,10 @@ describe("the stated limit of the exact count", () => {
   });
 
   it("makes checkShapes refuse a limited input by default and accept it at the level safe", () => {
-    expect(checkShapes(circles, PACK_HARD_RULES)).toEqual([]);
-    expect(checkShapes(beside, PACK_HARD_RULES).map((b) => b.detail).join(" ")).toContain("only safe");
-    expect(checkShapes(beside, PACK_HARD_RULES, { level: "safe" })).toEqual([]);
-    expect(checkShapes({ id: "plain", boxes: [disc("a", 50, 50, 5)] }, PACK_HARD_RULES)).toEqual([]);
+    expect(checkShapes(circles, [noOverlap])).toEqual([]);
+    expect(checkShapes(beside, [noOverlap]).map((b) => b.detail).join(" ")).toContain("only safe");
+    expect(checkShapes(beside, [noOverlap], { level: "safe" })).toEqual([]);
+    expect(checkShapes({ id: "plain", boxes: [disc("a", 50, 50, 5)] }, [noOverlap])).toEqual([]);
   });
 
   it("refuses a bad limit", () => {
@@ -290,7 +292,7 @@ describe("the stated limit of the exact count", () => {
 describe("the rule version of a record", () => {
   it("reads version 1 from a record without the field", () => {
     expect(hardRuleOf({})).toBe(1);
-    expect(hardRuleOf({ hardRule: HARD_RULE_VERSION })).toBe(4);
+    expect(hardRuleOf({ hardRule: HARD_RULE_VERSION })).toBe(5);
   });
 
   it("refuses a field that is not a number", () => {

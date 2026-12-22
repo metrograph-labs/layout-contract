@@ -1,7 +1,8 @@
 // The energy terms that read what a router does with the boxes (`docs/CO-OPTIMIZATION.md`). They let a packer pay for its routes, with no router in the loop.
 // It does not use Node, so the site can use it in a Web Worker.
-import { type LayoutBox, type Point, type Port, portPoint, type Side } from "@mark1russell7/layout-contract";
+import { type LayoutBox, type Point, type Port, portPoint, randomInt, type Side } from "@mark1russell7/layout-contract";
 import { type EnergyProblem, type EnergyTerm, type Places } from "./energy.ts";
+import type { EnergyMove } from "./optimizer.ts";
 
 /** This function gives the links that read a moved box, each one time, or all the links without `moved`. */
 function linksToRead(problem: EnergyProblem, moved: readonly number[] | undefined): Iterable<number> {
@@ -160,5 +161,100 @@ export const DEMAND_TERM: EnergyTerm = {
   },
 };
 
+/** The part of a side at each corner that a straight edge without a port does not use, as a share of the side. */
+const CORNER = 0.25;
+
+/** The places on a box where a straight edge can leave it, from the corner of the box. `x` is for a vertical edge, and `y` for a horizontal edge. */
+interface Doors {
+  readonly x?: readonly [low: number, high: number];
+  readonly y?: readonly [low: number, high: number];
+  readonly side?: Side;
+}
+
+/** This function gives the doors of a port. A port with a place has a door of one point. A port with a side has doors for the edges through that side. */
+function doorsOf(box: LayoutBox, port: Port | undefined): Doors {
+  const at = port === undefined ? undefined : portPoint(box, port);
+  const side = port?.side ?? (at === undefined ? undefined : sideAt(box, at));
+  const x = at === undefined ? ([box.w * CORNER, box.w * (1 - CORNER)] as const) : ([at.x, at.x] as const);
+  const y = at === undefined ? ([box.h * CORNER, box.h * (1 - CORNER)] as const) : ([at.y, at.y] as const);
+  if (side === undefined) return { x, y };
+  return side === "top" || side === "bottom" ? { x, side } : { y, side };
+}
+
+/** The move along one axis that makes a link straight: the axis, and the signed distance that the end `b` must move. */
+interface Offset {
+  readonly axis: "x" | "y";
+  readonly by: number;
+}
+
+/** This function gives the signed distance from the interval `b` to the interval `a`. It is 0 when they have a common point. */
+const apart = (a: readonly [number, number], b: readonly [number, number]): number => (b[0] > a[1] ? a[1] - b[0] : b[1] < a[0] ? a[0] - b[1] : 0);
+
+/** This function tells if a side looks at a goal along the line of an edge. `along` is the signed way to the goal on that line. An end without a side looks at each goal. */
+function looksAt(side: Side | undefined, axis: "x" | "y", along: number): boolean {
+  if (side === undefined) return true;
+  const ahead = axis === "x" ? "bottom" : "right";
+  const back = axis === "x" ? "top" : "left";
+  return along > 0 ? side === ahead : along < 0 ? side === back : false;
+}
+
+/** This function gives the offsets of a link: one for each axis where its two doors look at each other. */
+function offsetsOf(boxes: readonly LayoutBox[], p: Places, a: number, b: number, from: Doors, to: Doors): Offset[] {
+  const out: Offset[] = [];
+  const dx = p.x[b]! + boxes[b]!.w / 2 - p.x[a]! - boxes[a]!.w / 2;
+  const dy = p.y[b]! + boxes[b]!.h / 2 - p.y[a]! - boxes[a]!.h / 2;
+  const line = (axis: "x" | "y", s: readonly [number, number], t: readonly [number, number], along: number): void => {
+    if (!looksAt(from.side, axis, along) || !looksAt(to.side, axis, -along)) return;
+    const at = p[axis];
+    out.push({ axis, by: apart([at[a]! + s[0], at[a]! + s[1]], [at[b]! + t[0], at[b]! + t[1]]) });
+  };
+  if (from.x !== undefined && to.x !== undefined) line("x", from.x, to.x, dy);
+  if (from.y !== undefined && to.y !== undefined) line("y", from.y, to.y, dx);
+  return out;
+}
+
+/** This function gives the doors of the two ends of each link. */
+const linkDoors = ({ boxes, links }: EnergyProblem): (readonly [Doors, Doors])[] => links.map((l) => [doorsOf(boxes[l.a]!, l.portA), doorsOf(boxes[l.b]!, l.portB)] as const);
+
+/**
+ * The alignment of the linked boxes: the mean least move of a box that makes its edge one straight line, in length units.
+ * A link has the value 0 when its two boxes have a common part along one axis, without the corners. Its value is at most 1.
+ * A port with a place must be on the line, and its side must look at the other box. The boxes between the two ends do not count.
+ */
+export const ALIGN_TERM: EnergyTerm = {
+  id: "align",
+  prepare: (problem) => {
+    const { boxes, links, unit } = problem;
+    const doors = linkDoors(problem);
+    return (p, moved) => {
+      let sum = 0;
+      for (const k of linksToRead(problem, moved)) {
+        const { a, b } = links[k]!;
+        sum += offsetsOf(boxes, p, a, b, ...doors[k]!).reduce((least, o) => Math.min(least, Math.abs(o.by) / unit), 1);
+      }
+      return links.length === 0 ? 0 : sum / links.length;
+    };
+  },
+};
+
+/** The move `align`: one end of a link moves along one axis, by the least distance that makes the edge straight. A link that is straight gives no try. */
+export const ALIGN_MOVE: EnergyMove = {
+  id: "align",
+  prepare: (problem) => {
+    const { boxes, links } = problem;
+    const doors = linkDoors(problem);
+    return (p, random) => {
+      if (links.length === 0) return undefined;
+      const k = randomInt(random, 0, links.length - 1);
+      const { a, b } = links[k]!;
+      const offsets = offsetsOf(boxes, p, a, b, ...doors[k]!);
+      if (offsets.length === 0 || offsets.some((o) => o.by === 0)) return undefined;
+      const { axis, by } = offsets[randomInt(random, 0, offsets.length - 1)]!;
+      const [i, step] = randomInt(random, 0, 1) === 0 ? [a, -by] : [b, by];
+      return { items: [i], to: [{ x: p.x[i]! + (axis === "x" ? step : 0), y: p.y[i]! + (axis === "y" ? step : 0) }] };
+    };
+  },
+};
+
 /** The terms of this module, by id. */
-export const CO_TERMS: readonly EnergyTerm[] = Object.freeze([WIRE_TERM, PORTS_TERM, DEMAND_TERM]);
+export const CO_TERMS: readonly EnergyTerm[] = Object.freeze([WIRE_TERM, PORTS_TERM, DEMAND_TERM, ALIGN_TERM]);

@@ -176,7 +176,7 @@ describe.skipIf(process.platform === "win32")("the script weekly-data.ts", () =>
     const { root, gh, start } = falseSite();
     writeFileSync(join(gh, "response.json"), JSON.stringify(responseReport()));
     // The false script writes its good files, and then breaks the joint data. So the check of the stamps fails after the write.
-    writeFileSync(join(root, "scripts", "joint-data.mjs"), `${readFileSync(join(root, "scripts", "joint-data.mjs"), "utf8")}\nwriteFileSync(out, "{}");\n`);
+    writeFileSync(join(root, "scripts", "joint-data.ts"), `${readFileSync(join(root, "scripts", "joint-data.ts"), "utf8")}\nwriteFileSync(out, "{}");\n`);
     expect(start()).toMatch(/^::warning::The weekly run did not refresh the site/m);
     expect(existsSync(join(root, "data", "response", "30.json"))).toBe(false);
     expect(existsSync(join(root, "data", "joint", "30.json"))).toBe(false);

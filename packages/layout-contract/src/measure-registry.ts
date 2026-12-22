@@ -84,7 +84,9 @@ export function measureKey(id: string, state?: InteractionState): string {
 export interface MeasureEntry<Id extends string = string> extends MeasureSpec<Id> {
   /** The npm name of the package that computes the measure. */
   readonly source: string;
+  /** The kind of the noise of the measure. */
   readonly noise: NoiseKind;
+  /** The rule that maps a value of the measure to the range from 0 to 1. */
   readonly normalize: MeasureNormalize;
   /** The cost of one read of the measure. Without it, the cost is not known. */
   readonly cost?: CostOrder;

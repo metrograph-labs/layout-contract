@@ -73,7 +73,7 @@ describe("budgetMarginError", () => {
 // The two limits of the margin are in the workflow and in the script. A change of one of them fails this test (L142).
 describe("the limits of a bench shard", () => {
   const workflow = readFileSync(new URL("../../../.github/workflows/joint-bench.yml", import.meta.url), "utf8").split("\n");
-  const bench = readFileSync(new URL("../scripts/bench.mjs", import.meta.url), "utf8");
+  const bench = readFileSync(new URL("../scripts/bench.ts", import.meta.url), "utf8");
   const at = workflow.findIndex((line) => line.trim() === "- name: Run one shard");
   const end = workflow.findIndex((line, i) => i > at && line.trim().startsWith("- name:"));
   const step = workflow.slice(at, end);
@@ -87,7 +87,7 @@ describe("the limits of a bench shard", () => {
   });
 
   it("runs each shard to SHARD_DEADLINE_MINUTES, the default of the script", () => {
-    const run = step.find((line) => line.includes("node scripts/bench.mjs run"));
+    const run = step.find((line) => /node scripts\/bench\.(mjs|ts) run/.test(line));
     expect(run).toBeDefined();
     expect(run).not.toContain("--deadline-minutes");
     expect(bench.split('Number(args["deadline-minutes"] ?? SHARD_DEADLINE_MINUTES)').length - 1).toBe(2);

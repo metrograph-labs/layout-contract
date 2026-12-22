@@ -67,7 +67,7 @@ Thus each input, record and hash of 0.2.12 stays the same.
 | `joint.straight.crossings` | each kind | It reads the centers of the bounding boxes. |
 | `joint.stability.mean`, `joint.stability.moved` | each kind | They read the positions and the width `W` of the bounding boxes. |
 | `joint.proxy.rank`, `joint.route.length`, `joint.ms` | each kind | They read the ranks of lengths, the points of the routes and the time. |
-| `no-overlap`, `in-container` | `rect` and `circle`, and `safe` for `polygon` and `free` | Two circles, and a circle in a circle container, count by distance since 0.4.0. A convex polygon without a margin counts exactly since L161. Each other test reads the bounding boxes, and the count is an upper bound. The sections "The rule on circles" and "The rule on convex polygons" tell the limits. |
+| `no-overlap`, `in-container` | `rect` and `circle`, and `safe` for `polygon` and `free` | Two circles, and a circle in a circle container, count by distance since 0.4.0. A circle beside another shape or an obstacle, and in each container shape, counts exactly since version 5. A convex polygon without a margin counts exactly since L161. Each other test reads the bounding boxes, and the count is an upper bound. The sections "The rule on circles", "The rule on convex polygons" and "The rule on a circle beside another shape" give the tests. |
 | `locked-kept`, `complete` | each kind | They read only the positions and the ids. |
 
 `PACK_HARD_RULES` gives the kinds of the 4 hard rules of a pack. A measure that supports only `rect` keeps its exact values.
@@ -93,26 +93,26 @@ Thus each input, record and hash of 0.2.12 stays the same.
 
 ### The rule on circles (0.4.0)
 
-`HARD_RULE_VERSION` is 2 since 0.4.0. A record states the version in `hardRule`, and `hardRuleOf` gives 1 for a record without the field.
+The rules have version 2 since 0.4.0. A record states the version in `hardRule`, and `hardRuleOf` gives 1 for a record without the field.
 
 | Pair | Test | Level |
 |---|---|---|
 | Two circles | The distance of the centers against the two radii and the two margins, less the tolerance | Exact |
 | A circle in a circle container | The distance of the centers, the radius, the margin and the inset, against the radius of the container plus the tolerance | Exact |
 | A circle in a rectangle container | The bounding box of the circle | Exact when the margin has one value |
-| A circle beside another kind or an obstacle | The bounding boxes | `safe`, until 2026-11-28 (L107) |
-| A circle in a polygon or an ellipse container | The corners of the bounding box | `safe`, until 2026-11-28 (L107) |
+| A circle beside another kind or an obstacle | The distance to the true border, since version 5 | Exact |
+| A circle in a polygon or an ellipse container | The distance to the true border, since version 5 | Exact |
 
 - The margin of a circle is the largest side of its margin.
 - `segmentThroughShape(a, b, box, tolerance)` reads a route against the true circle. A part longer than `Tolerance.through` inside the circle made that much smaller counts. `countLinksThroughShapes` counts the routes. Each other kind reads its bounding box.
 - `shapesOverlap(a, b, tolerance, gap)` is the rule for one pair. A reader that needs the same test uses this function, and it does not write a copy.
-- `inputShapeLevel(rule, kind, input)` gives the level for one input. It reads the field `limit` of the rule. `checkShapes` uses it, so at its default level it refuses an input that the limit names.
+- `inputShapeLevel(rule, kind, input)` gives the level for one input. It reads the field `limit` of the rule. `checkShapes` uses it, so at its default level it refuses an input that the limit names. No rule of the contract has a limit since version 5.
 - On a record of version 1, a count on a circle is by its bounding box. A count over 0 proves nothing, so no page reads it as a fault.
 - These tests compare squared distances with the tolerance of the rule. A rule with a tolerance does not need an exact sign, so they use no predicate of `@mark1russell7/predicates`.
 
 ### The routes through a circle
 
-A router reads the bounding box of a circle, so its count of `route.no-pass-through` is an upper bound there. A joint record of an input with a circle also has `route.through.shape`, the count by the true circle. The first read is on seed 1 of the 4 circle rows of `joint-v3`, with 60 routes on each board.
+A router reads the bounding box of a circle, so its count of `route.no-pass-through` is an upper bound there. The measure `route.through` of the same record counts by the true circle (rule version 2). The first read is on seed 1 of the 4 circle rows of `joint-v3`, with 60 routes on each board.
 
 | Container and spacing | Router | By the circle | By the box | `joint.route.length` |
 |---|---|---|---|---|
@@ -147,7 +147,7 @@ Version 3 of the rules (L161 part 3) has this test. A convex polygon without a m
 
 ### The rule on bad outputs (0.13.0)
 
-`HARD_RULE_VERSION` is 4. The rules count an output with a bad value, and the counts of a good output do not change.
+Version 4 of the rules counts an output with a bad value. The counts of a good output do not change.
 
 | Value of the output | Count |
 |---|---|
@@ -159,6 +159,24 @@ Version 3 of the rules (L161 part 3) has this test. A convex polygon without a m
 | A turn of a box without `turnable` | One break of `size-kept` |
 
 `outputProblems` names each such value. On a record of version 3 or less, a count of 0 on such an output proves nothing.
+
+### The rule on a circle beside another shape
+
+`HARD_RULE_VERSION` is 5. A circle counts by the distance from its center to the true border of the other shape. `signedRegionDistance(p, region)` gives this distance, with a minus sign for a point in the region.
+
+| Pair | The pair breaks the rule when | Level |
+|---|---|---|
+| A circle beside a rectangle | The distance to the rectangle with its margin is less than the radius and the margin of the circle, less the tolerance | Exact |
+| A circle beside a polygon or an ellipse | The distance to the shape is less than the radius and the two margins, less the tolerance | Exact |
+| A circle beside an obstacle | The distance to the obstacle is less than the radius and the margin, less the tolerance | Exact |
+| A circle in a polygon or an ellipse container | The center is out, or its distance to the border is less than the radius, the margin and the inset, less the tolerance | Exact |
+
+- A concave polygon and a hole count too. A circle in the notch or in the hole of another box does not break `no-overlap`.
+- The margin of a circle, a polygon or an ellipse is the largest side of its margin. A rectangle grows by its four sides.
+- With a gap of `pairGaps`, the gap replaces the two margins.
+- The bounding boxes stay the first test. Thus a count of version 5 is the count of version 4 or less, and an input without a circle keeps its counts.
+- On a record of version 4 or less, a count over 0 of such a pair is an upper bound.
+- A `free` box without an outline counts by its rectangle. The kind `free` is `safe`, so the level of the input stays `safe`.
 
 ### The bound of a measure (0.2.17)
 

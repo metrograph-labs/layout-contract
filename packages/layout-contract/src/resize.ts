@@ -6,9 +6,13 @@ import { RECORD_EPS } from "./tolerance.ts";
 
 /** The bounds of the size of a box, with each value set. */
 export interface SizeBounds {
+  /** The least width. */
   readonly minW: number;
+  /** The largest width. */
   readonly maxW: number;
+  /** The least height. */
   readonly minH: number;
+  /** The largest height. */
   readonly maxH: number;
   /** With `keep`, the ratio of the width to the height stays the ratio of `w` to `h` of the box. */
   readonly aspect: "keep" | "free";

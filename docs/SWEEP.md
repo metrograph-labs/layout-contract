@@ -248,7 +248,7 @@ The result of the night of 2026-11-02 (run [41384329446](https://github.com/metr
 | B4 | 6 of 32 shards are within 25% of their planned minutes times the scale. The Brier score of the cost model is 0.323. | no |
 | B5 | No shard stops at the deadline. | yes |
 
-- B2: the cause is a fault in the code, not the budget. In `scripts/sweep.mjs`, the constant `COST_CLAIM` came after the code of the commands. Thus `summarize` read it before its initialization. #130 moves it and adds a test of the order. The workflow `sweep-summarize.yml` puts the night on the branch again.
+- B2: the cause is a fault in the code, not the budget. In `scripts/sweep.ts`, the constant `COST_CLAIM` came after the code of the commands. Thus `summarize` read it before its initialization. #130 moves it and adds a test of the order. The workflow `sweep-summarize.yml` puts the night on the branch again.
 - B3: the gate and the limit run had one concurrency group. The key of the group has the event at this time.
 - B4: one scale for all shards does not see which spec is slow. The next cost model gets a scale for each family of specs, from the 32 shards of this night. The next night scores it.
 - B4, after the analysis: a scale for each spec did not help. The cost factor of each config helps, so the sweep uses it. "The cost factors of the configs" tells the data.
@@ -331,9 +331,9 @@ The limits of the bound:
 - `sweep-summarize.yml` refuses a night that is not the next night of the branch. Thus it does not write over the data of a later night.
 - Each job that pushes to `sweep-data` starts `scripts/next-night.ts` before the push. The job stops when the branch got another night after the run read it.
 - The concurrency group of `sweep.yml` has the event in its key. Thus a dispatched sweep does not cancel a pending scheduled night. `sweep-summarize.yml` has a group of its own.
-- The test `src/sweep-commands.test.ts` starts each command of `sweep.mjs` with the flags of `sweep.yml`, each in its own process (L85). Thus a crash in a command fails the pull request, not the night.
-- The test runs two nights on the 3 inputs of each round that have the most configs. The second night starts from the tree of the first. Then the test starts `next-night.ts` and `sensitivity.mjs`.
-- The test also starts the commands of `bench.mjs` that the nightly memory gate uses: `families`, `jobs`, `plan`, `probe` and `gate`. It takes approximately 20 seconds.
+- The test `src/sweep-commands.test.ts` starts each command of `sweep.ts` with the flags of `sweep.yml`, each in its own process (L85). Thus a crash in a command fails the pull request, not the night.
+- The test runs two nights on the 3 inputs of each round that have the most configs. The second night starts from the tree of the first. Then the test starts `next-night.ts` and `sensitivity.ts`.
+- The test also starts the commands of `bench.ts` that the nightly memory gate uses: `families`, `jobs`, `plan`, `probe` and `gate`. It takes approximately 20 seconds.
 
 ### The branch `sweep-data`
 
@@ -477,7 +477,7 @@ The first-order table cannot show the share of an interaction. A design night gi
 - `totalOrder` gives the first index of Saltelli (2010) and the total index of Jansen (1999) for each stage. A bootstrap over the rows gives the intervals.
 - A total index above the first index shows an interaction of that stage. Night 1 showed such an interaction of the lanes with the router.
 - The state keeps each design in `designs`. The race keeps the values of the configs of a design, so the rows stay full.
-- `node scripts/sensitivity.mjs --state <state.json> --total [<date>]` gives the table of the design of that date, or of the last design.
+- `node scripts/sensitivity.ts --state <state.json> --total [<date>]` gives the table of the design of that date, or of the last design.
 
 ## Space coverage
 
@@ -797,7 +797,7 @@ The plan uses the model of `packages/joint/data/cost-margins.json`. `docs/JOINT-
 
 - The time of an input is `pairs × pair(boxes, edges) + passes × lane(boxes, edges)` milliseconds, times the margin of its spec.
 - The lane term is `8.75 + 0.853 × boxes² / 1000 + 0.782 × boxes × edges / 1000`. It comes from the run `40757153151` of L13.
-- Each unit of the sweep prints its pairs and its lane passes. `fit-cost.mjs` adds the units of one input, and fits both terms from a night. The pairs of a unit count each round of an iteration chain as 3 pairs.
+- Each unit of the sweep prints its pairs and its lane passes. `fit-cost.ts` adds the units of one input, and fits both terms from a night. The pairs of a unit count each round of an iteration chain as 3 pairs.
 
 ### The cost factors of the configs
 

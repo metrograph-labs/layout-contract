@@ -28,7 +28,7 @@ describe("the joint space of the sweep", () => {
 
   it("is in the stamp of the bench, and not only the version of the space", () => {
     // The script starts a run when it loads, so this test reads its text.
-    const script = readFileSync(new URL("../scripts/bench.mjs", import.meta.url), "utf8");
+    const script = readFileSync(new URL("../scripts/bench.ts", import.meta.url), "utf8");
     expect(script).toMatch(/space: spaceStamp\(\)/);
     expect(script).not.toMatch(/space: BENCH_SPACE_VERSION/);
   });
