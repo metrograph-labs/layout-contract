@@ -1,0 +1,19 @@
+diff --git a/.github/workflows/joint-bench.yml b/.github/workflows/joint-bench.yml
+index b1140c1..1e061d2 100644
+--- a/.github/workflows/joint-bench.yml
++++ b/.github/workflows/joint-bench.yml
+@@ -514,6 +514,14 @@ jobs:
+           node scripts/bench.mjs costs --corpus "$CORPUS" --records records ${PAIR_BUDGET:+--pair-budget "$PAIR_BUDGET"} > report/pair-costs.md || status=$?
+           cat report/pair-costs.md >> "$GITHUB_STEP_SUMMARY"
+           exit "$status"
++      # The cost of a formula as a term of an objective (docs/OBJECTIVE.md, "The cost of a formula"). A read over the limit gives a warning and does not stop the bench.
++      - name: Time a formula in the evaluator
++        if: ${{ !cancelled() && !inputs.confirm }}
++        working-directory: packages/joint
++        run: |
++          mkdir -p report
++          node scripts/vex-terms.ts --records records --out report/vex-terms.json > report/vex-terms.md || echo "::warning::The cost of a formula is over its limit, or the read decides nothing."
++          cat report/vex-terms.md >> "$GITHUB_STEP_SUMMARY"
+       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+         if: ${{ !cancelled() }}
+         with:

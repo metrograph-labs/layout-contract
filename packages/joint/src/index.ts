@@ -37,3 +37,4 @@ export * from "./stability-file.ts";
 export * from "./stability.ts";
 export * from "./response.ts";
 export * from "./select-rule.ts";
+export * from "./vex-terms.ts";

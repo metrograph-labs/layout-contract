@@ -38,6 +38,8 @@
     "@mark1russell7/rigor-generators": "^0.2.10",
     "@mark1russell7/rigor-statistics": "^0.2.19",
     "@mark1russell7/strategy-search": "^0.1.4",
+    "@mark1russell7/vex": "^0.20.5",
+    "@mark1russell7/vex-domains": "^0.20.5",
     "esbuild": "^0.28.2"
   }
 }
