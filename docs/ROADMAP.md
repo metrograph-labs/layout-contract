@@ -126,7 +126,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L146 | in progress | P2 | `layoutText` gives the visual order of each line from the UAX #9 levels of `@mark1russell7/typeset` |
 | L69 | done 12-22 | P1 | Learned preferences from pairwise choices (`docs/OBJECTIVE.md`, "Weights from choices"): the weights with intervals, the next question and the panel of the compare page |
 | L74 | later | P2 | Forces you compose from queries (ghost edges) |
-| L75 | later | P2 | Objectives under an interaction |
+| L75 | done 12-22 | P2 | Objectives under an interaction (`docs/OBJECTIVE.md`): the state `highlight`, and the rank of each neat leader in it on the compare page |
 | L76 | later | P2 | The orbit of a node: a soft keep-out margin |
 | L80 | in progress | P3 | Site forms for packSpace of packing and routeSpace of highways, then drop PACK_EXTRAS |
 | L87 | later | P3 | Move the boxes and the bend points in one pass |

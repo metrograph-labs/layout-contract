@@ -1,5 +1,5 @@
 // The objectives of the compare page: the order of the benchmark, or an objective of the contract that the reader chooses.
-import { CLARITY_OBJECTIVE, type LearnedWeights, learnedTier, type MeasureEntry, NEAT_OBJECTIVES, type Objective, OBJECTIVE_SCHEMA, objectiveLeaders, type ObjectiveCandidate, type ObjectiveTerm, type ObjectiveTier, type LayoutRecord, rankByObjective, surveyEntries, type EntryFacts, type MeasureSurvey } from "@mark1russell7/layout-contract";
+import { CLARITY_OBJECTIVE, HIGHLIGHT_OBJECTIVE, type InteractionState, type LearnedWeights, learnedTier, type MeasureEntry, NEAT_OBJECTIVES, type Objective, OBJECTIVE_SCHEMA, objectiveLeaders, type ObjectiveCandidate, type ObjectiveTerm, type ObjectiveTier, type LayoutRecord, rankByObjective, surveyEntries, type EntryFacts, type MeasureSurvey } from "@mark1russell7/layout-contract";
 import type { RankView } from "./protocol.ts";
 
 /** The id of the order of the benchmark: the fewest misses, then the highest `joint.fill`. */
@@ -15,6 +15,8 @@ export interface ObjectiveChoice {
   readonly id: string;
   readonly label: string;
   readonly note: string;
+  /** The state in which the reader sees the layout. Without it, the reader sees all of the layout. */
+  readonly state?: InteractionState;
   readonly tiers?: (spacing: number, learned?: LearnedWeights) => readonly ObjectiveTier[];
   /** The value is `true` for the choice whose weights come from the reader. */
   readonly learned?: boolean;
@@ -81,6 +83,13 @@ export const OBJECTIVE_CHOICES: readonly ObjectiveChoice[] = [
     tiers: () => CLARITY_OBJECTIVE.tiers,
   },
   {
+    id: "highlight",
+    label: "Pressed box",
+    state: HIGHLIGHT_OBJECTIVE.state!,
+    note: "The fewest boxes that do not fit, then the lines of one pressed box. They cross little, they do not lie on each other, and they leave the box at wide angles.",
+    tiers: () => HIGHLIGHT_OBJECTIVE.tiers,
+  },
+  {
     id: "balanced",
     label: "Balanced",
     note: "The fewest boxes that do not fit, then one mix: the fill counts two times. The side skew, the gap spread and the offset of the center count one time each.",
@@ -124,7 +133,7 @@ export function spacingOf(text: string | null): number {
 
 /** This function gives the objective of a choice as data, or `undefined` for the order of the benchmark. The choice `yours` reads the learned weights. */
 export function objectiveOf(choice: ObjectiveChoice, spacing: number, learned?: LearnedWeights): Objective | undefined {
-  return choice.tiers === undefined ? undefined : { schema: OBJECTIVE_SCHEMA, id: choice.id, tiers: choice.tiers(spacing, learned) };
+  return choice.tiers === undefined ? undefined : { schema: OBJECTIVE_SCHEMA, id: choice.id, ...(choice.state === undefined ? {} : { state: choice.state }), tiers: choice.tiers(spacing, learned) };
 }
 
 /** This function gives the part of a survey that the objectives of the page read. The page does not load the other measures. */
@@ -133,16 +142,19 @@ export function objectiveSurvey(survey: MeasureSurvey): MeasureSurvey {
   return { ...survey, sources: survey.sources.map((s) => ({ ...s, measures: s.measures.filter((m) => used.has(m.id)) })) };
 }
 
-/** The leader of one definition of neat: its choice on the page, its pair, and the count of pairs that share the first rank. */
+/** The leader of one definition of neat: its choice on the page, its pair, and the count of pairs that share the first rank. `highlight` is its rank when the reader presses a box. */
 export interface NeatLeader {
   readonly choice: ObjectiveChoice;
   readonly pair: string;
   readonly equal: number;
+  readonly highlight: number | undefined;
 }
 
 /** This function gives the leader of each definition of neat on the finished pairs. Without a pair that has a rank, the list is empty. */
 export function neatLeaders(ranks: readonly RankView[], records: ReadonlyMap<string, LayoutRecord>, registry: readonly MeasureEntry[]): readonly NeatLeader[] {
-  return objectiveLeaders(ranks.map((r) => candidateOf(r, records)), NEAT_OBJECTIVES, registry).flatMap((l) => (l.index === undefined ? [] : [{ choice: choiceOf(l.objective), pair: ranks[l.index]!.pair, equal: l.equal.length }]));
+  const candidates = ranks.map((r) => candidateOf(r, records));
+  const pressed = new Map(rankByObjective(candidates, HIGHLIGHT_OBJECTIVE, registry).map((r) => [r.index, r.rank]));
+  return objectiveLeaders(candidates, NEAT_OBJECTIVES, registry).flatMap((l) => (l.index === undefined ? [] : [{ choice: choiceOf(l.objective), pair: ranks[l.index]!.pair, equal: l.equal.length, highlight: pressed.get(l.index) }]));
 }
 
 /** This function gives the registry entries of a survey, with the scales that the survey does not hold. */

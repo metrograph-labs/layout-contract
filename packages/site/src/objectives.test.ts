@@ -68,6 +68,15 @@ describe("the ranks of real pairs", () => {
     expect(neatLeaders([], new Map(), registryOf(catalog.measures))).toEqual([]);
   });
 
+  it("gives the rank of each neat leader when the reader presses a box, from the values in that state", () => {
+    const views = by("highlight");
+    for (const l of neatLeaders(ranks, records, registryOf(catalog.measures))) expect(l.highlight, l.choice.id).toBe(views.find((v) => v.pair === l.pair)!.rank);
+    const values = [...records.values()].flatMap((r) => (r.skipped === undefined ? [[r.measures["structure.node.crossings"]!, r.measures["structure.node.crossings@highlight"]!]] : []));
+    expect(values.length).toBeGreaterThan(0);
+    for (const [all, pressed] of values) expect(pressed!).toBeLessThanOrEqual(all!);
+    expect(values.some(([all, pressed]) => pressed! < all!)).toBe(true);
+  });
+
   it("puts the most fill first for the objective densest, with a band of 0.01", () => {
     const fills = top(by("densest"), "joint.fill");
     expect(fills[0]!).toBeGreaterThanOrEqual(Math.max(...fills) - 0.01);

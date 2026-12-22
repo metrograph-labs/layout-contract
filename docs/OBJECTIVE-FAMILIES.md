@@ -44,4 +44,19 @@ The micro measures read one node at a time. The value is P95 over the nodes with
 - Only lines on exactly the same place share a stretch. Two lines side by side in lanes do not share.
 - The three measures `route.bundle.ambiguity`, `route.overlap.*` and `route.group.*` of `highways` stay. They do not read the declared groups of the boxes.
 - `nodeReadings(drawing)` gives the values of each node, for a page that shows one node.
+- `highlightMeasures` gives the values when the reader presses a node. The next section tells how.
 - The bench record does not hold these measures, so its files and its epoch stay. `readerMeasures` adds them.
+
+## A pressed node
+
+A reader presses a node, and all its lines light up. Then only these lines can confuse the reader. The neatest layout of the full view can be a bad one to press a node in, because one trunk hides which line goes where.
+
+The state is `highlight`. `highlightMeasures(drawing, node)` gives the values for one node. Without a node, it gives P95 over the nodes with a line.
+
+| Measure | In the full view | In the state `highlight` |
+| --- | --- | --- |
+| `structure.node.crossings` | each crossing on the lines of the node | only a crossing of two lines of the node |
+| `structure.node.shared` | the share where a line of another node lies on a line of the node | the share where two lines of the node lie on each other |
+| `structure.node.ink`, `structure.node.angle` | only the lines of the node | no change |
+
+`HIGHLIGHT_OBJECTIVE` is the objective in this state. The compare page gives the rank of each neat leader in this state, in the column "Pressed box".

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { checkRegistry } from "./measure-registry.ts";
 import { type MeasureSurvey, surveyEntries } from "./measure-survey.ts";
 import { objectiveProblems, rankByObjective } from "./objective.ts";
-import { bundlePurity, CLARITY_OBJECTIVE, type Drawing, type DrawnBox, drawingOf, type DrawnEdge, groupSilhouette, neighborsKept, nodeReadings, STRUCTURE_MEASURES, structureMeasures } from "./structure.ts";
+import { bundlePurity, CLARITY_OBJECTIVE, HIGHLIGHT_OBJECTIVE, highlightMeasures, type Drawing, type DrawnBox, drawingOf, type DrawnEdge, groupSilhouette, neighborsKept, nodeReadings, STRUCTURE_MEASURES, structureMeasures } from "./structure.ts";
 
 const SEED = 730;
 /** This function gives a box of size 2 with its center at the point. */
@@ -227,6 +227,42 @@ describe("structureMeasures", () => {
       }),
       { seed: SEED, numRuns: 100 },
     );
+  });
+});
+
+describe("highlightMeasures", () => {
+  // Two lines of `a` cross one time and share 10 units. A line of the strangers crosses both of them.
+  const drawing: Drawing = {
+    boxes: [box("a", 0, 0), box("b", 40, 0), box("c", 20, -20), box("x", 30, -30), box("y", 30, 30)],
+    edges: [line("ab", "a", "b", [1, 0], [40, 0]), line("ac", "a", "c", [1, 0], [11, 0], [11, 5], [20, 5], [20, -20]), line("xy", "x", "y", [30, -30], [30, 30])],
+  };
+
+  it("counts only the lines of the pressed node", () => {
+    const a = nodeReadings(drawing)[0]!;
+    expect([a.crossings, a.highlight.crossings]).toEqual([2, 1]);
+    expect(a.shared).toBe(0);
+    expect(a.highlight.shared).toBeCloseTo(10 / (39 + 5 + 9 + 25), 9);
+    expect(highlightMeasures(drawing, "a")).toEqual({ "structure.node.crossings@highlight": 1, "structure.node.shared@highlight": a.highlight.shared });
+    expect(highlightMeasures(drawing, "x")).toEqual({ "structure.node.crossings@highlight": 0, "structure.node.shared@highlight": 0 });
+    expect(highlightMeasures(drawing, "nobody")).toEqual({});
+  });
+
+  it("gives P95 over the nodes without a node", () => {
+    const m = highlightMeasures(drawing)["structure.node.crossings@highlight"]!;
+    expect(m).toBeGreaterThan(0.5);
+    expect(m).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("HIGHLIGHT_OBJECTIVE", () => {
+  const registry = surveyEntries(JSON.parse(readFileSync(new URL("../../../docs/measure-survey.json", import.meta.url), "utf8")) as MeasureSurvey);
+
+  it("prefers a drawing that is clear for one node, also when all of it has more crossings", () => {
+    expect(objectiveProblems(HIGHLIGHT_OBJECTIVE, registry)).toEqual([]);
+    const at = (all: number, pressed: number): Record<string, number> => ({ "pack.overflow": 0, "structure.node.crossings": all, "structure.node.crossings@highlight": pressed, "structure.node.shared": 0, "structure.node.shared@highlight": 0, "structure.node.angle": 0.5 });
+    const list = [{ measures: at(1, 1) }, { measures: at(9, 0) }];
+    expect(rankByObjective(list, HIGHLIGHT_OBJECTIVE, registry)[0]!.index).toBe(1);
+    expect(rankByObjective(list, { ...CLARITY_OBJECTIVE, tiers: CLARITY_OBJECTIVE.tiers.slice(2) }, registry)[0]!.index).toBe(0);
   });
 });
 

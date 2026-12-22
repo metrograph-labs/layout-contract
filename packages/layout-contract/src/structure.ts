@@ -3,7 +3,7 @@ import { quantile } from "@mark1russell7/rigor-statistics";
 import type { PlacedBox } from "./balance.ts";
 import { type Point, pointAlongPolyline, rectCenter, segmentsCross } from "./geometry.ts";
 import type { LayoutInput } from "./input.ts";
-import { type MeasureEntry, measureEntry, NO_UNIT, SHARE_UNIT } from "./measure-registry.ts";
+import { type InteractionState, type MeasureEntry, measureEntry, measureKey, NO_UNIT, SHARE_UNIT } from "./measure-registry.ts";
 import type { MeasureSpec } from "./measures.ts";
 import { type Objective, OBJECTIVE_SCHEMA } from "./objective.ts";
 import { SHAPE_KIND_IDS } from "./shapes.ts";
@@ -50,6 +50,8 @@ export interface NodeReading {
   readonly angle: number | undefined;
   /** The share of `ink` where a line of another node lies on a line of the node. */
   readonly shared: number;
+  /** The two values when only the lines of the node light up. The ink and the angle do not change, because they read only these lines. */
+  readonly highlight: { readonly crossings: number; readonly shared: number };
 }
 
 /** The npm name of the package of the contract, as the source of its own measures. */
@@ -188,11 +190,14 @@ export function nodeReadings(drawing: Drawing): NodeReading[] {
   const crossings = boxes.map(() => 0);
   const ink = boxes.map(() => 0);
   const shared = boxes.map(() => 0);
+  const ownCrossings = boxes.map(() => 0);
+  const ownShared = boxes.map(() => 0);
   const degrees = boxes.map(() => 0);
   for (const list of ends) for (const v of list) degrees[v]!++;
   const angles = boxes.map((): number[] => []);
   eachCrossing(edges, (a, b) => {
     for (const v of new Set([...ends[a]!, ...ends[b]!])) crossings[v]!++;
+    for (const v of ends[a]!) if (ends[b]!.includes(v)) ownCrossings[v]!++;
   });
   sweepStrokes(strokesOf(edges), {
     stretch: (length, active) => {
@@ -201,6 +206,7 @@ export function nodeReadings(drawing: Drawing): NodeReading[] {
       for (const [v, count] of own) {
         ink[v]! += length;
         if (count < active.size) shared[v]! += length;
+        if (count > 1) ownShared[v]! += length;
       }
     },
   });
@@ -220,7 +226,8 @@ export function nodeReadings(drawing: Drawing): NodeReading[] {
   }
   return boxes.flatMap((b, v) => {
     if (degrees[v] === 0) return [];
-    return [{ id: b.id, degree: degrees[v]!, crossings: crossings[v]!, ink: ink[v]!, angle: angleShare(angles[v]!), shared: ink[v]! > 0 ? Math.min(1, shared[v]! / ink[v]!) : 0 }];
+    const share = (part: number): number => (ink[v]! > 0 ? Math.min(1, part / ink[v]!) : 0);
+    return [{ id: b.id, degree: degrees[v]!, crossings: crossings[v]!, ink: ink[v]!, angle: angleShare(angles[v]!), shared: share(shared[v]!), highlight: { crossings: ownCrossings[v]!, shared: share(ownShared[v]!) } }];
   });
 }
 
@@ -351,6 +358,17 @@ function nodeMeasures(readings: readonly NodeReading[]): Partial<Record<Structur
   };
 }
 
+/**
+ * This function gives the values of the structure measures when the reader presses the node `node`. The keys are those of `measureKey`.
+ * Without a node, the value is P95 over the nodes with a line: a hard node. A node without a line gives no value.
+ */
+export function highlightMeasures(drawing: Drawing, node?: string): Record<string, number> {
+  const readings = nodeReadings(drawing).filter((r) => node === undefined || r.id === node);
+  if (readings.length === 0) return {};
+  const high = (key: "crossings" | "shared"): number => quantile(readings.map((r) => r.highlight[key]), NODE_QUANTILE);
+  return { [measureKey("structure.node.crossings", "highlight")]: high("crossings"), [measureKey("structure.node.shared", "highlight")]: high("shared") };
+}
+
 /** This function gives the structure measures of a drawing. A measure that the drawing cannot have is not in the result, for example the silhouette without groups. */
 export function structureMeasures(drawing: Drawing): Partial<Record<StructureMeasureId, number>> {
   const silhouette = groupSilhouette(drawing.boxes);
@@ -375,16 +393,19 @@ const spec = <Id extends StructureMeasureId>(id: Id, unit: string, direction: "l
   shapes: SHAPE_KIND_IDS,
 });
 
+/** The states of the two measures that change when the reader presses a node. */
+const HIGHLIGHT: readonly InteractionState[] = /* @__PURE__ */ Object.freeze(["highlight"] as const);
+
 /** The registry entries of the structure measures. `docs/OBJECTIVE-FAMILIES.md` gives the reason of each one. */
 export const STRUCTURE_MEASURES: readonly MeasureEntry<StructureMeasureId>[] = /* @__PURE__ */ Object.freeze(
   /* @__PURE__ */ ((): MeasureEntry<StructureMeasureId>[] => [
     measureEntry(spec("structure.groups.silhouette", NO_UNIT, "higher", -1, 1, 0.02), { source: CONTRACT_SOURCE, cost: "n^2" }),
     measureEntry(spec("structure.neighbors.kept", SHARE_UNIT, "higher", 0, 1, 0.01), { source: CONTRACT_SOURCE, cost: "e + n^2 log n" }),
     measureEntry(spec("structure.bundle.purity", SHARE_UNIT, "higher", 0, 1, 0.01), { source: CONTRACT_SOURCE, cost: "p log p" }),
-    measureEntry(spec("structure.node.crossings", "count", "lower", 0, Infinity), { source: CONTRACT_SOURCE, cost: "p^2", normalize: { kind: "none", reason: "A count of crossings has no agreed scale." } }),
+    measureEntry(spec("structure.node.crossings", "count", "lower", 0, Infinity), { source: CONTRACT_SOURCE, cost: "p^2", states: HIGHLIGHT, normalize: { kind: "none", reason: "A count of crossings has no agreed scale." } }),
     measureEntry(spec("structure.node.ink", "layout units", "lower", 0, Infinity), { source: CONTRACT_SOURCE, cost: "p log p", normalize: { kind: "none", reason: "A length in layout units has no agreed scale." } }),
     measureEntry(spec("structure.node.angle", SHARE_UNIT, "higher", 0, 1, 0.01), { source: CONTRACT_SOURCE, cost: "p + e log e" }),
-    measureEntry(spec("structure.node.shared", SHARE_UNIT, "lower", 0, 1, 0.01), { source: CONTRACT_SOURCE, cost: "p^2" }),
+    measureEntry(spec("structure.node.shared", SHARE_UNIT, "lower", 0, 1, 0.01), { source: CONTRACT_SOURCE, cost: "p^2", states: HIGHLIGHT }),
   ])(),
 );
 
@@ -398,6 +419,20 @@ export const CLARITY_OBJECTIVE: Objective = /* @__PURE__ */ Object.freeze({
   tiers: [
     { terms: [{ measure: "pack.overflow" }] },
     { terms: [{ measure: "structure.groups.silhouette" }, { measure: "structure.neighbors.kept" }, { measure: "structure.bundle.purity" }], tolerance: 0.05 },
+    { terms: [{ measure: "structure.node.crossings" }, { measure: "structure.node.shared" }, { measure: "structure.node.angle" }] },
+  ],
+});
+
+/**
+ * The objective of a drawing where the reader presses one node: the lines of that node are easy to follow. The other lines do not count.
+ * The leader can differ from the leader of a neat objective. Thus it tells if the neatest layout is also the best one to press a node in.
+ */
+export const HIGHLIGHT_OBJECTIVE: Objective = /* @__PURE__ */ Object.freeze({
+  schema: OBJECTIVE_SCHEMA,
+  id: "highlight",
+  state: "highlight",
+  tiers: [
+    { terms: [{ measure: "pack.overflow" }] },
     { terms: [{ measure: "structure.node.crossings" }, { measure: "structure.node.shared" }, { measure: "structure.node.angle" }] },
   ],
 });

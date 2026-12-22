@@ -19,7 +19,7 @@ export function surveyVersion(range: string | undefined, installed: string): str
 const versionOf = (name: string): string => surveyVersion(ownDeps[name], (require(`${name}/package.json`) as { version: string }).version);
 
 /** This function gives the survey row of a spec of the contract type. JSON has no `Infinity`, so a spec without an upper limit gets `max: null`. */
-export function surveyRow(spec: MeasureSpec): SurveyMeasure {
+export function surveyRow(spec: MeasureSpec & Pick<SurveyMeasure, "states">): SurveyMeasure {
   return {
     id: spec.id,
     unit: spec.unit,
@@ -27,6 +27,7 @@ export function surveyRow(spec: MeasureSpec): SurveyMeasure {
     ...(spec.family === undefined ? {} : { family: spec.family }),
     min: spec.min,
     max: Number.isFinite(spec.max) ? spec.max : null,
+    ...(spec.states === undefined ? {} : { states: spec.states }),
   };
 }
 

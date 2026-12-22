@@ -20,6 +20,7 @@ An objective tells what a good layout is. It is data (`layout-objective/1`), so 
 - A **weight** compares the terms of one tier. The default is 1.
 - **combine** makes the loss of a tier from its terms. The default is `mean`, the weighted mean. The section "The two forms of a tier" gives the other form.
 - A **target** replaces the direction. The loss grows on the two sides of the target.
+- A **state** is an interaction, for example `highlight`: the reader pressed one node. The section "The state of the reader" gives the rules.
 - A **tier** decides only between layouts that all the tiers before leave equal.
 - A **tolerance** is the width of a band of equal losses. The default is `RECORD_EPS`.
 
@@ -52,6 +53,15 @@ The bands make groups, so the order is transitive. A compare of two layouts with
 | `worst` | `(worst + 0.01 · mean) / 1.01`, where `worst` is the largest `weight · loss` divided by the largest weight | no |
 
 The form `worst` is the achievement scalarization of Wierzbicki (1980). The targets of the terms are its reference point. A weighted mean cannot select each Pareto-optimal layout. It misses each layout in a dent of the front, for all weights. The form `worst` can select such a layout. The small part of the mean decides between layouts with equal worst terms, so a layout that loses on each measure does not win.
+
+## The state of the reader
+
+A layout is seen with interactions. The field `state` of an objective, or of one term, tells the state in which the reader sees the layout.
+
+- The registry entry of a measure lists its states (`states`). The layout holds the value in a state under the key `measureKey(id, state)`, for example `structure.node.crossings@highlight`.
+- With `state` on the objective, each measure that has the state gives its value in that state. The other measures keep the value of the full view, because the state does not change them.
+- With `state` on a term, the measure must have the state. If not, `objectiveProblems` gives a fault.
+- An objective with a state that none of its measures has is also a fault.
 
 ## The faults
 

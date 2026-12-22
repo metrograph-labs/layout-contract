@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { MEASURE_REGISTRY, measureEntry, type MeasureEntry } from "./measure-registry.ts";
+import { checkRegistry, MEASURE_REGISTRY, measureEntry, type MeasureEntry, measureKey } from "./measure-registry.ts";
 import { surveyEntries, type MeasureSurvey } from "./measure-survey.ts";
 import { candidateOfRecord, OBJECTIVE_SCHEMA, objectiveProblems, rankByObjective, type Objective, type ObjectiveCandidate, type ObjectiveTier } from "./objective.ts";
 
@@ -158,6 +158,36 @@ describe("objectiveProblems", () => {
     expect(text(one("gap", { target: Number.NaN }))).toContain("not a finite number");
     expect(text(one("fill", { target: 2 }))).toContain("outside its range");
     expect(() => rankByObjective([], objective(one("nope")), REGISTRY)).toThrow(/not in the registry/);
+  });
+});
+
+describe("an objective in an interaction state", () => {
+  const states = measureEntry({ id: "cross", unit: "u", direction: "lower", min: 0, max: 1 }, { source: "pkg", states: ["highlight"] });
+  const plain = measureEntry({ id: "fill", unit: "u", direction: "higher", min: 0, max: 1 }, { source: "pkg" });
+  const reg = [states, plain];
+  const terms = [{ measure: "cross" }, { measure: "fill" }];
+  const list: ObjectiveCandidate[] = [{ measures: { cross: 0.1, "cross@highlight": 0.9, fill: 0.5 } }, { measures: { cross: 0.8, "cross@highlight": 0, fill: 0.5 } }];
+  const best = (o: Partial<Objective>): number => rankByObjective(list, { schema: OBJECTIVE_SCHEMA, id: "t", tiers: [{ terms }], ...o }, reg)[0]!.index;
+
+  it("reads the value of the state where the measure has one, and the value of the full view of each other measure", () => {
+    expect(best({})).toBe(0);
+    expect(best({ state: "highlight" })).toBe(1);
+    expect(best({ tiers: [{ terms: [{ measure: "cross", state: "highlight" }] }] })).toBe(1);
+  });
+
+  it("names the key of a value that the layout does not have", () => {
+    const [r] = rankByObjective([{ measures: { cross: 0.1, fill: 1 } }], { schema: OBJECTIVE_SCHEMA, id: "t", state: "highlight", tiers: [{ terms }] }, reg);
+    expect(r!.missing).toEqual([measureKey("cross", "highlight")]);
+    expect(r!.losses).toEqual([0.5]);
+  });
+
+  it("refuses a state that the measure does not have, and a state that no measure of the objective has", () => {
+    const problems = (o: Partial<Objective>): string[] => objectiveProblems({ schema: OBJECTIVE_SCHEMA, id: "t", tiers: [{ terms }], ...o }, reg);
+    expect(problems({ state: "highlight" })).toEqual([]);
+    expect(problems({ tiers: [{ terms: [{ measure: "fill", state: "highlight" }] }] })).toEqual(['tiers[0]: the measure "fill" has no value in the state "highlight"']);
+    expect(problems({ state: "highlight", tiers: [{ terms: [{ measure: "fill" }] }] })).toEqual(['no measure of the objective has a value in the state "highlight"']);
+    expect(problems({ state: "focus" as "highlight" })).toEqual(["the state is not one of highlight"]);
+    expect(checkRegistry([{ ...states, states: ["focus" as "highlight"] }])).toEqual(['measure "cross": the states are not distinct values of highlight']);
   });
 });
 

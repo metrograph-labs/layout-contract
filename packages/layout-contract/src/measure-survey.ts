@@ -1,4 +1,4 @@
-import { measureEntry, type EntryFacts, type MeasureEntry } from "./measure-registry.ts";
+import { INTERACTION_STATES, type InteractionState, measureEntry, type EntryFacts, type MeasureEntry } from "./measure-registry.ts";
 import type { Direction } from "./measures.ts";
 
 /** The schema of a measure survey. */
@@ -13,6 +13,8 @@ export interface SurveyMeasure {
   readonly min?: number;
   /** The highest value. JSON has no `Infinity`, so `null` tells that the measure has no upper limit. */
   readonly max?: number | null;
+  /** The interaction states where the measure has another value. */
+  readonly states?: readonly InteractionState[];
 }
 
 /** The measures of one package at one version. */
@@ -96,6 +98,8 @@ export function checkSurvey(v: unknown): string[] {
       else ids.add(m["id"]);
       if (typeof m["unit"] !== "string" || m["unit"].length === 0) out.push(`${mat}.unit is empty`);
       if (m["direction"] !== "lower" && m["direction"] !== "higher") out.push(`${mat}.direction is not lower or higher`);
+      const states = m["states"];
+      if (states !== undefined && !(Array.isArray(states) && states.length > 0 && states.every((s) => INTERACTION_STATES.includes(s as InteractionState)))) out.push(`${mat}.states is not a list of ${INTERACTION_STATES.join(", ")}`);
       const min = m["min"];
       const max = m["max"];
       if ((min === undefined) !== (max === undefined)) out.push(`${mat} has min or max, not both`);
@@ -160,7 +164,7 @@ export function surveyEntries(survey: MeasureSurvey, facts: Readonly<Record<stri
     for (const m of source.measures) {
       if (out.has(m.id)) continue;
       const spec = { id: m.id, unit: m.unit, direction: m.direction, min: m.min ?? -Infinity, max: m.max ?? Infinity, ...(m.family === undefined ? {} : { family: m.family }) };
-      out.set(m.id, measureEntry(spec, { ...(Object.hasOwn(facts, m.id) ? facts[m.id] : {}), source: source.package }));
+      out.set(m.id, measureEntry(spec, { ...(m.states === undefined ? {} : { states: m.states }), ...(Object.hasOwn(facts, m.id) ? facts[m.id] : {}), source: source.package }));
     }
   return [...out.values()];
 }

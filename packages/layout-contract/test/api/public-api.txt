@@ -102,11 +102,14 @@ type GridOptions: @mark1russell7/strategy-space#GridOptions (external)
 GridPoint: build/index.d.ts#GridPoint
 GridSearch: build/index.d.ts#GridSearch
 HARD_RULE_VERSION: build/index.d.ts#HARD_RULE_VERSION
+HIGHLIGHT_OBJECTIVE: build/index.d.ts#HIGHLIGHT_OBJECTIVE
 HILBERT_CURVE: build/index.d.ts#HILBERT_CURVE
 HILBERT_PATTERN: build/index.d.ts#HILBERT_PATTERN
 HashOptions: build/index.d.ts#HashOptions
 HeldOut: build/index.d.ts#HeldOut
+INTERACTION_STATES: build/index.d.ts#INTERACTION_STATES
 INVALIDATED_FIELD: build/index.d.ts#INVALIDATED_FIELD
+InteractionState: build/index.d.ts#InteractionState
 Item: build/measures.chunk.d.ts#Item
 JOINT_MEASURES: build/measures.chunk.d.ts#JOINT_MEASURES
 JOINT_MOVED_MIN: build/measures.chunk.d.ts#JOINT_MOVED_MIN
@@ -461,6 +464,7 @@ frameOf: build/index.d.ts#frameOf
 groupSilhouette: build/index.d.ts#groupSilhouette
 grow: build/measures.chunk.d.ts#grow
 hardRuleOf: build/index.d.ts#hardRuleOf
+highlightMeasures: build/index.d.ts#highlightMeasures
 hilbertCell: build/index.d.ts#hilbertCell
 hilbertIndex: build/index.d.ts#hilbertIndex
 inSight: build/index.d.ts#inSight
@@ -482,6 +486,7 @@ locateOnPolyline: build/measures.chunk.d.ts#locateOnPolyline
 manifestText: build/index.d.ts#manifestText
 marginSides: build/measures.chunk.d.ts#marginSides
 measureEntry: build/index.d.ts#measureEntry
+measureKey: build/index.d.ts#measureKey
 minEffectOf: build/measures.chunk.d.ts#minEffectOf
 mooreCell: build/index.d.ts#mooreCell
 mooreIndex: build/index.d.ts#mooreIndex
@@ -1010,6 +1015,7 @@ export interface EntryFacts {
   readonly noise?: NoiseKind;
   readonly normalize?: MeasureNormalize;
   readonly cost?: CostOrder;
+  readonly states?: readonly InteractionState[];
   readonly planned?: string;
 }
 
@@ -1111,6 +1117,9 @@ export interface GridSearch {
 ### build/index.d.ts#HARD_RULE_VERSION
 export declare const HARD_RULE_VERSION = 4;
 
+### build/index.d.ts#HIGHLIGHT_OBJECTIVE
+export declare const HIGHLIGHT_OBJECTIVE: Objective;
+
 ### build/index.d.ts#HILBERT_CURVE
 export declare const HILBERT_CURVE: CurveSpec;
 
@@ -1126,8 +1135,14 @@ export interface HashOptions {
 ### build/index.d.ts#HeldOut
 export type HeldOut = number | "all";
 
+### build/index.d.ts#INTERACTION_STATES
+export declare const INTERACTION_STATES: readonly InteractionState[];
+
 ### build/index.d.ts#INVALIDATED_FIELD
 export declare const INVALIDATED_FIELD = "invalidated";
+
+### build/index.d.ts#InteractionState
+export type InteractionState = "highlight";
 
 ### build/index.d.ts#JOINT_SOURCE
 export declare const JOINT_SOURCE = "@layout-contract/joint";
@@ -1278,6 +1293,7 @@ export interface MeasureEntry<Id extends string = string> extends MeasureSpec<Id
   readonly noise: NoiseKind;
   readonly normalize: MeasureNormalize;
   readonly cost?: CostOrder;
+  readonly states?: readonly InteractionState[];
   readonly planned?: string;
 }
 
@@ -1378,6 +1394,10 @@ export interface NodeReading {
   readonly ink: number;
   readonly angle: number | undefined;
   readonly shared: number;
+  readonly highlight: {
+    readonly crossings: number;
+    readonly shared: number;
+  };
 }
 
 ### build/index.d.ts#NoiseKind
@@ -1402,6 +1422,7 @@ export declare const OUTPUT_NEAR_WHOLE = 1e-9;
 export interface Objective {
   readonly schema: typeof OBJECTIVE_SCHEMA;
   readonly id: string;
+  readonly state?: InteractionState;
   readonly tiers: readonly ObjectiveTier[];
 }
 
@@ -1444,6 +1465,7 @@ export interface ObjectiveTerm {
   readonly weight?: number;
   readonly target?: number;
   readonly half?: number;
+  readonly state?: InteractionState;
 }
 
 ### build/index.d.ts#ObjectiveTier
@@ -2001,6 +2023,7 @@ export interface SurveyMeasure {
   readonly family?: string;
   readonly min?: number;
   readonly max?: number | null;
+  readonly states?: readonly InteractionState[];
 }
 
 ### build/index.d.ts#SurveySource
@@ -2402,6 +2425,9 @@ export declare function groupSilhouette(boxes: readonly DrawnBox[]): number | un
 ### build/index.d.ts#hardRuleOf
 export declare function hardRuleOf(record: Pick<LayoutRecord, "hardRule">): number;
 
+### build/index.d.ts#highlightMeasures
+export declare function highlightMeasures(drawing: Drawing, node?: string): Record<string, number>;
+
 ### build/index.d.ts#hilbertCell
 export declare function hilbertCell(index: number, side: number): [number, number];
 
@@ -2440,6 +2466,9 @@ export declare function manifestText(fields: readonly ManifestField[], options?:
 
 ### build/index.d.ts#measureEntry
 export declare function measureEntry<Id extends string>(spec: MeasureSpec<Id>, facts: EntryFacts): MeasureEntry<Id>;
+
+### build/index.d.ts#measureKey
+export declare function measureKey(id: string, state?: InteractionState): string;
 
 ### build/index.d.ts#mooreCell
 export declare function mooreCell(index: number, side: number): [number, number];

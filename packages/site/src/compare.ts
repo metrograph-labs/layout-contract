@@ -194,12 +194,12 @@ function renderNeat(): void {
   byId("neat-count").textContent = leaders.length === 0 ? "" : pairs === 1 ? "(one layout leads each definition)" : `(${pairs} different leaders)`;
   const cell = (pair: string, id: string, digits: number): string => `<td class="num">${records.get(pair)?.measures[id]?.toFixed(digits) ?? "–"}</td>`;
   const rows = leaders
-    .map((l) => `<tr><td><button type="button" class="chip" data-objective="${esc(l.choice.id)}">${esc(l.choice.label)}</button></td><td><code>${esc(l.pair)}</code>${l.equal > 1 ? ` <span class="tag">${l.equal} equal</span>` : ""}</td>${cell(l.pair, "route.ink", 0)}${cell(l.pair, "route.crossings.pairs", 0)}${cell(l.pair, "route.clearance.mean", 1)}${cell(l.pair, "route.bends", 1)}</tr>`)
+    .map((l) => `<tr><td><button type="button" class="chip" data-objective="${esc(l.choice.id)}">${esc(l.choice.label)}</button></td><td><code>${esc(l.pair)}</code>${l.equal > 1 ? ` <span class="tag">${l.equal} equal</span>` : ""}</td>${cell(l.pair, "route.ink", 0)}${cell(l.pair, "route.crossings.pairs", 0)}${cell(l.pair, "route.clearance.mean", 1)}${cell(l.pair, "route.bends", 1)}<td class="num">${l.highlight === undefined ? "–" : `#${l.highlight}`}</td></tr>`)
     .join("");
   byId("neat-body").innerHTML =
     leaders.length === 0
       ? `<p class="hint">The leaders show after the compare.</p>`
-      : `<div class="scroll"><table class="table"><thead><tr><th>Definition</th><th>Leader</th><th class="num">Drawn line</th><th class="num">Crossings</th><th class="num">Clearance</th><th class="num">Bends</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      : `<div class="scroll"><table class="table"><thead><tr><th>Definition</th><th>Leader</th><th class="num">Drawn line</th><th class="num">Crossings</th><th class="num">Clearance</th><th class="num">Bends</th><th class="num">Pressed box</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 /** The cost of a joint pair in pairs without lanes. A lane pass packs and routes again, and an iteration chain has up to 3 rounds. */

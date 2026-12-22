@@ -1,6 +1,5 @@
 // The objective spec: a choice of what a good layout is, as data, and the one evaluator that ranks layouts by it (`docs/OBJECTIVE.md`).
-import type { MeasureEntry } from "./measure-registry.ts";
-import { normalizeMeasure } from "./measure-registry.ts";
+import { INTERACTION_STATES, type InteractionState, type MeasureEntry, measureKey, normalizeMeasure } from "./measure-registry.ts";
 import type { LayoutRecord } from "./record.ts";
 import { RECORD_EPS } from "./tolerance.ts";
 
@@ -20,6 +19,8 @@ export interface ObjectiveTerm {
   readonly target?: number;
   /** The distance from the target with the loss 0.5. The default is the absolute value of the target. A target of 0 needs it. */
   readonly half?: number;
+  /** The interaction state of the value. Without it, the term uses the state of the objective when the measure has a value for it. */
+  readonly state?: InteractionState;
 }
 
 /** The way to make the loss of a tier from the losses of its terms: a value of `TIER_COMBINES`. */
@@ -53,12 +54,17 @@ export interface ObjectiveTier {
 export interface Objective {
   readonly schema: typeof OBJECTIVE_SCHEMA;
   readonly id: string;
+  /**
+   * The state in which the reader sees the layout, for example with one node pressed. Without it, the reader sees all of the layout.
+   * A measure with no value for the state keeps its value of the full view, because the state does not change it.
+   */
+  readonly state?: InteractionState;
   readonly tiers: readonly ObjectiveTier[];
 }
 
 /** The fields of a layout that the evaluator reads. `candidateOfRecord` makes them from a record. */
 export interface ObjectiveCandidate {
-  /** The value of each measure, by its id. */
+  /** The value of each measure, by its id. A value in an interaction state has the key of `measureKey`. */
   readonly measures: Readonly<Record<string, number>>;
   /** The count of the hard breaks. The default is 0. */
   readonly hard?: number;
@@ -75,7 +81,7 @@ export interface ObjectiveRank {
   readonly hard: number;
   /** The loss of each tier, from 0 (best) to 1. A skipped candidate has none. */
   readonly losses: readonly number[];
-  /** The measures of the objective with no value in the candidate, each one time. Each one gives its term the loss 1. */
+  /** The keys of the values that the objective reads and the candidate does not have, each one time. Each one gives its term the loss 1. */
   readonly missing: readonly string[];
 }
 
@@ -91,18 +97,26 @@ export interface ObjectiveLeader {
 
 const byIdOf = (registry: readonly MeasureEntry[]): ReadonlyMap<string, MeasureEntry> => new Map(registry.map((e) => [e.id, e]));
 
+/** This function gives the key of the value that a term reads. The state of the term wins. Then the state of the objective counts, when the measure has a value for it. */
+function termKey(term: ObjectiveTerm, objective: Objective, entry: MeasureEntry): string {
+  const state = term.state ?? (objective.state !== undefined && entry.states?.includes(objective.state) === true ? objective.state : undefined);
+  return measureKey(term.measure, state);
+}
+
 /** This function tells if a value is a finite number above 0. */
 const positive = (v: unknown): boolean => typeof v === "number" && Number.isFinite(v) && v > 0;
 
 /**
  * This function gives the faults of an objective against a measure registry, as plain text. An empty list tells that the objective is good.
  * A measure that is not in the registry, a planned measure and a timed measure are faults. A timed measure gives another order at each read.
+ * A term with a state that its measure does not have is a fault. So is a state of the objective that no measure of it has.
  */
 export function objectiveProblems(objective: Objective, registry: readonly MeasureEntry[]): string[] {
   const out: string[] = [];
   const entries = byIdOf(registry);
   if (objective.schema !== OBJECTIVE_SCHEMA) out.push(`the schema is not ${OBJECTIVE_SCHEMA}`);
   if (typeof objective.id !== "string" || objective.id.length === 0) out.push("the id is empty");
+  if (objective.state !== undefined && !INTERACTION_STATES.includes(objective.state)) out.push(`the state is not one of ${INTERACTION_STATES.join(", ")}`);
   if (!Array.isArray(objective.tiers) || objective.tiers.length === 0) return [...out, "the objective has no tiers"];
   for (const [i, tier] of objective.tiers.entries()) {
     const at = `tiers[${i}]`;
@@ -118,6 +132,7 @@ export function objectiveProblems(objective: Objective, registry: readonly Measu
       if (entry === undefined) out.push(`${name} is not in the registry`);
       else if (entry.planned !== undefined) out.push(`${name} is planned, and no code computes it`);
       else if (entry.noise === "timed") out.push(`${name} is a time of the machine`);
+      if (t.state !== undefined && entry !== undefined && entry.states?.includes(t.state) !== true) out.push(`${name} has no value in the state ${JSON.stringify(t.state)}`);
       if (t.weight !== undefined && !positive(t.weight)) out.push(`${name} has a weight that is not above 0`);
       if (t.half !== undefined && t.target === undefined) out.push(`${name} has a half and no target`);
       if (t.half !== undefined && !positive(t.half)) out.push(`${name} has a half that is not above 0`);
@@ -127,6 +142,9 @@ export function objectiveProblems(objective: Objective, registry: readonly Measu
       if (entry !== undefined && (t.target < entry.min || t.target > entry.max)) out.push(`${name} has a target outside its range`);
     }
   }
+  const { state } = objective;
+  if (state !== undefined && INTERACTION_STATES.includes(state) && !objective.tiers.some((tier: ObjectiveTier) => Array.isArray(tier.terms) && tier.terms.some((t: ObjectiveTerm) => entries.get(t.measure)?.states?.includes(state) === true)))
+    out.push(`no measure of the objective has a value in the state ${JSON.stringify(state)}`);
   return out;
 }
 
@@ -209,7 +227,7 @@ export function rankByObjective(candidates: readonly ObjectiveCandidate[], objec
   const tierLosses = objective.tiers.map((tier) => {
     const total = tier.terms.reduce((s, t) => s + (t.weight ?? 1), 0);
     const heaviest = tier.terms.reduce((m, t) => Math.max(m, t.weight ?? 1), 0);
-    const parts = tier.terms.map((t) => ({ share: (t.weight ?? 1) / total, scale: (t.weight ?? 1) / heaviest, losses: termLosses(live.map((x) => valueOf(x.c, t.measure)), t, entries.get(t.measure)!) }));
+    const parts = tier.terms.map((t) => ({ share: (t.weight ?? 1) / total, scale: (t.weight ?? 1) / heaviest, losses: termLosses(live.map((x) => valueOf(x.c, termKey(t, objective, entries.get(t.measure)!))), t, entries.get(t.measure)!) }));
     return live.map((_, i) => {
       const mean = Math.min(1, parts.reduce((s, p) => s + p.share * p.losses[i]!, 0));
       if (tier.combine !== "worst") return mean;
@@ -217,7 +235,7 @@ export function rankByObjective(candidates: readonly ObjectiveCandidate[], objec
       return Math.min(1, (worst + WORST_MEAN_PART * mean) / (1 + WORST_MEAN_PART));
     });
   });
-  const ids = [...new Set(objective.tiers.flatMap((t) => t.terms.map((x) => x.measure)))];
+  const ids = [...new Set(objective.tiers.flatMap((t) => t.terms.map((x) => termKey(x, objective, entries.get(x.measure)!))))];
 
   /** This function divides a group of equal candidates by a key, the lowest key first. */
   const split = (group: readonly number[], key: (i: number) => number): number[][] => {
