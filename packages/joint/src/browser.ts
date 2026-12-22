@@ -33,4 +33,6 @@ export * from "./physics.ts";
 export * from "./placer-weights.ts";
 export * from "./co-arms.ts";
 export * from "./placer-train.ts";
+export * from "./ablation.ts";
+export * from "./vectors.ts";
 export * from "./reader-measures.ts";

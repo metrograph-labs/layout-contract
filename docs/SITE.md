@@ -223,7 +223,7 @@ The first nights of an epoch have no map. So the page looks back along the chain
 
 ## The joint pages
 
-The site has two more pages: `compare.html` and `playground.html`. Both use the joint runner of the benchmark in a Web Worker, one pair at a time. The page stays responsive, and the button "Stop" ends the worker.
+The compare and the playground are the pages `compare.html` and `playground.html`. Both use the joint runner of the benchmark in a Web Worker, one pair at a time. The page stays responsive, and the button "Stop" ends the worker.
 
 - **Compare all pairs:** pick one input, then the packers, the routers and the joint pairs. All are on by default. The page draws each pair, with its verdict of the floor, its score, `joint.fill`, the pass-through count, the overflow and the time. The order is the order of the benchmark: the fewest misses, then the highest score.
 - **Playground:** pick any packer, any router and any joint option, and set each option. The page shows the config id of the joint config and the record of the pair.
@@ -261,6 +261,19 @@ The joint space is `jointSpace(pack, route)` of `@layout-contract/joint`, the fu
 The worker gives the joint pairs to `pairRuns` as `lanes` and `iterate`. For a lane choice of the playground, `configRun` gives the lane entry or the iteration entry.
 
 The test `src/completeness.test.ts` fails when a strategy, a router or an option has no place on the pages.
+
+## Your objective
+
+The page `objective.html` answers an objective of the reader from the stored vectors (`docs/OBJECTIVE.md`, "The answer from stored vectors"). It starts no layout.
+
+- The reader takes a named objective, or gives a weight from 0 to 5 to each part of a mix. The page then shows the best pair for all inputs and for each region.
+- A region with a leader other than the leader of all inputs has a tag. A button shows only these regions.
+- For a new input, the reader gives its features. The page gives three predicted pairs, and tells how good such a prediction is on inputs that it did not see.
+- The address holds the objective, the weights and the features. A link opens the same answer.
+- The page loads the file of `data/vectors/` by address, so no other page loads it. A failed read shows its reason.
+- `src/your-objective.ts` holds the parts without a browser. Its test examines the file, and fails when the file has no values for a measure of the page.
+
+To make the file again, run `node scripts/vectors.ts ../site/data/vectors/joint-v2.json <date>` in `packages/joint`. It takes approximately 4 minutes on one core. The file holds no times, so the load of the computer does not change it.
 
 ## The response explorer
 

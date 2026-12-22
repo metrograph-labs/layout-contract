@@ -135,6 +135,7 @@ button { cursor: pointer; }
 .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 /* The class scroll-cue of site-pages shows a shade at each edge that has more columns. The cue is the background of the box, so the table has none. */
 .scroll.scroll-cue { --scroll-cue-bg: var(--surface); }
+.code.scroll-cue { --scroll-cue-bg: var(--surface-2); }
 .scroll-cue .table { background: none; overflow-wrap: break-word; }
 
 /* The segmented control */
@@ -269,7 +270,12 @@ button { cursor: pointer; }
 .fields { display: grid; gap: 10px; margin-top: 8px; }
 .grid-dims { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .field { display: grid; gap: 3px; min-width: 0; }
-.field[hidden] { display: none; }
+.field[hidden], .fields[hidden] { display: none; }
+.fields.mix { margin-top: 14px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.tag.other { background: var(--accent-soft); color: var(--accent-ink); }
+.regions th { overflow-wrap: normal; }
+.regions td { white-space: nowrap; }
+.regions tr.group > * { border-top: 2px solid var(--line); }
 .field.wide select { width: 100%; }
 .field-name { font-size: 0.85rem; color: var(--ink-2); }
 .field select, .field input[type="number"] { min-height: 36px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); max-width: 100%; min-width: 0; }

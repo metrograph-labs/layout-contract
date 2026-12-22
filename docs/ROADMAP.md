@@ -89,7 +89,7 @@ This order holds after L101 and L147. Each step gives the reason for its place.
 7. L15: done on 2026-12-22 (`docs/CO-OPTIMIZATION.md`). The search wins on 55 of 60 reads. Next: a sequential arm with the same count of tries.
 8. L62, then L68: the physical layout step, then one optimizer with energy terms. L62 is its first slice.
 
-L67 is later: it needs the models of L36, the spec of L66 and a new page of the site. L34 keeps the part of the contract that it has. The stages of each engine are the work of `packing` and `highways`.
+L67 has its first part: the stored vectors, the fit on the input features and the page of the site. L34 keeps the part of the contract that it has. The stages of each engine are the work of `packing` and `highways`.
 
 Of 21 items of size M that shipped, the median took less than 1 day from start to ship, and the longest took 4 days. So L65 and L66 take 1 to 8 days together, from the end of the catch-up.
 
@@ -121,11 +121,11 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L48 | in progress (the run of the 14 pairs is open) | P2 | Route-first skeleton |
 | L50 | code done 12-22, waits for the pairs of the bench on a new epoch | P1 | Force-directed refinement after pack |
 | L53 | done 12-22 | P1 | Mark solved regions in the atlas (`docs/ATLAS.md`): a proof by a bound of the score, or by 4 weeks of one leader. No region is solved yet |
-| L67 | later | P2 | Any objective, answered post hoc by the atlas |
-| L68 | in progress | P2 | One optimizer with pluggable energy terms (`docs/OPTIMIZER.md`): 7 terms, 4 moves and the named strategies as its starts. Next: its pairs in the bench, with a new epoch |
+| L67 | in progress | P2 | Any objective, answered post hoc by the atlas (`docs/OBJECTIVE.md`, "The answer from stored vectors"): the stored vectors, the best pair for each region and the page `objective.html`. The prediction for a new input beats one pair for all inputs in only 3 of 10 objectives. Next: a CI run writes the vectors, with more pairs and larger inputs |
+| L68 | in progress | P2 | One optimizer with pluggable energy terms (`docs/OPTIMIZER.md`): 8 terms, 4 moves and the named strategies as its starts. Next: its pairs in the bench, with a new epoch |
 | L146 | in progress | P2 | `layoutText` gives the visual order of each line from the UAX #9 levels of `@mark1russell7/typeset` |
 | L69 | done 12-22 | P1 | Learned preferences from pairwise choices (`docs/OBJECTIVE.md`, "Weights from choices"): the weights with intervals, the next question and the panel of the compare page |
-| L74 | later | P2 | Forces you compose from queries (ghost edges) |
+| L74 | in progress | P2 | Forces you compose from queries (`docs/OBJECTIVE-FAMILIES.md`): rules as data, ghost edges for the packer and the optimizer, and the ablation of each term. Next: a group term in the bundles of `highways` |
 | L75 | done 12-22 | P2 | Objectives under an interaction (`docs/OBJECTIVE.md`): the state `highlight`, and the rank of each neat leader in it on the compare page |
 | L76 | in progress | P2 | The orbit of a node (`docs/OBJECTIVE-FAMILIES.md`): the box field `orbit`, its two measures and its cost in an objective are in the contract. Next: `packing` and `highways` read the field |
 | L80 | in progress | P3 | Site forms for packSpace of packing and routeSpace of highways, then drop PACK_EXTRAS |

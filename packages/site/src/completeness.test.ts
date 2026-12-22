@@ -52,10 +52,15 @@ describe("the lists of the joint pages", () => {
     expect(buildCatalog(manifestText, versions, true).packWaiting).toEqual([]);
   });
 
-  it("gives the chips of the compare page that the newest run does not hold", () => {
-    const ids = [...catalog.benchPacks, ...catalog.extraPacks].map((p) => p.id);
+  // One build of the catalog in each case: two builds in one case pass the time limit of a test on a slow runner.
+  const chipIds = (): string[] => [...catalog.benchPacks, ...catalog.extraPacks].map((p) => p.id);
+  it("gives no chip when the newest run holds each one", () => {
     expect(catalog.packNoResult).toEqual([]);
-    expect(buildCatalog(manifestText, versions, false, ids).packNoResult).toEqual([]);
+    expect(buildCatalog(manifestText, versions, false, chipIds()).packNoResult).toEqual([]);
+  });
+
+  it("gives the chips of the compare page that the newest run does not hold", () => {
+    const ids = chipIds();
     expect(buildCatalog(manifestText, versions, false, ids.slice(1)).packNoResult).toEqual(ids.slice(0, 1));
   });
 

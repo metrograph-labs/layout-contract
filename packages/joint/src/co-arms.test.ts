@@ -22,13 +22,18 @@ describe("the co-optimization arms", () => {
       }
   });
 
-  // The two search arms route each of their tries, so this test takes more than 5 s on a CI runner.
-  it("give the same rows two times, with one row for each arm", () => {
-    const run = (): CoRow[] => coRows(INPUTS[0]!, CO_BASES[0]!, CO_ARMS, 100);
-    const rows = run();
+  it("give one row for each arm, in the order of the arms", () => {
+    const rows = coRows(INPUTS[0]!, CO_BASES[0]!, CO_ARMS, 10);
     expect(rows.map((r) => r.arm)).toEqual([BASE_ARM, ...CO_ARMS.map((a) => a.id)]);
+  });
+
+  // One case for each arm: the two runs of all the arms in one case pass the time limit of a test on a slow runner.
+  it.each(CO_ARMS.map((a) => [a.id, a] as const))("give the same rows two times for the arm %s", (id, arm) => {
+    const run = (): CoRow[] => coRows(INPUTS[0]!, CO_BASES[0]!, [arm], 100);
+    const rows = run();
+    expect(rows.map((r) => r.arm)).toEqual([BASE_ARM, id]);
     expect(run()).toEqual(rows);
-  }, 30_000);
+  });
 
   it("make the routes shorter on a layout with room for it", () => {
     const rows = INPUTS.flatMap((i) => coRows(i, CO_BASES[0]!, CO_ARMS.filter((a) => a.id === "wire"), 1000));

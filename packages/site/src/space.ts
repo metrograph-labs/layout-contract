@@ -94,7 +94,7 @@ function namedPanel(space: StrategySpace, name: string): string {
   }
   return `<div class="panel"><h4>The named point <code>${esc(name)}</code></h4>
     <p><code>configId</code>: <code>${esc(id)}</code>. Two spellings of one config get the same id.</p>
-    <details><summary>The canonical config</summary><pre class="code">${esc(json)}</pre></details></div>`;
+    <details><summary>The canonical config</summary><pre class="code scroll-cue" tabindex="0" aria-label="The canonical config">${esc(json)}</pre></details></div>`;
 }
 
 function constraintText(space: StrategySpace): string {
