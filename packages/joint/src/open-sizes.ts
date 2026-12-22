@@ -1,4 +1,4 @@
-// The step `open-sizes` of the joint corpus `joint-v3` (`docs/CORPUS.md`). The closed list of 6 size names of `rect-grid` stays.
+// The step `open-sizes` of the joint corpora `joint-v3` and `joint-v4` (`docs/CORPUS.md`). The closed list of 6 size names of `rect-grid` stays.
 // This step gives the corpus named points of the open families of `@mark1russell7/rigor-generators`.
 import type { LayoutBox, LayoutContainer, LayoutGenerator, LayoutInput } from "@mark1russell7/layout-contract";
 import { DIAGRAM_BOX_AREA, GIT_BLOB_BYTES, random, recordedSpec, type RecordedTable, sampler, type DistributionSpec } from "@mark1russell7/rigor-generators";
@@ -36,7 +36,8 @@ export const OPEN_SIZE_NAMES: readonly string[] = Object.freeze(Object.keys(OPEN
 
 /**
  * The named points of the recorded tables of `@mark1russell7/rigor-generators`. Each number of a table is the relative area of one box.
- * These points are not values of `joint-v3`, so that corpus stays frozen. The site offers them as size choices. They have no bench result at this time.
+ * These points are values of `joint-v4`. They are not values of `joint-v3`, so that corpus stays frozen.
+ * The site offers them as size choices. They have no bench result at this time.
  */
 export const RECORDED_SIZE_TABLES: Readonly<Record<string, RecordedTable>> = Object.freeze({
   "recorded-diagram-boxes": DIAGRAM_BOX_AREA,

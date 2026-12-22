@@ -347,8 +347,8 @@
       "itemTitle": "An exact joint reference for small inputs",
       "idea": "exact-reference",
       "related": ["L48"],
-      "status": "queued",
-      "note": "A station takes its place when a line takes its path. highways catalogs the octilinear router as EDA-025, at stage cataloged, with fixed boxes.",
+      "status": "built",
+      "note": "A station takes its place when a line takes its path. highways catalogs the octilinear router as EDA-025, at stage cataloged, with fixed boxes. An analog is built, not this algorithm: `solveExact` uses an orthogonal grid and small inputs, and it has no greedy method.",
       "checked": { "by": "index", "index": "OpenAlex", "claim": "index abstract" },
       "round": 1
     },
@@ -372,8 +372,8 @@
       "itemTitle": "An exact joint reference for small inputs",
       "idea": "exact-reference",
       "related": ["L15"],
-      "status": "queued",
-      "note": "highways catalogs the program as RULE-016, at stage cataloged, for highways with fixed boxes. Here the nodes move too.",
+      "status": "built",
+      "note": "highways catalogs the program as RULE-016, at stage cataloged, for highways with fixed boxes. Here the nodes move too. An analog is built, not this algorithm: `exactModel` has 0/1 variables on a grid, and it has no labels and no soft design rules.",
       "checked": { "by": "index", "index": "OpenAlex", "claim": "index abstract" },
       "round": 1
     },

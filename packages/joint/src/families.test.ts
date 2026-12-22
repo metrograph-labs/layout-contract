@@ -3,7 +3,7 @@ import { checkInput, createFamilyRegistry, DEFAULT_RNG, edgeKeyStep, edgeStep, f
 import { HIGHWAYS_FAMILIES } from "@mark1russell7/highways";
 import { generator, rectScattered } from "@mark1russell7/packing";
 import { describe, expect, it } from "vitest";
-import { edgeFamily, hashOf, jointSpecs, SET_V3, SETS, type JointSet, type JointSpec } from "./corpus.ts";
+import { edgeFamily, hashOf, jointSpecs, OPEN_SIZE_SETS, SETS, type JointSet, type JointSpec } from "./corpus.ts";
 import { JOINT_BASES, JOINT_HIGHWAYS_FAMILIES, JOINT_SHAPE_FAMILIES, jointRegistry, packingFamily } from "./families.ts";
 import { NO_OPEN_SIZE, openSizesStep } from "./open-sizes.ts";
 import { spacingStep } from "./spacing.ts";
@@ -14,7 +14,7 @@ function oldInput(set: JointSet, spec: JointSpec, seed: number): LayoutInput {
   const edges = spec.steps[0].params;
   const spacing = spec.steps[1]?.params.spacing;
   const generated = gen.generate(seed, spec.params, set);
-  const point = set === SET_V3 ? (spec.openSizes?.params.point ?? NO_OPEN_SIZE) : undefined;
+  const point = OPEN_SIZE_SETS.includes(set) ? (spec.openSizes?.params.point ?? NO_OPEN_SIZE) : undefined;
   const base = point === undefined ? generated : openSizesStep(generated, { point }, seed);
   const edgeKey = spec.edgeKey?.params.edgeKey;
   const family = `${base.family}${point === undefined ? "" : `.sz-${point}`}.${edgeFamily(edges)}${edgeKey === undefined ? "" : `.key-${edgeKey}`}${spacing === undefined ? "" : `.sp-${spacing}`}`;
@@ -28,13 +28,16 @@ describe("the joint families on the shared registry", () => {
   it("give the same input files as the path before L45 on a sample of the specs and seeds of each corpus", () => {
     for (const set of SETS) {
       const registry = jointRegistry(set);
-      // The array shapes of joint-v3 (L94) came after L45, so the path before L45 does not give its inputs.
+      // The array shapes of joint-v3 and joint-v4 (L94) came after L45, so the path before L45 does not give its inputs.
       const specs = jointSpecs(set).filter((s) => s.array !== "shapes");
       const sample = specs.filter((_, i) => i % 6 === 0 || i >= specs.length - 3);
       expect(sample.length).toBeGreaterThan(15);
       for (const spec of sample) {
         for (const seed of spec.seeds) {
-          const open = set === SET_V3 ? { openSize: spec.openSizes?.params.point ?? NO_OPEN_SIZE, edgeKey: spec.edgeKey!.params.edgeKey } : {};
+          const open = {
+            ...(OPEN_SIZE_SETS.includes(set) ? { openSize: spec.openSizes?.params.point ?? NO_OPEN_SIZE } : {}),
+            ...(spec.edgeKey === undefined ? {} : { edgeKey: spec.edgeKey.params.edgeKey }),
+          };
           const dims = { ...spec.params, ...spec.steps[0].params, ...(spec.steps[1] === undefined ? {} : { spacing: spec.steps[1].params.spacing }), ...open };
           const out = registry.generate(spec.generator, seed, dims, { set });
           const old = oldInput(set, spec, seed);
@@ -47,7 +50,7 @@ describe("the joint families on the shared registry", () => {
 
   it("count the specs, the inputs and the full sweep of each family with no generated input", () => {
     const counts = Object.fromEntries(SETS.map((set) => [set, jointSpecs(set).reduce((n, s) => n + s.seeds.length, 0)]));
-    expect(counts).toEqual({ "joint-v1": 285, "joint-v2": 303, "joint-v3": 420 });
+    expect(counts).toEqual({ "joint-v1": 285, "joint-v2": 303, "joint-v3": 420, "joint-v4": 450 });
     const full = Object.fromEntries(JOINT_BASES.map((name) => [name, jointRegistry("joint-v2").cellCount(name)]));
     // rect-grid: 5 x 6 x 7 x 6 x 5 counts x 3 x 7 x 3 x 3 x 4 spacings, with hubBy 2 only for hubs and tree: 9 / 7 of the edge shapes.
     expect(full["rect-grid"]).toBe(5 * 6 * 7 * 6 * 5 * 3 * 9 * 3 * 3 * 4);

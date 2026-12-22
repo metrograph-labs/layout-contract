@@ -15,7 +15,7 @@ A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until th
 | L81 | done | P2 | Memory gate over each family of the bench, then the dense-hubs peak (3.4-4.3 GB) |
 | L82 | later (parked to 11-11) | P2 | The bench scripts in TypeScript (rule typed-scripts of conventions 0.5.0) |
 | L132 | in progress | P1 | A short run of chosen rows on each engine release, at most one a day. The page reads short runs, and a rule starts them. Next: the workflow that starts the rule |
-| L96 | later (parked to 11-11) | P2 | Two named tables of the family `recorded` in `rigor-generators`, with source, license and date, as joint inputs and size choices of the site |
+| L96 | in progress | P2 | Two named tables of the family `recorded` in `rigor-generators`, with source, license and date, as joint inputs (`joint-v4`) and size choices of the site. Left: a run of `joint-v4`, then the site drops the label "no bench result" |
 | L98 | done | P2 | Bench: run only chosen rows of the cover |
 | L94 | in progress | P1 | Circle items in the joint bench: one shared family and an exact hard rule in the contract (0.4.0), then the joint corpus. Part 1: the array `shapes` of `joint-v3` gives inputs to `hole-degree`, `circle-quasi-physical` and `exact-strip`. Part 2: a cover run of `joint-v3` removes the 3 cover exceptions. Routes read the box until highways routes around the true shape |
 | L158 | in progress | P1 | A packer can give a box another size: `resize` bounds on a box, `w` and `h` on a placement, and the optional hard rule `size-kept` (0.9.6) |
@@ -93,12 +93,11 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L76 | later | P2 | The orbit of a node: a soft keep-out margin |
 | L80 | later | P3 | Site forms for packSpace of packing and routeSpace of highways, then drop PACK_EXTRAS |
 | L87 | later | P3 | Move the boxes and the bend points in one pass |
-| L88 | later | P3 | Compact the layout after the route |
+| L88 | in progress | P3 | Compact the layout after the route |
 | L89 | later | P3 | A route demand map in the cost of the packer |
 | L90 | later | P3 | Search the objective against real routes |
 | L91 | later | P3 | Align linked boxes so that the edges are straight |
 | L92 | later | P3 | A learned route proxy for the placer |
-| L93 | later | P3 | An exact joint reference for small inputs |
 | L121 | later | P3 | The local `permutation` of the strategy space uses `Random.shuffle` of `@mark1russell7/rigor-generators`, after a byte-equal read. |
 | L106 | later | P2 | One name for routes through a shape: `route.through` takes the true shape when the measure of the router is on npm, and the extra key stops |
 | L107 | later | P2 | An exact rule for a circle beside another shape kind, an obstacle or a polygon container, due 2026-11-28 |
@@ -109,6 +108,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 
 | ID | Status | Priority | Title |
 | --- | --- | --- | --- |
+| L93 | done | P3 | An exact joint reference for small inputs |
 | L111 | done | P2 | The cost claim of the sweep is an interval for the whole night, then for each shard. The reading of 46 scored nights is in `docs/SWEEP.md` |
 | L110 | done | P2 | The step between two sweep nights and between two epochs reads the route length of the contract (`joint.route.length`), the detour and the crossings between routes |
 | L100 | done | P2 | The step between two epochs: raw values of the baseline arm, with a marked step on the charts (#187) |

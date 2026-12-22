@@ -7,6 +7,7 @@ A joint input has boxes and edges, but no positions. The packer places the boxes
 - The joint corpus `joint-v1` has 2 pairwise covering arrays over the 10 dimensions of the cells, with the seeds 1 to 3.
 - The joint corpus `joint-v2` adds the step `spacing` and its dimension `spacing`. Thus its cells have 11 dimensions.
 - The joint corpus `joint-v3` adds the step `open-sizes` and 6 open values of the dimension `sizes`.
+- The joint corpus `joint-v4` adds 2 recorded tables to the values of `sizes`.
 - The families of the joint corpora are on the shared family registry of `docs/CORPUS.md`. The manifests do not change.
 - The decision is `d14` of the tracker of `layout-stack`.
 
@@ -204,7 +205,7 @@ Thus the corpus has 95 specs (55, 37 and 3) and 285 inputs.
 - The function `pairwise` makes each array again, with the same seed. The test gets a share of 1 for each array.
 - A row with an open name uses the generator `rect-grid` with the name `uniform`. Then the step `open-sizes` gives each box a new area.
 - The value `sizes` of the cell of such a row is the open name.
-- The corpus has no recorded sizes at this time. L96 adds two tables of the family `recorded`, with the names `recorded-diagram-boxes` and `recorded-git-blobs`. The site offers them as size choices, with the label that they have no bench result. A later corpus `joint-v4` takes them.
+- The corpus has no recorded sizes. The corpus `joint-v4` has them.
 - The bench runs `joint-v3` only on a dispatch. The default stays `joint-v2`, and the nightly sweep does not change.
 
 | Array | Rows |
@@ -269,3 +270,23 @@ The array `shapes` gives inputs to the 3 strategies with no cover entry in `join
 - The id of an input is `joint-v3/<family>/s<seed>`. The family of `joint-v2` gets the part `.sz-<openSize>` before the part of the edges, and a closed name gets `.sz-none`.
 - The manifest is `packages/joint/corpus/joint-v3/corpus.json`. The field `openSizes` of a spec has the stamp of the step. A spec with a closed name has no such field.
 - The manifests of `joint-v1` and `joint-v2` have no such field, so they keep their bytes.
+
+## The corpus `joint-v4`
+
+`jointCorpus("joint-v4")` gives the fourth corpus. It is `joint-v3` with recorded sizes and with no dimension `edgeKey`. Each edge keeps the key that `edgeStep` gives by shape. The 3 older corpora keep their manifests and their inputs.
+
+- A recorded size is a value from a table of real data, not from a formula. The tables are in the family `recorded` of `@mark1russell7/rigor-generators`. Each table has its source, its license and its date.
+- The names are `recorded-diagram-boxes` (`DIAGRAM_BOX_AREA`) and `recorded-git-blobs` (`GIT_BLOB_BYTES`).
+- The dimension `sizes` of the array `grid` has 14 names: the 12 names of `joint-v3` and the 2 recorded names. The other dimensions are the dimensions of `joint-v2`.
+- The step `open-sizes` gives the areas, as for an open name. The value `sizes` of the cell is the recorded name.
+- The site offers the 2 names as size choices, with the label that they have no bench result. The label goes when a run of `joint-v4` gives results.
+- The bench runs `joint-v4` only on a dispatch.
+
+| Array | Rows |
+|---|---|
+| `grid` | 100: 44 with a closed name, 42 with an open name and 14 with a recorded name |
+| `ui` | 36 |
+| fixed cases | 6 |
+| `shapes` | 8, as in `joint-v3` with no stated key |
+
+Thus the corpus has 150 specs and 450 inputs, and 42 inputs have recorded sizes. The claims are the claims of `joint-v2`. The id of an input is `joint-v4/<family>/s<seed>`.

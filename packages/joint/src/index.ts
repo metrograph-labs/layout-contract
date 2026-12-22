@@ -14,6 +14,7 @@ export * from "./bench-stamp.ts";
 export * from "./carry.ts";
 export * from "./carry-sources.ts";
 export * from "./carry-probe.ts";
+export * from "./staleness.ts";
 export * from "./shard-stop.ts";
 export * from "./split.ts";
 export * from "./sweep.ts";

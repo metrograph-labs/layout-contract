@@ -2,7 +2,7 @@ import { CIRCLE_SCATTERED, CORPUS_DIMENSIONS, type CorpusManifest, corpusManifes
 import { cellOf, countCell, generator, toPackInput, type CorpusCell, type GeneratorParams } from "@mark1russell7/packing";
 import { pairwise, type Dimensions, type Row } from "./pairwise.ts";
 import { JOINT_BASES, jointRegistry } from "./families.ts";
-import { NO_OPEN_SIZE, OPEN_SIZE_NAMES, OPEN_SIZES_STEP_VERSION, type OpenSizesParams } from "./open-sizes.ts";
+import { NO_OPEN_SIZE, OPEN_SIZE_NAMES, OPEN_SIZES_STEP_VERSION, RECORDED_SIZE_NAMES, type OpenSizesParams } from "./open-sizes.ts";
 import { spacingParams, SPACINGS, SPACING_STEP_VERSION, type Spacing, type SpacingParams } from "./spacing.ts";
 
 /** The name of the first corpus. Each input has it in `set`. It is frozen: the stress set of d7. */
@@ -11,15 +11,20 @@ export const SET = "joint-v1";
 /** The name of the second corpus, with the dimension `spacing`. */
 export const SET_V2 = "joint-v2";
 
-/** The names of the joint corpora. */
 /** The name of the third corpus: `joint-v2` with the open points of `OPEN_SIZES` as more values of `sizes`. */
 export const SET_V3 = "joint-v3";
 
+/** The name of the fourth corpus: `joint-v3` with no dimension `edgeKey`, and with the recorded tables of `RECORDED_SIZE_TABLES` as 2 more values of `sizes`. */
+export const SET_V4 = "joint-v4";
+
 /** The joint corpora. */
-export const SETS: readonly ["joint-v1", "joint-v2", "joint-v3"] = [SET, SET_V2, SET_V3];
+export const SETS: readonly ["joint-v1", "joint-v2", "joint-v3", "joint-v4"] = [SET, SET_V2, SET_V3, SET_V4];
 
 /** The name of one joint corpus. */
 export type JointSet = (typeof SETS)[number];
+
+/** The corpora with the step `open-sizes` and the array `shapes`. */
+export const OPEN_SIZE_SETS: readonly JointSet[] = Object.freeze([SET_V3, SET_V4]);
 
 /** The seeds of each spec. */
 export const SEEDS: readonly number[] = Object.freeze([1, 2, 3]);
@@ -85,10 +90,21 @@ export const GRID_DIMENSIONS_V3: Dimensions = Object.freeze({ ...GRID_DIMENSIONS
 /** The dimensions of the array of the families of a user interface of `joint-v3`: the dimensions of `joint-v2` and `edgeKey`. */
 export const UI_DIMENSIONS_V3: Dimensions = Object.freeze({ ...UI_DIMENSIONS_V2, ...EDGE_KEY_DIMENSION });
 
+/**
+ * The dimensions of the array of `rect-grid` of `joint-v4`: the dimensions of `joint-v2`, with the `sizes` of `joint-v3` and the names of `RECORDED_SIZE_TABLES`.
+ * The corpus has no dimension `edgeKey`. Each edge keeps the key that `edgeStep` gives by shape.
+ */
+export const GRID_DIMENSIONS_V4: Dimensions = Object.freeze({ ...GRID_DIMENSIONS_V2, sizes: [...GRID_DIMENSIONS_V3["sizes"]!, ...RECORDED_SIZE_NAMES] });
+
+/** The dimensions of the array of `rect-grid` of each corpus. */
+const GRID_OF: Readonly<Record<JointSet, Dimensions>> = Object.freeze({ [SET]: GRID_DIMENSIONS, [SET_V2]: GRID_DIMENSIONS_V2, [SET_V3]: GRID_DIMENSIONS_V3, [SET_V4]: GRID_DIMENSIONS_V4 });
+
+/** The dimensions of the array of the families of a user interface of each corpus. */
+const UI_OF: Readonly<Record<JointSet, Dimensions>> = Object.freeze({ [SET]: UI_DIMENSIONS, [SET_V2]: UI_DIMENSIONS_V2, [SET_V3]: UI_DIMENSIONS_V3, [SET_V4]: UI_DIMENSIONS_V2 });
+
 /** This function gives the dimensions of the 2 arrays of a corpus. */
 export function arrayDimensions(set: JointSet): { readonly grid: Dimensions; readonly ui: Dimensions } {
-  if (set === SET) return { grid: GRID_DIMENSIONS, ui: UI_DIMENSIONS };
-  return set === SET_V3 ? { grid: GRID_DIMENSIONS_V3, ui: UI_DIMENSIONS_V3 } : { grid: GRID_DIMENSIONS_V2, ui: UI_DIMENSIONS_V2 };
+  return { grid: GRID_OF[set], ui: UI_OF[set] };
 }
 
 /** The cases of `edge-cases` outside the arrays. They have the edges `random` and `medium`. */
@@ -165,7 +181,7 @@ export interface JointSpec {
   readonly version: number;
   readonly params: GeneratorParams;
   readonly steps: readonly [EdgesStamp] | readonly [EdgesStamp, SpacingStamp];
-  /** The open point of a spec of `joint-v3`. Without it, the boxes keep the sizes of the generator. */
+  /** The point of the step `open-sizes` of a spec of `joint-v3` or `joint-v4`. Without it, the boxes keep the sizes of the generator. */
   readonly openSizes?: OpenSizesStamp;
   /** The stated key of the edges of a spec of `joint-v3`. Without it, the edges keep the key that `edgeStep` gives by shape. */
   readonly edgeKey?: EdgeKeyStamp;
@@ -260,8 +276,11 @@ const spacingOf = (row: Row): Spacing | undefined => row["spacing"] as Spacing |
 /** This function gives the value of `edgeKey` of a row, or `undefined` for a row without it. */
 const edgeKeyOfRow = (row: Row): EdgeKey | undefined => row["edgeKey"] as EdgeKey | undefined;
 
-/** This function gives the open point of a row, or `undefined` for a closed name of `sizes`. */
-const openSizeOf = (row: Row): string | undefined => (OPEN_SIZE_NAMES.includes(row["sizes"]!) ? row["sizes"] : undefined);
+/** The names of `sizes` that are points of the step `open-sizes`: the open names and the recorded names. */
+const POINT_NAMES: readonly string[] = Object.freeze([...OPEN_SIZE_NAMES, ...RECORDED_SIZE_NAMES]);
+
+/** This function gives the point of a row, or `undefined` for a closed name of `sizes`. */
+const openSizeOf = (row: Row): string | undefined => (POINT_NAMES.includes(row["sizes"]!) ? row["sizes"] : undefined);
 
 /**
  * This function gives the specs of a corpus. The rows of the array `grid` come first, then the rows of the array `ui`, then the fixed cases.
@@ -281,15 +300,18 @@ export function jointSpecs(set: JointSet = SET): JointSpec[] {
     ),
   );
   const ui = pairwise(dims.ui, ARRAY_SEED).map((row) => jointSpecOf("ui", row["family"]!, { containerSize: row["containerSize"]! }, jointEdgesOf(row), spacingOf(row), undefined, edgeKeyOfRow(row)));
-  const fixedKey = set === SET_V3 ? FIXED_EDGE_KEY : undefined;
+  const fixedKey = fixedKeyOf(set);
   const fixed = FIXED_CASES.flatMap((c) =>
     set === SET ? [jointSpecOf("fixed", "edge-cases", { case: c }, FIXED_EDGES)] : FIXED_SPACINGS[c]!.map((s) => jointSpecOf("fixed", "edge-cases", { case: c }, FIXED_EDGES, s, undefined, fixedKey)),
   );
-  return [...grid, ...ui, ...fixed, ...(set === SET_V3 ? shapeSpecs() : [])];
+  return [...grid, ...ui, ...fixed, ...(OPEN_SIZE_SETS.includes(set) ? shapeSpecs(set) : [])];
 }
 
+/** This function gives the stated edge key of the specs outside the 2 arrays: `FIXED_EDGE_KEY` for `joint-v3`, and no key for each other corpus. */
+const fixedKeyOf = (set: JointSet): EdgeKey | undefined => (set === SET_V3 ? FIXED_EDGE_KEY : undefined);
+
 /** This function gives a circle spec of `joint-v3`: `circle-scattered` with its default count, in one container, then the steps `edges`, `edge-key` and `spacing`. */
-export function circleSpecOf(containerShape: string, spacing: Spacing): JointSpec {
+export function circleSpecOf(containerShape: string, spacing: Spacing, set: JointSet = SET_V3): JointSpec {
   return {
     array: "shapes",
     generator: CIRCLE_SCATTERED.name,
@@ -299,7 +321,7 @@ export function circleSpecOf(containerShape: string, spacing: Spacing): JointSpe
       { name: "edges", version: EDGE_STEP_VERSION, params: FIXED_EDGES },
       { name: "spacing", version: SPACING_STEP_VERSION, params: spacingParams(spacing) },
     ],
-    ...edgeKeyField(FIXED_EDGE_KEY),
+    ...edgeKeyField(fixedKeyOf(set)),
     seeds: [...SEEDS],
   };
 }
@@ -309,9 +331,9 @@ export function circleSpecOf(containerShape: string, spacing: Spacing): JointSpe
  * - A circle spec for each container of `CIRCLE_CONTAINERS` and each value of `CIRCLE_SPACINGS`. `hole-degree` takes the rectangle, and `circle-quasi-physical` takes the circle.
  * - A small strip of `perfect-cut` for each cut of `STRIP_CUTS` and each count of `STRIP_COUNTS`, with the spacing `stress`. `exact-strip` takes each one.
  */
-export function shapeSpecs(): JointSpec[] {
-  const circles = CIRCLE_CONTAINERS.flatMap((c) => CIRCLE_SPACINGS.map((s) => circleSpecOf(c, s)));
-  const strips = STRIP_CUTS.flatMap((cut) => STRIP_COUNTS.map((count) => jointSpecOf("shapes", "perfect-cut", { cut, containerSize: "freeHeight", count }, FIXED_EDGES, "stress", undefined, FIXED_EDGE_KEY)));
+export function shapeSpecs(set: JointSet = SET_V3): JointSpec[] {
+  const circles = CIRCLE_CONTAINERS.flatMap((c) => CIRCLE_SPACINGS.map((s) => circleSpecOf(c, s, set)));
+  const strips = STRIP_CUTS.flatMap((cut) => STRIP_COUNTS.map((count) => jointSpecOf("shapes", "perfect-cut", { cut, containerSize: "freeHeight", count }, FIXED_EDGES, "stress", undefined, fixedKeyOf(set))));
   return [...circles, ...strips];
 }
 
@@ -342,7 +364,7 @@ export const JOINT_V1_CLAIMS: CorpusClaims = Object.freeze({
   maxBoxes: MAX_BOXES,
 });
 
-/** The claims of `joint-v2` and `joint-v3`, in the field `claims` of each manifest. */
+/** The claims of `joint-v2` and each later corpus, in the field `claims` of each manifest. */
 export const JOINT_V2_CLAIMS: CorpusClaims = Object.freeze({
   spacing: true,
   coverage: { grid: 1, ui: 1 },
@@ -362,7 +384,13 @@ export function jointInput(spec: JointSpec, seed: number, set: JointSet, registr
   const open = spec.openSizes?.params.point;
   // A spec of joint-v3 with no stated key gets the key that edgeStep gives its shape, so the cell always names the key of the file.
   const edgeKey = set === SET_V3 ? (spec.edgeKey?.params.edgeKey ?? edgeKeyOfShape(edges.edgeShape)) : undefined;
-  const dims = { ...spec.params, ...edges, ...(edgeKey === undefined ? {} : { edgeKey }), ...(spacing === undefined ? {} : { spacing }), ...(set === SET_V3 && packing ? { openSize: open ?? NO_OPEN_SIZE } : {}) };
+  const dims = {
+    ...spec.params,
+    ...edges,
+    ...(edgeKey === undefined ? {} : { edgeKey }),
+    ...(spacing === undefined ? {} : { spacing }),
+    ...(OPEN_SIZE_SETS.includes(set) && packing ? { openSize: open ?? NO_OPEN_SIZE } : {}),
+  };
   const input = registry.generate(spec.generator, seed, dims, { set });
   const cell: JointCell = {
     ...(packing ? generator(spec.generator).cell(spec.params) : shapeCell(input)),
@@ -386,7 +414,7 @@ function shapeCell(input: LayoutInput): CorpusCell {
 }
 
 /**
- * This function gives a corpus: `joint-v1` (the default) or `joint-v2`. The same version of the packages gives the same files, byte for byte.
+ * This function gives a corpus of `SETS`. The default is `joint-v1`. The same version of the packages gives the same files, byte for byte.
  * For each spec and seed, the family of `jointRegistry` gives the input: the generator of `packing`, then `edgeStep` with the same seed.
  * In `joint-v2`, `spacingStep` then sets the margins and the gap, and the part `.sp-<spacing>` ends the family.
  * The id is `<set>/<family>/s<seed>`. The family is the family of `packing` and the part of the edges.

@@ -105,11 +105,12 @@ export const OPEN_SIZES_STEP: CorpusStep = Object.freeze({
   apply: (input: LayoutInput, seed: number, d: DimensionValues) => openSizesStep(input, { point: String(d["openSize"]) }, seed),
 });
 
-/** The steps of each joint corpus: `edges` for `joint-v1`, `edges` then `spacing` for `joint-v2`, and for `joint-v3` `open-sizes` before them and `edge-key` directly after `edges`. */
-export const JOINT_STEPS: Readonly<Record<"joint-v1" | "joint-v2" | "joint-v3", readonly CorpusStep[]>> = Object.freeze({
+/** The steps of each joint corpus: `edges` for `joint-v1`, `edges` then `spacing` for `joint-v2`, and `open-sizes` before them for `joint-v3` and `joint-v4`. `joint-v3` also has `edge-key` directly after `edges`. */
+export const JOINT_STEPS: Readonly<Record<"joint-v1" | "joint-v2" | "joint-v3" | "joint-v4", readonly CorpusStep[]>> = Object.freeze({
   "joint-v1": [EDGES_STEP],
   "joint-v2": [EDGES_STEP, SPACING_STEP],
   "joint-v3": [OPEN_SIZES_STEP, EDGES_STEP, EDGE_KEY_STEP, SPACING_STEP],
+  "joint-v4": [OPEN_SIZES_STEP, EDGES_STEP, SPACING_STEP],
 });
 
 /**
@@ -156,7 +157,7 @@ export const JOINT_HIGHWAYS_FAMILIES: readonly string[] = Object.freeze(HIGHWAYS
 
 /**
  * The shared families of the contract that a joint registry holds after the highways families (L94): `circle-scattered`, with circle items.
- * Only the specs of `joint-v3` use them, so they change no committed input of `joint-v1` and `joint-v2`.
+ * Only the specs of `joint-v3` and `joint-v4` use them, so they change no committed input of `joint-v1` and `joint-v2`.
  */
 export const JOINT_SHAPE_FAMILIES: readonly string[] = Object.freeze([CIRCLE_SCATTERED.name]);
 
