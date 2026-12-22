@@ -325,7 +325,8 @@ The limits of the bound:
 
 ```text
 index.json                         the epochs, with the latest epoch, its nights, the missing jobs of its last night and its status counts
-epochs/<epoch>/state.json          the configs, their status and the values of each input
+epochs/<epoch>/state.json          the configs, their status, and the values and the times of each input
+epochs/<epoch>/efficacy.json       the efficacy maps after the last night with a map
 epochs/<epoch>/summary.json        the cumulative summary as a table
 epochs/<epoch>/nights/<date>.json  the facts of each night: the rounds, the race, the shards and the drift
 epochs/<epoch>/surrogate-trend.jsonl  the trend of the coverage surrogate: one record of each night
@@ -363,6 +364,8 @@ A new engine version starts a new epoch, and the trend of each epoch starts agai
 - A router that shares segments cuts `route.crossings`, so that count alone is no win. Its partner `route.crossings.pairs` counts the crossings between two routes, also at a shared stretch. Read the two values together.
 - `joint.route.length` is a mean over the routes. The length of `highways` is a sum over the routes. In each of them, a shared stretch counts one time for each route.
 - A ratio of `route.crossings` or `route.crossings.pairs` needs the same method on both sides. A sample on one side and a full count on the other side gives no ratio, and the step counts the pair.
+
+`docs/BEHAVIOUR-VERSIONS.md` reads these steps over 10 changes of epoch. It gives the shape and the cost of a carry of the records into a new epoch. The sweep has no such carry at this time.
 
 ### The check of each night
 
@@ -634,6 +637,110 @@ The record of the variant `blocks` on the state after the night 2026-11-02 has t
 The project site shows the trend in its section "Sweep coverage and efficacy maps". The page reads the file from the branch `sweep-data` when it opens. A change of the held-out median skill below 0.01 in one week is a flat week, and the site labels it as a finding to explain. `docs/SITE.md` tells the details.
 
 The space coverage is `covered` over `total`: the share of the whole space with a stated error. The site shows its change over the week next to the skill. It also gives the cause when the skill did not rise.
+
+## Efficacy maps
+
+An efficacy map tells which config is good on which inputs. `src/efficacy.ts` makes the maps from the state of an epoch, and `scripts/efficacy.ts` writes them. The input features are the cell of each input in the corpus manifest and its board kind.
+
+### The method
+
+The maps read the headline inputs. The stress inputs stay apart, as in the verdict of the sweep. A config is in the map when it has a value on each headline input. The unit of each statistic is the spec: the seeds of one spec are not independent, so the function takes their mean first.
+
+- **Fits.** For each config of the report and each measure, a ridge fit gives the effect of each feature value. The effect of a value is the mean difference from the config over its inputs. Folds by spec choose the penalty. A bootstrap over the specs gives the 95 % interval of each effect. These intervals have no correction, so an effect is a description and not a claim.
+- **Performance profiles** (Dolan and Moré, 2002). The ratio of a config on an input is the best score divided by its score. The profile at the factor `t` is the share of the inputs with a ratio of at most `t`. A score of 0 is an input that the config does not solve.
+- **Pareto fronts.** The objectives are the score, the time and the stability. `paretoRanks` of `@mark1russell7/strategy-search` gives the front. The bootstrap gives the share of the samples with the config on the front.
+- **Win regions.** A region is one value of one feature. The next section has its rule.
+
+### The rule of a win region
+
+The config with the best mean in a region is always a little lucky, because the same inputs choose it and measure it. So the rule corrects for the choice of the config, and also for the count of the regions:
+
+1. The config of a region is the config with the best mean on its specs. The two references are the best single config of all inputs and the incumbent.
+2. `bestOfMany` (`src/best-of-many.ts`) gives the p. Each draw flips the sign of all differences of a spec together, and it reads the largest standardized mean over all configs. Thus the p is also correct for a config that the same specs choose.
+3. `holm` corrects the p over the whole family of the read regions and the 2 references.
+4. The bootstrap over the specs gives the interval at the level `1 - 0.05 / m`, for the `m` tests of the family. Its width comes from the largest standardized distance over all configs. Thus the interval holds for each config at the same time.
+5. The specs also go into 5 folds. For each fold, the other 4 folds choose a config again. This gives the held-out gain, which is what a selector gets on new inputs.
+
+A region is a win when three conditions are true. Its corrected p is below 0.05, and its corrected interval is above 0. Also, more than half of the folds choose the config of the region. A gain with no such agreement reads "no one config". A region with fewer than 12 specs reads "no read". The smallest p on `n` specs is `2^-n`, so a much smaller region cannot pass the correction. Each win has its interval, and the parser of the file refuses a win with none.
+
+The family also has one test over all inputs: the best single config against the incumbent.
+
+#### A correction before the first run
+
+The first form of this rule was in the commit before the code. It tested the held-out differences of the folds, with a plain sign-flip test. A test on noise showed that the form is wrong. When the folds agree on one config, the held-out differences are together the same differences that chose the config. So the luck comes back.
+
+A simulation gave the size of the fault. Each of its families had 60 configs of noise, 72 specs, 13 regions and one fixed reference. The rate of a false win for each family was 7 of 100 with normal noise, and 16 of 100 with 15 % zeros. The rule above had 0 of 100 in the two cases. The 95 % interval on 24 specs held the true value in 95.3 % of the reads. The prediction below did not change, because no map of the sweep existed at that time.
+
+### The prediction
+
+These claims are from before the first run, on the epoch `joint-v2_packing-0.20.0_highways-0.20.0_space-bench-3` after the night of 2026-12-21. At that time, the counts of the inputs, values and configs were known, and also the coverage trend.
+
+| Claim | Confidence |
+|---|---|
+| 1. No region is a win over the best single config. | 65 % |
+| 2. At most 3 regions are a win over the best single config. | 90 % |
+| 3. At least 5 regions are a win over the incumbent. | 60 % |
+| 4. The median held-out R² of the fits of the score is 0.3 or more. | 60 % |
+| 5. The count of the boxes or the density of the edges has the largest spread of effects on the score, for the best single config. | 60 % |
+| 6. The front of the score and the time has 12 configs or fewer. | 70 % |
+| 7. The incumbent is not on that front. | 60 % |
+| 8. A config with a better mean score has a larger move after a change: the rank correlation of the two is above 0. | 60 % |
+
+### The first result
+
+The first maps read the epoch of the prediction, after the night of 2026-12-21: 147 configs on 222 headline inputs of 74 specs. 16 more configs miss an input, so they are not in the maps. The family has 59 tests, and 26 regions have no read.
+
+**No region is a win over the best single config.** That config is `tabu-maxrects-bl-k16+corners sides p1 c2 s4 k9`, with the mean score 0.4159. A selector on these features thus has no proven gain over one config.
+
+**Four regions are a win over the incumbent:**
+
+| Region | Specs | Config | Gain and corrected interval | Held-out gain | Corrected p |
+|---|---|---|---|---|---|
+| `ports = sides` | 23 | `tabu-maxrects-bl-k16+corners sides p1 c2 s4 k9` | 0.172 [0.028, 0.317] | 0.127 | 0.016 |
+| `sizes = bimodal` | 14 | `genetic-maxrects-bl-k16+corners max p1 c4 s6 k2` | 0.226 [0.088, 0.363] | 0.226 | 0.042 |
+| `sizes = heavyTail` | 15 | `select+corners` | 0.226 [0.066, 0.387] | 0.226 | 0.003 |
+| `spacing = both` | 26 | `tabu-maxrects-bl-k16+corners sides p1 c2 s4 k9` | 0.139 [0.015, 0.263] | 0.110 | 0.006 |
+
+Two more regions gain over the incumbent, but their folds do not agree on one config: `kind = rect-grid` and `obstacleMove = fixed`. Over all inputs, the best single config gains 0.087 [-0.026, 0.200] over the incumbent. This is a tie.
+
+The front of the score and the time has 6 configs. `select+corners` has 94 % of the best mean score in 15 % of its time (128 ms against 844 ms).
+
+The score of the prediction:
+
+| Claim | Result |
+|---|---|
+| 1. No win over the best single config. | True: 0. |
+| 2. At most 3 wins over the best single config. | True: 0. |
+| 3. At least 5 wins over the incumbent. | False: 4. |
+| 4. The median held-out R² of the score fits is 0.3 or more. | True: 0.33, over 12 configs. |
+| 5. The count or the edge density has the largest spread of effects. | True: the count, 0.168. The board kind is second, 0.134. |
+| 6. The front has 12 configs or fewer. | True: 6. |
+| 7. The incumbent is not on the front. | True. |
+| 8. A better mean score goes with a larger move. | Not decided. See below. |
+
+Claim 8 did not name its configs, and that is a fault of the claim. The rank correlation is 0.37 over the 13 configs of the stability read, and those configs are not a random sample. Over all 147 configs, on the 21 change pairs with 10 boxes or fewer, it is 0.00. So there is no sign of a relation.
+
+### The limits of the maps
+
+- **The features overlap.** `obstacles = none` and `obstacleMove = -` are the same specs, and they count as two regions. This makes Holm more careful, and not less careful. The rule keeps them, because a change of the family after the result is not honest.
+- **A region is one value of one feature.** The maps do not read a pair of features. 26 regions of one feature have too few specs, and a pair has fewer.
+- **The time is the milliseconds of the CI runners.** The summary has one sum for each board kind, so the bootstrap of a front does not draw the time. The state keeps the time of each input in the field `times`, from the first night after this change. The fits of the time start when each config of the report has its times.
+- **The fits of the stability explain almost nothing.** Their held-out R² is between -0.005 and 0.069. So the features do not tell which inputs move much.
+
+### The stability read
+
+`scripts/stability.ts` makes the read, and `packages/joint/data/stability.json` keeps it. The read has the 58 headline inputs of seed 1 with 100 boxes or fewer. Each input gives one change pair: the input without one box, and the input. The configs are those of the report and of the front of all inputs. The two measures are `joint.stability.mean` and `joint.stability.moved` of the measure registry.
+
+The read took 215 s on one core. By this rate, all 147 configs on the same inputs take approximately 40 minutes, so the read has the short list. A read counts only for its own epoch. In a new epoch, the maps have no stability until a person makes the read again:
+
+```sh
+node scripts/efficacy.ts <state.json> <summary.json> corpus/joint-v2/corpus.json <out>
+node scripts/stability.ts <state.json> data/stability.json --configs=<out>/efficacy.json
+```
+
+### The maps of each night
+
+The command `summarize` makes the maps after each night, in approximately 8 s. It writes them to `epochs/<epoch>/efficacy.json` on the branch `sweep-data`, and the page of the night has one line about them. When the state cannot give a map, the line has the reason. The night does not stop, and the file of the last map stays. On the first nights of an epoch, no config has each value, so there is no map.
 
 ## The cost model
 

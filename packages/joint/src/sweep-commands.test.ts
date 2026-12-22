@@ -74,6 +74,8 @@ describe("the commands of the sweep script", () => {
     expect(readFileSync(join(tree, "night.md"), "utf8")).toContain("# Sweep of 2026-01-01");
     // A night without shards of the cost model plans with the scale of the fit of the model. Each shard entry keeps the model.
     expect((JSON.parse(readFileSync(join(dir, "2026-01-01", "night", "plan.json"), "utf8")) as { scale: number }).scale).toBe(CONFIG_COST.scale);
+    // The fixture has 3 inputs, so no config has each headline value. The page tells the reason, and the night goes on.
+    expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/^Efficacy maps: no map of this night\. efficacyMap: 0 configs /m);
     const index1 = JSON.parse(readFileSync(join(tree, "index.json"), "utf8")) as { latest: string };
     const state1 = JSON.parse(readFileSync(join(tree, "epochs", index1.latest, "state.json"), "utf8")) as { nights: { shards: { costModel?: string }[] }[] };
     expect(state1.nights[0]!.shards.map((s) => s.costModel)).toEqual([CONFIG_COST_ID, CONFIG_COST_ID]);

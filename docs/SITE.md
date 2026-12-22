@@ -4,7 +4,7 @@ The project site is at <https://metrograph-labs.github.io/layout-contract/>. It 
 
 1. **Joint benchmark:** the headline cell of the latest result, the misses by router and by packer, the ranked pairs, the baselines and the stress cell.
 2. **Strategy space:** the schema `strategy-space/1`, and an interactive view of a space. Until an engine publishes its space, the view shows an example space.
-3. **Sweep coverage and efficacy maps:** the trend of the space coverage, from the branch `sweep-data`. The efficacy maps of L35 and L36 come later.
+3. **Sweep coverage and efficacy maps:** the trend of the space coverage, from the branch `sweep-data`. Below it are the efficacy maps of the newest epoch with a map.
 4. **What's new:** a dated list of the work items, with their releases and pull requests.
 
 Each section with data shows the date and the source of its data.
@@ -184,7 +184,17 @@ The week view also has a line on the coverage of the whole space. It gives the c
 
 The charts draw this line, with a mark at each engine step. When the two nights of the week are in different epochs, the note gives the move of the skill at each step. It also gives the sum of these moves, and the part of the change inside the epochs. Each step fits the surrogate on new data, so only the part inside the epochs is a change of the sweep.
 
-The items L35 and L36 add the efficacy maps below the trend. Until then, that part shows no data.
+### The efficacy maps
+
+Below the trend, `src/efficacy.ts` shows the file `epochs/<epoch>/efficacy.json` of the branch `sweep-data`. `docs/SWEEP.md` has the method and the rule of a win. The part has these elements:
+
+- The sentence of the result: the regions that win over the best single config, and those that win over the incumbent.
+- Two charts of the gain of each region, one for each reference, with the corrected intervals. A table has the numbers, and a line gives the regions with no read.
+- A chart of the score against the time, with the front, and a chart of the performance profiles.
+- The tables of the configs, of the fronts of each kind and of the profiles.
+- A chart of the effect of each feature value on one measure of one config. A list selects the fit.
+
+The first nights of an epoch have no map. So the page looks back along the chain of the epochs, over at most `MAP_EPOCHS` (3) epochs. It tells when a map is of older engines. With no map in these epochs, the page tells that there is no map yet. A failed read or a file that the parser refuses shows its reason, and no older map hides it.
 
 ## The joint pages
 

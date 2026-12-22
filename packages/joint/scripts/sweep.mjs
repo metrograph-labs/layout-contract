@@ -33,7 +33,6 @@ import {
   gateEstimate,
   gateRunsOn,
   NO_GATE_TODAY,
-  BENCH_SPACE_VERSION,
   baselineIds,
   checkStateSpace,
   budgetLine,
@@ -59,6 +58,7 @@ import {
   oneRunPlan,
   readOneRunPlan,
   jobCost,
+  nightEfficacy,
   noReferenceRecords,
   noteLost,
   noteMisses,
@@ -97,6 +97,7 @@ import {
   wholeLines,
   parseCliOptions,
 } from "../src/index.ts";
+import { epochName } from "./epoch-name.ts";
 
 const [command, ...rest] = process.argv.slice(2);
 /** The options of the commands of this script. A name outside the table, a name with no value and a number that is not a number stop the script. */
@@ -115,8 +116,6 @@ function writeJson(file, value, indent = 1) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify(value, null, indent) + "\n");
 }
-/** This function gives the version of an installed engine. */
-const versionOf = (name) => readJson(new URL(`../node_modules/@mark1russell7/${name}/package.json`, import.meta.url)).version;
 /** This function gives a number argument with a default. */
 function numberArg(name, fallback) {
   const v = Number(args[name] ?? fallback);
@@ -139,7 +138,7 @@ function corpusOf(set, seeds) {
     boxes: input.boxes.length,
     edges: input.edges?.length ?? 0,
   }));
-  return { rows, sweep };
+  return { manifest, rows, sweep };
 }
 
 /**
@@ -282,7 +281,7 @@ if (command === "plan") {
   const set = args.corpus ?? SET_V2;
   const date = args.date || today();
   const { sweep } = corpusOf(set);
-  const epoch = `${set}_packing-${versionOf("packing")}_highways-${versionOf("highways")}_space-${BENCH_SPACE_VERSION}`;
+  const epoch = epochName(set);
   const file = join(args.data ?? "data", "epochs", epoch, "state.json");
   // The data branch keeps the summary in its own file, so the state of the branch has no summary.
   const summaryFile = join(dirname(file), "summary.json");
@@ -489,7 +488,7 @@ if (command === "plan") {
   const dir = args.night ?? "night2";
   const state = readJson(join(dir, "state.json"));
   const plan = readJson(join(dir, "plan.json"));
-  const { sweep } = corpusOf(state.corpus);
+  const { manifest, sweep } = corpusOf(state.corpus);
   const kept = applyRound(state, sweep, args.records ?? "records", plan);
   const night = state.nights.find((n) => n.date === plan.date);
   noteMisses(state, night);
@@ -514,6 +513,9 @@ if (command === "plan") {
   const allKept = [...(existsSync(firstRound) ? [readFileSync(firstRound, "utf8")] : []), ...kept].join("");
   if (allKept !== "") appendFileSync(join(epochDir, "no-reference.jsonl"), allKept);
   writeJson(join(epochDir, "summary.json"), { schema: "sweep-summary/1", epoch: state.epoch, ids: baselineIds(), ...summaryTable(summary) }, 0);
+  // The efficacy maps of the epoch (`docs/SWEEP.md`, "Efficacy maps"). With no map, the file of an earlier night stays, and the page of the night has the reason.
+  const efficacy = nightEfficacy({ state, summary, manifest, stability: readJson(join(import.meta.dirname, "..", "data", "stability.json")) });
+  if (efficacy.map !== undefined) writeJson(join(epochDir, "efficacy.json"), efficacy.map, 0);
   const counts = statusCounts(state);
   const facts = nightFacts(state, night);
   writeJson(join(epochDir, "nights", `${plan.date}.json`), { ...night, counts, facts });
@@ -524,7 +526,7 @@ if (command === "plan") {
   index.latest = state.epoch;
   index.epochs[state.epoch] = { corpus: state.corpus, nights: rest.nights.length, last: plan.date, missing: night.missing, ...(night.sameTwice === undefined ? {} : { differ: night.sameTwice.differ }), configs: Object.keys(state.configs).length, counts, ...(step === undefined ? {} : { step }), cost: costIndexFacts(night, facts) };
   writeJson(indexFile, index);
-  writeFileSync(join(out, "night.md"), nightMarkdown(state, night, counts, facts));
+  writeFileSync(join(out, "night.md"), nightMarkdown(state, night, counts, facts, efficacy.line));
   console.log(readFileSync(join(out, "night.md"), "utf8"));
 } else {
   throw new RangeError(`The command is plan, run, race or summarize, not "${command}".`);
@@ -599,7 +601,7 @@ function costClaimLines(c, budget) {
 }
 
 /** This function gives the summary of a night in Markdown. */
-function nightMarkdown(state, night, counts, facts) {
+function nightMarkdown(state, night, counts, facts, efficacyLine) {
   const lines = [`# Sweep of ${night.date}`, "", `Epoch \`${state.epoch}\`, seed ${night.seed}${night.run ? `, run ${night.run}` : ""}.`, ""];
   lines.push("| Round | Configs | New | Jobs | Units | Shards | Planned minutes | Longest planned shard |", "|---|---|---|---|---|---|---|---|");
   for (const [k, r] of [["1", night.round1], ["2", night.round2]]) if (r) lines.push(`| ${k} | ${r.configs} | ${r.sampled} | ${r.jobs} | ${r.units} | ${r.shards} | ${r.minutes.toFixed(1)} | ${r.longest.toFixed(1)} |`);
@@ -611,6 +613,7 @@ function nightMarkdown(state, night, counts, facts) {
   for (const s of night.shards) if (s.censored !== undefined) lines.push(`Round ${s.round} shard ${s.shard} stopped in the unit \`${s.censored.unit}\` (${s.censored.reason}). The unit took at least ${(s.censored.atLeastMs / 60000).toFixed(1)} minutes, and ${s.censored.configs.length} configs have no record.`);
   lines.push(`Drift of the baseline arm: ${night.drift} inputs. Values: ${night.values}. ${lostLine(night)}`, "", LOST_METHOD_NOTE, "");
   lines.push(...epochEndLines(night), waitingLine(night), `Kept records that gave a value on this night: ${night.kept ?? 0}.`, "", ...waitAgeLines(state), "", ...censoredLines(state), "");
+  lines.push(efficacyLine, "");
   if (night.sameTwice !== undefined) lines.push(sameTwiceLine(night.sameTwice), "");
   if (night.oneRunLimitMs !== undefined) lines.push(secondRunLine(night.sentinels ?? []) ?? `No sentinel pair passed the limit of ${night.oneRunLimitMs / 1000} s, so the night has no read of the second run.`, "");
   lines.push("| Baseline config | Headline misses of the reference floor | Inputs |", "|---|---|---|");

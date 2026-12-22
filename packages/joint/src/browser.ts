@@ -18,3 +18,4 @@ export * from "./night-check.ts";
 export * from "./record-count.ts";
 export * from "./same-twice.ts";
 export * from "./space.ts";
+export * from "./efficacy-file.ts";
