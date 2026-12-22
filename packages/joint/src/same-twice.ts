@@ -1,6 +1,7 @@
 // The check "same twice" of the joint records (`docs/JOINT-BENCH.md`, "The check same twice"). The runner runs each pack and each route two times.
 // The field `deterministic` of a record states if the two runs gave the same hash. This module reads that field. It has no file access.
 import type { LayoutRecord } from "@mark1russell7/layout-contract";
+import { FIRST_RUN_MS, SECOND_RUN_MS } from "./runner.ts";
 
 /** The most pairs that `SameTwice.differs` lists. The count `differ` holds each pair. */
 export const SAME_TWICE_LIST = 20;
@@ -25,6 +26,34 @@ export interface SameTwice {
   readonly unstated: number;
   /** The first records of `differ`, in the order of the strategy and the input, at most `SAME_TWICE_LIST`. */
   readonly differs: readonly SameTwiceMiss[];
+}
+
+/** The times of the two runs of one sentinel record, with its pack entry. The names are the names of `firstAgainstSecond` of `rigor-bench`. */
+export interface SentinelRow {
+  readonly group: string;
+  readonly firstMs: number;
+  readonly secondMs: number;
+}
+
+/** This function gives the times of each sentinel record over the limit. A record with one run and a record under the limit give none. */
+export function sentinelRows(records: Iterable<LayoutRecord>): SentinelRow[] {
+  const rows: SentinelRow[] = [];
+  for (const r of records) {
+    const firstMs = r.measures[FIRST_RUN_MS];
+    const secondMs = r.measures[SECOND_RUN_MS];
+    if (firstMs === undefined || secondMs === undefined) continue;
+    rows.push({ group: typeof r.options["pack"] === "string" ? r.options["pack"] : r.strategy, firstMs, secondMs });
+  }
+  return rows;
+}
+
+/**
+ * This function gives the method of a measured record, with the names of `runMethod` of `rigor-bench`.
+ * A record with `oneRun: true` had one run in a stage. A record with the times of its two runs is a sentinel over the limit.
+ */
+export function recordMethod(record: LayoutRecord): "two runs" | "sentinel" | "one run" {
+  if (record.oneRun === true) return "one run";
+  return record.measures[SECOND_RUN_MS] === undefined ? "two runs" : "sentinel";
 }
 
 /** This function orders two misses by the strategy, then by the input. */

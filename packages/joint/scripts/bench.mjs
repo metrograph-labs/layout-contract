@@ -5,6 +5,9 @@
 //   run --shards <n> --shard <i> --out <dir> [--slice pr] [--corpus <set>] [--lanes on] [--iterate on] [--cover on] [--pairs <id,id>]   writes <dir>/records-<i>.jsonl
 //   plan --shards <n> [--slice pr] [--corpus <set>] [--lanes on] [--iterate on] [--cover on] [--pairs <id,id>]              prints the planned cost of each shard
 //   Each of run, plan, resume and costs takes --pair-budget <text>: the time budget of each stage of a pair (parsePairBudget). A run with a budget holds its stamp.
+//   sentinels --records <dir> --out <file> --seed <s> [--one-run-over <ms>] [--prior <file>]   writes the plan of the slow stages from the times of an earlier run, and prints the most minutes that it saves.
+//                                                                            It leaves out the pairs of --prior, because the run does not measure them.
+//   run --one-run <file>   A pack or a route over the limit of the plan has one timed run. The sentinel pairs of the plan keep two.
 //   resume --records <dir> --out <dir> [--slice pr] [--corpus <set>] [--cover on] [--pairs <id,id>]   keeps the pairs of an earlier run with the stamp of this code (L101)
 //   carry-probe --out <file> [--shards <n> --shard <i>] [--corpus <set>] [--cover on] [--pairs <id,id>]   writes the fingerprints of the installed engines (L147)
 //   carry --records <dir> --from <dir> --to <dir> --from-commit <sha> --run <id> --out <dir> [--seed <s>] [--corpus <set>] [--cover on] [--pairs <id,id>]
@@ -106,6 +109,13 @@ import {
   planShards,
   reportMarkdown,
   sameTwiceLine,
+  casesOfRecords,
+  ONE_RUN_LIMIT_MS,
+  oneRunPlan,
+  oneRunSaving,
+  readOneRunPlan,
+  secondRunLineOf,
+  secondRunRule,
   ROUTERS,
   runEnv,
   runInput,
@@ -454,6 +464,10 @@ if (command === "check") {
   const progress = supervised ? caseProgress(progressFile) : undefined;
   // A later child leaves out the pairs on the disk. The plan does not read them, so each child has the same shards.
   const finished = supervised ? new Set([...done, ...parsePairLines(readFileSync(pairFile, "utf8"), stamp).lines.map((line) => doneKey(line.input, line.strategy))]) : done;
+  // The plan of the slow stages. Each child of the supervisor reads the same file, because it has the arguments of its parent.
+  const oneRun = args["one-run"] === undefined ? undefined : readOneRunPlan(JSON.parse(readFileSync(args["one-run"], "utf8")));
+  const plainPairs = new Map(expectedPairs.map((pair) => [pair, pair]));
+  if (oneRun !== undefined && !supervised) console.log(`A pack or a route over ${oneRun.limitMs / 1000} s has one timed run. The plan has ${oneRun.sentinels.length} sentinels.`);
   const lines = [];
   let recordCount = 0;
   let skipped = 0;
@@ -467,7 +481,7 @@ if (command === "check") {
     now: () => performance.now(),
     // freeRoutes frees the routes that no lane pair and no iteration pair reads, so a large input fits in the heap (L63).
     runPairs: ({ input, entry }, missing) =>
-      pairRuns(input, entry.cell, { env, corpus: set, lanes, iterate, freeRoutes: true, ...(progress === undefined ? {} : { onStart: (pair, phase) => progress.start(doneKey(input.id, pair), phase) }), ...cover, ...(confirming ? { pairs: CONFIRM_PLAIN_PAIRS } : {}), ...(missing === undefined ? {} : { pairs: missing }), ...(commit === undefined ? {} : { commit }) }),
+      pairRuns(input, entry.cell, { env, corpus: set, lanes, iterate, freeRoutes: true, ...(progress === undefined ? {} : { onStart: (pair, phase) => progress.start(doneKey(input.id, pair), phase) }), ...cover, ...(confirming ? { pairs: CONFIRM_PLAIN_PAIRS } : {}), ...(missing === undefined ? {} : { pairs: missing }), ...(oneRun === undefined ? {} : { secondRun: secondRunRule(oneRun, input.id, plainPairs) }), ...(commit === undefined ? {} : { commit }) }),
     write: (record, line) => {
       appendFileSync(file, JSON.stringify(record) + "\n");
       appendFileSync(pairFile, JSON.stringify(line) + "\n");
@@ -488,6 +502,17 @@ if (command === "check") {
   console.log(end);
   const summary = process.env.GITHUB_STEP_SUMMARY;
   if (summary !== undefined && !supervised) appendFileSync(summary, `${end}\n\n${strategyCostTable(strategyCosts(lines), 10)}\n`);
+} else if (command === "sentinels") {
+  if (args.records === undefined || args.out === undefined || args.seed === undefined) throw new RangeError("The arguments of sentinels are --records <dir> --out <file> --seed <s>.");
+  const earlier = readRecords(args.records);
+  if (earlier.length === 0) throw new RangeError(`${args.records} has no records, so there is no time to choose the sentinels.`);
+  const kept = args.prior === undefined ? new Set() : new Set(parsePairLines(readFileSync(args.prior, "utf8"), (await stampOfRun()).stamp).lines.map((line) => doneKey(line.input, line.strategy)));
+  const records = earlier.filter((r) => !kept.has(doneKey(r.input, r.strategy)));
+  const plan = oneRunPlan(casesOfRecords(records), { limitMs: Number(args["one-run-over"] ?? ONE_RUN_LIMIT_MS), seed: args.seed });
+  writeFileSync(args.out, JSON.stringify(plan, null, 2) + "\n");
+  const saving = oneRunSaving(records, plan);
+  for (const s of plan.sentinels) console.log(`sentinel (${s.reason}, ${s.group}): ${s.key.replace("\n", " ")}`);
+  console.log(`${saving.rows} of ${records.length} records have a stage over ${plan.limitMs / 1000} s. The plan removes ${saving.stages} second runs, at most ${saving.minutes.toFixed(1)} minutes.`);
 } else if (command === "resume") {
   if (args.records === undefined || args.out === undefined) throw new RangeError("The arguments of resume are --records <dir> --out <dir>.");
   mkdirSync(args.out, { recursive: true });
@@ -901,7 +926,9 @@ if (command === "check") {
   const report = analyze(records, inputs, options);
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2) + "\n");
-  const markdown = reportMarkdown(report, { rankTop });
+  // A run with a plan of the slow stages also prints the first time of its sentinels against the second time.
+  const second = secondRunLineOf(records);
+  const markdown = reportMarkdown(report, { rankTop }) + (second === undefined ? "" : `\n${second}\n`);
   writeFileSync(join(out, "report.md"), `Corpus: ${set}.\n\n` + markdown);
   // The lane pairs move the floor. The second report removes them, so the misses of the other pairs compare with the runs before L13.
   if (lanePacks.length > 0) {

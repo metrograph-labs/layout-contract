@@ -27,7 +27,7 @@ The portfolio router is `portfolioRouter()` with its defaults: the rule `collect
 `runInput(input, cell, options)` gives one record `layout-record/1` for each pair. The record has the stage `joint`, and the strategy `<pack entry>+<router>`.
 
 1. The runner removes `group` and `parent` from the boxes of the input of the packer. No strategy of `packing` 0.2.10 supports groups. The router reads the groups from `data.group`.
-2. The runner packs the input two times. The time of the pack is the mean of the two times. The rule "same twice" compares the two hashes.
+2. The runner packs the input two times. The time of the pack is the mean of the two times. The rule "same twice" compares the two hashes. A run with a plan of the slow stages gives a slow pack one run (refer to "One timed run for a slow stage").
 3. The runner applies the pack to the input. It drops the overflow boxes and their edges (refer to "The overflow rule").
 4. The runner routes the packed input with each router, with `benchRun` of `highways` and 2 timed routes.
 5. Pack entries with the same output share the routes of each router. Thus the runner routes each packed input one time for each router.
@@ -371,6 +371,25 @@ The runner runs each pack and each route two times. The field `deterministic` of
 - A record with `oneRun: true` and `deterministic: null` makes no claim. The check counts it apart, and it does not fail on it.
 
 The base of the check: the 4 nights of the runs 41270043640, 41384329446, 41573500756 and 41962938304 have 31,590 records in 82 files. Each of them has `deterministic: true`.
+
+### One timed run for a slow stage
+
+The second run of a slow stage costs the same minutes as the first run, and its hash was the same in each earlier record. With a plan, a pack or a route over 60 s has one timed run.
+
+- The plan is a file of the format `joint-one-run/1`: the limit, the seed and the sentinel pairs. Without a plan, each stage has two runs, so the default run does not change.
+- `pnpm bench sentinels --records <dir> --out <file> --seed <s>` writes the plan from the times of an earlier run. It also prints the most minutes that the plan saves. With `--prior <file>`, it leaves out the pairs that a resume or a carry keeps.
+- `pnpm bench run --one-run <file>` reads the plan. `pnpm sweep plan --one-run-over 60000` writes the plan of a sweep round into `plan.json`, from the planned times. The command `race` takes the same option.
+- A record with one run in a stage has `oneRun: true` and `deterministic: null`. It carries no read of "same twice". Its stage over the limit gives the time of the first run.
+- The limit does not censor a pair: the first run always goes to its end.
+- The sentinel pairs keep two runs over the limit. They are the smallest pair over the limit, and one pair of each pack entry that rotates with the seed.
+- Lane pairs and iteration pairs have no sentinel.
+- A sentinel record has `time.first.ms` and `time.second.ms`, the sums of the pack and the route of each run. The report and the summary of the night print their ratio for each pack entry.
+- `recordMethod` gives the method of a record: "two runs", "sentinel" or "one run".
+- The hashes and the measures do not change, so the audit of a carry does not compare the claim of a record with one run. A `false` still fails the audit.
+
+A time of one run is another method than the time of two runs. The first run holds the warm-up of the engine. Compare a time of the two methods only with the ratio of the sentinels.
+
+The prediction, before the first run with a plan: the plan saves at most 738 of the 3,337 real shard minutes of the base run. It changes the method of 124 records and censors none. The base run also has 171 minutes that the cost model does not explain, and the first run with a plan reads them.
 
 ### The headline on a subset
 

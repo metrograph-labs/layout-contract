@@ -354,6 +354,8 @@ The night also counts the check "same twice" (`docs/JOINT-BENCH.md`, "The check 
 - The entry of the epoch in `index.json` holds the count `differ` of the last night.
 - `night-check.yml` fails when that count is above 0. A night from before this check has no count, and the check does not fail on it.
 - The night does not stop on a record that differs, so the data of the night stays.
+- With `--one-run-over`, a slow pack or a slow route has one timed run. These records carry no read of the check. The sentinels come from the planned times, so a round with no planned time over the limit has none. The summary then says that it has no read of the second run. Else it states the times of the sentinels ("One timed run for a slow stage" of `docs/JOINT-BENCH.md`).
+- The cost model plans two runs for each stage. A night with one run for the slow stages thus ends earlier than its plan, and its cost claim reads too high.
 
 A skipped gate is green only after a pass on the same commit. When the last nightly gate failed and main did not change, the plan of the memory probe fails at no heavy cost. A new commit or a rerun of the failed run ends it.
 
