@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { coverEntries, PACK_ENTRIES } from "@layout-contract/joint/browser";
@@ -12,6 +12,7 @@ import { checkDataFile, type JointData, latestFull } from "./src/data.ts";
 import { weekShown } from "./src/coverage.ts";
 import { countSources, ENGINE_SCOPE, enginesOnNpm, failedReadStops, type NpmRead, siteKpiInput, type SpaceFile, spaceConfigMeasures, type SweepRead } from "./src/kpi.ts";
 import { withEngineLinks } from "./src/links.ts";
+import { checkResponseFile, withResponseLink } from "./src/response-data.ts";
 import { readStamps, stampFaults, withDataStamp } from "./src/stamps.ts";
 import { loadSweep } from "./src/sweep.ts";
 
@@ -19,12 +20,31 @@ import { loadSweep } from "./src/sweep.ts";
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 const base = env["SITE_BASE"] ? `${env["SITE_BASE"].replace(/\/$/, "")}/` : "/";
 
-/** This plugin examines each data file that the site imports. A bad file stops the build with its problems. */
-/** This plugin puts the links of `ENGINE_SITES` in the navigation of each page. A page without the mark stops the build. */
+/** The folder of the data files of the response explorer. It does not exist before the first file. */
+const RESPONSES = new URL("./data/response/", import.meta.url);
+
+/** This function gives the names of the data files of the response explorer. */
+const responseNames = (): string[] => (existsSync(RESPONSES) ? readdirSync(RESPONSES).filter((name) => name.endsWith(".json")) : []);
+
+/** This plugin puts the links of `ENGINE_SITES` and the link of the response explorer in the navigation of each page. A page without a mark stops the build. */
 function engineSites(): Plugin {
-  return { name: "engine-sites", transformIndexHtml: (html, ctx) => withEngineLinks(html, ctx.filename) };
+  return { name: "engine-sites", transformIndexHtml: (html, ctx) => withResponseLink(withEngineLinks(html, ctx.filename), ctx.filename, responseNames().length > 0) };
 }
 
+/** This plugin examines each data file of the response explorer. The page loads these files by address, so the plugin `checkData` does not see them. */
+function checkResponses(): Plugin {
+  return {
+    name: "layout-contract-site:check-responses",
+    buildStart() {
+      for (const name of responseNames()) {
+        const problems = checkResponseFile(name, readFileSync(new URL(name, RESPONSES), "utf8"));
+        if (problems.length > 0) this.error(`The data file data/response/${name} is not good:\n- ${problems.join("\n- ")}`);
+      }
+    },
+  };
+}
+
+/** This plugin examines each data file that the site imports. A bad file stops the build with its problems. */
 function checkData(): Plugin {
   return {
     name: "layout-contract-site:check-data",
@@ -215,7 +235,7 @@ function jointCatalog(): Plugin {
   };
 }
 
-// The site has 3 pages: the home page with four sections, the compare of each pair and the playground. The data comes from data/ at build time.
+// The site has 4 pages: the home page with four sections, the compare of each pair, the playground and the response explorer. The data comes from data/ at build time.
 export default defineConfig({
   base,
   build: {
@@ -225,6 +245,7 @@ export default defineConfig({
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         compare: fileURLToPath(new URL("./compare.html", import.meta.url)),
         playground: fileURLToPath(new URL("./playground.html", import.meta.url)),
+        response: fileURLToPath(new URL("./response.html", import.meta.url)),
       },
     },
   },
@@ -232,5 +253,5 @@ export default defineConfig({
   define: {
     __BUILD__: JSON.stringify({ sha: (env["GITHUB_SHA"] ?? "local").slice(0, 7), date: new Date().toISOString().slice(0, 10) }),
   },
-  plugins: [checkData(), jointCatalog(), coverageSources(), engineSites(), npmEngines(), sweepCoverage(), dataStamps(), siteKpi(kpiInput, env)],
+  plugins: [checkData(), checkResponses(), jointCatalog(), coverageSources(), engineSites(), npmEngines(), sweepCoverage(), dataStamps(), siteKpi(kpiInput, env)],
 });

@@ -11,8 +11,11 @@ import {
 } from "@mark1russell7/layout-contract";
 import { bootstrapClusters, quantileSorted } from "@mark1russell7/rigor-statistics";
 import { recordCount, type RecordCount } from "./record-count.ts";
+import type { ShardEndCheck } from "./shard-run.ts";
+import type { CrossingsReport, CrossingsRow } from "./crossings-claim.ts";
 import { CAPS, ITER_STOPS, PAIR_SEPARATOR, pairId, ROUTERS } from "./runner.ts";
 import { isIterPack, isLanePack, laneParts } from "./lanes.ts";
+import { isSkeletonPack } from "./skeleton.ts";
 import { EXCESS_SPEC as EXCESS, HEADLINE, lexicographic, PICK_LEVELS, pickValues } from "./pick.ts";
 
 export { HEADLINE, hardOf, PICK_LEVELS } from "./pick.ts";
@@ -81,6 +84,12 @@ export interface AnalysisOptions {
   readonly predictions?: "joint-v1" | "joint-v2";
   /** The ids of the inputs that can have no records. The record count check does not fail on them. */
   readonly allowMissing?: readonly string[];
+  /** This value permits inputs with records of a part of the pairs, and shards with missing pairs. The default is false. */
+  readonly allowPartial?: boolean;
+  /** The check of the end files of the shards. The report names each shard with missing pairs. */
+  readonly shardEnds?: ShardEndCheck;
+  /** The read of the crossings of `crossingsReport`. The caller makes it, so a browser that uses this file does not load rigor-bench. */
+  readonly crossings?: CrossingsReport;
   /** The ids of the inputs of the second headline. With it, the report also gives the headline cell on these inputs only. */
   readonly subset?: readonly string[];
   /**
@@ -505,8 +514,12 @@ export interface Report {
   readonly times?: readonly SpecTimes[];
   /** The times of the shard jobs of `AnalysisOptions.jobs`. */
   readonly shardTimes?: ShardTimes;
+  /** The check of the end files of the shards. It is there only with the option `shardEnds`. */
+  readonly shardEnds?: ShardEndCheck;
   /** The results of a time budget. A run with no tagged pair has no value. */
   readonly budget?: BudgetReport;
+  /** The crossings with their partners and by edge key. It is there only with the option `crossings`. */
+  readonly crossings?: CrossingsReport;
   /** Each lane pair of L13 against its base pair, outside and in the stress cell. It is absent when the records have no lane pair. */
   readonly lanes?: readonly LaneRow[];
 }
@@ -550,6 +563,18 @@ export interface LaneRow {
   readonly margin: number;
   /** The rounds of an iteration pair of L11. It is absent for the other lane pairs. */
   readonly iterate?: IterSide;
+  /** The corridors of a skeleton pair. It is absent for the other lane pairs. */
+  readonly skeleton?: SkeletonSide;
+}
+
+/** The means of the skeletons over the inputs of a row of `LaneRow`. */
+export interface SkeletonSide {
+  /** The mean count of the corridors (`skeleton.corridors`). */
+  readonly corridors: number;
+  /** The count of the inputs with no corridor. The two packs of such an input are the same. */
+  readonly none: number;
+  /** The mean part of the route length inside the corridors (`skeleton.use`). */
+  readonly use: number;
 }
 
 /** The means of the rounds of an iteration pair over the inputs of a row of `LaneRow`. */
@@ -582,6 +607,12 @@ function iterSide(list: readonly LayoutRecord[]): IterSide {
     widened: mean(list.map((r) => r.measures["iter.widened"] ?? 0)),
     narrowed: mean(list.map((r) => r.measures["iter.narrowed"] ?? 0)),
   };
+}
+
+/** This function gives the corridors of a skeleton pair over a list of records. */
+function skeletonSide(list: readonly LayoutRecord[]): SkeletonSide {
+  const corridors = list.map((r) => r.measures["skeleton.corridors"] ?? 0);
+  return { corridors: mean(corridors), none: corridors.filter((n) => n === 0).length, use: mean(list.map((r) => r.measures["skeleton.use"] ?? 0)) };
 }
 
 /** This function gives the means of one pair over a list of records. */
@@ -641,6 +672,7 @@ export function laneRows(records: readonly LayoutRecord[], inputs: readonly Anal
         short: mean(lane.map((r) => r.measures["lanes.short"] ?? 0)),
         margin: mean(lane.map((r) => r.measures["lanes.margin"] ?? 0)),
         ...(isIterPack(packOf(pair)) ? { iterate: iterSide(lane) } : {}),
+        ...(isSkeletonPack(packOf(pair)) ? { skeleton: skeletonSide(lane) } : {}),
       });
     }
   }
@@ -790,30 +822,22 @@ export function scoreOf(cell: CellValues, input: string, pair: string | undefine
   return cell.values.get(input)?.get(pair)?.["joint.fill"] ?? 0;
 }
 
-/** This function gives the pick of a list of members on one input: `selectBest` over each member in turn. A member without a record does not take part. */
-function pickOf(cell: CellValues, input: string, current: string | undefined, member: string): string | undefined {
+/**
+ * This function gives the pick of a list of members on one input: one call of `selectBest` over all the members, in their order.
+ * A member without a record does not take part. A scan of pairs is not the same rule, because the `minEffect` ties are not transitive (`docs/PORTFOLIO.md`).
+ */
+export function portfolioPick(cell: CellValues, input: string, members: readonly string[]): string | undefined {
   const at = cell.values.get(input);
-  const v = at?.get(member);
-  if (v === undefined) return current;
-  if (current === undefined) return member;
-  return selectBest(
-    [
-      { id: current, values: at!.get(current)! },
-      { id: member, values: v },
-    ],
-    PICK_LEVELS,
-  ).winner;
+  const candidates = members.flatMap((id): SelectCandidate[] => {
+    const values = at?.get(id);
+    return values === undefined ? [] : [{ id, values }];
+  });
+  return candidates.length === 0 ? undefined : selectBest(candidates, PICK_LEVELS).winner;
 }
 
 /** This function gives the picks of a list of members on each input. */
 function picksOf(cell: CellValues, inputs: readonly string[], members: readonly string[]): Map<string, string | undefined> {
-  const out = new Map<string, string | undefined>();
-  for (const input of inputs) {
-    let current: string | undefined;
-    for (const m of members) current = pickOf(cell, input, current, m);
-    out.set(input, current);
-  }
-  return out;
+  return new Map(inputs.map((input) => [input, portfolioPick(cell, input, members)]));
 }
 
 /** This function gives the set values of picks: the count of the inputs that miss the floor, and the mean score. */
@@ -831,18 +855,13 @@ function setValues(cell: CellValues, picks: ReadonlyMap<string, string | undefin
 /** This function gives the members of a greedy portfolio on the training inputs, up to `k` members. Each step adds the member that `selectBest` picks. */
 function greedy(cell: CellValues, train: readonly string[], candidates: readonly string[], k: number): string[] {
   const members: string[] = [];
-  const picks = new Map<string, string | undefined>(train.map((i) => [i, undefined]));
   while (members.length < k && members.length < candidates.length) {
     const options: SelectCandidate[] = [];
     for (const c of candidates) {
       if (members.includes(c)) continue;
-      const next = new Map<string, string | undefined>();
-      for (const input of train) next.set(input, pickOf(cell, input, picks.get(input), c));
-      options.push({ id: c, values: setValues(cell, next) });
+      options.push({ id: c, values: setValues(cell, picksOf(cell, train, [...members, c])) });
     }
-    const winner = selectBest(options, SET_LEVELS).winner;
-    members.push(winner);
-    for (const input of train) picks.set(input, pickOf(cell, input, picks.get(input), winner));
+    members.push(selectBest(options, SET_LEVELS).winner);
   }
   return members;
 }
@@ -1469,8 +1488,8 @@ export function analyze(allRecords: readonly LayoutRecord[], allInputs: readonly
 
   const count = recordCount(
     allInputs.map((i) => i.id),
-    records.map((r) => r.input),
-    options.allowMissing,
+    records,
+    { ...(options.allowMissing === undefined ? {} : { allow: options.allowMissing }), ...(options.allowPartial === undefined ? {} : { allowPartial: options.allowPartial }) },
   );
   const subset = options.subset === undefined ? undefined : subsetReport(records, inputs, options.subset, bestPack, opts);
 
@@ -1500,6 +1519,8 @@ export function analyze(allRecords: readonly LayoutRecord[], allInputs: readonly
     ...(options.composite === undefined ? {} : { composite: compositeCheck(runRecords, allInputs, options.composite.pack, options.composite.members) }),
     ...(options.times === undefined ? {} : { times: routeTimes(runRecords, allInputs, options.times) }),
     ...(options.jobs === undefined ? {} : { shardTimes: shardTimes(options.jobs) }),
+    ...(options.shardEnds === undefined ? {} : { shardEnds: options.shardEnds }),
+    ...(options.crossings === undefined ? {} : { crossings: options.crossings }),
     ...(lanes.length === 0 ? {} : { lanes }),
     ...(budget === undefined ? {} : { budget }),
   };
@@ -1741,6 +1762,67 @@ function shardLines(report: Report): string[] {
   return lines;
 }
 
+/** The largest count of the inputs in the table of the missing pairs. */
+const HOLE_ROWS = 20;
+
+/** This function writes the pairs with no record, one row for each input. It gives no lines when each pair has a record. */
+function holeLines(count: RecordCount): string[] {
+  if (count.holes.length === 0) return [];
+  const byInput = new Map<string, string[]>();
+  for (const { input, pair } of count.holes) byInput.set(input, [...(byInput.get(input) ?? []), pair]);
+  const lines = ["### The missing pairs", "", `${byInput.size} inputs have records of a part of the ${count.pairs} pairs. ${count.holes.length} pairs have no record.`, "", "| Input | Missing pairs | The first pairs |", "|---|---|---|"];
+  for (const [input, pairs] of [...byInput].slice(0, HOLE_ROWS)) lines.push(`| ${input} | ${pairs.length} | ${pairs.slice(0, 3).join(", ")} |`);
+  if (byInput.size > HOLE_ROWS) lines.push("", `The table shows ${HOLE_ROWS} of ${byInput.size} inputs. The field \`count.holes\` of the report holds each pair.`);
+  return [...lines, ""];
+}
+
+/** This function writes the shards with missing pairs. It gives no lines when each shard ran each of its pairs. */
+function openShardLines(check: ShardEndCheck | undefined): string[] {
+  if (check === undefined || check.open.length === 0) return [];
+  return [
+    "### The shards with missing pairs",
+    "",
+    `${check.open.length} of ${check.shards} shards did not run each of their pairs.`,
+    "",
+    "| Shard | Reason | Pairs done | Pairs missing |",
+    "|---|---|---|---|",
+    ...check.open.map((s) => (s.reason === "no file" ? `| ${s.shard} | ${s.reason} | - | - |` : s.reason === "no end" ? `| ${s.shard} | ${s.reason} | - | ${s.pairsMissing} or less |` : `| ${s.shard} | ${s.reason} | ${s.pairsDone} | ${s.pairsMissing} |`)),
+    "",
+  ];
+}
+
+/** The count of the routers in each table of the report. */
+export const CROSSINGS_TOP = 12;
+
+/** This function writes the section of the crossings. It gives no lines without a read. */
+function crossingsLines(report: Report): string[] {
+  const read = report.crossings;
+  if (read === undefined) return [];
+  const lines = [
+    "",
+    "### The crossings with their partners",
+    "",
+    `Routes on one line do not cross, so the count of crossings alone does not compare routers that share segments. The pack entry is ${read.pack}.`,
+    `The controls ${read.controls.join(" and ")} share all that they can. A win on the crossings counts alone only for a router that beats both.`,
+  ];
+  for (const s of read.scopes) {
+    const cells = (m: Omit<CrossingsRow, "alone" | "likeControl">): string => `${m.router} | ${m.inputs} | ${m.crossings} | ${m.pairs} | ${m.peak}`;
+    lines.push(
+      "",
+      `#### ${s.edgeKey === "all" ? "All edge keys" : `The edge key ${s.edgeKey}`} (${s.inputs} inputs)`,
+      "",
+      `${s.rows.filter((r) => r.alone).length} of ${s.rows.length} routers have a win that counts alone. The table has the ${Math.min(CROSSINGS_TOP, s.rows.length)} routers with the fewest crossings, then the controls.`,
+      "",
+      "| Router | Inputs | Median crossings | Median crossings of pairs | Median peak overlap | The win counts alone | Reads like a control |",
+      "|---|---|---|---|---|---|---|",
+      ...s.rows.slice(0, CROSSINGS_TOP).map((r) => `| ${cells(r)} | ${r.alone ? "yes" : "no"} | ${r.likeControl ? "yes" : "no"} |`),
+      ...s.controls.map((c) => `| ${cells(c)} | control | control |`),
+    );
+    if (s.findings.length > 0) lines.push("", "The findings of the check:", "", ...s.findings.map((f) => `- ${f}`));
+  }
+  return lines;
+}
+
 /** The options of `reportMarkdown`. */
 export interface MarkdownOptions {
   /** The count of the rows of the ranking of the output groups. The default is `RANK_TOP`. */
@@ -1765,6 +1847,7 @@ export function reportMarkdown(report: Report, options: MarkdownOptions = {}): s
     }
     if (n.unknown.length > 0) lines.push(`Inputs with records outside the manifest: ${n.unknown.join(", ")}.`, "");
   }
+  lines.push(...holeLines(n), ...openShardLines(report.shardEnds));
   const skipped = Object.entries(report.skipped);
   if (skipped.length > 0) {
     lines.push("### Skipped records", "", "| Reason | Records |", "|---|---|");
@@ -1784,6 +1867,7 @@ export function reportMarkdown(report: Report, options: MarkdownOptions = {}): s
   lines.push(...withoutLines(report));
   lines.push(...baselineLines(report));
   lines.push(...compareLines(report));
+  lines.push(...crossingsLines(report));
   lines.push(...timeLines(report));
   lines.push(...(report.budget === undefined ? [] : budgetLines(report.budget)));
   lines.push(...shardLines(report));
@@ -1854,6 +1938,19 @@ export function reportMarkdown(report: Report, options: MarkdownOptions = {}): s
         const stops = Object.entries(t.stops).map(([k, v]) => `${k} ${v}`).join(", ") || "-";
         lines.push(`| ${r.pair} | ${r.scope} | ${r.inputs} | ${f3(t.rounds)} | ${f3(t.best)} | ${t.gained} | ${stops} | ${f3(t.widened)} | ${f3(t.narrowed)} |`);
       }
+    }
+    const skeletons = report.lanes.filter((r) => r.skeleton !== undefined);
+    if (skeletons.length > 0) {
+      lines.push(
+        "",
+        "### The corridors of the skeleton pairs",
+        "",
+        "Corridors: the mean count of the corridors. None: the inputs with no corridor. Use: the mean part of the route length inside the corridors.",
+        "",
+        "| Skeleton pair | Scope | Inputs | Corridors | None | Use |",
+        "|---|---|---|---|---|---|",
+      );
+      for (const r of skeletons) lines.push(`| ${r.pair} | ${r.scope} | ${r.inputs} | ${f3(r.skeleton!.corridors)} | ${r.skeleton!.none} | ${f3(r.skeleton!.use)} |`);
     }
   }
   if (report.stress !== undefined) {

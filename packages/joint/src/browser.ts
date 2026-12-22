@@ -10,6 +10,7 @@ export * from "./check.ts";
 export * from "./joint-measures.ts";
 export * from "./runner.ts";
 export * from "./lanes.ts";
+export * from "./skeleton.ts";
 export * from "./analysis.ts";
 export * from "./night-check.ts";
 export * from "./record-count.ts";

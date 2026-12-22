@@ -107,8 +107,8 @@ function density(spans: readonly (readonly [number, number])[]): number {
   return best;
 }
 
-/** This function joins the spans of one route that overlap, so that one route counts one time at each place. */
-function merge(spans: [number, number][]): [number, number][] {
+/** This function joins the spans of one route that overlap, so that one route counts one time at each place. It sorts `spans` in place. */
+export function mergeSpans(spans: [number, number][]): [number, number][] {
   spans.sort((u, v) => u[0] - v[0]);
   const out: [number, number][] = [];
   for (const s of spans) {
@@ -221,7 +221,7 @@ export function sideLanes(graph: Graph, routes: readonly Route[], ids?: Readonly
             list.push([from, from + run]);
             byRoute.set(s.route, list);
           }
-      const spans = [...byRoute.values()].flatMap((list) => merge(list));
+      const spans = [...byRoute.values()].flatMap((list) => mergeSpans(list));
       sides[side] = { lanes: density(spans), width };
     }
     out.set(node.id, sides);

@@ -5,6 +5,8 @@ import { localImports } from "./carry-sources.ts";
 import { pairId, PACK_ENTRIES, pairRuns } from "./runner.ts";
 import {
   doneKey,
+  isPairFile,
+  isShardEndFile,
   keptRecordLines,
   measuredCost,
   type PairLine,
@@ -13,6 +15,9 @@ import {
   repairShard,
   runShard,
   runStamp,
+  type ShardEnd,
+  shardEndCheck,
+  shardEndFile,
   type ShardRow,
   sourceHash,
   type SourceFolder,
@@ -20,6 +25,46 @@ import {
   strategyCosts,
   strategyCostTable,
 } from "./shard-run.ts";
+
+describe("the end files of the shards", () => {
+  const line = (shard: number, over: Partial<ShardEnd>): string =>
+    JSON.stringify({ stamp: "s", shard, shards: 4, state: "ended", pairsDone: 3, pairsMissing: 0, stopped: false, ...over } satisfies ShardEnd);
+
+  it("names a shard that stopped at the deadline, a shard with no end line and a shard with no file", () => {
+    const check = shardEndCheck([
+      [line(0, { state: "started", pairsDone: 0, pairsMissing: 3 }), line(0, {})].join("\n"),
+      [line(1, { state: "started", pairsDone: 0, pairsMissing: 3 }), line(1, { pairsDone: 1, pairsMissing: 2, stopped: true })].join("\n"),
+      `${line(2, { state: "started", pairsDone: 0, pairsMissing: 3 })}\n${line(2, {}).slice(0, 20)}`,
+    ]);
+    expect(check).toEqual({
+      shards: 4,
+      open: [
+        { shard: 1, reason: "deadline", pairsDone: 1, pairsMissing: 2 },
+        { shard: 2, reason: "no end", pairsDone: 0, pairsMissing: 3 },
+        { shard: 3, reason: "no file", pairsDone: 0, pairsMissing: 0 },
+      ],
+    });
+  });
+
+  it("gives no check for a run with no end files, and no open shard for a whole run", () => {
+    expect(shardEndCheck([])).toBeUndefined();
+    expect(shardEndCheck([""])).toBeUndefined();
+    expect(shardEndCheck([0, 1, 2, 3].map((shard) => line(shard, {})))).toEqual({ shards: 4, open: [] });
+  });
+
+  it("keeps the end files apart from the files of the pair lines", () => {
+    expect([shardEndFile(3), "joint-records-3/shard-end-3.ndjson", "a\\shard-end-0.ndjson"].map((n) => [isShardEndFile(n), isPairFile(n)])).toEqual([
+      [true, false],
+      [true, false],
+      [true, false],
+    ]);
+    expect(["pairs-3.ndjson", "prior-pairs.ndjson", "records-3.jsonl"].map((n) => [isShardEndFile(n), isPairFile(n)])).toEqual([
+      [false, true],
+      [false, true],
+      [false, false],
+    ]);
+  });
+});
 
 const inputOf = (name: string, seed: number): LayoutInput => ({
   schema: "layout-input/1",

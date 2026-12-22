@@ -1,6 +1,7 @@
 // The jobs of the worker of the joint pages: make the input, then pack and route it for each pair, one pair at a time, with the joint runner of the benchmark.
 import {
   configRun,
+  edgeKeyOfCell,
   JOINT_ENGINE,
   jointEdgesOf,
   jointInput,
@@ -70,7 +71,7 @@ export function laneRuns(job: Pick<RunJob, "packs" | "routers">, choice: StageCh
 export function operate(job: RunJob, post: (m: WorkerMessage) => void): void {
   const t0 = performance.now();
   const { input, cell } = inputOf(job.input);
-  post({ type: "input", job: job.job, input: { id: input.id, boxes: input.boxes.length, edges: input.edges?.length ?? 0, hash: input.hash ?? "" } });
+  post({ type: "input", job: job.job, input: { id: input.id, boxes: input.boxes.length, edges: input.edges?.length ?? 0, edgeKey: edgeKeyOfCell(cell), hash: input.hash ?? "" } });
   const only = job.lane === undefined ? undefined : laneRuns(job, job.lane);
   const lanes = only?.lanes ?? job.lanes ?? [];
   const iterate = only?.iterate ?? job.iterate ?? [];

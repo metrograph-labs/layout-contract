@@ -41,7 +41,7 @@ node scripts/bench.mjs run --shards 64 --shard 0 --out records
 node scripts/bench.mjs analyze --records records --out report --subset data/joint-v2-recorded.txt
 ```
 
-`analyze` fails when an input of the manifest has no records. The option `--allow-missing <file>` lists the inputs that can have no records.
+`analyze` fails when an input of the manifest has no measured record. It also fails when an input has no record of a pair of the run, or when a shard has missing pairs. The option `--allow-missing <file>` lists the inputs that can have no records. The option `--allow-partial on` permits missing pairs.
 
 `plan` and `run` give the inputs to the shards by the cost model `data/cost-margins.json`. The script `scripts/fit-cost.mjs` writes this file from the logs of the shard jobs of a full run:
 

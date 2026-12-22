@@ -7,7 +7,7 @@ import { initBuild, initTheme } from "./chrome.ts";
 import { pairSvg } from "./draw.ts";
 import { boxesOf, parsePicked, pickedText, pickerHtml, PRESETS, readPicker, refOf, shortId, type Picked } from "./inputs.ts";
 import { catalog } from "./joint-catalog.ts";
-import type { PairView, RankView, RunJob, WorkerMessage } from "./protocol.ts";
+import { crossingsText, type PairView, type RankView, type RunJob, type WorkerMessage } from "./protocol.ts";
 import "./style.css";
 import { byId, esc, f3 } from "./ui.ts";
 
@@ -206,6 +206,7 @@ function cardHtml(view: PairView): string {
       <dt><code>joint.fill</code></dt><dd>${m["joint.fill"] === undefined ? "–" : f3(m["joint.fill"])}</dd>
       <dt>pass-through</dt><dd class="${pass > 0 ? "bad" : ""}">${pass}</dd>
       <dt>overflow</dt><dd>${m["pack.overflow"] ?? 0} boxes, ${m["joint.overflow.edges"] ?? 0} edges</dd>
+      <dt>crossings</dt><dd>${crossingsText(m)}</dd>
       <dt>time</dt><dd>${Math.round(view.ms)} ms</dd>
     </dl>
     ${others.length === 0 ? "" : `<p class="pc-breaks">Other hard breaks: ${others.map(([k, v]) => `<code>${esc(k)}</code> ${v}`).join(", ")}</p>`}
@@ -274,7 +275,7 @@ function onMessage(m: WorkerMessage): void {
   if (m.job !== job) return;
   const status = byId("status");
   if (m.type === "input") {
-    status.dataset["input"] = `${shortId(m.input.id)}: ${m.input.boxes} boxes, ${m.input.edges} edges`;
+    status.dataset["input"] = `${shortId(m.input.id)}: ${m.input.boxes} boxes, ${m.input.edges} edges, edge key ${m.input.edgeKey}`;
     return;
   }
   if (m.type === "error") {

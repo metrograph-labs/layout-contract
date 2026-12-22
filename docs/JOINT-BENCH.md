@@ -63,12 +63,15 @@ A strategy that does not support the cell of an input gives a record with `skipp
 
 A shard stops at a clean point after 330 minutes (`SHARD_DEADLINE_MINUTES`). The job limit of GitHub is 360 minutes, and a job at that limit can lose its records. The script examines the deadline after each pair, and it exits with 0. Its last line gives the count of the pairs done and the pairs missing. A step limit of 350 minutes stops one pair that runs for too long. Each pair is on the disk when it ends, so that stop keeps the pairs before it.
 
-Each shard writes two files, one line for each pair when the pair ends:
+Each shard writes two files with one line for each pair when the pair ends, and one end file:
 
 | File | Line |
 | --- | --- |
 | `records-<i>.jsonl` | The record of the pair, with no change to its form |
 | `pairs-<i>.ndjson` | The stamp, the input, the input hash, the pair and `wallMs` |
+| `shard-end-<i>.ndjson` | The stamp, the shard, the count of the shards, the state, the pairs done and the pairs missing |
+
+The end file gets the line `started` before the first pair and the line `ended` after the last pair. A shard that the step limit stops thus has the line `started` only. The analysis fails on such a shard, on a shard that stopped at its deadline, and on a shard with no end file. A resume reads only the files with pair lines.
 
 `wallMs` is the time from the end of the pair before it. Pairs of one input share a pack and shared routes, so the first pair of a pack entry holds the time of the pack. A later pair with the same pack output can cost almost nothing. Read a strategy by the sum of its pairs, not by one pair. `bench.mjs costs` gives that table, and the job analyze keeps it as `report/pair-costs.md`.
 
@@ -345,12 +348,16 @@ The first run measured the stretch against the route of `corners` (the bundle st
 
 The analysis counts the inputs from the records, not from the manifest. The function `recordCount` gives the count.
 
-- An input of the manifest is missing when it has no record. A record of an input outside the manifest is also a failure.
+- An input of the manifest is missing when it has no measured record. A skipped record is not a measured record. A record of an input outside the manifest is also a failure.
+- The pairs of the run are the union of the pairs of the records. An input with no record of one of these pairs is a failure. A skipped record of a pair is a record, because it states the reason.
+- The section "The missing pairs" lists these inputs, and the field `count.holes` of the report holds each pair.
+- The analysis reads the end file of each shard. The section "The shards with missing pairs" names each shard that did not run each of its pairs.
 - The line "Inputs" of the report gives the count of the inputs with records, and the count of the manifest: the specs times the seeds.
 - The section "The missing inputs" lists each missing input.
-- `pnpm bench analyze` writes the report, and then fails on a missing input.
+- `pnpm bench analyze` writes the report, and then fails on a missing input, a missing pair and a shard with missing pairs.
 - Each pair has one record on each input. A second record that is not skipped stops the analysis with an error (`indexRecords`).
-- The option `--allow-missing <file>` gives a list of input ids. The check does not fail on a missing input of the list.
+- The option `--allow-missing <file>` gives a list of input ids. The check does not fail on a missing input of the list, or on a missing pair of such an input.
+- The option `--allow-partial on` permits the missing pairs and the shards with missing pairs. It does not permit a missing input.
 
 ### The headline on a subset
 
@@ -471,6 +478,26 @@ The field `ranking` of a cell gives the output groups from the best to the worst
 
 The report lists each board kind with fewer than 10 inputs. A board kind is the generator of an input. The report also gives the kinds with fewer than 10 inputs for one `containerSize`.
 
+### The crossings with their partners
+
+The measure `route.crossings` counts the lines that cross in the drawing. Two routes on one line do not cross, so a router that puts its routes on top of each other has a low count.
+Thus this count alone does not compare routers that share segments. `crossingsReport` reads it with 2 partners and 2 control routers.
+
+| Measure | Controls | Partners |
+|---|---|---|
+| `route.crossings` | `one-trunk`, `perimeter` | `route.crossings.pairs`, `route.overlap.peak` |
+| `route.crossings.pairs` | `straight` | `route.crossings` |
+| `route.overlap.peak` | `straight` | `route.crossings` |
+
+- The controls share all that they can: `one-trunk` has one trunk, and `perimeter` has one ring around the boxes. The router `straight` shares nothing, and it goes through the boxes.
+- `checkMeasures` of `@mark1russell7/rigor-bench` makes the tests. A win on the crossings counts alone only for a router that beats the 2 controls on the crossings (`winClaim(...).alone`).
+- For each other router, read the 3 numbers together. The report shows them in one row, and the pages of the site show them in one line.
+- A sampled count, a skipped pair and a record with no value are censored: no test reads them.
+- The read uses one pack entry, the entry with the most inputs of the 2 controls. Thus no input counts two times.
+- The report reads all inputs together, and then the inputs of each edge key apart. The key of a `joint-v1` or `joint-v2` input comes from the shape of its edges.
+- Each read has its own Holm families. The seeds of one spec are not independent, so a result is about these inputs and not about other inputs.
+- A run with no control router has no such section. The cover run has the controls.
+
 ## The corpus check
 
 The manifest of `joint-v2` holds the field `claims`. The pure function `checkCorpus(manifest, inputs)` of the joint package examines each claim. It gives the broken claims with the ids of their inputs.
@@ -501,7 +528,7 @@ A split file of `corpus-split/1` is beside each manifest, in `packages/joint/cor
 - `pnpm bench analyze` gives the folds of the split `default` to `analyze`. These folds are the folds of leave-one-seed-out, so the report does not change.
 - A fold without held-out inputs gives no row, and a fold without training inputs gives no row. A training seed without inputs adds no input.
 - The slice `pr` has one seed, so it has no portfolio. The report shows `no read` for its shares and for the predictions P3, P3b and Q5.
-- The pinned corpus hashes are `277ffd12181e74ef` for `joint-v1`, `1d0909caec40631e` for `joint-v2` and `9b9557161f2eaab9` for `joint-v3`. A change of an input needs a new split file.
+- The pinned corpus hashes are `277ffd12181e74ef` for `joint-v1`, `1d0909caec40631e` for `joint-v2` and `0456c68c97340ce7` for `joint-v3`. A change of an input needs a new split file.
 
 ## The Time row
 
@@ -1326,9 +1353,10 @@ The rule is `confirmDefault`, and it does not change after the run.
 - Each comparison uses the family verdict with the tie 0.005 and the level 0.05. The Holm correction covers the 9 comparisons.
 - The cap 3 stays only when it is better than the cap 2. A tie goes to the cap 2, which is faster.
 - The chosen cap is confirmed when all of these hold on the headline inputs:
-  - It is better than `rows+portfolio` and `select+portfolio`.
-  - It is not worse than `lanes-sides.maxrects-cp.corners+corners` or `maxrects-cp+corners`.
+  - It is better than `rows+portfolio` and `select+portfolio`. This is a claim of a gain, so its test is the label `better` with a Holm p below 0.05.
+  - It is not worse than `lanes-sides.maxrects-cp.corners+corners` or `maxrects-cp+corners`. This is a veto, so its test is the label with no correction. The Holm correction makes a loss harder to show, and a veto must not get weaker when the run has more comparisons.
   - Against `lanes-sides`, no guard is worse and each guard has values. The guards are the `joint.*` guards and the 4 `pack.*` guards.
+  - No headline input has more hard breaks of the chosen cap than of `lanes-sides`. The score is 0 for each miss of the floor. It thus does not show a new break where `lanes-sides` also misses the floor.
   - Each pair has a record on each headline input.
 - The stress inputs are a report only.
 - The guards leave out the `route.*` measures, because no table gives their directions until the registry of L65.
@@ -2057,13 +2085,14 @@ Night 1 of the sweep gave 9 configs the label `better`, in the epoch `joint-v2_p
 - **Run.** Only a dispatch starts the workflow `promotion.yml`. Its shards use the command `run` of `scripts/sweep.mjs`, which reads the seeds from the plan. A stopped shard keeps its records.
 - **Report.** The artifact `promotion-report` has `promotion.json` and `promotion.md`. Each row gives the gain of each seed, the mean and the SD of those gains, the comparison and the guards.
 
-The pass rule has 5 parts, and it was fixed before the first run. A config passes only when each part is true:
+The pass rule has 6 parts, and it was fixed before the first run. A config passes only when each part is true:
 
 1. Each headline input has a record of the config.
 2. The score of the config is better than the score of the incumbent. The test uses Holm over the 9 configs, the level 0.05 and the tie 0.005.
 3. No guard is worse than the guard of the incumbent.
 4. The test reads each guard.
 5. The gain of the score is larger than the A/A spread of the score.
+6. No headline input has more hard breaks of the config than of the incumbent. The column "More breaks" gives the count of these inputs.
 
 The A/A spread compares the incumbent with itself. Only the seed changes between the two sides, and each difference is paired on its spec. The spread is the largest absolute mean difference over the 10 pairs of seeds. A gain under that spread is not a claim, because the incumbent moves that far with no change of config. With fewer than 10 pairs the spread is no read, and no config passes. An input with another seed stops the report with an error.
 
@@ -2082,7 +2111,7 @@ node scripts/response.ts --records <dir> --corpus <corpus.json> --out <file> [--
 - Each record is one point. The dimensions are the pack, the router and each field of a cell with 2 or more levels. The count is an ordinal dimension on a log scale.
 - The points of one spec are one group, so a fold holds out a whole spec. Thus the fit must have 3 or more specs. Records of one spec stop the fit.
 - A pair with no measures stays a point. Each absent measure states its reason: over budget, not run, or skipped.
-- The measures are fill, spill, crossings, mean detour and time. Crossings and time are on a log scale, with a floor of 0.5.
+- The measures are fill, spill, crossings with their 2 partners, mean detour and time. The 3 counts of crossings and overlap and the time are on a log scale, with a floor of 0.5.
 - The fit is a ridge fit over stated terms. The terms are each dimension alone, the count with each arm, and the products of a pack and a router. When the products do not fit under the limit of 1023 terms, the pairs with the most points stay.
 
 The first reading is on 186 records of a slice run, with 31 specs, 4 packs and 3 routers. The numbers are the held-out error of the fit and of a plain mean, on the scale of the model.
@@ -2097,4 +2126,89 @@ The first reading is on 186 records of a slice run, with 31 specs, 4 packs and 3
 
 The fit of fill loses to the mean on this slice. This slice is too small to tell if that stays true, so the data of the cover run reads it again.
 
-The cost of a fit of 5761 synthetic points with 829 terms was 92 s on one core and 273 MB. The file had 3.3 MB. A cover run has too many records for a page, so the page uses a stated sample. The sample and the page come with the data of the cover run, because that data has current engines.
+The cost of a fit of 5761 synthetic points with 829 terms was 92 s on one core and 273 MB. The file had 3.3 MB. A cover run has too many records for a page, so the page uses a stated sample.
+
+`bench.mjs analyze` writes that sample with its fit as `response.json`, beside the report. Thus the artifact of the report holds it. The option `--response off` leaves it out.
+
+- The sample has the 6 packers and the 6 routers with the most records, and the 36 pairs of them. A seed breaks a tie.
+- Each spec gives its first measured input, so a run of 101 specs gives 3636 records.
+- A view shows a point only when each held value agrees. A free draw from 700 pairs left almost each view with no point, so the sample is crossed.
+- The file states the seed, the names of the arms, the count of its records and the count of the records of the run.
+- On synthetic values, the sample and the fit took 1.5 s on one core and 198 MB. The file had 4.7 MB.
+
+`docs/SITE.md` tells how the file goes to the page.
+
+## The route-first skeleton
+
+A skeleton pair decides the ways of the edges before the final pack. The lane pairs route first with the real router, and then they widen the margins. A skeleton pair makes only a cheap sketch, and it keeps the corridors of the sketch free.
+
+A skeleton pair has a base pack entry and a router. Its id is `lanes-skeleton.<pack entry>.<router>+<router>`, for example `lanes-skeleton.rows.corners+corners`. The base pair is `<pack entry>+<router>`.
+
+### The steps of a skeleton pair
+
+1. The runner packs the input with the base pack entry. The sketch reads this pack only to know which boxes are near each other.
+2. A coarse grid divides the rectangle of the placed boxes into equal cells. A cell is at least 2 times as wide and as high as the largest box with its margins and its gap. Each direction has at most 6 cells.
+3. The sketch routes each edge on the lines between the cells. A sketch route starts at a line of the cell of the source, and it ends at a line of the cell of the target. An edge inside one cell has no sketch route. The longest edge goes first. A piece that has a sketch route costs half of its length, so the routes share pieces.
+4. A piece of a line is the part between two crossings of lines. A piece with 2 sketch routes or more becomes a corridor. Its width is the need of its lanes (`laneNeed`), less the gap and the margins that the packer adds on its two sides.
+5. The corridors become obstacles of the pack input. In a direction where the container can grow, each corridor moves the lines after it, so a cell keeps its size.
+6. The runner packs the input again around the corridors, and it routes the new pack with the real router. The router does not see the corridors.
+7. The record holds the second pack and its routes. The runner scores the pack against the input without the corridors, so each measure compares with the base pair.
+
+A skeleton pair packs 2 times and routes 1 time. A lane pair with 1 pass packs 2 times and routes 2 times.
+
+### The run and the measures of the skeleton pairs
+
+The default plan has no skeleton pair. The option `--pairs` of `bench.mjs` and the input `pairs` of `joint-bench.yml` name the pairs, and they add the base pairs.
+
+A record of a skeleton pair has these measures:
+
+- `skeleton.columns` and `skeleton.rows`: the size of the coarse grid
+- `skeleton.corridors`: the count of the corridors
+- `skeleton.load.max`: the largest count of sketch routes on one piece
+- `skeleton.use`: the part of the length of the real routes in the corridors
+
+The report compares each skeleton pair with its base pair in the tables of the lane pairs. The table "The corridors of the skeleton pairs" has the corridors and their use.
+
+### The prediction for the skeleton pairs
+
+This prediction comes before the build of the skeleton pairs and before their run. The entries stay the same after the run.
+
+During the build, a small run on seed 1 showed that a board of 10 boxes often has a grid of 1 cell. Such a board has no corridor. The confidences did not change after that run. Only the text of K8 changed. It tells which space counts as a corridor.
+
+The run has `joint-v2` (303 inputs) and 14 pairs. The floor of each input comes from these 14 pairs:
+
+- the 6 skeleton pairs of `rows`, `maxrects-cp` and `select` with `corners` and `portfolio`
+- the 6 base pairs of these skeleton pairs
+- the lane pairs `lanes-sides.maxrects-cp.corners+corners` and `lanes-sides.rows.corners+corners`
+
+The headline cell and the stress cell are the cells of the lane pairs: the rule `all` and the cap 1.25.
+
+| Id | Confidence | Claim |
+|---|---|---|
+| K1 | 0.9 | No skeleton record is skipped when the record of its base pair is not skipped. |
+| K2 | 0.8 | In the headline cell, each of the 6 skeleton pairs has a lower mean `joint.fill` than its base pair. |
+| K3 | 0.45 | In the headline cell, `lanes-skeleton.maxrects-cp.corners+corners` misses the floor on fewer inputs than `maxrects-cp+corners`. |
+| K4 | 0.7 | In the headline cell, `lanes-sides.maxrects-cp.corners+corners` misses the floor on fewer inputs than `lanes-skeleton.maxrects-cp.corners+corners`. |
+| K5 | 0.85 | In the stress cell, each skeleton pair has a broken record of `no-pass-through` on 65 inputs or more, of 81. |
+| K6 | 0.65 | In the stress cell, each skeleton pair has fewer breaks of `no-pass-through` than its base pair. |
+| K7 | 0.2 | In the headline cell, one skeleton pair or more has a gain over its base pair with an interval above 0. |
+| K8 | 0.5 | In the headline cell, the mean of `skeleton.use` of the 3 skeleton pairs of `corners` is 0.2 or more. It is the part of the route length in the free space of the corridors, with the gap and the margins on their two sides. |
+| K9 | 0.75 | In the headline cell, the mean `joint.ms` of each skeleton pair is less than 2.5 times that of its base pair. |
+
+The reasons for the confidences:
+
+- K1 comes from the code. Each strategy of `packing` accepts fixed obstacles, and the pair uses the pack entry and the router of its base pair.
+- K2: a corridor takes area, and a box that does not fit beside it leaves a hole. A lane pair lost 0.05 to 0.11 of fill on each of its 18 pairs.
+- K3: `lanes-sides` cut the misses of this base pair from 47 to 22. But a corridor gives space only between cells, and the sketch does not know the real router. A lower fill loses the ties.
+- K4: the margins of `lanes-sides` come from the real routes, so the space goes to the sides that need it.
+- K5: the boxes inside one cell still touch in the stress cell. `lanes-sides` had 76 to 78 broken records there.
+- K6: the routes in a corridor do not go through a box. But the second pack moves the boxes, and one pair of 6 can get worse by chance.
+- K7: no lane pair and no iteration pair had an interval above 0 against its base pair. Thus this claim is improbable.
+- K8: a router takes the shortest free way. A corridor is a free way, but most edges end inside a cell. No run has a number for this value.
+- K9: the pair adds 1 sketch, 1 pack and the same count of real routes. The pack is the larger part only for the search packers, and the pairs have none.
+
+### The decision after the run
+
+- The skeleton becomes an option of the joint space only when K7 holds and K4 does not hold. Then a skeleton gives something that the lane margins do not give.
+- When K7 does not hold, the skeleton pairs stay out of the default plan, and the result goes into this section.
+- When K8 does not hold, the sketch does not predict the real routes. Then a better sketch comes before a better pack.

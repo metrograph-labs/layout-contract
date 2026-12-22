@@ -34,6 +34,7 @@ The data folder has these files:
 | Path | Schema | What it holds |
 |---|---|---|
 | `data/joint/<run>.json` | `site-joint/1` | One result of the joint benchmark, from the `report.json` of the CI run `<run>`. |
+| `data/response/<run>.json` | `site-response/1` | The record of the response explorer, from the `response.json` of the same report, with the facts of its sample. |
 | `data/spaces/<engine>.json` | `site-space/1` | The strategy space of an engine, with its source and its date. |
 | `data/examples/<name>.json` | `site-space/1` | An example space. The site labels it as an example. |
 | `data/news.json` | `site-news/1` | The news, from the newest item to the oldest. |
@@ -85,6 +86,8 @@ The steps below are for a manual run. The records of a run are CI artifacts, and
    ```
 
 3. Commit `packages/site/data/joint/<run>.json`. The site shows the newest result first, and a list gives the other results. Give `--cover on` for a cover run. The site marks that result and tells that its floors do not compare with older runs. Give `--short on` for a short run of some chosen pairs (the workflow input `pairs`). The site marks it, and opens on the newest full run. A short run is not a cover run, so the script refuses both flags on one file. Until a cover run is in `data/joint/`, each covered entry has the tag "waiting for the first cover run". The next build removes the tag when that file lands.
+
+The option `--response <dir>/response.json` also writes `data/response/<run>.json`, the record of the response explorer. `bench.mjs analyze` puts `response.json` beside `report.json`. Keep only the newest file, because each file has approximately 5 MB.
 
 A run that kept records of an earlier run (a carry, L147) gives three more options:
 
@@ -173,6 +176,15 @@ The joint space is `jointSpace(pack, route)` of `@layout-contract/joint`, the fu
 The worker gives the joint pairs to `pairRuns` as `lanes` and `iterate`. For a lane choice of the playground, `configRun` gives the lane entry or the iteration entry.
 
 The test `src/completeness.test.ts` fails when a strategy, a router or an option has no place on the pages.
+
+## The response explorer
+
+The page `response.html` mounts the explorer of `site-pages` on the newest file of `data/response/`. A visitor chooses a measure, varies one or two dimensions, and sees the points, the fit and the held-out error.
+
+- The page states the sample, the run and the versions of the engines above the explorer.
+- The build examines each file, and a bad file stops the build. The limit of a file is 6 million characters.
+- Only this page loads the file. The other pages have a link to the page, and the link comes with the first file.
+- The first view shows the fill over the packers on one spec, because each packer of the sample ran on that spec.
 
 ## Local commands
 

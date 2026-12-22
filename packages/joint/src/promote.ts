@@ -4,7 +4,7 @@
 import { configId, type LayoutRecord, type StrategyConfig } from "@mark1russell7/layout-contract";
 import { mean, sd } from "@mark1russell7/rigor-statistics";
 import { cellValues, hardOf, HEADLINE, indexRecords, scoreOf, type AnalysisInput, type CellValues } from "./analysis.ts";
-import { compareAll, CONFIRM_GUARDS, guardRead, worseGuards, type ConfirmCompare, type ConfirmGuard } from "./confirm.ts";
+import { compareAll, CONFIRM_GUARDS, guardRead, moreHardBreaks, worseGuards, type ConfirmCompare, type ConfirmGuard } from "./confirm.ts";
 import { planJobs, type NightPlan, type PlanOptions } from "./night.ts";
 import { configLabel, configRun, JOINT_SPACE } from "./space.ts";
 import { baselineIds, INCUMBENT, SWEEP_LEVEL, SWEEP_TIE, type SweepInput, type SweepJob } from "./sweep.ts";
@@ -117,6 +117,8 @@ export interface PromoteRow {
   readonly worseGuards: readonly ConfirmGuard[];
   /** The guards with no paired value. A guard that nothing reads is not a clean guard. */
   readonly unreadGuards: readonly string[];
+  /** The headline inputs where the config has more hard breaks than the incumbent. */
+  readonly hardBreaks: readonly string[];
   /** The changes in the units of a reader of a layout. */
   readonly units: readonly PromoteUnit[];
   /** True when the A/A spread has each pair of seeds and the gain of the score is larger than that spread. */
@@ -243,6 +245,7 @@ function cellOfScope(records: readonly LayoutRecord[], inputs: readonly Analysis
  * - Its score is better than the score of the incumbent, with the Holm correction over the configs.
  * - No guard is worse against the incumbent, and each guard has values.
  * - Its gain is larger than the A/A spread of the score, and that spread has `PROMOTE_AA_PAIRS` pairs of seeds.
+ * - No headline input has more hard breaks of the config than of the incumbent.
  *
  * It throws a `RangeError` when an input has a seed outside `PROMOTE_SEEDS`, because another seed is not a fresh trial.
  */
@@ -286,6 +289,7 @@ export function promoteConfigs(
     const incomplete = headline.filter((input) => [row.id, incumbent].some((c) => cell.values.get(input.id)?.has(c) !== true)).length;
     const worse = worseGuards(headlineRecords, incumbent, row.id);
     const unreadGuards = CONFIRM_GUARDS.filter((g) => !guardRead(headlineRecords, g, incumbent, row.id)).map((g) => g.id);
+    const hardBreaks = moreHardBreaks(headlineRecords, headline, incumbent, row.id);
     const config = nightConfig(row);
     const overAa = compare !== null && aa.pairs >= PROMOTE_AA_PAIRS && compare.mean > aa.score;
     return {
@@ -301,9 +305,10 @@ export function promoteConfigs(
       incomplete,
       worseGuards: worse,
       unreadGuards,
+      hardBreaks,
       units: unitsOf(headline, base, recordsOf(headlineRecords, row.id)),
       overAa,
-      passed: incomplete === 0 && compare?.better === true && worse.length === 0 && unreadGuards.length === 0 && overAa,
+      passed: incomplete === 0 && compare?.better === true && worse.length === 0 && unreadGuards.length === 0 && overAa && hardBreaks.length === 0,
     };
   });
   return {
@@ -336,11 +341,11 @@ export function promoteMarkdown(report: PromoteReport): string {
     "",
     `The seeds are ${report.seeds.join(", ")}. The test has ${report.headlineInputs} headline inputs and ${report.stressInputs} stress inputs. A config that passes still needs the time verdict of \`time-arms.yml\`.`,
     "",
-    "| Config | Night 1 | Gain | Interval | Seed mean | Seed SD | Holm p | Worse guards | Incomplete | Passes |",
-    "|---|---:|---:|---|---:|---:|---:|---:|---:|---|",
+    "| Config | Night 1 | Gain | Interval | Seed mean | Seed SD | Holm p | Worse guards | More breaks | Incomplete | Passes |",
+    "|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---|",
     ...report.rows.map(
       (r) =>
-        `| \`${r.label}\` | ${signed(r.nightGain)} | ${r.compare === null ? "n/a" : signed(r.compare.mean)} | ${r.compare === null ? "n/a" : `[${signed(r.compare.lo)}, ${signed(r.compare.hi)}]`} | ${signed(r.seedMean)} | ${r.seedSd.toFixed(3)} | ${r.compare === null ? "n/a" : r.compare.adjusted.toFixed(4)} | ${r.worseGuards.length} | ${r.incomplete} | ${r.passed ? "yes" : "no"} |`,
+        `| \`${r.label}\` | ${signed(r.nightGain)} | ${r.compare === null ? "n/a" : signed(r.compare.mean)} | ${r.compare === null ? "n/a" : `[${signed(r.compare.lo)}, ${signed(r.compare.hi)}]`} | ${signed(r.seedMean)} | ${r.seedSd.toFixed(3)} | ${r.compare === null ? "n/a" : r.compare.adjusted.toFixed(4)} | ${r.worseGuards.length} | ${r.hardBreaks.length} | ${r.incomplete} | ${r.passed ? "yes" : "no"} |`,
     ),
     "",
     `The A/A spread of the score is ${report.aa.score.toFixed(3)}, the largest difference of the incumbent with itself over ${report.aa.pairs} of ${PROMOTE_AA_PAIRS} pairs of seeds.${report.aa.pairs < PROMOTE_AA_PAIRS ? " That is no read, so no config passes." : ""} A gain under that spread is not a claim. The A/A pair of \`time-arms.yml\` gives the floor of the times.`,

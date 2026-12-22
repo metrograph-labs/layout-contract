@@ -1,7 +1,7 @@
 import { heldOutError, parseResponseRecord } from "@mark1russell7/rigor-statistics";
 import { describe, expect, it } from "vitest";
 import type { JointManifest } from "./corpus.ts";
-import { fitJointResponse, jointResponseData, jointResponseTerms, type JointResponseRow } from "./response.ts";
+import { fitJointResponse, JOINT_RESPONSE_SCHEMA, jointResponseData, jointResponseFile, jointResponseTerms, type JointResponseRow, sampleResponseRows } from "./response.ts";
 
 const COUNTS = ["1", "10", "100", "1k"];
 const SHAPES = ["rect", "circle"];
@@ -177,5 +177,69 @@ describe("fitJointResponse", () => {
 
   it("reads a value of 0 on a log scale with the floor", () => {
     expect(record.models.some((m) => m.measure === "route.crossings")).toBe(true);
+  });
+});
+
+describe("sampleResponseRows", () => {
+  const ids = (rows: readonly JointResponseRow[]) => rows.map((r) => `${r.strategy}|${r.input}`).sort();
+  /** This function gives a run with 4 packers and 4 routers that ran with each other, and 2 arms of a cover that ran with one arm. */
+  const cover = (): JointResponseRow[] => {
+    const inputs = manifest().inputs.map((e) => e.id);
+    const packs = ["a", "b", "c", "d"];
+    const routers = ["r1", "r2", "r3", "r4"];
+    return inputs.flatMap((input) => [...packs.flatMap((pack) => routers.map((router) => row(pack, router, input))), row("extra", "r1", input), row("a", "far", input)]);
+  };
+
+  it("gives the same crossed pairs on the first input of each spec", () => {
+    const { rows, sample } = sampleResponseRows(cover(), { arms: 3 });
+    expect(sample).toMatchObject({ seed: 1, points: 72, of: 288, specs: 8 });
+    expect(sample.packs).toHaveLength(3);
+    expect(sample.routers).toHaveLength(3);
+    // Each pair has one record in each of the 8 specs, so a view with any held arm has points.
+    const counts = new Map<string, number>();
+    for (const r of rows) counts.set(r.strategy, (counts.get(r.strategy) ?? 0) + 1);
+    expect([...counts.values()]).toEqual(Array.from({ length: 9 }, () => 8));
+    expect(rows.every((r) => r.input.endsWith("/s1"))).toBe(true);
+  });
+
+  it("takes the arms with the most records first, and not an arm that ran with one other arm", () => {
+    const { sample } = sampleResponseRows(cover(), { arms: 4 });
+    expect(sample.packs).toEqual(["a", "b", "c", "d"]);
+    expect(sample.routers).toEqual(["r1", "r2", "r3", "r4"]);
+  });
+
+  it("takes the next input of a spec whose first input has no record", () => {
+    const rows = cover().filter((r) => r.input !== "c/rect.n1/s1");
+    const drawn = sampleResponseRows(rows, { arms: 2 });
+    expect(drawn.sample.points).toBe(32);
+    expect(new Set(drawn.rows.map((r) => r.input))).toContain("c/rect.n1/s2");
+  });
+
+  it("does not depend on the order of the rows, and the seed breaks the ties", () => {
+    const one = sampleResponseRows(cover(), { arms: 2 });
+    expect(ids(sampleResponseRows(cover().reverse(), { arms: 2 }).rows)).toEqual(ids(one.rows));
+    const samples = [1, 2, 3, 4, 5, 6].map((seed) => sampleResponseRows(cover(), { arms: 2, seed }).sample);
+    expect(new Set(samples.map((s) => `${s.packs.join()}|${s.routers.join()}`)).size).toBeGreaterThan(1);
+  });
+
+  it("gives an empty sample for no rows, and refuses a count of arms that is not a whole number from 1", () => {
+    expect(sampleResponseRows([]).sample).toEqual({ seed: 1, points: 0, of: 0, specs: 0, packs: [], routers: [] });
+    expect(() => sampleResponseRows(cover(), { arms: 0 })).toThrow(RangeError);
+    expect(() => sampleResponseRows(cover(), { arms: 1.5 })).toThrow(RangeError);
+  });
+});
+
+describe("jointResponseFile", () => {
+  it("gives a record that the format reads, with the facts of its sample", () => {
+    const file = JSON.parse(JSON.stringify(jointResponseFile(allRows(), manifest()))) as ReturnType<typeof jointResponseFile>;
+    expect(file.schema).toBe(JOINT_RESPONSE_SCHEMA);
+    expect(file.sample).toEqual({ seed: 1, points: 32, of: 64, specs: 8, packs: ["rows", "shelf"], routers: ["plugs", "straight"] });
+    expect(file.record.points).toHaveLength(32);
+    expect(parseResponseRecord(file.record).ok).toBe(true);
+  });
+
+  it("refuses records of fewer than 3 specs", () => {
+    const rows = allRows().filter((r) => r.input.startsWith("c/rect.n1/") || r.input.startsWith("c/circle.n1/"));
+    expect(() => jointResponseFile(rows, manifest())).toThrow(/2 specs/);
   });
 });

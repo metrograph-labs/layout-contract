@@ -207,6 +207,21 @@ export function gateEstimate(gates: readonly (readonly GateJobTime[])[], lanes: 
   return Math.ceil(median(costs.map((cost) => cost.minutes)));
 }
 
+/** The day of the week of the memory gate in UTC, as `Date.getUTCDay` counts it: 0 is a Sunday. `memory-probe.yml` has the same day, and a test compares them. */
+export const GATE_WEEKDAY = 0;
+
+/** The reason of a budget that holds no time for the gate, because the gate does not run on the day of the night. */
+export const NO_GATE_TODAY = "the memory gate runs only after the sweep of a Sunday (UTC)";
+
+/**
+ * This function tells if the memory gate runs after the sweep of this time. The gate is weekly since 2026-12-03.
+ * A sweep of another day starts only the plan of the gate, and that plan stops at once. Thus its night has the full window.
+ */
+export function gateRunsOn(time: Date): boolean {
+  if (Number.isNaN(time.getTime())) throw new RangeError("The time of the night is not a date.");
+  return time.getUTCDay() === GATE_WEEKDAY;
+}
+
 /** One job of the gate: a group of inputs with commas, one heap mode, and the number of the repeat. */
 export interface GateJob {
   readonly input: string;

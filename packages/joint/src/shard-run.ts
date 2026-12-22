@@ -32,6 +32,86 @@ export interface ShardCount {
   readonly stopped: boolean;
 }
 
+/**
+ * One line of the end file of a shard. The shard writes the line `started` before its first pair, and the line `ended` after its last pair.
+ * A shard that a step limit or a fault stopped thus has the line `started` only.
+ */
+export interface ShardEnd {
+  readonly stamp: string;
+  readonly shard: number;
+  /** The count of the shards of the run. */
+  readonly shards: number;
+  readonly state: "started" | "ended";
+  readonly pairsDone: number;
+  readonly pairsMissing: number;
+  /** This value is true when the deadline stopped the shard. */
+  readonly stopped: boolean;
+}
+
+/** The prefix of the name of an end file. */
+const SHARD_END_PREFIX = "shard-end-";
+
+/** This function gives the name of the end file of a shard. The name ends with `.ndjson`, so the upload of the records takes it. */
+export function shardEndFile(shard: number): string {
+  return `${SHARD_END_PREFIX}${shard}.ndjson`;
+}
+
+/** This function tells if a path is an end file of a shard. */
+export function isShardEndFile(path: string): boolean {
+  const name = path.split(/[\\/]/).at(-1) ?? "";
+  return name.startsWith(SHARD_END_PREFIX) && name.endsWith(".ndjson");
+}
+
+/** This function tells if a path is a file of pair lines: each `.ndjson` file that is not an end file. */
+export function isPairFile(path: string): boolean {
+  return path.endsWith(".ndjson") && !isShardEndFile(path);
+}
+
+/** One shard that did not run each of its pairs. */
+export interface OpenShard {
+  readonly shard: number;
+  /** The reason: the deadline, a stop with no end line, no file of the shard, or pairs with no result. */
+  readonly reason: "deadline" | "no end" | "no file" | "pairs missing";
+  readonly pairsDone: number;
+  readonly pairsMissing: number;
+}
+
+/** The check of the ends of the shards. */
+export interface ShardEndCheck {
+  /** The count of the shards of the run. */
+  readonly shards: number;
+  /** The shards with missing pairs, in the order of the shards. */
+  readonly open: readonly OpenShard[];
+}
+
+/**
+ * This function examines the end files of a run. Each text is one file, and its last whole line counts.
+ * It gives `undefined` when there is no end line: a run of the code before the end files.
+ */
+export function shardEndCheck(texts: readonly string[]): ShardEndCheck | undefined {
+  const ends = new Map<number, ShardEnd>();
+  for (const text of texts)
+    for (const raw of text.split("\n")) {
+      if (raw.trim() === "") continue;
+      try {
+        const line = JSON.parse(raw) as ShardEnd;
+        if (Number.isInteger(line.shard) && Number.isInteger(line.shards)) ends.set(line.shard, line);
+      } catch {
+        // A stop can cut the last line. The line before it then counts.
+      }
+    }
+  if (ends.size === 0) return undefined;
+  const shards = Math.max(...[...ends.values()].map((end) => Math.max(end.shards, end.shard + 1)));
+  const open: OpenShard[] = [];
+  for (let shard = 0; shard < shards; shard++) {
+    const end = ends.get(shard);
+    if (end === undefined) open.push({ shard, reason: "no file", pairsDone: 0, pairsMissing: 0 });
+    else if (end.state !== "ended") open.push({ shard, reason: "no end", pairsDone: end.pairsDone, pairsMissing: end.pairsMissing });
+    else if (end.pairsMissing > 0) open.push({ shard, reason: end.stopped ? "deadline" : "pairs missing", pairsDone: end.pairsDone, pairsMissing: end.pairsMissing });
+  }
+  return { shards, open };
+}
+
 /** One input of a shard. `row` holds the facts of the caller for the run of the input. */
 export interface ShardRow<R> {
   readonly id: string;

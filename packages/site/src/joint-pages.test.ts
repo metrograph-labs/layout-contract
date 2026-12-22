@@ -8,7 +8,7 @@ import { pairSvg } from "./draw.ts";
 import { configOfState, formHtml, parseValue, stateOfConfig } from "./form.ts";
 import { boxesOf, parsePicked, pickedText, pickerHtml, PRESETS, refOf, type Picked } from "./inputs.ts";
 import { inputOf, laneRuns, operate } from "./jobs.ts";
-import type { WorkerMessage } from "./protocol.ts";
+import { crossingsText, VIEW_MEASURES, type RunJob, type WorkerMessage } from "./protocol.ts";
 
 const catalog = buildCatalog(manifestText, { packing: "test", highways: "test", contract: "test" });
 const facts = (engine: string) => ({ controls: catalog.controls.filter((c) => c.engine === engine), about: {} });
@@ -120,6 +120,27 @@ describe("the drawing", () => {
     expect(svg).toContain('class="boxes"');
     expect(svg).toContain('class="routes"');
     expect(svg).not.toContain("<b>");
+  });
+});
+
+describe("the crossings of a pair", () => {
+  it("shows the partners beside the count, so a low count of a shared line does not read as a win", () => {
+    expect(crossingsText({ "route.crossings": 3, "route.crossings.pairs": 41, "route.overlap.peak": 12 })).toBe("3, 41 between pairs of routes, at most 12 on one line");
+    expect(crossingsText({ "route.crossings": 0 })).toBe("0");
+    expect(crossingsText({})).toBe("–");
+    for (const id of ["route.crossings", "route.crossings.pairs", "route.overlap.peak"]) expect(VIEW_MEASURES).toContain(id);
+  });
+
+  it("states the key of the edges of the input", () => {
+    const keyOf = (edgeShape: string, sizes: string): string => {
+      const dims = { ...Object.fromEntries(Object.entries(catalog.grid).map(([k, v]) => [k, v[0]!])), edgeShape, sizes };
+      const messages: WorkerMessage[] = [];
+      operate({ job: 1, input: { kind: "build", dims, count: 10, seed: 1 }, packs: [], routers: [] } as unknown as RunJob, (m) => messages.push(m));
+      const first = messages[0]!;
+      return first.type === "input" ? first.input.edgeKey : first.type;
+    };
+    expect([keyOf("bundled", "uniform"), keyOf("random", "uniform")]).toEqual(["cluster", "random"]);
+    expect([keyOf("bundled", "recorded-git-blobs"), keyOf("random", "recorded-git-blobs")]).toEqual(["cluster", "random"]);
   });
 });
 
