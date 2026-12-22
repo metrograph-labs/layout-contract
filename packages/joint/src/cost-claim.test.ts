@@ -1,6 +1,7 @@
 // The cost claim of a sweep night (L111): the bands come from past nights of one model, and each miss has a side.
 import { describe, expect, it } from "vitest";
 import { type BudgetFacts, budgetLine, COST_INTERVAL, costBand, costClaimScore, costHistory, type CostNight, plannedWall, roundWallsOf } from "./cost-claim.ts";
+import { NO_GATE_TODAY } from "./memory-gate.ts";
 
 const M = "model-a";
 const shard = (round: number, planned: number, real: number, extra: { stopped?: boolean; plannedDone?: number } = {}) => ({ round, planned, real, costModel: M, ...extra });
@@ -166,6 +167,10 @@ describe("budgetLine", () => {
 
   it("does not state a time for a gate that already ran on this commit", () => {
     expect(budgetLine({ ...facts, gateMinutes: 0 })).toBe("The gate already ran on this commit, so the budget holds no time for it.");
+  });
+
+  it("states the day of the weekly gate when the night holds no time for it", () => {
+    expect(budgetLine({ ...facts, gateMinutes: 0, estimate: NO_GATE_TODAY })).toBe("The memory gate does not run after this night, because it runs only on a Sunday (UTC). Thus the budget holds no time for it.");
   });
 
   it("states the fallback", () => {

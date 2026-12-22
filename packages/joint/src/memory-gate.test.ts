@@ -11,10 +11,12 @@ import {
   familyProbeGroups,
   GATE_FALLBACK_MINUTES,
   GATE_LANES,
+  GATE_WEEKDAY,
   gateCost,
   gateEstimate,
   gateJobs,
   gateMarkdown,
+  gateRunsOn,
   LIMIT_DATA,
   LIMIT_SOURCE,
   limitChange,
@@ -265,6 +267,21 @@ describe("the expected minutes of a gate", () => {
   it("takes the fallback when no gate has job times", () => {
     expect(gateEstimate([])).toBe(GATE_FALLBACK_MINUTES);
     expect(gateEstimate([[{ conclusion: "skipped" }]])).toBe(GATE_FALLBACK_MINUTES);
+  });
+
+  it("runs after the sweep of a Sunday in UTC, and on no other day", () => {
+    // 2026-12-20 is a Sunday. The last minute of a Saturday in UTC is not a Sunday.
+    const days = [20, 21, 22, 23, 24, 25, 26].map((d) => gateRunsOn(new Date(`2026-12-${d}T03:09:00Z`)));
+    expect(days).toEqual([true, false, false, false, false, false, false]);
+    expect(gateRunsOn(new Date("2026-12-19T23:59:59Z"))).toBe(false);
+    expect(() => gateRunsOn(new Date("no date"))).toThrow(RangeError);
+  });
+
+  it("reads the day of the gate from the workflow", () => {
+    const text = readFileSync(new URL("../../../.github/workflows/memory-probe.yml", import.meta.url), "utf8");
+    // `date +%u` counts a Sunday as 7, and cron counts it as 0.
+    expect([...text.matchAll(/"\$day" != (\d)/g)].map((m) => Number(m[1]) % 7)).toEqual([GATE_WEEKDAY]);
+    expect([...text.matchAll(/cron: "\S+ \S+ \S+ \S+ (\S+)"/g)].map((m) => m[1])).toEqual([String(GATE_WEEKDAY)]);
   });
 
   it("reads the lanes of the gate from the workflow, at the limit of 3", () => {

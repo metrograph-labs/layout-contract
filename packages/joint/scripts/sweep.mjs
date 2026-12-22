@@ -29,6 +29,8 @@ import {
   GATE_LANES,
   gateCost,
   gateEstimate,
+  gateRunsOn,
+  NO_GATE_TODAY,
   BENCH_SPACE_VERSION,
   baselineIds,
   checkStateSpace,
@@ -435,13 +437,16 @@ if (command === "plan") {
   writePlan(args.out ?? "night2", state, planRound2(state, sweep, options), options);
 } else if (command === "gate-estimate") {
   // Each file under --runs is one gate, as `gh run view --json jobs` writes it. The first word of the output is the estimate in minutes, and the rest is the reason for the summary.
+  // The gate is weekly, so a night of another day holds no time for it. The day is --date (YYYY-MM-DD), or today in UTC.
   const files = existsSync(args.runs) ? readdirSync(args.runs).filter((f) => f.endsWith(".json")).sort() : [];
   const gates = files.map((f) => readJson(join(args.runs, f)).jobs ?? []);
   const parts = gates.map((jobs, i) => {
     const cost = gateCost(jobs);
     return `${files[i].replace(/\.json$/, "")}: longest job ${Math.round(cost.longest)}, ${Math.round(cost.jobMinutes)} job minutes`;
   });
-  console.log(`${gateEstimate(gates)} the median at ${GATE_LANES} lanes over ${gates.every((jobs) => !(gateCost(jobs).jobMinutes > 0)) ? "no gate with job times, so the fallback" : parts.join("; ")}`);
+  if (gateRunsOn(args.date === undefined ? new Date() : new Date(`${args.date}T00:00:00Z`)))
+    console.log(`${gateEstimate(gates)} the median at ${GATE_LANES} lanes over ${gates.every((jobs) => !(gateCost(jobs).jobMinutes > 0)) ? "no gate with job times, so the fallback" : parts.join("; ")}`);
+  else console.log(`0 ${NO_GATE_TODAY}`);
 } else if (command === "summarize") {
   const dir = args.night ?? "night2";
   const state = readJson(join(dir, "state.json"));

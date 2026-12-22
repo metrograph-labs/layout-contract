@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { CONFIG_COST, CONFIG_COST_ID } from "./config-cost.ts";
 import type { EpochStep } from "./epoch-step.ts";
+import { NO_GATE_TODAY } from "./memory-gate.ts";
 
 const root = join(import.meta.dirname, "..");
 const dir = mkdtempSync(join(tmpdir(), "sweep-commands-"));
@@ -126,13 +127,20 @@ describe("the command of the sweep script that reads the last gates", () => {
     mkdirSync(gates);
     const jobs = [{ name: "probe", conclusion: "success", startedAt: "2026-11-04T00:00:00Z", completedAt: "2026-11-04T05:03:00Z" }];
     writeFileSync(join(gates, "1.json"), JSON.stringify({ headSha: "a", jobs }));
-    const text = start("sweep.mjs", ["gate-estimate", "--runs", gates]);
+    const text = start("sweep.mjs", ["gate-estimate", "--runs", gates, "--date", "2026-12-20"]);
     expect(text.split(" ")[0]).toBe("303");
     expect(text).toContain("1: longest job 303, 303 job minutes");
   });
 
+  it("holds no time for the weekly gate on a day that is not a Sunday", { timeout: 60_000 }, () => {
+    const text = start("sweep.mjs", ["gate-estimate", "--runs", join(dir, "gates"), "--date", "2026-12-21"]);
+    // The budget step takes the first word as the minutes, and it reads the word "fallback" as a thin budget.
+    expect(text.trim()).toBe(`0 ${NO_GATE_TODAY}`);
+    expect(text).not.toContain("fallback");
+  });
+
   it("gives the fallback when the folder holds no gate", { timeout: 60_000 }, () => {
-    const text = start("sweep.mjs", ["gate-estimate", "--runs", join(dir, "no-gates")]);
+    const text = start("sweep.mjs", ["gate-estimate", "--runs", join(dir, "no-gates"), "--date", "2026-12-20"]);
     expect(text.split(" ")[0]).toBe("360");
     expect(text).toContain("no gate with job times, so the fallback");
   });
