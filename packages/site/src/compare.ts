@@ -162,7 +162,7 @@ function renderChoose(): void {
   const table =
     choices.length === 0
       ? ""
-      : `<div class="scroll scroll-cue" tabindex="0" aria-label="The weights of your choices"><table class="table"><thead><tr><th>Measure</th><th class="num">Your weight</th><th class="num">95% interval</th><th class="num">Choices</th></tr></thead><tbody>${rows}</tbody></table></div>${nearest}
+      : `<div class="scroll scroll-cue" tabindex="0" aria-label="The weight of each measure"><table class="table"><thead><tr><th>Measure</th><th class="num">Your weight</th><th class="num">95% interval</th><th class="num">Choices</th></tr></thead><tbody>${rows}</tbody></table></div>${nearest}
         <div class="filter"><button type="button" data-forget="choices">Forget my choices</button></div>`;
   byId("choose-body").innerHTML = `${ask}${table}`;
   byId("choose-count").textContent = choices.length === 0 ? "" : `(${choices.length} ${choices.length === 1 ? "choice" : "choices"})`;
@@ -199,7 +199,7 @@ function renderNeat(): void {
   byId("neat-body").innerHTML =
     leaders.length === 0
       ? `<p class="hint">The leaders show after the compare.</p>`
-      : `<div class="scroll scroll-cue" tabindex="0" aria-label="The leader of each definition"><table class="table"><thead><tr><th>Definition</th><th>Leader</th><th class="num">Drawn line</th><th class="num">Crossings</th><th class="num">Clearance</th><th class="num">Bends</th><th class="num">Pressed box</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      : `<div class="scroll scroll-cue" tabindex="0" aria-label="The numbers of each definition"><table class="table"><thead><tr><th>Definition</th><th>Leader</th><th class="num">Drawn line</th><th class="num">Crossings</th><th class="num">Clearance</th><th class="num">Bends</th><th class="num">Pressed box</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 /** The cost of a joint pair in pairs without lanes. A lane pass packs and routes again, and an iteration chain has up to 3 rounds. */

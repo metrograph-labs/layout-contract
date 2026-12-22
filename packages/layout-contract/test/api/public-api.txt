@@ -503,6 +503,7 @@ mulberry32: build/index.d.ts#mulberry32
 nameAfterStage: build/index.d.ts#nameAfterStage
 nearestGaps: build/index.d.ts#nearestGaps
 nearestOnSegment: build/measures.chunk.d.ts#nearestOnSegment
+nearestShare: build/measures.chunk.d.ts#nearestShare
 neighborsKept: build/index.d.ts#neighborsKept
 nextChoice: build/index.d.ts#nextChoice
 nodeReadings: build/index.d.ts#nodeReadings
@@ -3305,6 +3306,9 @@ declare function minEffectOf(spec: Pick<MeasureSpec, "minEffect">, a?: number, b
 
 ### build/measures.chunk.d.ts#nearestOnSegment
 declare function nearestOnSegment(p: Point, a: Point, b: Point): Point;
+
+### build/measures.chunk.d.ts#nearestShare
+declare function nearestShare(p: Point, a: Point, b: Point): number;
 
 ### build/measures.chunk.d.ts#overlapOf
 declare function overlapOf(a: Rect, b: Rect): {
