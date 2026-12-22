@@ -84,6 +84,7 @@ FamilyVerdict: build/index.d.ts#FamilyVerdict
 FlattenOptions: build/index.d.ts#FlattenOptions
 FrameAtOptions: build/index.d.ts#FrameAtOptions
 FrameBox: build/index.d.ts#FrameBox
+FrameDifference: build/index.d.ts#FrameDifference
 FrameSource: build/index.d.ts#FrameSource
 FrameState: build/index.d.ts#FrameState
 GenerateContext: build/index.d.ts#GenerateContext
@@ -369,6 +370,7 @@ declarationIssues: @mark1russell7/strategy-space#declarationIssues (external)
 declaredClaimOf: build/measures.chunk.d.ts#declaredClaimOf
 declaredCounts: build/measures.chunk.d.ts#declaredCounts
 decodeOptionValue: build/index.d.ts#decodeOptionValue
+decodeOptions: build/index.d.ts#decodeOptions
 defaultNormalize: build/index.d.ts#defaultNormalize
 dimensionAt: build/index.d.ts#dimensionAt
 dimensionSupports: build/index.d.ts#dimensionSupports
@@ -380,6 +382,7 @@ dropIndex: build/measures.chunk.d.ts#dropIndex
 edgeKeyStep: build/index.d.ts#edgeKeyStep
 edgeStep: build/index.d.ts#edgeStep
 encodeOptionValue: build/index.d.ts#encodeOptionValue
+encodeOptions: build/index.d.ts#encodeOptions
 enumerateSpace: build/index.d.ts#enumerateSpace
 exercised: build/index.d.ts#exercised
 familyKind: build/index.d.ts#familyKind
@@ -390,6 +393,7 @@ flatPortId: build/index.d.ts#flatPortId
 flattenInput: build/index.d.ts#flattenInput
 fnv1a32: build/index.d.ts#fnv1a32
 frameAt: build/index.d.ts#frameAt
+frameDifference: build/index.d.ts#frameDifference
 frameMove: build/index.d.ts#frameMove
 frameOf: build/index.d.ts#frameOf
 grow: build/measures.chunk.d.ts#grow
@@ -695,6 +699,7 @@ export interface CatalogLimit {
 ### build/index.d.ts#CatalogOptionsOptions
 export interface CatalogOptionsOptions {
   readonly strategyKey?: (value: unknown) => string | undefined;
+  readonly strategies?: readonly CatalogEntry[];
 }
 
 ### build/index.d.ts#CellGrid
@@ -930,6 +935,14 @@ export interface FrameBox extends PlacedBox {
   readonly turn?: 0 | 90;
   readonly presence: number;
   readonly state: FrameState;
+}
+
+### build/index.d.ts#FrameDifference
+export interface FrameDifference {
+  readonly lost: readonly string[];
+  readonly added: readonly string[];
+  readonly resized: readonly string[];
+  readonly turned: readonly string[];
 }
 
 ### build/index.d.ts#FrameSource
@@ -1884,7 +1897,10 @@ export declare function curveCells(curve: CurveSpec, side: number): [number, num
 export declare function curveIndex(curve: CurveSpec, x: number, y: number, side: number): number;
 
 ### build/index.d.ts#decodeOptionValue
-export declare function decodeOptionValue(value: unknown, declaration: AnyOption | ListItem): unknown;
+export declare function decodeOptionValue(value: unknown, declaration: AnyOption | ListItem, strategies?: readonly CatalogEntry[]): unknown;
+
+### build/index.d.ts#decodeOptions
+export declare function decodeOptions(strategies: readonly CatalogEntry[], entry: CatalogEntry, values: Readonly<Record<string, unknown>>): Record<string, unknown>;
 
 ### build/index.d.ts#defaultNormalize
 export declare function defaultNormalize(spec: Pick<MeasureSpec, "min" | "max">): MeasureNormalize;
@@ -1914,7 +1930,10 @@ export declare function edgeKeyStep(input: LayoutInput, params: EdgeKeyParams, s
 export declare function edgeStep(input: LayoutInput, params: EdgeStepParams, seed?: number): LayoutInput;
 
 ### build/index.d.ts#encodeOptionValue
-export declare function encodeOptionValue(value: unknown, declaration: AnyOption | ListItem): unknown;
+export declare function encodeOptionValue(value: unknown, declaration: AnyOption | ListItem, strategies?: readonly CatalogEntry[]): unknown;
+
+### build/index.d.ts#encodeOptions
+export declare function encodeOptions(strategies: readonly CatalogEntry[], entry: CatalogEntry, values: Readonly<Record<string, unknown>>): Record<string, unknown>;
 
 ### build/index.d.ts#enumerateSpace
 export declare function enumerateSpace(space: StrategySpace$1, options: EnumerateOptions$1): StrategyConfig$1[];
@@ -1942,6 +1961,9 @@ export declare function fnv1a32(text: string): number;
 
 ### build/index.d.ts#frameAt
 export declare function frameAt(from: LayoutFrame, to: LayoutFrame, t: number, options?: FrameAtOptions): LayoutFrame;
+
+### build/index.d.ts#frameDifference
+export declare function frameDifference(a: LayoutFrame, b: LayoutFrame): FrameDifference;
 
 ### build/index.d.ts#frameMove
 export declare function frameMove(a: LayoutFrame, b: LayoutFrame): number;
