@@ -4,7 +4,7 @@ The project site is at <https://metrograph-labs.github.io/layout-contract/>. It 
 
 1. **Joint benchmark:** the headline cell of the latest result, the misses by router and by packer, the ranked pairs, the baselines and the stress cell.
 2. **Strategy space:** the schema `strategy-space/1`, and an interactive view of a space. Until an engine publishes its space, the view shows an example space.
-3. **Sweep coverage and efficacy maps:** the trend of the space coverage, from the branch `sweep-data`. Below it are the efficacy maps of the newest epoch with a map.
+3. **Sweep coverage and efficacy maps:** the trend of the space coverage, from the branch `sweep-data`. Below it are the efficacy maps of the newest epoch with a map, and the atlas of the joint space.
 4. **What's new:** a dated list of the work items, with their releases and pull requests.
 
 Each section with data shows the date and the source of its data.
@@ -193,6 +193,16 @@ Below the trend, `src/efficacy.ts` shows the file `epochs/<epoch>/efficacy.json`
 - A chart of the score against the time, with the front, and a chart of the performance profiles.
 - The tables of the configs, of the fronts of each kind and of the profiles.
 - A chart of the effect of each feature value on one measure of one config. A list selects the fit.
+
+### The atlas of the joint space
+
+Below the maps, `src/atlas.ts` shows the file `epochs/<epoch>/atlas.json` of the branch `sweep-data`. `docs/ATLAS.md` has the method. The part has these elements:
+
+- The sentence of the result: the count of the solved regions, their share of the specs, and the longest lead of an open region.
+- The table of the regions. Each row has the leader, its margin, its confidence, the bound, the days of its lead and the proof of a solved region.
+- A chart of the effect of one change, and a chart of the share of each stage in the variance of the score.
+- The table of the strategies with their method, cost and guarantee. Each claim has its basis.
+- The response of one strategy to each feature value, next to the leader of the region. A list selects the strategy.
 
 The first nights of an epoch have no map. So the page looks back along the chain of the epochs, over at most `MAP_EPOCHS` (3) epochs. It tells when a map is of older engines. With no map in these epochs, the page tells that there is no map yet. A failed read or a file that the parser refuses shows its reason, and no older map hides it.
 
