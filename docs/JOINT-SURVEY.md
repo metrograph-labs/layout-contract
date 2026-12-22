@@ -74,8 +74,8 @@ The session checked `layout-contract`, `packing` and `highways` for each row. Fo
 | J11 | One-dimensional compaction after a layered layout | Ruegg 2016 | graph drawing | queued | L88 |
 | J12 | Layered layout with port constraints | Schulze 2013 | graph drawing | queued | L14 |
 | J13 | Dummy nodes for ports in crossing reduction | Klauske 2012 | graph drawing | queued | L14 |
-| J14 | Stations and routes on an octilinear grid | Bast 2020 | metro maps | queued | L93 |
-| J15 | Metro maps by one mixed-integer program | Nollenburg 2010 | metro maps | queued | L93 |
+| J14 | Stations and routes on an octilinear grid | Bast 2020 | metro maps | built | L93 |
+| J15 | Metro maps by one mixed-integer program | Nollenburg 2010 | metro maps | built | L93 |
 | J16 | One genetic algorithm for node layout and edge bundling | Meikari 2024 | graph drawing | queued | L15 |
 | J17 | Global routing inside placement | Pan 2007 | VLSI | queued | L15 |
 | J18 | Simultaneous place and route for FPGAs | Nag 1994 | VLSI | queued | L15 |

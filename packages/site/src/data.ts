@@ -1,6 +1,8 @@
 // The formats of the data files of the site (`docs/SITE.md`), and their checks.
 // The Vite config and the tests use the checks. Thus a bad data file stops the build.
 
+import { checkExactReference } from "./exact-reference.ts";
+
 /** The schema of a joint benchmark file in `data/joint/`. */
 export const JOINT_SCHEMA = "site-joint/1";
 /** The schema of a strategy-space file in `data/spaces/` or `data/examples/`. */
@@ -402,6 +404,7 @@ export function checkDataFile(path: string, text: string): Problems {
   }
   if (path.startsWith("spaces/") || path.startsWith("examples/")) return checkSpaceFile(value);
   if (path === "news.json") return checkNews(value);
+  if (path === "joint-exact.json") return checkExactReference(value);
   if (path === "stamps.json") return isObj(value) && value["schema"] === "data-stamp/1" ? [] : ["the file does not have the schema data-stamp/1"];
   return [`the path ${path} is not a known data file`];
 }

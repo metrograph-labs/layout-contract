@@ -101,7 +101,6 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L90 | later | P3 | Search the objective against real routes |
 | L91 | later | P3 | Align linked boxes so that the edges are straight |
 | L92 | later | P3 | A learned route proxy for the placer |
-| L93 | later | P3 | An exact joint reference for small inputs |
 | L121 | later | P3 | The local `permutation` of the strategy space uses `Random.shuffle` of `@mark1russell7/rigor-generators`, after a byte-equal read. |
 | L106 | later | P2 | One name for routes through a shape: `route.through` takes the true shape when the measure of the router is on npm, and the extra key stops |
 | L107 | later | P2 | An exact rule for a circle beside another shape kind, an obstacle or a polygon container, due 2026-11-28 |
@@ -114,6 +113,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 
 | ID | Status | Priority | Title |
 | --- | --- | --- | --- |
+| L93 | done | P3 | An exact joint reference for small inputs |
 | L113 | done | P2 | A CI read of the wait of each pull request gate and release gate, by UTC hour. Ended on 2026-11-17, past its end date of 2026-11-14: the queue record of the CI slots reads each owner |
 | L161 | done | P1 | Voronoi treemap cells: a shape on a placement (part 1, #312), the cell measures `cell.areaError` and `cell.compactness` (part 2, #316), and exact counts of a convex polygon in the hard rules, `HARD_RULE_VERSION` 3 (part 3, #313) |
 | L154 | done | P1 | A start frame and the frames of a run in `packing`: a fixed-point start gives the move 0 (`packing` 0.15.0) |

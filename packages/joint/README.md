@@ -33,6 +33,8 @@ The package also holds the nightly sweep over the joint strategy space: the spac
 
 `compactLayout()` moves the boxes and the routes of a routed layout together, and `compactRun()` gives the record of a pair with this compaction. The script `scripts/compact.ts` runs them on a corpus.
 
+`solveExact()` places and routes a small input together on a grid, with a proof that no layout on the grid is better. `exactReference()` compares the pairs with these layouts. The script `scripts/exact-reference.ts` writes the data file of the site.
+
 The script `scripts/bench.mjs` has the commands `check`, `smoke`, `plan`, `run` and `analyze`. The option `--corpus` selects the corpus, with the default `joint-v2`:
 
 ```sh

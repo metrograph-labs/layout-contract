@@ -277,6 +277,44 @@ node scripts/compact.ts
 - The count of the crossings of route pairs is the same in each layout.
 - The skips are 273 pairs on 39 inputs, each with a container with a shape. The table makes no claim about these inputs, or about inputs with more than 60 boxes.
 
+## The exact reference on small inputs
+
+`solveExact` of `packages/joint/src/exact.ts` places the boxes and routes the edges of a small input together on a grid. It gives a reference line for the pairs. No default uses it.
+
+`exactModel` gives the integer program as data: 0/1 variables, linear rules and an objective.
+
+- Each box has one place on the grid of cells. A cell is 40 units and holds one box at most.
+- A route goes along the lanes. The lanes are each half cell, so a lane is in the middle of each gap of 12 units.
+- A route starts on a side of its source and ends on a side of its target. It does not go through a box.
+- Two routes can use one lane and can cross, as the routes of the pairs do.
+- The objective is half the outline of the hull of the boxes and the length of all routes.
+
+`solveExact` solves the program by branch and bound over the places. The routes do not limit each other, so a shortest path is the best route of each edge. Without a grid, the function also proves that no larger grid has a better solution. A search that stops at its node limit has `exact: false`. The test compares the solver with a second solver that reads only the rules of the program.
+
+`exactFamily` gives the inputs: 30 made-up graphs with 4 to 7 boxes, with the seed `exact-reference/1`. The solver finds the best layout of each of them, with 178,000 nodes or fewer.
+
+The ratio of a pair is the cost of its layout divided by the cost of the best layout on the grid. A layout that breaks a hard rule has no ratio and is a miss. The pairs with the fewest misses come first.
+
+```sh
+cd packages/joint
+node scripts/exact-reference.ts --out ../site/data/joint-exact.json
+```
+
+This is the result with `packing` 0.20.0 and `highways` 0.20.0.
+
+| Pair | Inputs | Median ratio | Least | Most |
+| --- | --- | --- | --- | --- |
+| `maxrects-bl-graph-bfs+streets` | 30 | 1.502 | 1.021 | 2.172 |
+| `maxrects-bl-graph-bfs+corners-smooth` | 30 | 1.506 | 1.008 | 2.037 |
+| `shelf-next+corners-smooth` | 30 | 1.534 | 1.106 | 2.670 |
+| `maxrects-bl-graph-bfs+gaps` | 30 | 1.548 | 1.021 | 2.090 |
+| The best pair of each input | 30 | 1.269 | 1.004 | 1.829 |
+
+- 260 of the 300 pairs have a layout on each input. The other 40 pairs have the router `plugs` or `straight`, and they break a hard rule on 25 or more inputs.
+- No pair has a lower cost than the grid on an input. But the grid is a reference and not a limit: a layout off the grid can have a lower cost.
+- The pairs do not have this cost as their objective, so a ratio of 1.5 is not a fault of a pair. It gives the room between the pairs and a joint solution.
+- The reference makes no claim about inputs with more than 7 boxes.
+
 ## The iteration pairs
 
 The iteration pairs are the joint strategy of L11: place, route, and place again. A lane pair of L13 sets the gaps one time, from the routes of the base pair. An iteration pair measures the corridors of each new layout from its real routes, and changes the gaps again. It stops when a round gives no gain. The default run has no iteration pairs. The option `--iterate on` of `pnpm bench run` and `pnpm bench plan` adds them, and the input `iterate` of `joint-bench.yml` gives that option.
