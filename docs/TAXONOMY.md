@@ -10,7 +10,7 @@ This note counts the types of the input and of the output, and it defines each o
 ## Summary
 
 - The contract has 22 types: 3 for the nodes, 2 for the edges, 5 for the constraints, 5 for the document and 7 for the output.
-- An input can state 18 constraints. `packHard` counts a break of 11 of them. 5 are wishes with a cost, and nothing counts a break of 2.
+- An input can state 18 constraints. `packHard` counts a break of 11 of them. Of the others, 5 are wishes with a cost, and nothing counts a break of 2.
 - 22 rules hold for the values of an input. `checkInput` examines 14 of them, `boxTree` examines 2, and nothing examines 6.
 - 8 facts of an input have no dimension in the cell and none in the shared table of the corpus. The section [The gaps](#the-gaps) lists them.
 - 7 terms of the literature have no field in the contract.
@@ -229,7 +229,7 @@ These facts change the work of an engine, but the cell and the shared table have
 
 The next steps, in the order of their worth:
 
-1. Examine V15 to V18 and V22 in `checkInput`. An engine then refuses more files, so the change is breaking.
+1. Examine V15 to V18 and V22 in `checkInput`. An engine then refuses more files, so the change breaks the API.
 2. Count C12 as a hard rule, or tell a host to give the gap as margins.
 3. Add the dimensions of the gaps to the shared table. Start with the movement of the obstacles, because `packing` has it.
 4. Add alignment as a constraint. Two of the four sources have it, and a user interface aligns the edges of its boxes.

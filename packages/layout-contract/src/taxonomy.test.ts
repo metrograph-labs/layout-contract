@@ -114,7 +114,7 @@ describe("the note of the types", () => {
     const held = rows("The constraints of an input").map((r) => r[3]!);
     const count = (value: string): number => held.filter((h) => h === value).length;
     expect(summary).toContain(
-      `An input can state ${held.length} constraints. \`packHard\` counts a break of ${held.length - count("wish") - count("nothing")} of them. ${count("wish")} are wishes with a cost, and nothing counts a break of ${count("nothing")}.`,
+      `An input can state ${held.length} constraints. \`packHard\` counts a break of ${held.length - count("wish") - count("nothing")} of them. Of the others, ${count("wish")} are wishes with a cost, and nothing counts a break of ${count("nothing")}.`,
     );
     const rules = rows("The rules of the values").map((r) => r[2]!);
     const by = (value: string): number => rules.filter((h) => h === value).length;
