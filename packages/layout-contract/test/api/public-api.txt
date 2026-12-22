@@ -113,6 +113,7 @@ LABEL_ALIGNS: build/index.d.ts#LABEL_ALIGNS
 LabelAlign: build/index.d.ts#LabelAlign
 LayoutBox: build/measures.chunk.d.ts#LayoutBox
 LayoutCell: build/measures.chunk.d.ts#LayoutCell
+LayoutChoice: build/index.d.ts#LayoutChoice
 LayoutContainer: build/measures.chunk.d.ts#LayoutContainer
 LayoutEdge: build/measures.chunk.d.ts#LayoutEdge
 LayoutFrame: build/index.d.ts#LayoutFrame
@@ -121,6 +122,9 @@ LayoutInput: build/measures.chunk.d.ts#LayoutInput
 LayoutPicture: build/index.d.ts#LayoutPicture
 LayoutRecord: build/index.d.ts#LayoutRecord
 LeaderRead: build/index.d.ts#LeaderRead
+LearnOptions: build/index.d.ts#LearnOptions
+LearnedWeight: build/index.d.ts#LearnedWeight
+LearnedWeights: build/index.d.ts#LearnedWeights
 type ListItem: @mark1russell7/strategy-space#ListItem (external)
 MAX_ASPECT: build/index.d.ts#MAX_ASPECT
 MAX_SIDE_SHARE: build/index.d.ts#MAX_SIDE_SHARE
@@ -149,6 +153,8 @@ NO_ROTATION3: build/index.d.ts#NO_ROTATION3
 NO_SPREAD: build/index.d.ts#NO_SPREAD
 NO_TRANSFORM3: build/index.d.ts#NO_TRANSFORM3
 NO_UNIT: build/index.d.ts#NO_UNIT
+NextChoice: build/index.d.ts#NextChoice
+NextChoiceOptions: build/index.d.ts#NextChoiceOptions
 type NoDefault: @mark1russell7/strategy-space#NoDefault (external)
 type NoDefaultReason: @mark1russell7/strategy-space#NoDefaultReason (external)
 NoiseKind: build/index.d.ts#NoiseKind
@@ -159,6 +165,7 @@ OUTPUT_CLASS_MIN_INPUTS: build/index.d.ts#OUTPUT_CLASS_MIN_INPUTS
 OUTPUT_GRID_PROPERTIES: build/index.d.ts#OUTPUT_GRID_PROPERTIES
 OUTPUT_NEAR_WHOLE: build/index.d.ts#OUTPUT_NEAR_WHOLE
 Objective: build/index.d.ts#Objective
+ObjectiveAgreement: build/index.d.ts#ObjectiveAgreement
 ObjectiveCandidate: build/index.d.ts#ObjectiveCandidate
 ObjectiveRank: build/index.d.ts#ObjectiveRank
 ObjectiveTerm: build/index.d.ts#ObjectiveTerm
@@ -449,6 +456,8 @@ inverseTransform3: build/index.d.ts#inverseTransform3
 isShapeKind: build/measures.chunk.d.ts#isShapeKind
 itemShapeOf: build/measures.chunk.d.ts#itemShapeOf
 joinConfigs: @mark1russell7/strategy-space#joinConfigs (external)
+learnWeights: build/index.d.ts#learnWeights
+learnedTier: build/index.d.ts#learnedTier
 leaveOneSeedOut: build/measures.chunk.d.ts#leaveOneSeedOut
 length3: build/index.d.ts#length3
 levelsOf: build/index.d.ts#levelsOf
@@ -467,8 +476,10 @@ mulberry32: build/index.d.ts#mulberry32
 nameAfterStage: build/index.d.ts#nameAfterStage
 nearestGaps: build/index.d.ts#nearestGaps
 nearestOnSegment: build/measures.chunk.d.ts#nearestOnSegment
+nextChoice: build/index.d.ts#nextChoice
 normalizeMeasure: build/index.d.ts#normalizeMeasure
 normalizeRotation3: build/index.d.ts#normalizeRotation3
+objectiveAgreement: build/index.d.ts#objectiveAgreement
 objectiveProblems: build/index.d.ts#objectiveProblems
 optionDefaults: @mark1russell7/strategy-space#optionDefaults (external)
 optionIssue: @mark1russell7/strategy-space#optionIssue (external)
@@ -1086,6 +1097,13 @@ export declare const LABEL_ALIGNS: readonly ["left", "center", "right"];
 ### build/index.d.ts#LabelAlign
 export type LabelAlign = (typeof LABEL_ALIGNS)[number];
 
+### build/index.d.ts#LayoutChoice
+export interface LayoutChoice {
+  readonly a: ObjectiveCandidate;
+  readonly b: ObjectiveCandidate;
+  readonly picked: "a" | "b" | "tie";
+}
+
 ### build/index.d.ts#LayoutFrame
 export interface LayoutFrame {
   readonly schema: typeof FRAME_SCHEMA;
@@ -1143,6 +1161,31 @@ export interface LayoutRecord {
 export interface LeaderRead {
   readonly date: string;
   readonly leader: string;
+}
+
+### build/index.d.ts#LearnOptions
+export interface LearnOptions {
+  readonly priorSd?: number;
+}
+
+### build/index.d.ts#LearnedWeight
+export interface LearnedWeight {
+  readonly term: ObjectiveTerm;
+  readonly weight: number;
+  readonly strength: number;
+  readonly se: number;
+  readonly low: number;
+  readonly high: number;
+  readonly told: number;
+}
+
+### build/index.d.ts#LearnedWeights
+export interface LearnedWeights {
+  readonly weights: readonly LearnedWeight[];
+  readonly used: number;
+  readonly agreed: number;
+  readonly against: number;
+  readonly silent: number;
 }
 
 ### build/index.d.ts#MAX_ASPECT
@@ -1261,6 +1304,19 @@ export declare const NO_TRANSFORM3: Transform3;
 ### build/index.d.ts#NO_UNIT
 export declare const NO_UNIT = "no unit";
 
+### build/index.d.ts#NextChoice
+export interface NextChoice {
+  readonly a: number;
+  readonly b: number;
+  readonly terms: readonly [number, number];
+}
+
+### build/index.d.ts#NextChoiceOptions
+export interface NextChoiceOptions {
+  readonly seed: number;
+  readonly asked?: (a: number, b: number) => boolean;
+}
+
 ### build/index.d.ts#NoiseKind
 export type NoiseKind = "exact" | "sampled" | "timed";
 
@@ -1284,6 +1340,16 @@ export interface Objective {
   readonly schema: typeof OBJECTIVE_SCHEMA;
   readonly id: string;
   readonly tiers: readonly ObjectiveTier[];
+}
+
+### build/index.d.ts#ObjectiveAgreement
+export interface ObjectiveAgreement {
+  readonly agree: number;
+  readonly disagree: number;
+  readonly ties: number;
+  readonly share: number | undefined;
+  readonly low: number;
+  readonly high: number;
 }
 
 ### build/index.d.ts#ObjectiveCandidate
@@ -2266,6 +2332,12 @@ export declare function inverseSymmetry(symmetry: CurveSymmetry): CurveSymmetry;
 ### build/index.d.ts#inverseTransform3
 export declare function inverseTransform3(transform: Transform3): Transform3;
 
+### build/index.d.ts#learnWeights
+export declare function learnWeights(choices: readonly LayoutChoice[], terms: readonly ObjectiveTerm[], registry: readonly MeasureEntry[], options?: LearnOptions): LearnedWeights;
+
+### build/index.d.ts#learnedTier
+export declare function learnedTier(learned: LearnedWeights): ObjectiveTier;
+
 ### build/index.d.ts#length3
 export declare function length3(vector: Point3): number;
 
@@ -2302,11 +2374,17 @@ export declare function nameAfterStage(id: string): string;
 ### build/index.d.ts#nearestGaps
 export declare function nearestGaps(boxes: readonly Rect[]): number[];
 
+### build/index.d.ts#nextChoice
+export declare function nextChoice(candidates: readonly ObjectiveCandidate[], learned: LearnedWeights, registry: readonly MeasureEntry[], options: NextChoiceOptions): NextChoice | undefined;
+
 ### build/index.d.ts#normalizeMeasure
 export declare function normalizeMeasure(value: number, entry: Pick<MeasureEntry, "id" | "direction" | "min" | "max" | "normalize" | "planned">): number | undefined;
 
 ### build/index.d.ts#normalizeRotation3
 export declare function normalizeRotation3(rotation: Rotation3): Rotation3;
+
+### build/index.d.ts#objectiveAgreement
+export declare function objectiveAgreement(choices: readonly LayoutChoice[], objective: Objective, registry: readonly MeasureEntry[]): ObjectiveAgreement;
 
 ### build/index.d.ts#objectiveProblems
 export declare function objectiveProblems(objective: Objective, registry: readonly MeasureEntry[]): string[];

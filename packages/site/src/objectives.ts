@@ -1,5 +1,5 @@
 // The objectives of the compare page: the order of the benchmark, or an objective of the contract that the reader chooses.
-import { type Objective, OBJECTIVE_SCHEMA, type ObjectiveTier, type LayoutRecord, rankByObjective, surveyEntries, type EntryFacts, type MeasureSurvey } from "@mark1russell7/layout-contract";
+import { type LearnedWeights, learnedTier, type MeasureEntry, type Objective, OBJECTIVE_SCHEMA, type ObjectiveTerm, type ObjectiveTier, type LayoutRecord, rankByObjective, surveyEntries, type EntryFacts, type MeasureSurvey } from "@mark1russell7/layout-contract";
 import type { RankView } from "./protocol.ts";
 
 /** The id of the order of the benchmark: the fewest misses, then the highest `joint.fill`. */
@@ -15,8 +15,24 @@ export interface ObjectiveChoice {
   readonly id: string;
   readonly label: string;
   readonly note: string;
-  readonly tiers?: (spacing: number) => readonly ObjectiveTier[];
+  readonly tiers?: (spacing: number, learned?: LearnedWeights) => readonly ObjectiveTier[];
+  /** The value is `true` for the choice whose weights come from the reader. */
+  readonly learned?: boolean;
 }
+
+/** The id of the objective with the weights of the reader. */
+export const YOURS = "yours";
+
+/** The terms whose weights the page learns from the choices of the reader. */
+export const CHOICE_TERMS: readonly ObjectiveTerm[] = Object.freeze([
+  { measure: "joint.fill" },
+  { measure: "joint.aspectError" },
+  { measure: "pack.balance.gapCv" },
+  { measure: "route.crossings.pairs" },
+  { measure: "route.overlap.share" },
+  { measure: "route.turn.mean" },
+  { measure: "route.detour.mean" },
+]);
 
 /** The choices of the page, the default first. */
 export const OBJECTIVE_CHOICES: readonly ObjectiveChoice[] = [
@@ -52,6 +68,13 @@ export const OBJECTIVE_CHOICES: readonly ObjectiveChoice[] = [
     note: "The fewest boxes that do not fit, then the mean gap nearest to your spacing. Near gaps are equal, and the highest `joint.fill` decides.",
     tiers: (spacing) => [{ terms: [{ measure: "pack.overflow" }] }, { terms: [{ measure: "pack.balance.gapMean", target: spacing }], tolerance: 0.05 }, { terms: [{ measure: "joint.fill" }] }],
   },
+  {
+    id: YOURS,
+    label: "Yours",
+    learned: true,
+    note: "The fewest boxes that do not fit, then one mix with the weights of your choices below. With no choice, all the weights are equal.",
+    tiers: (_spacing, learned) => [{ terms: [{ measure: "pack.overflow" }] }, learned === undefined ? { terms: CHOICE_TERMS } : learnedTier(learned)],
+  },
 ];
 
 /** The scale of `joint.aspectError`, as the registry of the contract gives it. The survey holds no scales. */
@@ -72,15 +95,20 @@ export function spacingOf(text: string | null): number {
   return Math.min(max, Math.max(min, Math.round(v / step) * step));
 }
 
-/** This function gives the objective of a choice as data, or `undefined` for the order of the benchmark. */
-export function objectiveOf(choice: ObjectiveChoice, spacing: number): Objective | undefined {
-  return choice.tiers === undefined ? undefined : { schema: OBJECTIVE_SCHEMA, id: choice.id, tiers: choice.tiers(spacing) };
+/** This function gives the objective of a choice as data, or `undefined` for the order of the benchmark. The choice `yours` reads the learned weights. */
+export function objectiveOf(choice: ObjectiveChoice, spacing: number, learned?: LearnedWeights): Objective | undefined {
+  return choice.tiers === undefined ? undefined : { schema: OBJECTIVE_SCHEMA, id: choice.id, tiers: choice.tiers(spacing, learned) };
 }
 
 /** This function gives the part of a survey that the objectives of the page read. The page does not load the other measures. */
 export function objectiveSurvey(survey: MeasureSurvey): MeasureSurvey {
   const used = new Set(OBJECTIVE_CHOICES.flatMap((c) => (c.tiers?.(DEFAULT_SPACING) ?? []).flatMap((t) => t.terms.map((x) => x.measure))));
   return { ...survey, sources: survey.sources.map((s) => ({ ...s, measures: s.measures.filter((m) => used.has(m.id)) })) };
+}
+
+/** This function gives the registry entries of a survey, with the scales that the survey does not hold. */
+export function registryOf(survey: MeasureSurvey): readonly MeasureEntry[] {
+  return surveyEntries(survey, FACTS);
 }
 
 /**
@@ -93,5 +121,5 @@ export function rankViews(ranks: readonly RankView[], records: ReadonlyMap<strin
     const record = records.get(r.pair);
     return r.rank === undefined || record === undefined ? { measures: {}, skipped: "no result" } : { measures: record.measures, hard: r.hard };
   });
-  return rankByObjective(candidates, objective, surveyEntries(survey, FACTS)).map((o) => ({ ...ranks[o.index]!, rank: o.rank }));
+  return rankByObjective(candidates, objective, registryOf(survey)).map((o) => ({ ...ranks[o.index]!, rank: o.rank }));
 }

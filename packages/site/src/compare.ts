@@ -6,14 +6,15 @@ import { exceptionNote, skipNote, skipTag, skipText, VARIANT_TEXT, type JointPai
 import { initBuild, initTheme } from "./chrome.ts";
 import { compareCountsHtml } from "./compare-counts.ts";
 import runCounts from "virtual:compare-counts";
+import { agreementOf, CHOICES_KEY, parseChoices, type Question, questionOf, type StoredChoice, weightsOf, withChoice } from "./choices.ts";
 import { pairSvg } from "./draw.ts";
-import { BENCHMARK, choiceOf, DEFAULT_SPACING, OBJECTIVE_CHOICES, objectiveOf, type ObjectiveChoice, rankViews, SPACING_RANGE, spacingOf } from "./objectives.ts";
+import { BENCHMARK, choiceOf, DEFAULT_SPACING, OBJECTIVE_CHOICES, objectiveOf, type ObjectiveChoice, rankViews, registryOf, SPACING_RANGE, spacingOf } from "./objectives.ts";
 import type { LayoutRecord } from "@mark1russell7/layout-contract";
 import { boxesOf, parsePicked, pickedText, pickerHtml, PRESETS, readPicker, refOf, shortId, type Picked } from "./inputs.ts";
 import { catalog } from "./joint-catalog.ts";
 import { crossingsText, type PairView, type RankView, type RunJob, type WorkerMessage } from "./protocol.ts";
 import "./style.css";
-import { byId, esc, f3 } from "./ui.ts";
+import { byId, esc, f3, pct } from "./ui.ts";
 
 initTheme();
 initBuild();
@@ -33,6 +34,12 @@ let mode: Picked["kind"] = "preset";
 /** The objective that gives the order of the cards, and the spacing of the objective `spacing`. A change ranks the finished pairs again, with no new run. */
 let choice: ObjectiveChoice = choiceOf(BENCHMARK);
 let spacing = DEFAULT_SPACING;
+/** The measures of the objectives, and the choices of the reader from the store of the browser. */
+const registry = registryOf(catalog.measures);
+let choices: readonly StoredChoice[] = parseChoices(localStorage.getItem(CHOICES_KEY));
+let learned = weightsOf(choices, registry);
+/** The question on the page, or `undefined` when the panel asks nothing. */
+let question: Question | undefined;
 
 /** This function reads the state of the page from the params of the address: the input, the packers and the routers. A param that is absent gives its default. */
 function readState(h: URLSearchParams): void {
@@ -135,6 +142,51 @@ function renderObjective(): void {
   byId("objective-note").innerHTML = marked.parseInline(choice.note, { async: false });
 }
 
+/** This function draws the panel "Which layout is better?": the question, the weights of the choices and the named objective that agrees most. */
+function renderChoose(): void {
+  const side = (s: Question["left"], name: string): string => {
+    const view = views.get(s.pair);
+    return `<div class="choose-side">${view === undefined ? "" : pairSvg(view, `The ${name} layout`)}</div>`;
+  };
+  const ask =
+    question === undefined
+      ? `<p class="hint">${worker === undefined || running ? "The questions start after the compare." : "No two layouts of this input tell more about your weights. Try another input."}</p>`
+      : `<div class="choose-pair">${side(question.left, "left")}${side(question.right, "right")}</div>
+        <div class="filter choose-buttons"><button type="button" data-pick-side="a">The left one</button><button type="button" data-pick-side="tie">They are equal</button><button type="button" data-pick-side="b">The right one</button></div>`;
+  const rows = [...learned.weights]
+    .sort((x, y) => y.weight - x.weight)
+    .map((w) => `<tr><td><code>${esc(w.term.measure)}</code></td><td class="num">${pct(w.weight)}</td><td class="num">${pct(w.low)} to ${pct(w.high)}</td><td class="num">${w.told}</td></tr>`)
+    .join("");
+  const best = agreementOf(choices, spacing, registry)[0];
+  const nearest = best?.share === undefined ? "" : `<p class="hint">The objective <strong>${esc(best.choice.label)}</strong> agrees with ${best.agree} of ${best.agree + best.disagree} choices (${pct(best.low)} to ${pct(best.high)}).</p>`;
+  const table =
+    choices.length === 0
+      ? ""
+      : `<div class="scroll"><table class="table"><thead><tr><th>Measure</th><th class="num">Your weight</th><th class="num">95% interval</th><th class="num">Choices</th></tr></thead><tbody>${rows}</tbody></table></div>${nearest}
+        <div class="filter"><button type="button" data-forget="choices">Forget my choices</button></div>`;
+  byId("choose-body").innerHTML = `${ask}${table}`;
+  byId("choose-count").textContent = choices.length === 0 ? "" : `(${choices.length} ${choices.length === 1 ? "choice" : "choices"})`;
+}
+
+/** This function keeps the choices in the browser, and learns the weights again. A browser that refuses the store keeps them until the page closes. */
+function setChoices(next: readonly StoredChoice[]): void {
+  choices = next;
+  learned = weightsOf(choices, registry);
+  try {
+    localStorage.setItem(CHOICES_KEY, JSON.stringify(choices));
+  } catch {
+    // The store is full or the browser does not permit it. The choices of this visit still count.
+  }
+  ask();
+  if (choice.learned === true) reorder();
+}
+
+/** This function makes the next question from the finished pairs, and draws the panel. */
+function ask(): void {
+  question = running ? undefined : questionOf({ input: pickedText(asked), ranks: benchmarkRanks, records, registry }, choices);
+  renderChoose();
+}
+
 /** The cost of a joint pair in pairs without lanes. A lane pass packs and routes again, and an iteration chain has up to 3 rounds. */
 const JOINT_COST = 3;
 
@@ -185,6 +237,11 @@ root.innerHTML = `
   <div id="summary" class="tiles"></div>
   <div class="filter view-filter" id="objective" role="group" aria-label="The objective"></div>
   <p id="objective-note" class="hint"></p>
+  <details class="more" id="choose">
+    <summary>Which layout is better? <span id="choose-count" class="count-note"></span></summary>
+    <p class="hint">Pick the better drawing. Your choices give the weights of the objective <strong>Yours</strong>. They stay in your browser, and a link does not hold them.</p>
+    <div id="choose-body"></div>
+  </details>
   <div class="filter view-filter" id="show" hidden>Show:
     <button type="button" data-show="all" aria-pressed="true">All</button>
     <button type="button" data-show="floor" aria-pressed="false">Reach the floor</button>
@@ -202,6 +259,10 @@ let ranks: readonly RankView[] = [];
 let records = new Map<string, LayoutRecord>();
 let cards = new Map<string, HTMLLIElement>();
 let started = 0;
+/** The value is `true` between the start and the end of a compare. */
+let running = false;
+/** The input of the pairs on the page. The setup can show another input before the next start. */
+let asked: Picked = picked;
 let frame = 0;
 
 /** This function gives the worker, and makes a new one after a stop. */
@@ -264,7 +325,7 @@ function updateCard(li: HTMLLIElement, view: PairView, rank: RankView | undefine
 /** This function puts the cards in the order of the ranks, and refreshes the rank, the verdict and the score of each card. */
 function reorder(): void {
   frame = 0;
-  ranks = rankViews(benchmarkRanks, records, objectiveOf(choice, spacing), catalog.measures);
+  ranks = rankViews(benchmarkRanks, records, objectiveOf(choice, spacing, learned), catalog.measures);
   const list = byId("cards");
   const byPair = new Map(ranks.map((r) => [r.pair, r]));
   const order = [...ranks.map((r) => r.pair).filter((p) => cards.has(p)), ...[...cards.keys()].filter((p) => !byPair.has(p))];
@@ -338,7 +399,9 @@ function finish(): void {
   byId<HTMLButtonElement>("start").disabled = false;
   byId<HTMLButtonElement>("stop").disabled = true;
   if (frame !== 0) cancelAnimationFrame(frame);
+  running = false;
   reorder();
+  ask();
 }
 
 /** This function starts a compare of the chosen pairs on the chosen input. */
@@ -356,6 +419,9 @@ function start(): void {
   byId("cards").innerHTML = "";
   byId("show").hidden = false;
   started = performance.now();
+  running = true;
+  asked = picked;
+  ask();
   byId<HTMLButtonElement>("start").disabled = true;
   byId<HTMLButtonElement>("stop").disabled = false;
   byId("status").innerHTML = `<p class="dataline">Making the input…</p>`;
@@ -411,6 +477,15 @@ root.addEventListener("click", (e) => {
     renderObjective();
     writeHash();
     reorder();
+    return;
+  } else if (d["pickSide"] !== undefined) {
+    if (question === undefined) return;
+    const { left, right } = question;
+    setChoices(withChoice(choices, { input: pickedText(asked), pairs: [left.pair, right.pair], a: left.layout, b: right.layout, picked: d["pickSide"] as StoredChoice["picked"] }));
+    byId("choose-body").querySelector<HTMLButtonElement>(`[data-pick-side="${d["pickSide"]}"]`)?.focus();
+    return;
+  } else if (d["forget"] !== undefined) {
+    setChoices([]);
     return;
   } else if (d["show"] !== undefined) {
     show = d["show"];

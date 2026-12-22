@@ -63,6 +63,20 @@ The form `worst` is the achievement scalarization of Wierzbicki (1980). The targ
 
 A term for stability is a term as each other term. `pairStability` of the joint bench gives `joint.stability.mean` and `joint.stability.moved` for one pair on one input. It adds a box, removes a box and resizes a box, and runs the two stages again. A bench record does not hold these values, because they need four runs. `stability.seed` of `docs/BALANCE.md` is a measure with code, and a caller can put its entry in the registry.
 
+## Weights from choices
+
+A person can tell which of two layouts is better more easily than the weight of a measure. `learnWeights(choices, terms, registry)` gives the weights from such choices.
+
+- The items of the fit are the terms, not the layouts. In one choice, each term that favors the picked layout wins against each term that favors the other layout.
+- The fit is the Bradley-Terry model of `@mark1russell7/rigor-statistics`. The weight of a term is its strength, divided by the sum of the strengths.
+- All the wins of one choice have the total weight 1. A tie is half a win of each side. A difference below the minimum effect of its measure does not count.
+- Each weight has a 95% interval. A prior keeps the weights near each other until the choices tell more.
+- `against` counts the choices where each term favors the layout that lost. Many such choices tell that the terms do not hold the reason of the person.
+
+`learnedTier(learned)` makes a tier from the weights. `nextChoice(candidates, learned, registry, { seed })` gives the two layouts whose compare tells most. `objectiveAgreement(choices, objective, registry)` counts the choices that agree with an objective, with a Wilson interval.
+
+The model has two limits. It reads the side of a difference and not its size. The weights belong to the inputs of the choices: another kind of input can need other weights.
+
 ## The compare page
 
-The compare page of the site has five objectives: the order of the benchmark, densest, neat lines, balanced and a spacing. `packages/site/src/objectives.ts` holds them as data. A change of the objective ranks the finished pairs again, with no new run. The lane pairs and the iteration pairs are in the same order as the pairs without lanes.
+The compare page of the site has six objectives: the order of the benchmark, densest, neat lines, balanced, a spacing and yours. The panel "Which layout is better?" asks for choices, and the objective yours uses their weights. The choices stay in the browser. `packages/site/src/objectives.ts` holds them as data. A change of the objective ranks the finished pairs again, with no new run. The lane pairs and the iteration pairs are in the same order as the pairs without lanes.

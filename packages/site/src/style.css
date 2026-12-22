@@ -262,6 +262,10 @@ button { cursor: pointer; }
 .pair-svg .area { fill: var(--surface); stroke: var(--line); stroke-width: 1; }
 .pair-svg .boxes { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; }
 .pair-svg .routes { fill: none; stroke: var(--route); stroke-width: 1.2; stroke-linejoin: round; opacity: 0.85; }
+.choose-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.choose-side { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-width: 0; }
+.choose-buttons { justify-content: center; margin: 10px 0 14px; }
+.choose-buttons button { min-height: 40px; padding: 6px 16px; }
 .picker-part { margin-top: 4px; }
 .fields { display: grid; gap: 10px; margin-top: 8px; }
 .grid-dims { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }

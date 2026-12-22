@@ -340,6 +340,9 @@ importers:
       '@mark1russell7/layout-contract':
         specifier: workspace:*
         version: link:../layout-contract
+      '@mark1russell7/optional':
+        specifier: ^1.6.0
+        version: 1.6.0
       '@mark1russell7/packing':
         specifier: ^0.20.0
         version: 0.20.0
