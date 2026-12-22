@@ -121,6 +121,8 @@ The week view compares the latest record with the newest record of at least `WEE
 
 Each engine release starts a new epoch, and an epoch is often shorter than a week. So the week view reads across epochs (L52). The index gives a chain of the epochs through `step.from`, newest first, with at most `MAX_CHAIN` (8) epochs. The page reads back along the chain until the line covers a week, or until the chain ends. A failed read of an older epoch gives a shorter line, not a failed section.
 
+The week view also has a line on the coverage of the whole space. It gives the covered cells over all cells of the space, at the two nights. When the skill did not rise, the line gives the cause from the counts (`coverageWeek`). The cause is new engines, no new rows, new covered cells, or more rows of the same cells.
+
 The charts draw this line, with a mark at each engine step. When the two nights of the week are in different epochs, the note gives the move of the skill at each step. It also gives the sum of these moves, and the part of the change inside the epochs. Each step fits the surrogate on new data, so only the part inside the epochs is a change of the sweep.
 
 The items L35 and L36 add the efficacy maps below the trend. Until then, that part shows no data.

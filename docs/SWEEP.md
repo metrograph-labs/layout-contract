@@ -568,6 +568,7 @@ The script writes `surrogate.json`, the record on one line, and `surrogate.md`, 
 | `skill` | The main line: the held-out skill inside the cells, as q10, median and q90 |
 | `inSampleSkill` | The in-sample skill of the same cells. The gap to `skill` is the overfit. |
 | `covered`, `share`, `withRows`, `eligible` | The guard lines: the covered cells, their share of the cells with rows, the cells with rows and the cells with 20 rows or more |
+| `total` | The count of all cells of the space, with the cells that have no rows. Records from before this field have none. |
 | `lambda`, `lambdaAtEdge` | The chosen penalty, and `true` when it is the smallest or the largest value of the list |
 
 A skill is `null` when no cell has 20 rows or more.
@@ -584,6 +585,8 @@ A skill is `null` when no cell has 20 rows or more.
 The record of the variant `blocks` on the state after the night 2026-11-02 has the held-out skill 0.141 (q10 -0.502, q90 0.432) and 141 covered cells. These are the values of the section "Folds by input and the wider λ list".
 
 The project site shows the trend in its section "Sweep coverage and efficacy maps". The page reads the file from the branch `sweep-data` when it opens. A change of the held-out median skill below 0.01 in one week is a flat week, and the site labels it as a finding to explain. `docs/SITE.md` tells the details.
+
+The space coverage is `covered` over `total`: the share of the whole space with a stated error. The site shows its change over the week next to the skill. It also gives the cause when the skill did not rise.
 
 ## The cost model
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addDays, chainLine, checkSweepIndex, checkTrendRecord, epochStarts, FLAT_WEEK, MAX_CHAIN, mainLine, parseTrend, type TrendRecord, weekShown, weekView } from "./coverage.ts";
-import { costNote, type Fetch, guardChart, loadSweep, movesNote, nightNote, runUrl, skillChart, stepNote, SWEEP_RAW, sweepHtml, trendFileUrl } from "./sweep.ts";
+import { addDays, chainLine, checkSweepIndex, checkTrendRecord, coverageWeek, epochStarts, FLAT_WEEK, MAX_CHAIN, mainLine, parseTrend, spaceCoverage, type SweepIndex, type TrendRecord, weekShown, weekView } from "./coverage.ts";
+import { costNote, coverageNote, type Fetch, guardChart, loadSweep, movesNote, nightNote, runUrl, skillChart, stepNote, SWEEP_RAW, sweepHtml, trendFileUrl } from "./sweep.ts";
 
 const EPOCH = "joint-v2_packing-0.4.1_highways-0.10.0_space-bench-3";
 // The first record of the branch `sweep-data`, as the nightly sweep wrote it.
@@ -88,6 +88,48 @@ describe("the week view", () => {
 
   it("adds days across a month", () => {
     expect(addDays("2026-10-28", 7)).toBe("2026-11-04");
+  });
+});
+
+describe("the coverage of the whole space", () => {
+  const at = (night: string, median: number, facts: object) => rec(night, median, facts);
+
+  it("takes the count of all cells from another record of the epoch, and gives null with no such record", () => {
+    const line = [at("2026-11-03", 0.1, { covered: 50 }), at("2026-11-10", 0.2, { covered: 100, total: 1000 })];
+    expect(spaceCoverage(line[0]!, line)).toEqual({ covered: 50, total: 1000, share: 0.05 });
+    expect(spaceCoverage(line[0]!, [line[0]!])).toEqual({ covered: 50, total: null, share: null });
+    const other = at("2026-11-02", 0.1, { covered: 50, epoch: "old" });
+    expect(spaceCoverage(other, [other, ...line]).total).toBeNull();
+  });
+
+  it("gives the cause of a week in which the skill did not rise", () => {
+    const cause = (median: number, facts: object) => {
+      const line = [at("2026-11-03", 0.1, { covered: 100, rows: 500 }), at("2026-11-10", median, facts)];
+      return coverageWeek(weekView(line), line)?.cause;
+    };
+    expect(cause(0.104, { covered: 120, rows: 900 })).toBe("wider");
+    expect(cause(0.104, { covered: 100, rows: 900 })).toBe("same-cells");
+    expect(cause(0.104, { covered: 100, rows: 500 })).toBe("no-rows");
+    expect(cause(0.05, { covered: 40, rows: 100, epoch: "new" })).toBe("new-engines");
+    expect(cause(0.2, { covered: 120, rows: 900 })).toBeNull();
+    expect(coverageWeek(weekView([at("2026-11-03", 0.1, {})]), [])).toBeNull();
+  });
+
+  it("shows the share, its change and the cause", () => {
+    const line = [at("2026-11-03", 0.1, { covered: 502, rows: 36321, withRows: 666 }), at("2026-11-10", 0.104, { covered: 635, rows: 47554, withRows: 804, total: 6480 })];
+    const note = coverageNote(weekView(line), line);
+    expect(note).toContain("Coverage up");
+    expect(note).toContain("from 502 (7.7% of the space) to 635 (9.8% of the space): +133");
+    expect(note).toContain("The cells with rows changed by +138, and the rows by +11,233.");
+    expect(note).toContain("Why the skill did not rise");
+    const html = sweepHtml({ kind: "ready", index: checkSweepIndex(INDEX) as SweepIndex, line, bad: 0, week: weekView(line) }, 500);
+    expect(html).toContain("635 of 6,480 cells");
+    expect(html).toContain(note);
+  });
+
+  it("refuses a count of all cells below the count of the cells with rows", () => {
+    expect(checkTrendRecord(at("2026-11-03", 0.1, { withRows: 210, total: 209 }))).toEqual(["total is not a count of at least withRows"]);
+    expect(checkTrendRecord(at("2026-11-03", 0.1, { withRows: 210, total: 210 }))).toEqual([]);
   });
 });
 

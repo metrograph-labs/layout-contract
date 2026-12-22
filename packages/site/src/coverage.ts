@@ -39,6 +39,8 @@ export interface TrendRecord {
   /** The covered cells as a share of the cells with rows. */
   readonly share: number;
   readonly withRows: number;
+  /** All cells of the space, with the cells that have no rows. A record from before this field has none. */
+  readonly total?: number;
   /** The cells with 20 rows or more. */
   readonly eligible: number;
   readonly lambda: number;
@@ -159,6 +161,7 @@ export function checkTrendRecord(v: unknown): string[] {
   for (const k of ["epoch", "variant", "run", "foldBy"] as const) if (typeof v[k] !== "string" || v[k] === "") problems.push(`${k} is not a text`);
   if (typeof v["night"] !== "string" || !Number.isFinite(dayOf(v["night"]))) problems.push("night is not a date YYYY-MM-DD");
   for (const k of ["rows", "configs", "covered", "withRows", "eligible"] as const) if (!isCount(v[k])) problems.push(`${k} is not a count`);
+  if (v["total"] !== undefined && (!isCount(v["total"]) || (isCount(v["withRows"]) && v["total"] < v["withRows"]))) problems.push("total is not a count of at least withRows");
   if (!isFiniteNumber(v["share"]) || v["share"] < 0 || v["share"] > 1) problems.push("share is not a number from 0 to 1");
   if (!isFiniteNumber(v["lambda"]) || v["lambda"] <= 0) problems.push("lambda is not a positive number");
   if (typeof v["lambdaAtEdge"] !== "boolean") problems.push("lambdaAtEdge is not a boolean");
@@ -285,6 +288,51 @@ export function weekView(line: readonly TrendRecord[]): WeekView {
   const change = latest.skill.median - prior.skill.median;
   const kind = Math.abs(change) < FLAT_WEEK ? "flat" : change > 0 ? "rising" : "falling";
   return { kind, latest, prior, change, steps: moves.length, moves };
+}
+
+/** The coverage of the whole space at one night. */
+export interface SpaceCoverage {
+  readonly covered: number;
+  /** All cells of the space, or `null` when no record of the epoch states it. */
+  readonly total: number | null;
+  /** `covered` over `total`, or `null` with no `total`. */
+  readonly share: number | null;
+}
+
+/**
+ * This function gives the coverage of the whole space at a record of a line.
+ * The space of an epoch does not change. So a record with no `total` takes the `total` of another record of its epoch.
+ */
+export function spaceCoverage(record: TrendRecord, line: readonly TrendRecord[]): SpaceCoverage {
+  const total = record.total ?? line.find((r) => r.epoch === record.epoch && r.total !== undefined)?.total ?? null;
+  return { covered: record.covered, total, share: total === null || total === 0 ? null : record.covered / total };
+}
+
+/** The change of the coverage over the week of a week view, and the facts that explain a flat week. */
+export interface CoverageWeek {
+  readonly prior: SpaceCoverage;
+  readonly latest: SpaceCoverage;
+  /** The changes of the counts from the prior record to the latest record. A new epoch starts its counts again, so a change can be negative. */
+  readonly covered: number;
+  readonly withRows: number;
+  readonly rows: number;
+  /**
+   * The cause of a skill that did not rise. `null` is the value for a rising week.
+   * - `new-engines`: an engine step is inside the week, so the sweep started its counts again.
+   * - `no-rows`: the sweep added no rows.
+   * - `wider`: the sweep added covered cells. The skill is a median over the cells, and the new cells are in it.
+   * - `same-cells`: the sweep added rows, but no covered cell.
+   */
+  readonly cause: "new-engines" | "no-rows" | "wider" | "same-cells" | null;
+}
+
+/** This function gives the change of the coverage of a week view, or `null` for a view with no change of the skill. `line` is the line of the view. */
+export function coverageWeek(week: WeekView, line: readonly TrendRecord[]): CoverageWeek | null {
+  if (week.kind !== "flat" && week.kind !== "rising" && week.kind !== "falling") return null;
+  const { prior, latest } = week;
+  const [covered, rows] = [latest.covered - prior.covered, latest.rows - prior.rows];
+  const cause = week.kind === "rising" ? null : week.steps > 0 ? "new-engines" : rows <= 0 ? "no-rows" : covered > 0 ? "wider" : "same-cells";
+  return { prior: spaceCoverage(prior, line), latest: spaceCoverage(latest, line), covered, withRows: latest.withRows - prior.withRows, rows, cause };
 }
 
 /** The route values of a step and their words on the page. */
