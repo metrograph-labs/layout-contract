@@ -472,9 +472,13 @@ export function countPortsOffBorder(boxes: readonly LayoutBox[], eps: number = R
 
 /** The count of the breaks of each hard rule of a pack. */
 export interface PackHard {
+  /** The count of the pairs with an overlap or too small a gap, of two boxes or of a box and an obstacle. */
   readonly "no-overlap": number;
+  /** The count of the items that are not inside the container. */
   readonly "in-container": number;
+  /** The count of the locked boxes that moved or have no placement. */
   readonly "locked-kept": number;
+  /** The count of the boxes with no good placement that are not in the overflow. */
   readonly complete: number;
   /**
    * The count of the placements whose size, shape or turn does not fit their box (`countResizeBreaks`).

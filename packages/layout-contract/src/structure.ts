@@ -10,20 +10,27 @@ import { SHAPE_KIND_IDS } from "./shapes.ts";
 
 /** A box of a drawing, with its orbit and its declared group, for example its collection or its schema. */
 export interface DrawnBox extends OrbitBox {
+  /** The id of the group of the box. */
   readonly group?: string;
 }
 
 /** A line of a drawing: an edge and its points, from the source to the target. */
 export interface DrawnEdge {
+  /** The id of the edge. */
   readonly id: string;
+  /** The id of the box at the start of the edge. */
   readonly source: string;
+  /** The id of the box at the end of the edge. */
   readonly target: string;
+  /** The points of the drawn line, from the source to the target. */
   readonly points: readonly Point[];
 }
 
 /** A finished drawing: the placed boxes and the lines. The structure measures read only this. */
 export interface Drawing {
+  /** The drawn boxes. */
   readonly boxes: readonly DrawnBox[];
+  /** The drawn edges. */
   readonly edges: readonly DrawnEdge[];
 }
 
@@ -41,6 +48,7 @@ export type StructureMeasureId =
 
 /** The values of one node: what a reader sees of the node and its edges. */
 export interface NodeReading {
+  /** The id of the node. */
   readonly id: string;
   /** The count of the lines with an end on the node. */
   readonly degree: number;

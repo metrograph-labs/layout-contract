@@ -15,7 +15,9 @@ export interface CellGrid {
   readonly origin: GridPoint;
   /** The side of a cell, in the unit of the polygon. */
   readonly cell: number;
+  /** The count of the columns. */
   readonly columns: number;
+  /** The count of the rows. */
   readonly rows: number;
   /** The value 1 for each cell inside the polygon, else 0. */
   readonly inside: Uint8Array;

@@ -34,6 +34,7 @@ export const WORST_MEAN_PART = 0.01;
 
 /** One tier of an objective. `combine` tells how the losses of its terms make the loss of the tier. */
 export interface ObjectiveTier {
+  /** The terms of the tier: the measures with their weights. */
   readonly terms: readonly ObjectiveTerm[];
   /**
    * The default `mean` is the weighted mean of the losses, so a good term can pay for a bad term.
@@ -52,13 +53,16 @@ export interface ObjectiveTier {
  * The count of the hard breaks compares before the first tier, so no weight can pay for a broken rule.
  */
 export interface Objective {
+  /** The name of the format of the objective. */
   readonly schema: typeof OBJECTIVE_SCHEMA;
+  /** The id of the objective. */
   readonly id: string;
   /**
    * The state in which the reader sees the layout, for example with one node pressed. Without it, the reader sees all of the layout.
    * A measure with no value for the state keeps its value of the full view, because the state does not change it.
    */
   readonly state?: InteractionState;
+  /** The tiers, in the order of their comparison. */
   readonly tiers: readonly ObjectiveTier[];
 }
 
@@ -78,6 +82,7 @@ export interface ObjectiveRank {
   readonly index: number;
   /** The rank from 1. Equal candidates have one rank, and the next rank counts them. A skipped candidate has no rank. */
   readonly rank: number | undefined;
+  /** The count of the hard breaks of the candidate. */
   readonly hard: number;
   /** The loss of each tier, from 0 (best) to 1. A skipped candidate has none. */
   readonly losses: readonly number[];

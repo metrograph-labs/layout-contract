@@ -10,8 +10,11 @@ export type Direction = "lower" | "higher";
  * Each engine exports the specs of its own measures. This package exports the specs of the `joint.*` measures.
  */
 export interface MeasureSpec<Id extends string = string> {
+  /** The id of the measure. */
   readonly id: Id;
+  /** The unit of the measure. */
   readonly unit: string;
+  /** The better direction: `lower` or `higher`. */
   readonly direction: Direction;
   /** The lowest value. */
   readonly min: number;

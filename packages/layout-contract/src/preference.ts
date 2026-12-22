@@ -7,21 +7,27 @@ import { OBJECTIVE_SCHEMA, objectiveProblems, rankByObjective, type Objective, t
 
 /** One choice between two layouts of one input: the better layout, or `tie` for two layouts that are equally good. */
 export interface LayoutChoice {
+  /** The first layout. */
   readonly a: ObjectiveCandidate;
+  /** The second layout. */
   readonly b: ObjectiveCandidate;
+  /** The better layout, or `tie`. */
   readonly picked: "a" | "b" | "tie";
 }
 
 /** The learned weight of one term. */
 export interface LearnedWeight {
+  /** The term of the objective. */
   readonly term: ObjectiveTerm;
   /** The weight. The weights of all the terms have the sum 1. */
   readonly weight: number;
   /** The log-strength of the term in the Bradley-Terry fit, and its standard error. */
   readonly strength: number;
+  /** The standard error of `strength`. */
   readonly se: number;
   /** The two ends of the 95% interval of the weight, with the other weights fixed. A term with no comparison has the interval of the prior. */
   readonly low: number;
+  /** The upper end of the 95% interval of the weight. */
   readonly high: number;
   /** The count of the choices that set this term against another term. */
   readonly told: number;
@@ -146,6 +152,7 @@ export interface ObjectiveAgreement {
   readonly share: number | undefined;
   /** The 95% Wilson interval of the share. With no choice, it is 0 to 1. */
   readonly low: number;
+  /** The upper end of the interval. */
   readonly high: number;
 }
 
