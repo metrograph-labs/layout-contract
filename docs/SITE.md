@@ -47,6 +47,8 @@ A run can have rows of a packer and no result of it, because the run skipped eac
 
 The packers `hole-degree`, `circle-quasi-physical` and `exact-strip` have no input in `joint-v2`, and the weekly run uses `joint-v2`. The shape run gives them a result on `joint-v3`. Then the tag changes to "result on joint-v3", and the count includes the three packers.
 
+The measure `packers-without-result` counts the strategies of the pinned `packing` with no result in the runs of `packers-measured`. Its target is 0. The number goes up when the weekly run uses a new release of an engine, because the short run is then of older code. Start the short run again after each such release. The compare page lists each of these strategies by name, with its reason.
+
 The measure `coverage-shown` of `kpi.json` is 1 when the page shows a week view with its engine steps, and 0 when it does not. The build reads `sweep-data` at its start, as the page does, and the daily build reads it again. Its time is the latest night of the trend. A failed read gives a warning and no measure.
 
 The measure `engines-current` of `kpi.json` counts the engines of the newest run that have the newest stable version on npm. The measure `engine-releases-behind-<engine>` counts the stable versions after the run. The build reads npm, and the daily build reads it again, so these numbers fall when an engine has a release. This limit is stricter than the freshness gate, on purpose. If npm does not answer, the file has no such measures, and each stamped page says that the gap is unknown. So the reading ages, and the KPI rules see it. A scheduled build stops when the last deploy also has no read of npm.

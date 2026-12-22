@@ -68,7 +68,7 @@ check("the file of measures has a data time", !Number.isNaN(Date.parse(kpi?.at ?
 // The probe checks the names of the measures, not their count, so a new measure changes one list here.
 // Each measure of the joint data is present. With no answer from npm, the build leaves out each measure that reads npm.
 const kpiIds = (kpi?.measures ?? []).map((measure) => String((measure as { id?: unknown }).id));
-const JOINT_MEASURES = ["pairs-in-run", "pairs-shown", "packers-measured", "routers-on-compare", "routers-keyed", "pairs-covered", "pairs-keyed"];
+const JOINT_MEASURES = ["pairs-in-run", "pairs-shown", "packers-measured", "packers-without-result", "routers-on-compare", "routers-keyed", "pairs-covered", "pairs-keyed"];
 // The build reads the spaces of the engines from data/spaces/ of this package: a count for each engine, and the count of the pairs (L148).
 const SPACE_MEASURES = ["space-configs-highways", "space-configs-packing", "space-configs-product"];
 // The build gives coverage-shown only when it read the branch sweep-data (L52).

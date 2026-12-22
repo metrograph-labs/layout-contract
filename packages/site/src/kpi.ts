@@ -321,6 +321,7 @@ export function countSources(files: readonly JointData[], catalog: KpiCatalog, e
  * The measure pairs-shown counts those pairs, with the date of the median pair. The pairs come from `coverageRun`, with its date.
  * The packers and the routers count each run of `coverageRuns`, with the date of the oldest part of the count.
  * So a new date beside old coverage does not read as new coverage.
+ * The measure packers-without-result counts the other strategies of the registry of the build. Its target is 0.
  * The measure pairs-covered counts the pairs of a strategy and a keyed router with a result in these runs. The measure pairs-keyed is the count of all such pairs.
  *
  * @param files - The data files of `data/joint/`.
@@ -355,6 +356,7 @@ export function siteKpiInput(
       { id: "pairs-in-run", value: cover.pairs, unit: "pairs", at: coverAt },
       { id: "pairs-shown", value: age.pairs, unit: "pairs", at: `${age.median}T00:00:00Z` },
       { id: "packers-measured", value: packers.value, unit: "packers", at: packers.at },
+      { id: "packers-without-result", value: Object.keys(catalog.about.packing).length - packers.value, unit: "packers", at: commitAt },
       { id: "routers-on-compare", value: routers.value, unit: "routers", at: routers.at },
       { id: "routers-keyed", value: new Set(keyed).size, unit: "routers", at: commitAt },
       { id: "pairs-covered", value: pairs.value, unit: "pairs", at: pairs.at },
