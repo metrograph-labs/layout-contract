@@ -82,6 +82,7 @@ mooreIndex: build/index.d.ts#mooreIndex
 mortonCell: build/index.d.ts#mortonCell
 mortonIndex: build/index.d.ts#mortonIndex
 nearestOnSegment: build/index.d.ts#nearestOnSegment
+nearestShare: build/index.d.ts#nearestShare
 normalizeRotation3: build/index.d.ts#normalizeRotation3
 overlapOf: build/index.d.ts#overlapOf
 overlapOf3: build/index.d.ts#overlapOf3
@@ -100,12 +101,15 @@ rectPolylineDistance: build/index.d.ts#rectPolylineDistance
 regionArea: build/index.d.ts#regionArea
 regionPerimeter: build/index.d.ts#regionPerimeter
 ringCentroid: build/index.d.ts#ringCentroid
+ringDistance: build/index.d.ts#ringDistance
 rotatePoint3: build/index.d.ts#rotatePoint3
 rotationAbout: build/index.d.ts#rotationAbout
 samplePath: build/index.d.ts#samplePath
 scalePoint3: build/index.d.ts#scalePoint3
 scaleRect: build/index.d.ts#scaleRect
 segmentsCross: build/index.d.ts#segmentsCross
+signedArea: build/index.d.ts#signedArea
+signedRegionDistance: build/index.d.ts#signedRegionDistance
 snapRect: build/index.d.ts#snapRect
 subtractPoints3: build/index.d.ts#subtractPoints3
 toRect: build/index.d.ts#toRect
@@ -436,6 +440,9 @@ export declare function mortonIndex(x: number, y: number, side: number): number;
 ### build/index.d.ts#nearestOnSegment
 export declare function nearestOnSegment(p: Point, a: Point, b: Point): Point;
 
+### build/index.d.ts#nearestShare
+export declare function nearestShare(p: Point, a: Point, b: Point): number;
+
 ### build/index.d.ts#normalizeRotation3
 export declare function normalizeRotation3(rotation: Rotation3): Rotation3;
 
@@ -493,6 +500,9 @@ export declare function regionPerimeter(region: Region): number;
 ### build/index.d.ts#ringCentroid
 export declare function ringCentroid(ring: Ring): Point;
 
+### build/index.d.ts#ringDistance
+export declare function ringDistance(p: Point, ring: Ring): number;
+
 ### build/index.d.ts#rotatePoint3
 export declare function rotatePoint3(rotation: Rotation3, point: Point3): Point3;
 
@@ -510,6 +520,12 @@ export declare function scaleRect(rect: Rect, factor: number): Rect;
 
 ### build/index.d.ts#segmentsCross
 export declare function segmentsCross(a: Point, b: Point, c: Point, d: Point): boolean;
+
+### build/index.d.ts#signedArea
+export declare function signedArea(ring: Ring): number;
+
+### build/index.d.ts#signedRegionDistance
+export declare function signedRegionDistance(p: Point, region: Region): number;
 
 ### build/index.d.ts#snapRect
 export declare function snapRect(rect: Rect): Rect;
