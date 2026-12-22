@@ -52,8 +52,10 @@ import {
   mixedSegments,
   portfolioMember,
   portfolioRouter,
+  routeConfig,
   routeMeasures,
   routerStrategies,
+  routeSpace,
   STRATEGIES,
   type Graph,
   type PortfolioFacts,
@@ -263,7 +265,7 @@ export function openRouterOf(name: string): Strategy<"router", object> {
 }
 
 /**
- * One router entry: a router strategy of `highways`, or `portfolio`, with options over its defaults. The id names the entry in the pair ids.
+ * One router entry: a router strategy of `highways`, or `portfolio`, with options over its defaults, or a config of `routeSpace`. The id names the entry in the pair ids.
  * A router name of `RunOptions.routers` is the entry with that id and no options.
  */
 export interface RouterEntry {
@@ -271,6 +273,43 @@ export interface RouterEntry {
   /** The name of a router strategy of `highways`, or `portfolio` for `portfolioRouter`. */
   readonly router: string;
   readonly options: Readonly<Record<string, unknown>>;
+  /**
+   * A canonical config of `routeSpace` of `highways`. An entry with a config has the router `CONFIG_ROUTER` and no options, and routes with `routeConfig`.
+   * Make it with `routeConfigEntry`.
+   */
+  readonly config?: StrategyConfig;
+}
+
+/** The router of a router entry with a config of `routeSpace`. It is not the name of a strategy of `highways`. */
+export const CONFIG_ROUTER = "config";
+
+/** The strategy space of `highways`, with the type of `layout-contract`. */
+const ROUTE_SPACE = routeSpace as unknown as StrategySpace;
+
+/**
+ * This function gives the router entry of a config of `routeSpace`. The entry holds the canonical config.
+ * The default id is `cfg-` and the `configId` of the config. A config with a break of `checkConfig` causes a `RangeError`.
+ */
+export function routeConfigEntry(config: StrategyConfig, id?: string): RouterEntry {
+  const breaks = checkConfig(ROUTE_SPACE, config);
+  if (breaks.length > 0) throw new RangeError(`The config is not a config of routeSpace: ${breaks.map((b) => `${b.claim}: ${b.detail}`).join("; ")}.`);
+  const canonical = canonicalConfig(ROUTE_SPACE, config);
+  return { id: id ?? `${CONFIG_ID_PREFIX}${configId(ROUTE_SPACE, canonical)}`, router: CONFIG_ROUTER, options: {}, config: canonical };
+}
+
+/** The node limit of each router and highway strategy of `KEYED_STRATEGIES`, by its name. The options of the stage `routing` have the same names. */
+const NODE_LIMITS: ReadonlyMap<string, number | undefined> = /* @__PURE__ */ new Map(
+  (["router", "highway"] as const).flatMap((step) => listStrategies(KEYED_STRATEGIES, step).map((s): [string, number | undefined] => [s.name, s.maxNodes])),
+);
+
+/**
+ * This function gives the router of a config of `routeSpace`. Its node limit is the limit of the strategy of the stage `routing`, because `routeConfig` does not examine it.
+ * A gate and the `follow` step keep the limit of their strategy.
+ */
+function routerOfConfig(id: string, config: StrategyConfig): Router {
+  const routing = config.stages["routing"]?.option;
+  const maxNodes = routing === undefined ? undefined : NODE_LIMITS.get(routing);
+  return { name: id, ...(maxNodes === undefined ? {} : { maxNodes }), route: (graph) => routeConfig(graph, config) };
 }
 
 /** This function gives the router entry of a router name or of an entry. A name gives the entry with no options. */
@@ -491,8 +530,12 @@ function finite(values: Readonly<Record<string, number>>): Record<string, number
   return Object.fromEntries(Object.entries(values).filter(([, v]) => typeof v === "number" && Number.isFinite(v)));
 }
 
-/** This function gives the router of an entry: a router strategy of `highways`, or `portfolio` for `portfolioRouter()`, with the options of the entry. */
+/**
+ * This function gives the router of an entry: a router strategy of `highways`, or `portfolio` for `portfolioRouter()`, with the options of the entry.
+ * An entry with a config of `routeSpace` routes with `routeConfig`.
+ */
 export function routerOf(entry: RouterEntry): Router {
+  if (entry.config !== undefined) return routerOfConfig(entry.id, entry.config);
   const custom = Object.keys(entry.options).length > 0;
   if (entry.router === PORTFOLIO_ROUTER) return custom ? portfolioRouter(entry.options) : portfolioRouter();
   const s = HIGHWAY_ROUTERS.includes(entry.router)
@@ -1084,6 +1127,7 @@ export function runInput(input: LayoutInput, cell: Readonly<Record<string, unkno
 
 /** This function gives the facts of a router entry for the options of a record. A plain router name gives none, so the records of the benchmark do not change. */
 function routerFacts(entry: RouterEntry): Readonly<Record<string, unknown>> {
+  if (entry.config !== undefined) return { routerStrategy: entry.router, routerOptions: { config: entry.config } };
   return entry.id === entry.router && Object.keys(entry.options).length === 0 ? {} : { routerStrategy: entry.router, routerOptions: entry.options };
 }
 
