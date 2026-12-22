@@ -8,6 +8,13 @@ The file `kpi.json` of the site gives each measure. This table gives the target 
 
 This plan is of 2026-11-06, and each of its dates is past. The current age limits and engine limits are in `docs/SITE.md`. The item L131 has the state of the targets.
 
+The state of 2026-12-22, with the run 49388024197 of 2026-12-14:
+
+- 90 of 90 keyed routers of `highways` 0.20.0 have a result. The live page read 85 until this date, because its cut of a pair id lost each router with a `+` in its id.
+- The gate of rung 2 is `coverageFaults` in `packages/site/src/run-counts.ts`. A test starts it on the stored runs.
+- `engines-current` is 2 of 2, because the run and npm have the version 0.20.0 of each engine.
+- The run is 8 days old. The limit of 14 days in `docs/SITE.md` replaces the 3 days of this table, because a full run starts each week.
+
 | Measure | 2026-11-06 | Rung 1 | Rung 2 | Rung 3 |
 | --- | --- | --- | --- | --- |
 | `routers-on-compare` of `routers-keyed` | 9 of 75 | 75 of 75 at `highways` 0.14.0, by 2026-11-07 12:00Z | A gate: the data of a run lands only with each keyed router on compare, or with an exception that names its roadmap item. With L129, by 2026-11-17 | Each keyed router of the pinned `highways` after the switch of 2026-11-17, by 2026-11-20 |
