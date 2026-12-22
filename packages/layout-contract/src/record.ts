@@ -158,19 +158,42 @@ const isFields = (v: unknown): v is Fields => typeof v === "object" && v !== nul
 
 const STAGES: readonly string[] = ["pack", "route", "joint"];
 const RECORD_STRINGS = ["step", "strategy", "corpus", "input", "inputHash", "set"] as const;
-const RECORD_NUMBERS = ["seed", "nodes", "edges", "ms"] as const;
+/** The number fields of a record, each with its rule. A number that is not finite is never a good value. */
+const RECORD_NUMBERS: readonly (readonly [string, (n: number) => boolean, string])[] = [
+  ["seed", Number.isInteger, "a whole number"],
+  ["nodes", (n) => Number.isInteger(n) && n >= 0, "a count"],
+  ["edges", (n) => Number.isInteger(n) && n >= 0, "a count"],
+  ["ms", (n) => Number.isFinite(n) && n >= 0, "a finite number of 0 or more"],
+];
 const RECORD_OPTIONAL_STRINGS = ["prediction", "outputHash", "skipped", "commit"] as const;
-const RECORD_OPTIONAL_NUMBERS = ["budgetMs", "msAtLeast", "hardRule"] as const;
+const RECORD_OPTIONAL_NUMBERS: readonly (readonly [string, (n: number) => boolean, string])[] = [
+  ["budgetMs", (n) => Number.isFinite(n) && n >= 0, "a finite number of 0 or more"],
+  ["msAtLeast", (n) => Number.isFinite(n) && n >= 0, "a finite number of 0 or more"],
+  ["hardRule", (n) => Number.isInteger(n) && n >= 1, "a whole number of 1 or more"],
+];
 const ENV_STRINGS = ["node", "os", "arch", "runner", "cpu"] as const;
 const ENV_OPTIONAL_STRINGS = ["mode", "context"] as const;
 
-/** This function adds a problem for each value of a map that is not a number. */
-function numberMap(out: string[], v: unknown, name: string): void {
+/** This function tells if a value is a number that is not `NaN` and not infinite. */
+const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/** This function adds a problem for a field that is not a number, or that is a number outside its rule. */
+function numberProblem(out: string[], key: string, value: unknown, ok: (n: number) => boolean, what: string): void {
+  if (typeof value !== "number") out.push(`${key} is not a number`);
+  else if (!ok(value)) out.push(`${key} is not ${what}`);
+}
+
+/** This function adds a problem for each value of a map that is not a finite number. A count of a rule break is also 0 or more, with `counts`. */
+function numberMap(out: string[], v: unknown, name: string, counts = false): void {
   if (!isFields(v)) {
     out.push(`${name} is not an object`);
     return;
   }
-  for (const [key, n] of Object.entries(v)) if (typeof n !== "number") out.push(`${name}.${key} is not a number`);
+  for (const [key, n] of Object.entries(v)) {
+    if (typeof n !== "number") out.push(`${name}.${key} is not a number`);
+    else if (!Number.isFinite(n)) out.push(`${name}.${key} is not a finite number`);
+    else if (counts && n < 0) out.push(`${name}.${key} is below 0`);
+  }
 }
 
 /** This function tells if a value is an object whose values are strings. */
@@ -212,6 +235,7 @@ function envProblems(env: unknown): string[] {
   const out: string[] = [];
   for (const key of ENV_STRINGS) if (typeof env[key] !== "string") out.push(`env.${key} is not a string`);
   if (typeof env["cpus"] !== "number") out.push("env.cpus is not a number");
+  else if (!Number.isInteger(env["cpus"]) || env["cpus"] < 1) out.push("env.cpus is not a count of 1 or more");
   for (const key of ENV_OPTIONAL_STRINGS) if (env[key] !== undefined && typeof env[key] !== "string") out.push(`env.${key} is not a string`);
   return out;
 }
@@ -236,18 +260,19 @@ export function checkLayoutRecord(value: unknown): string[] {
   if (v["schema"] !== "layout-record/1") out.push("schema is not layout-record/1");
   if (typeof v["stage"] !== "string" || !STAGES.includes(v["stage"])) out.push("stage is not pack, route or joint");
   for (const key of RECORD_STRINGS) if (typeof v[key] !== "string") out.push(`${key} is not a string`);
-  for (const key of RECORD_NUMBERS) if (typeof v[key] !== "number") out.push(`${key} is not a number`);
+  for (const [key, ok, what] of RECORD_NUMBERS) numberProblem(out, key, v[key], ok, what);
   for (const key of RECORD_OPTIONAL_STRINGS) if (v[key] !== undefined && typeof v[key] !== "string") out.push(`${key} is not a string`);
   if (!isFields(v["options"])) out.push("options is not an object");
   numberMap(out, v["measures"], "measures");
-  numberMap(out, v["hard"], "hard");
+  numberMap(out, v["hard"], "hard", true);
   if (v["tolerance"] !== undefined) numberMap(out, v["tolerance"], "tolerance");
   const shapes = v["shapes"];
   if (shapes !== undefined && (!Array.isArray(shapes) || !shapes.every(isShapeKind))) out.push("shapes is not a list of shape kinds");
   const msRuns = v["msRuns"];
   if (msRuns !== undefined && (!Array.isArray(msRuns) || !msRuns.every((n) => typeof n === "number"))) out.push("msRuns is not a list of numbers");
+  else if (Array.isArray(msRuns) && !msRuns.every((n) => isFiniteNumber(n) && n >= 0)) out.push("msRuns is not a list of finite numbers of 0 or more");
   if (v["oneRun"] !== undefined && typeof v["oneRun"] !== "boolean") out.push("oneRun is not a boolean");
-  for (const key of RECORD_OPTIONAL_NUMBERS) if (v[key] !== undefined && typeof v[key] !== "number") out.push(`${key} is not a number`);
+  for (const [key, ok, what] of RECORD_OPTIONAL_NUMBERS) if (v[key] !== undefined) numberProblem(out, key, v[key], ok, what);
   const because = v["because"];
   if (because !== undefined && (!Array.isArray(because) || !because.every((s) => typeof s === "string"))) out.push("because is not a list of strings");
   if (v["env"] !== undefined) out.push(...envProblems(v["env"]));

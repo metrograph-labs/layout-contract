@@ -32,6 +32,49 @@ const skipped: LayoutRecord = { ...run, measures: {}, hard: {}, deterministic: n
 /** This function gives the record as one line of JSON Lines gives it back. */
 const line = (record: unknown): unknown => JSON.parse(JSON.stringify(record));
 
+describe("the numbers of a record", () => {
+  const problems = (patch: Record<string, unknown>): string[] => checkLayoutRecord(line({ ...run, ...patch }));
+  /** JSON turns NaN and Infinity into null, so these values come from code, as a record goes through the check before it is written. */
+  const raw = (patch: Record<string, unknown>): string[] => checkLayoutRecord({ ...run, ...patch });
+
+  it("refuses a number that is not finite, in each number field", () => {
+    for (const bad of [Number.NaN, Infinity, -Infinity]) {
+      expect(raw({ ms: bad })).toEqual(["ms is not a finite number of 0 or more"]);
+      expect(raw({ budgetMs: bad })).toEqual(["budgetMs is not a finite number of 0 or more"]);
+      expect(raw({ msAtLeast: bad })).toEqual(["msAtLeast is not a finite number of 0 or more"]);
+      expect(raw({ msRuns: [1, bad] })).toEqual(["msRuns is not a list of finite numbers of 0 or more"]);
+      expect(raw({ measures: { a: bad } })).toEqual(["measures.a is not a finite number"]);
+      expect(raw({ tolerance: { a: bad } })).toEqual(["tolerance.a is not a finite number"]);
+      expect(raw({ hard: { a: bad } })).toEqual(["hard.a is not a finite number"]);
+      expect(raw({ seed: bad })).toEqual(["seed is not a whole number"]);
+      expect(raw({ nodes: bad })).toEqual(["nodes is not a count"]);
+      expect(raw({ edges: bad })).toEqual(["edges is not a count"]);
+      expect(raw({ hardRule: bad })).toEqual(["hardRule is not a whole number of 1 or more"]);
+      expect(raw({ env: { ...env, cpus: bad } })).toEqual(["env.cpus is not a count of 1 or more"]);
+    }
+  });
+
+  it("refuses a count that is not a count, and a time below 0", () => {
+    expect(problems({ nodes: 2.5 })).toEqual(["nodes is not a count"]);
+    expect(problems({ nodes: -1 })).toEqual(["nodes is not a count"]);
+    expect(problems({ edges: -1 })).toEqual(["edges is not a count"]);
+    expect(problems({ seed: 1.5 })).toEqual(["seed is not a whole number"]);
+    expect(problems({ ms: -1 })).toEqual(["ms is not a finite number of 0 or more"]);
+    expect(problems({ msRuns: [-1] })).toEqual(["msRuns is not a list of finite numbers of 0 or more"]);
+    expect(problems({ hardRule: 0 })).toEqual(["hardRule is not a whole number of 1 or more"]);
+    expect(problems({ hardRule: 2.5 })).toEqual(["hardRule is not a whole number of 1 or more"]);
+    expect(problems({ hard: { "pack.no-overlap": -1 } })).toEqual(["hard.pack.no-overlap is below 0"]);
+    expect(problems({ env: { ...env, cpus: 0 } })).toEqual(["env.cpus is not a count of 1 or more"]);
+    expect(problems({ env: { ...env, cpus: 1.5 } })).toEqual(["env.cpus is not a count of 1 or more"]);
+  });
+
+  it("keeps a good record and its edge values good", () => {
+    expect(problems({})).toEqual([]);
+    expect(problems({ ms: 0, nodes: 0, edges: 0, seed: -3, hardRule: 1, budgetMs: 0, msAtLeast: 0, msRuns: [0], hard: { a: 0 }, measures: { a: -2.5 } })).toEqual([]);
+    expect(checkLayoutRecord(line(skipped))).toEqual([]);
+  });
+});
+
 describe("parseLayoutRecord", () => {
   it("reads a run record with a boolean deterministic", () => {
     expect(checkLayoutRecord(line(run))).toEqual([]);
