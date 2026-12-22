@@ -52,7 +52,7 @@
           "packages/joint/scripts/bench.mjs",
           "packages/joint/scripts/sweep.mjs"
         ],
-        "reason": "Each file is one import of its TypeScript script, because the workflows name these paths. notes/typed-bench-scripts.workflow.patch moves the workflows, and then the two files go."
+        "reason": "Each file is one import of its TypeScript script, because the workflows name these paths. notes/all-workflow-changes.workflow.patch moves the workflows, and then the two files go."
       }
     }
   }

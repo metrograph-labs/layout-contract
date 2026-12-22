@@ -13,7 +13,7 @@ export const VEX_COST_SCHEMA = "joint-vex-terms/1";
  * The rule of the read, from before the first run. A ranking with one Vex term takes at most 0.01 ms for each record.
  * Thus 1,500 records rank inside one frame of 16 ms. The medians of two equal arms differ by at most 0.002 ms, or the read decides nothing.
  */
-export const VEX_COST_RULE = Object.freeze({ limit: 0.01, maxDifference: 0.002 });
+export const VEX_COST_RULE: { readonly limit: number; readonly maxDifference: number } = Object.freeze({ limit: 0.01, maxDifference: 0.002 });
 
 /** The objective with plain data only: two tiers of the compare page. */
 const PRESET: Objective = { schema: OBJECTIVE_SCHEMA, id: "preset", tiers: [{ terms: [{ measure: "joint.fill" }], tolerance: 0.01 }, { terms: [{ measure: "route.crossings.pairs", weight: 2 }, { measure: "route.turn.mean" }] }] };

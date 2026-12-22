@@ -94,7 +94,7 @@ function refreshShapes(dir: string): void {
   run("gh", ["run", "download", id, "-R", REPO, "-n", "joint-report", "-D", join(dir, "shapes")]);
   const versions = Object.entries(engines).map(([name, version]) => `${name}=${version}`).join(",");
   const facts = ["--run", id, "--date", shape.createdAt.slice(0, 10), "--item", "shapes", "--versions", versions, "--corpus", SHAPE_CORPUS, "--short", "on"];
-  run(process.execPath, [join(site, "scripts", "joint-data.mjs"), join(dir, "shapes", "report.json"), ...facts]);
+  run(process.execPath, [join(site, "scripts", "joint-data.ts"), join(dir, "shapes", "report.json"), ...facts]);
   console.log(`weekly-data: the site has the shape run ${id} of ${shape.createdAt} (${versions}).`);
 }
 
