@@ -293,8 +293,35 @@ export const ORBIT_TERM: EnergyTerm = {
   },
 };
 
+/**
+ * The group force: the mean distance of a box from the mean center of its declared group, in length units. A group of one box does not count.
+ * It is a second form of the rule "same group". The ghost edges join each pair of a group, and this term needs only one center.
+ */
+export const GROUP_TERM: EnergyTerm = {
+  id: "group",
+  prepare: ({ boxes, unit }) => {
+    const sets = new Map<string, number[]>();
+    boxes.forEach((b, i) => {
+      if (b.group !== undefined) sets.set(b.group, [...(sets.get(b.group) ?? []), i]);
+    });
+    const groups = [...sets.values()].filter((g) => g.length > 1);
+    const count = groups.reduce((s, g) => s + g.length, 0);
+    return (p, moved) => {
+      let sum = 0;
+      for (const g of groups) {
+        if (moved !== undefined && !moved.some((i) => g.includes(i))) continue;
+        const centers = g.map((i) => ({ x: p.x[i]! + boxes[i]!.w / 2, y: p.y[i]! + boxes[i]!.h / 2 }));
+        const x = centers.reduce((s, c) => s + c.x, 0) / g.length;
+        const y = centers.reduce((s, c) => s + c.y, 0) / g.length;
+        for (const c of centers) sum += Math.hypot(c.x - x, c.y - y);
+      }
+      return count === 0 ? 0 : sum / (count * unit);
+    };
+  },
+};
+
 /** The terms that need only the problem, by id. The term `move` needs a previous layout, so `moveTerm` makes it. */
-export const ENERGY_TERMS: readonly EnergyTerm[] = Object.freeze([STRESS_TERM, OVERLAP_TERM, BALANCE_TERM, LENGTH_TERM, CROSSINGS_TERM, ORBIT_TERM]);
+export const ENERGY_TERMS: readonly EnergyTerm[] = Object.freeze([STRESS_TERM, OVERLAP_TERM, BALANCE_TERM, LENGTH_TERM, CROSSINGS_TERM, ORBIT_TERM, GROUP_TERM]);
 
 /** The energy of one layout: the weighted sum, and the number of each term without its weight. */
 export interface Energy {

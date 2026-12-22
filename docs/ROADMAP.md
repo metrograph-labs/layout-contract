@@ -122,10 +122,10 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L50 | blocked by the order after L101 | P1 | Force-directed refinement after pack |
 | L53 | blocked by the full cover run | P1 | Mark solved regions in the atlas |
 | L67 | later | P2 | Any objective, answered post hoc by the atlas |
-| L68 | in progress | P2 | One optimizer with pluggable energy terms (`docs/OPTIMIZER.md`): 7 terms, 4 moves and the named strategies as its starts. Next: its pairs in the bench, with a new epoch |
+| L68 | in progress | P2 | One optimizer with pluggable energy terms (`docs/OPTIMIZER.md`): 8 terms, 4 moves and the named strategies as its starts. Next: its pairs in the bench, with a new epoch |
 | L146 | in progress | P2 | `layoutText` gives the visual order of each line from the UAX #9 levels of `@mark1russell7/typeset` |
 | L69 | done 12-22 | P1 | Learned preferences from pairwise choices (`docs/OBJECTIVE.md`, "Weights from choices"): the weights with intervals, the next question and the panel of the compare page |
-| L74 | later | P2 | Forces you compose from queries (ghost edges) |
+| L74 | in progress | P2 | Forces you compose from queries (`docs/OBJECTIVE-FAMILIES.md`): rules as data, ghost edges for the packer and the optimizer, and the ablation of each term. Next: a group term in the bundles of `highways` |
 | L75 | done 12-22 | P2 | Objectives under an interaction (`docs/OBJECTIVE.md`): the state `highlight`, and the rank of each neat leader in it on the compare page |
 | L76 | in progress | P2 | The orbit of a node (`docs/OBJECTIVE-FAMILIES.md`): the box field `orbit`, its two measures and its cost in an objective are in the contract. Next: `packing` and `highways` read the field |
 | L80 | in progress | P3 | Site forms for packSpace of packing and routeSpace of highways, then drop PACK_EXTRAS |

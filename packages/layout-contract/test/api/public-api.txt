@@ -8,6 +8,7 @@
 
 ASPECT_SPREADS: build/index.d.ts#ASPECT_SPREADS
 type AnyOption: @mark1russell7/strategy-space#AnyOption (external)
+AttractRule: build/index.d.ts#AttractRule
 BALANCE_MEASURE_SUFFIXES: build/index.d.ts#BALANCE_MEASURE_SUFFIXES
 BALANCE_SIDE_DEPTH: build/index.d.ts#BALANCE_SIDE_DEPTH
 Balance: build/index.d.ts#Balance
@@ -98,6 +99,7 @@ FrameSource: build/index.d.ts#FrameSource
 FrameState: build/index.d.ts#FrameState
 GenerateContext: build/index.d.ts#GenerateContext
 GenerateOptions: build/index.d.ts#GenerateOptions
+GhostEdge: build/index.d.ts#GhostEdge
 type GridOptions: @mark1russell7/strategy-space#GridOptions (external)
 GridPoint: build/index.d.ts#GridPoint
 GridSearch: build/index.d.ts#GridSearch
@@ -463,6 +465,8 @@ frameAt: build/index.d.ts#frameAt
 frameDifference: build/index.d.ts#frameDifference
 frameMove: build/index.d.ts#frameMove
 frameOf: build/index.d.ts#frameOf
+ghostEdges: build/index.d.ts#ghostEdges
+ghostLinks: build/index.d.ts#ghostLinks
 groupSilhouette: build/index.d.ts#groupSilhouette
 grow: build/measures.chunk.d.ts#grow
 hardRuleOf: build/index.d.ts#hardRuleOf
@@ -670,6 +674,20 @@ textMeasures: build/text.d.ts#textMeasures
 
 ### build/index.d.ts#ASPECT_SPREADS
 export declare const ASPECT_SPREADS: Readonly<Record<string, DistributionSpec>>;
+
+### build/index.d.ts#AttractRule
+export type AttractRule = {
+  readonly id: string;
+  readonly weight: number;
+  readonly same: string;
+} | {
+  readonly id: string;
+  readonly weight: number;
+  readonly pairs: readonly {
+    readonly a: string;
+    readonly b: string;
+  }[];
+};
 
 ### build/index.d.ts#BALANCE_MEASURE_SUFFIXES
 export declare const BALANCE_MEASURE_SUFFIXES: readonly BalanceMeasureSuffix[];
@@ -1109,6 +1127,14 @@ export interface GenerateContext {
 export interface GenerateOptions {
   readonly version?: number;
   readonly set?: string;
+}
+
+### build/index.d.ts#GhostEdge
+export interface GhostEdge {
+  readonly a: string;
+  readonly b: string;
+  readonly weight: number;
+  readonly rule: string;
 }
 
 ### build/index.d.ts#GridPoint
@@ -2435,6 +2461,12 @@ export declare function frameMove(a: LayoutFrame, b: LayoutFrame): number;
 
 ### build/index.d.ts#frameOf
 export declare function frameOf(boxes: readonly FrameSource[]): LayoutFrame;
+
+### build/index.d.ts#ghostEdges
+export declare function ghostEdges(boxes: readonly LayoutBox[], rules: readonly AttractRule[]): GhostEdge[];
+
+### build/index.d.ts#ghostLinks
+export declare function ghostLinks(input: LayoutInput, rules: readonly AttractRule[]): PackLink[];
 
 ### build/index.d.ts#groupSilhouette
 export declare function groupSilhouette(boxes: readonly DrawnBox[]): number | undefined;

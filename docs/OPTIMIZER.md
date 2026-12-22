@@ -14,6 +14,7 @@ The energy is a weighted sum of terms. Each term has no unit, and a lower number
 | `length` | the mean distance between the centers of the two ends of an edge, in units |
 | `crossings` | the crossings of the straight lines between the centers, for each edge |
 | `move` | the mean distance of a box from its corner in a previous layout, in units (`moveTerm(previous)`) |
+| `group` | the mean distance of a box from the mean center of its declared group, in units |
 | `orbit` | the share of the orbits that other boxes cover (`structure.orbit.boxes` of the contract) |
 
 - A term is an object with an `id` and `prepare(problem)`. The reader that `prepare` gives has an optional list of the moved boxes. Then it reads only the parts of these boxes.
@@ -27,6 +28,14 @@ The energy is a weighted sum of terms. Each term has no unit, and a lower number
 - `swap` changes the places of two boxes. `shift` moves a box to the mean center of its neighbours. `nudge` moves a box by a random step that gets smaller.
 - `repackMove(entry)` makes a move from a named strategy. It changes two boxes in the reading order and packs again.
 - A move is a plug-in too: an object with an `id` and `prepare(problem, input)`.
+
+## Which terms stay
+
+`ablateTerm(inputs, term, options)` runs the optimizer with the term and without it, from one start and with one seed. A router draws the two layouts. Each objective then votes on each input: `clarity` and the three neat objectives by default.
+
+- The sign test gives the p of each objective, with the Holm correction. A term pays when the objective that decides is better at the level 0.05.
+- `change` gives the median change of each measure, so a page can show what the term costs.
+- `ruleTerms(rules)` gives the terms of the rules of `docs/OBJECTIVE-FAMILIES.md`. That note has the results of the first study.
 
 ## The rules that stay
 

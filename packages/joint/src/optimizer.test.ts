@@ -1,7 +1,7 @@
 import { edgeStep, type LayoutBox, type LayoutInput, orbitIntrusion, packHard, type PackOutput, type Point, stepRandom } from "@mark1russell7/layout-contract";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { BALANCE_TERM, CROSSINGS_TERM, ENERGY_TERMS, type EnergyTerm, energyProblem, LENGTH_TERM, moveTerm, ORBIT_TERM, OVERLAP_TERM, placesOf, STRESS_TERM } from "./energy.ts";
+import { BALANCE_TERM, CROSSINGS_TERM, ENERGY_TERMS, type EnergyTerm, energyProblem, GROUP_TERM, LENGTH_TERM, moveTerm, ORBIT_TERM, OVERLAP_TERM, placesOf, STRESS_TERM } from "./energy.ts";
 import { type EnergyMove, LOCAL_MOVES, NUDGE_MOVE, optimizeFrom, optimizePack, optimizerMiss, repackMove, SHIFT_MOVE, SWAP_MOVE } from "./optimizer.ts";
 import { type PackEntry, packEntry, packInputOf } from "./runner.ts";
 
@@ -49,6 +49,8 @@ describe("the energy terms", () => {
     expect(read(BALANCE_TERM, two, { w: 100, h: 10 })).toBeCloseTo(30 / (Math.hypot(100, 10) / 2), 12);
     expect(read(moveTerm(new Map([["a", { x: 3, y: 4 }]])), two)).toBe(0.5);
     expect(read(moveTerm(new Map()), two)).toBe(0);
+    expect(read(GROUP_TERM, two)).toBe(0);
+    expect(read(GROUP_TERM, inputOf([box("a", 0, 0, { group: "g" }), box("b", 30, 0, { group: "g" }), box("c", 90, 0, { group: "h" })]))).toBe(1.5);
   });
 
   it("count a crossing of the straight lines, and none at a common box", () => {
@@ -72,7 +74,7 @@ describe("the energy terms", () => {
     fc.assert(
       fc.property(fc.array(at, { minLength: 3, maxLength: 8 }), fc.array(fc.tuple(fc.nat(7), fc.nat(7)), { maxLength: 12 }), fc.array(fc.tuple(fc.nat(7), at), { minLength: 1, maxLength: 3 }), (corners, pairs, tries) => {
         const n = corners.length;
-        const input = inputOf(corners.map((c, i) => box(`b${i}`, c.x, c.y, { w: 8 + i, orbit: i })), pairs.map(([a, b]) => [`b${a % n}`, `b${b % n}`] as const));
+        const input = inputOf(corners.map((c, i) => box(`b${i}`, c.x, c.y, { w: 8 + i, orbit: i, group: `g${i % 3}` })), pairs.map(([a, b]) => [`b${a % n}`, `b${b % n}`] as const));
         const problem = energyProblem(input, { w: 100, h: 100 });
         const moved = [...new Set(tries.map(([i]) => i % n))];
         for (const term of [...ENERGY_TERMS, moveTerm(new Map(corners.map((c, i) => [`b${i}`, { x: c.y, y: c.x }])))]) {

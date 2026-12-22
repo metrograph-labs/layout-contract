@@ -76,3 +76,32 @@ The state is `highlight`. `highlightMeasures(drawing, node)` gives the values fo
 | `structure.node.ink`, `structure.node.angle` | only the lines of the node | no change |
 
 `HIGHLIGHT_OBJECTIVE` is the objective in this state. The compare page gives the rank of each neat leader in this state, in the column "Pressed box".
+
+## Rules that pull boxes together
+
+A rule tells which boxes belong together, for example "the boxes of one collection". `ghostEdges(boxes, rules)` compiles the rules to weighted invisible edges. No router draws them.
+
+- A rule with `same` joins the boxes with one value of a field: `group`, `parent` or a key of `data`. A rule with `pairs` joins a declared relation.
+- The rules compose, and each one has its own weight. In a set of `k` boxes, an edge gets `weight / (k - 1)`, so a large set does not pull harder.
+- `ghostLinks(input, rules)` adds the ghost edges to the links of a packer. A graph order of `packing` then reads the rules without a change in the engine.
+- `ruleTerms(rules)` of the joint package makes one energy term for each rule (`docs/OPTIMIZER.md`).
+- `ablateTerm(inputs, term, options)` draws each input with the term and without it. A rule stays only when the drawings with it are better on the objective that decides.
+- A bundle does not read a rule yet. A group term in the bundles is work of `highways`.
+
+## The study
+
+The claims come from 2026-10-29, before the code. `node packages/joint/scripts/objective-study.ts` gives the values, and they are of 2026-12-22. The study is small: 21 regions (7 edge shapes and 3 densities) with 18 boxes, 5 pack entries and 14 routers. It is not the corpus of the joint bench.
+
+| Claim | Confidence | Result |
+| --- | --- | --- |
+| N1: two neat definitions have different leaders in a third of the regions or more | 0.7 | Holds: 18 of 21 |
+| N2: the leader by ink and by crossings is in the worst half on clarity | 0.5 | Holds by a small margin: 12 of 21 for each one. The leader of `neat-clearance` is there in 5 of 21 |
+| C1: over the routers, the purity and the ink have a Spearman rho below -0.3 | 0.75 | Does not hold: the median is 0.18 on 82 packs, and 13 of 82 are below -0.3 |
+| C2: a group rule raises the silhouette by 0.2 or more over the best packer, with less than 10% more area | 0.6 | Does not hold: the median gain is 0.11 with no more area, and 13 of 63 inputs gain 0.2 or more |
+| F1: ghost edges and a group force give silhouettes within 0.05 | 0.6 | Holds in the median, 0.012. On 20 of 63 inputs the distance is larger |
+| I1: the neat leader is within 0.1 of the best loss of `highlight` on most inputs | 0.55 | Does not hold: 5 or 6 of 21 for each definition |
+| O1: an orbit of half the median gap costs less than 15% area and cuts the intrusion by 80% or more | 0.7 | Does not hold: 20% more area, and the median cut of the lines in the orbits is 37% |
+
+- The two families are thus not one: the neatest layout is often a bad one to press a node in.
+- In O1, each margin grows by a quarter of the gap. No box was in an orbit before, so only the lines count. An orbit needs a router that reads it, not only more room.
+- The ablation of the group rule with the weight 1 gives no gain on `clarity`: 30 inputs are better, and 26 are worse. The rule does not pay as a default. It is for a reader who asks for groups.
