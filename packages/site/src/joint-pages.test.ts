@@ -113,6 +113,17 @@ describe("the input picker", () => {
     expect(html).toContain("Regents of the University of California");
   });
 
+  it("drops the label of the recorded sizes when a run of joint-v4 lands, and keeps the sources", () => {
+    const pick = { kind: "build", dims: Object.fromEntries(Object.entries(catalog.grid).map(([k, v]) => [k, v[0]!])), count: 40, seed: 1 } as const;
+    const of = (corpora: readonly string[]) => pickerHtml(buildCatalog(manifestText, { packing: "test", highways: "test", contract: "test" }, false, undefined, [], corpora), pick, catalog.compareMaxBoxes);
+    expect(of(["joint-v2", "joint-v3"])).toContain("no bench result");
+    const measured = of(["joint-v2", "joint-v4"]);
+    expect(measured).not.toContain("no bench result");
+    expect(measured).toContain(">recorded-diagram-boxes<");
+    expect(measured).toContain("The sources of the recorded sizes");
+    expect(measured).toContain("https://github.com/eclipse-elk/elk-models/");
+  });
+
   it("builds an input of each recorded size, and names the size in its cell", () => {
     const dims = Object.fromEntries(Object.entries(catalog.grid).map(([k, v]) => [k, v[0]!]));
     const areas = (sizes: string) => {

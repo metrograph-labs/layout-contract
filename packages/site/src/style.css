@@ -280,6 +280,12 @@ button { cursor: pointer; }
 .field-name { font-size: 0.85rem; color: var(--ink-2); }
 .field select, .field input[type="number"] { min-height: 36px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); max-width: 100%; min-width: 0; }
 .field input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+.field.check { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; min-height: 44px; }
+.spread { display: block; min-width: 120px; }
+.table .spread-cell { width: 34%; vertical-align: middle; }
+.spread-range { fill: var(--ink-3); }
+.spread-half { fill: var(--bar); }
+.spread-median { stroke: var(--ink); stroke-width: 2; }
 .field-help { font-size: 0.82rem; color: var(--ink-3); }
 .field-help .range { white-space: nowrap; }
 .field.fixed { opacity: 0.8; }

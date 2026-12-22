@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countOutside, packHard, rectInRegion, type LayoutBox, type LayoutContainer, type LayoutInput, type Region } from "./index.ts";
+import { countOutside, packHard, rectInRegion, roomInRegion, SIDES, type LayoutBox, type LayoutContainer, type LayoutInput, type Region } from "./index.ts";
 
 /** A convex octagon in 0..100 with the four corners cut. The diagonal edges are on the lines x + y = 30 and the like. */
 const octagon: Region = {
@@ -117,5 +117,53 @@ describe("countOutside with exactContainer", () => {
     const i: LayoutInput = { schema: "layout-input/1", id: "r", container: { w: 100, h: 100, fixed: "size" }, boxes: [box(0, 0), { id: "b", w: 10, h: 10, x: 95, y: 0 }] };
     expect(countOutside(i, undefined, exact)).toBe(countOutside(i));
     expect(countOutside(i)).toBe(1);
+  });
+});
+
+describe("roomInRegion", () => {
+  const right: Region = { kind: "rect", x: 0, y: 0, w: 100, h: 80 };
+
+  it("gives the way to each side of a rectangle", () => {
+    expect(SIDES.map((side) => roomInRegion(right, { x: 10, y: 20, w: 30, h: 40 }, side))).toEqual([20, 60, 20, 10]);
+  });
+
+  it("stops at a cut corner, at a notch and at a hole", () => {
+    // The box from y 10 meets the line x + y = 30 at x 20.
+    expect(roomInRegion(octagon, { x: 40, y: 10, w: 10, h: 10 }, "left")).toBeCloseTo(20, 9);
+    expect(roomInRegion(octagon, { x: 40, y: 40, w: 10, h: 10 }, "left")).toBeCloseTo(40, 9);
+    expect(roomInRegion(lShape, { x: 10, y: 60, w: 10, h: 10 }, "right")).toBe(30);
+    expect(roomInRegion(lShape, { x: 60, y: 10, w: 10, h: 10 }, "bottom")).toBe(30);
+    expect(roomInRegion(holed, { x: 80, y: 45, w: 10, h: 10 }, "left")).toBe(20);
+    // The box touches the band of the hole only with its border, so the hole does not stop it.
+    expect(roomInRegion(holed, { x: 80, y: 60, w: 10, h: 10 }, "left")).toBe(80);
+  });
+
+  it("stops at the nearest end of the band in a circle and in an ellipse", () => {
+    expect(roomInRegion(circle, { x: 50, y: 45, w: 10, h: 25 }, "left")).toBeCloseTo(50 - (50 - Math.sqrt(2500 - 400)), 9);
+    expect(roomInRegion(ellipse, { x: 50, y: 20, w: 10, h: 10 }, "top")).toBeCloseTo(20 - (25 - 25 * Math.sqrt(1 - 0.04)), 9);
+  });
+
+  it("takes a point, and gives 0 for a rectangle that is not inside", () => {
+    expect(roomInRegion(octagon, { x: 50, y: 10, w: 0, h: 0 }, "left")).toBeCloseTo(30, 9);
+    expect(roomInRegion(octagon, { x: 0, y: 0, w: 5, h: 5 }, "right")).toBe(0);
+    expect(roomInRegion(right, { x: 90, y: 0, w: 20, h: 5 }, "left")).toBe(0);
+  });
+
+  it("keeps the rectangle inside on the full way, and one more step goes out", () => {
+    const step = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] } as const;
+    let checked = 0;
+    for (const region of [right, octagon, lShape, holed, circle, ellipse])
+      for (let k = 0; k < 400; k++) {
+        const rect = { x: (k * 37) % 91, y: (k * 53) % 89, w: 1 + ((k * 7) % 23), h: 1 + ((k * 11) % 19) };
+        if (!rectInRegion(region, rect)) continue;
+        for (const side of SIDES) {
+          const room = roomInRegion(region, rect, side);
+          const at = (d: number): boolean => rectInRegion(region, { ...rect, x: rect.x + d * step[side][0], y: rect.y + d * step[side][1] });
+          for (const share of [0.25, 0.5, 0.75, 1]) expect(at(room * share), `${region.kind} ${JSON.stringify(rect)} ${side}`).toBe(true);
+          expect(at(room + 0.01), `${region.kind} ${JSON.stringify(rect)} ${side} out`).toBe(false);
+          checked += 1;
+        }
+      }
+    expect(checked).toBeGreaterThan(1000);
   });
 });

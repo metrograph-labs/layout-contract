@@ -80,7 +80,7 @@ function hasCoverRun(): boolean {
 function catalogOfTheRuns(): ReturnType<typeof buildCatalog> {
   const files = jointFiles();
   const measured = latestFull(files)?.stress.byPacker.map((p) => p.id);
-  return buildCatalog(readFileSync(MANIFEST, "utf8"), engineVersions(), hasCoverRun(), measured, packSkips(files));
+  return buildCatalog(readFileSync(MANIFEST, "utf8"), engineVersions(), hasCoverRun(), measured, packSkips(files), files.map((file) => file.corpus));
 }
 
 /** The text of the stamps of the measured pages. */

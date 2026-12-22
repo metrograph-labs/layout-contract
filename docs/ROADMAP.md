@@ -52,7 +52,7 @@ A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until th
 | L81 | done | P2 | Memory gate over each family of the bench, then the dense-hubs peak (3.4-4.3 GB) |
 | L82 | done | P2 | The bench scripts in TypeScript (rule typed-scripts of conventions 0.5.0). Left: the workflows still name `bench.mjs` and `sweep.mjs`, two files of one import. `notes/all-workflow-changes.workflow.patch` moves them |
 | L132 | in progress | P1 | A short run of chosen rows on each engine release, at most one a day. The page reads short runs, and a rule starts them. Next: the workflow that starts the rule |
-| L96 | in progress | P2 | Two named tables of the family `recorded` in `rigor-generators`, with source, license and date, as joint inputs (`joint-v4`) and size choices of the site. Left: a run of `joint-v4`, then the site drops the label "no bench result" |
+| L96 | in progress | P2 | Two named tables of the family `recorded` in `rigor-generators`, with source, license and date, as joint inputs (`joint-v4`) and size choices of the site. The site drops the label "no bench result" when a run of `joint-v4` lands in its data. Left: that run, which waits for the choice `joint-v4` in `joint-bench.yml` (`notes/all-workflow-changes.workflow.patch`) |
 | L98 | done | P2 | Bench: run only chosen rows of the cover |
 | L94 | in progress | P1 | Circle items in the joint bench: one shared family and an exact hard rule in the contract (0.4.0), then the joint corpus. Part 1: the array `shapes` of `joint-v3` gives inputs to `hole-degree`, `circle-quasi-physical` and `exact-strip`. Part 2: the list of cover exceptions is empty, `joint.fill` reads the area of the true shape, and `route.through` counts the routes through the true circle. Next: a run of `joint-v3` with the circle rows. Routes go around the box until highways routes around the true shape |
 | L158 | in progress | P1 | A packer can give a box another size: `resize` bounds on a box, `w` and `h` on a placement, and the optional hard rule `size-kept` (0.9.6) |
@@ -60,7 +60,7 @@ A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until th
 | L109 | later (parked to 11-11) | P2 | The point where two segments cross has its home in the contract, beside `segmentsCross`, and gives a point exactly when that function is true |
 | L105 | done 12-22 | P2 | State the key of the edges as a dimension (`edgeKey`), and do not read crossings alone across routers that share segments. `joint-v3` states the key (140 specs, 420 inputs), and the report reads the crossings with 2 partners, 2 control routers and by edge key ("The crossings with their partners" of `docs/JOINT-BENCH.md`) |
 | L103 | done 12-22 | P2 | A load factor for each shard from the router `straight`, so a time limit does not depend on the runner. `analyze` writes `shard-load.json`: the factors, the pairs near the budget, and the factor to an earlier run or the reason that the times do not compare (`docs/JOINT-BENCH.md`, "The load of a shard"). Next: read the skip rule for a pack entry again with the factors of the next budgeted run |
-| L104 | in progress | P1 | A response explorer on the site, from the records of a joint run. The builder, the sample of `response.json` and the page are done. The data file of a cover run on current engines is open |
+| L104 | in progress | P1 | A response explorer on the site, from the records of a joint run. The builder, the sample of `response.json` and the page are done. The weekly run fills the page at each site build. The first weekly run with a `response.json` is open |
 | L102 | later (parked to 11-11) | P2 | The strategy catalog: each strategy and option of an engine as JSON (`docs/STRATEGY-CATALOG.md`) |
 | L101 | done 11-08 | P0 | Bench: a shard with a deadline, a record for each pair, and a resume of a run |
 | L147 | done 12-22 | P1 | After an engine release, the joint bench measures again only the pairs whose engine output fingerprint changed. Part 3: the carry in `joint-bench.yml` (the input `carry`). Part 4: the nightly sweep keeps its configs over a release that changes no output |
@@ -98,9 +98,9 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | ID | Status | Priority | Title |
 | --- | --- | --- | --- |
 | L36 | in progress | P1 | Efficacy maps. The report of the sweep has them. Next: a read after more nights |
-| L40 | later (parked to 11-11) | P2 | Confirm the first joint default |
+| L40 | in progress (the code is ready, and the run of `joint-bench.yml` with the input `confirm` is open) | P2 | Confirm the first joint default |
 | L44 | done 12-22 | P2 | The atlas of the joint space (`docs/ATLAS.md`): one file for each epoch, with the theory, the response and the regions, and its part of the site |
-| L61 | later (parked to 11-11) | P2 | Promotion test of the 9 night-1 configs against the default lanes-sides |
+| L61 | in progress (the code is ready, and the first run of `promotion.yml` is open) | P2 | Promotion test of the 9 night-1 configs against the default lanes-sides |
 | L62 | code done 12-22, waits for the pairs of the bench on a new epoch | P1 | Node layout by physics as a joint step |
 | L72 | done 12-22 | P2 | Neat is a family of objectives, not one (`docs/OBJECTIVE-FAMILIES.md`): three definitions as data, and their leaders on the compare page |
 | L73 | done 12-22 | P2 | Clarity of structure: 3 macro and 4 micro measures in the registry, the objective `clarity`, and a choice on the compare page |
@@ -118,19 +118,19 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L16 | done 12-22 | P1 | A learned selector over the pair (`docs/SELECTOR.md`): 0.028 over the best single config on held-out specs, 0.208 over the sequential baseline. The sweep reads it again each night |
 | L25 | later | P3 | A cooperative time budget for portfolio() members |
 | L38 | later | P2 | A select rule learned on the joint records |
-| L48 | in progress (the run of the 14 pairs is open) | P2 | Route-first skeleton |
+| L48 | in progress (the bench reads the claims itself, and the run of the 14 pairs is open) | P2 | Route-first skeleton |
 | L50 | code done 12-22, waits for the pairs of the bench on a new epoch | P1 | Force-directed refinement after pack |
 | L53 | done 12-22 | P1 | Mark solved regions in the atlas (`docs/ATLAS.md`): a proof by a bound of the score, or by 4 weeks of one leader. No region is solved yet |
 | L67 | in progress | P2 | Any objective, answered post hoc by the atlas (`docs/OBJECTIVE.md`, "The answer from stored vectors"): the stored vectors, the best pair for each region and the page `objective.html`. The prediction for a new input beats one pair for all inputs in only 3 of 10 objectives. Next: a CI run writes the vectors, with more pairs and larger inputs |
 | L68 | in progress | P2 | One optimizer with pluggable energy terms (`docs/OPTIMIZER.md`): 8 terms, 4 moves and the named strategies as its starts. Next: its pairs in the bench, with a new epoch |
-| L146 | in progress | P2 | `layoutText` gives the visual order of each line from the UAX #9 levels of `@mark1russell7/typeset` |
+| L146 | done 12-22 | P2 | `layoutText` gives the visual order of each line from the UAX #9 levels of `@mark1russell7/typeset`. The CI job `Bidi conformance of the layout` compares the lines of `BidiCharacterTest.txt` |
 | L69 | done 12-22 | P1 | Learned preferences from pairwise choices (`docs/OBJECTIVE.md`, "Weights from choices"): the weights with intervals, the next question and the panel of the compare page |
 | L74 | in progress | P2 | Forces you compose from queries (`docs/OBJECTIVE-FAMILIES.md`): rules as data, ghost edges for the packer and the optimizer, and the ablation of each term. Next: a group term in the bundles of `highways` |
 | L75 | done 12-22 | P2 | Objectives under an interaction (`docs/OBJECTIVE.md`): the state `highlight`, and the rank of each neat leader in it on the compare page |
 | L76 | in progress | P2 | The orbit of a node (`docs/OBJECTIVE-FAMILIES.md`): the box field `orbit`, its two measures and its cost in an objective are in the contract. Next: `packing` and `highways` read the field |
-| L80 | in progress | P3 | Site forms for packSpace of packing and routeSpace of highways, then drop PACK_EXTRAS |
+| L80 | done 12-22 | P3 | Site forms for packSpace of packing and routeSpace of highways, then drop PACK_EXTRAS |
 | L87 | done | P3 | Move the boxes and the bend points in one pass |
-| L88 | in progress | P3 | Compact the layout after the route |
+| L88 | done 12-22 | P3 | Compact the layout after the route |
 | L89 | done | P3 | A route demand map in the cost of the packer |
 | L90 | done | P3 | Search the objective against real routes |
 | L91 | done | P3 | Align linked boxes so that the edges are straight |

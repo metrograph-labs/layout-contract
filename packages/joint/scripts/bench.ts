@@ -66,6 +66,8 @@ import {
   BASELINE,
   budgetCases,
   budgetTag,
+  pairOptions,
+  runPairIds,
   earlierOverruns,
   DENSE_HUBS,
   checkCorpus,
@@ -112,6 +114,7 @@ import {
   RANK_TOP,
   plannedCost,
   planShards,
+  readSkeletons,
   reportMarkdown,
   sameTwiceLine,
   casesOfRecords,
@@ -121,6 +124,7 @@ import {
   readOneRunPlan,
   secondRunLineOf,
   secondRunRule,
+  skeletonMarkdown,
   ROUTERS,
   runEnv,
   runInput,
@@ -286,7 +290,7 @@ if (args["lanes"] !== undefined && args["lanes"] !== "on" && args["lanes"] !== "
 if (args["confirm"] !== undefined && args["confirm"] !== "on" && args["confirm"] !== "off") throw new RangeError(`The option --confirm is on or off, not "${args["confirm"]}".`);
 const confirming = args["confirm"] === "on";
 const pairBudget = args["pair-budget"] === undefined ? undefined : parsePairBudget(args["pair-budget"]);
-if (pairBudget !== undefined && (confirming || args["lanes"] === "on" || args["iterate"] === "on")) throw new RangeError("The option --pair-budget holds the plain pairs only, so it does not go with --confirm, --lanes or --iterate.");
+if (pairBudget !== undefined && (confirming || args["iterate"] === "on")) throw new RangeError("The option --pair-budget holds the plain pairs, the lane pairs and the skeleton pairs, so it does not go with --confirm or --iterate.");
 // The supervisor of a shard with a budget starts this script again with --child on, so one process runs each pair until a pair passes its budget.
 const supervised = args["child"] === "on";
 if (confirming && (args["lanes"] !== undefined || args["iterate"] !== undefined)) throw new RangeError("The option --confirm replaces --lanes and --iterate.");
@@ -306,10 +310,11 @@ if (args["pairs"] !== undefined && (confirming || args["cover"] !== undefined ||
 const cover: Partial<ReturnType<typeof chosenOptions>> = args["pairs"] !== undefined ? chosenOptions(args["pairs"].split(",").map((id) => id.trim()).filter((id) => id !== "")) : args["cover"] === "on" ? coverOptions(args["cover-size"] === undefined ? undefined : Number(args["cover-size"])) : {};
 const lanes = confirming ? confirmLanes() : args["lanes"] === "on" ? laneEntries() : (cover.lanes ?? []);
 const skeletons = cover.skeletons ?? [];
-if (pairBudget !== undefined && lanes.length + skeletons.length > 0) throw new RangeError("The option --pair-budget holds the plain pairs only, so --pairs has no lane pair and no skeleton pair with it.");
 // A resume needs one list of the pairs of each input, so the lane pairs, the iteration pairs and `--confirm` do not take `--prior`.
 if (args["prior"] !== undefined && (confirming || lanes.length > 0 || iterate.length > 0 || skeletons.length > 0)) throw new RangeError("The option --prior does not go with --confirm, --lanes, --iterate or a skeleton pair.");
 const expectedPairs = confirming ? CONFIRM_PLAIN_PAIRS : (cover.pairs ?? PACK_ENTRIES.flatMap((entry) => ROUTERS.map((router) => pairId(entry.id, router))));
+// The ids of all the pairs of an input, in the order of the records. The iteration pairs have no id here, because a budget and a resume do not take them.
+const runIds = runPairIds(expectedPairs, { lanes, skeletons });
 
 /** This function tells if each name has a version. The text `name` with no `=` has none. */
 const namedVersions = (engines: Readonly<Record<string, string | undefined>>): engines is Record<string, string> => Object.values(engines).every((v) => v !== undefined && v !== "");
@@ -355,7 +360,7 @@ async function shardPlan(): Promise<ShardWork> {
   // A budget that lets one pair run past the step limit stops the plan, the resume and each shard before a pair runs (L142).
   if (pairBudget !== undefined) {
     const inputs = rows.map((row) => ({ id: row.entry.id, boxes: row.input.boxes.length }));
-    const error = budgetMarginError(budgetCases(inputs, expectedPairs, pairBudget), Number(args["deadline-minutes"] ?? SHARD_DEADLINE_MINUTES), SHARD_STEP_MINUTES);
+    const error = budgetMarginError(budgetCases(inputs, runIds, pairBudget), Number(args["deadline-minutes"] ?? SHARD_DEADLINE_MINUTES), SHARD_STEP_MINUTES);
     if (error !== undefined) throw new RangeError(error);
   }
   // The lane passes use the lane term of the cost model. The rounds of the iteration pairs have no fit yet, so they cost `LANE_PASS_COST` pairs.
@@ -394,7 +399,7 @@ async function superviseShard({ rows, budget, done, prior, file, pairFile, progr
   };
   const inputs = rows.map((row) => ({ id: row.entry.id, boxes: row.input.boxes.length }));
   const result = await superviseCases({
-    cases: budgetCases(inputs, expectedPairs, budget),
+    cases: budgetCases(inputs, runIds, budget),
     done,
     earlier: earlierOverruns(prior, inputs),
     progressFile,
@@ -409,7 +414,7 @@ async function superviseShard({ rows, budget, done, prior, file, pairFile, progr
       const { input: id, pair } = keyParts(ended.id);
       const { input, entry } = byId.get(id)!;
       const tag = budgetTag(ended, budget);
-      const first = pairRuns(input, entry.cell, { env, corpus: set, ...cover, pairs: [pair], tags: new Map([[pair, tag]]), ...(commit === undefined ? {} : { commit }) }).next().value;
+      const first = pairRuns(input, entry.cell, { env, corpus: set, ...cover, ...pairOptions([pair], { lanes, skeletons }), tags: new Map([[pair, tag]]), ...(commit === undefined ? {} : { commit }) }).next().value;
       if (first === undefined) throw new Error(`The pair ${pair} on ${id} gave no record for its tag.`);
       const { record } = first;
       appendFileSync(file, JSON.stringify(record) + "\n");
@@ -580,10 +585,9 @@ if (command === "check") {
   const { stamp } = await stampOfRun();
   if (!supervised) console.log(benchStampLine(await stampOfRun()));
   // The end file has the line "started" before the first pair, so a shard that a step limit stops is not silent. A child writes no line.
-  const perInput = expectedPairs.length + lanes.length + iterate.length + skeletons.length;
   const planned = rows.reduce((sum, { entry }) => {
-    const left = expectedPairs.filter((pair) => !done.has(doneKey(entry.id, pair))).length;
-    return left === 0 ? sum : sum + left + (perInput - expectedPairs.length);
+    const left = runIds.filter((pair) => !done.has(doneKey(entry.id, pair))).length;
+    return left === 0 ? sum : sum + left + iterate.length;
   }, 0);
   const endFile = join(out, shardEndFile(shard));
   const shardEnd = (state: "started" | "ended", count: ShardEndCount): void => appendFileSync(endFile, JSON.stringify({ stamp, shard, shards, state, ...count }) + "\n");
@@ -607,15 +611,15 @@ if (command === "check") {
   let skipped = 0;
   const count = runShard({
     rows: rows.map((row) => ({ id: row.entry.id, inputHash: row.input.hash ?? "", row })),
-    pairs: expectedPairs,
-    extra: lanes.length + iterate.length + skeletons.length,
+    pairs: runIds,
+    extra: iterate.length,
     done: finished,
     stamp,
     deadlineMs: deadlineMinutes * 60000,
     now: () => performance.now(),
     // freeRoutes frees the routes that no lane pair and no iteration pair reads, so a large input fits in the heap (L63).
     runPairs: ({ input, entry }, missing) =>
-      pairRuns(input, entry.cell, { env, corpus: set, lanes, iterate, freeRoutes: true, ...(progress === undefined ? {} : { onStart: (pair, phase) => progress.start(doneKey(input.id, pair), phase) }), ...cover, ...(confirming ? { pairs: CONFIRM_PLAIN_PAIRS } : {}), ...(missing === undefined ? {} : { pairs: missing }), ...(oneRun === undefined ? {} : { secondRun: secondRunRule(oneRun, input.id, plainPairs) }), ...(commit === undefined ? {} : { commit }) }),
+      pairRuns(input, entry.cell, { env, corpus: set, lanes, iterate, freeRoutes: true, ...(progress === undefined ? {} : { onStart: (pair, phase) => progress.start(doneKey(input.id, pair), phase) }), ...cover, ...(confirming ? { pairs: CONFIRM_PLAIN_PAIRS } : {}), ...(missing === undefined ? {} : pairOptions(missing, { lanes, skeletons })), ...(oneRun === undefined ? {} : { secondRun: secondRunRule(oneRun, input.id, plainPairs) }), ...(commit === undefined ? {} : { commit }) }),
     write: (record, line) => {
       appendFileSync(file, JSON.stringify(record) + "\n");
       appendFileSync(pairFile, JSON.stringify(line) + "\n");
@@ -945,7 +949,7 @@ if (command === "check") {
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "confirm.json"), JSON.stringify(report, null, 2) + "\n");
   writeFileSync(join(out, "confirm.md"), confirmMarkdown(report));
-  console.log(`The confirmation: ${report.confirmed ? "confirmed" : "not confirmed"}, the chosen cap ${report.chosen}.`);
+  console.log(`The confirmation: ${report.confirmed ? "confirmed" : "not confirmed"}, the chosen pair ${report.chosen}.`);
   // Each no-read is a warning annotation, so it shows on the check and not only in this log.
   for (const text of confirmNoReads(report, cpuModels(confirmRecords))) console.log(`::warning::${text}`);
 } else if (command === "analyze") {
@@ -1017,7 +1021,10 @@ if (command === "check") {
   writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2) + "\n");
   // A run with a plan of the slow stages also prints the first time of its sentinels against the second time.
   const second = secondRunLineOf(records);
-  const markdown = reportMarkdown(report, { rankTop }) + (second === undefined ? "" : `\n${second}\n`);
+  // A run with skeleton pairs also prints the claims K1 to K9 and the decision of the document.
+  const skeletonRead = readSkeletons(records, inputs);
+  if (skeletonRead !== undefined) writeFileSync(join(out, "skeletons.json"), JSON.stringify(skeletonRead, null, 2) + "\n");
+  const markdown = reportMarkdown(report, { rankTop }) + (second === undefined ? "" : `\n${second}\n`) + (skeletonRead === undefined ? "" : `\n${skeletonMarkdown(skeletonRead)}`);
   writeFileSync(join(out, "report.md"), `Corpus: ${set}.\n\n` + markdown);
   // The lane pairs move the floor. The second report removes them, so the misses of the other pairs compare with the runs before L13.
   if (lanePacks.length > 0) {

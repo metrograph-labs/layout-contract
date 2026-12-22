@@ -8,12 +8,13 @@ const n = (v: number): string => (Number.isFinite(v) ? String(Math.round(v * 10)
 /**
  * This function gives the SVG of a pair. The view box holds the packed area, the boxes and the routes, with a small margin.
  * The boxes are one path and the routes are one path, so a drawing of 1000 boxes stays fast.
+ * With `room`, the view box also holds that size, so two drawings with one `room` have the same scale.
  */
-export function pairSvg(view: Pick<PairView, "w" | "h" | "boxes" | "routes">, label: string): string {
+export function pairSvg(view: Pick<PairView, "w" | "h" | "boxes" | "routes">, label: string, room?: { readonly w: number; readonly h: number }): string {
   let x0 = 0;
   let y0 = 0;
-  let x1 = Math.max(1, view.w);
-  let y1 = Math.max(1, view.h);
+  let x1 = Math.max(1, view.w, room?.w ?? 0);
+  let y1 = Math.max(1, view.h, room?.h ?? 0);
   const b = view.boxes;
   for (let i = 0; i + 3 < b.length; i += 4) {
     x0 = Math.min(x0, b[i]!);
