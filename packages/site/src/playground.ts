@@ -2,6 +2,7 @@
 import { checkConfig, configId, joinConfigs, splitConfig, type LayoutRecord, type StrategyConfig } from "@mark1russell7/layout-contract";
 import { marked } from "marked";
 import aboutText from "../content/playground.md?raw";
+import { followAddress } from "./address.ts";
 import { LANE_STAGE, laneFormSpace, LANE_NONE, LANE_TEXT, PACK_STAGE, pairOfConfigs, ROUTE_STAGE } from "./catalog.ts";
 import { initBuild, initTheme } from "./chrome.ts";
 import { pairSvg } from "./draw.ts";
@@ -68,14 +69,10 @@ function fromNamed(name: string): void {
   laneState = laneStateOf(joint);
 }
 
-/** This function reads the state of the page from the hash of the address. The hash holds the input, and a named pair or a joint config. */
-function readHash(): void {
-  const h = new URLSearchParams(location.hash.slice(1));
-  const p = parsePicked(catalog, h.get("input") ?? "");
-  if (p !== undefined) {
-    picked = p;
-    mode = p.kind;
-  }
+/** This function reads the state of the page from the params of the address. They hold the input, and a named pair or a joint config. */
+function readState(h: URLSearchParams): void {
+  picked = parsePicked(catalog, h.get("input") ?? "") ?? { kind: "preset", id: PRESETS[0]!.id };
+  mode = picked.kind;
   const pair = h.get("pair");
   const config = h.get("config");
   const first = RECIPES.find((r) => r.pair === undefined || named.includes(r.pair));
@@ -128,8 +125,6 @@ byId("playground").innerHTML = `
     <span id="pg-status" class="hint" role="status" aria-live="polite"></span>
   </div>
   <div id="pg-result"></div>`;
-
-readHash();
 
 /** This function draws the input picker and the size note. */
 function renderInput(): void {
@@ -385,8 +380,13 @@ page.addEventListener("click", (e) => {
   }
 });
 
-renderInput();
-renderRecipes();
-renderForms();
-renderIds();
-start();
+// The page starts the pair of its address at once. A link to another pair in the same tab starts that pair.
+followAddress((params) => {
+  if (worker !== undefined) stop();
+  readState(params);
+  renderInput();
+  renderRecipes();
+  renderForms();
+  renderIds();
+  start();
+});

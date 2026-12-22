@@ -7,6 +7,7 @@
   "main": "./src/index.ts",
   "scripts": {
     "dev": "vite",
+    "data:weekly": "node scripts/weekly-data.ts",
     "data:spaces": "node scripts/engine-spaces.ts",
     "build": "vite build",
     "preview": "vite preview",

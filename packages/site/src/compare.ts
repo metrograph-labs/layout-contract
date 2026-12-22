@@ -1,6 +1,7 @@
 // The page "Compare all pairs": one input, each chosen packer with each chosen router, side by side and in the order of the benchmark.
 import { marked } from "marked";
 import aboutText from "../content/compare.md?raw";
+import { followAddress } from "./address.ts";
 import { exceptionNote, VARIANT_TEXT, type JointPair, type PackChoice, type RouterChoice } from "./catalog.ts";
 import { initBuild, initTheme } from "./chrome.ts";
 import { pairSvg } from "./draw.ts";
@@ -26,19 +27,15 @@ const onJoints = new Set(joints.map((j) => j.pair));
 let picked: Picked = { kind: "preset", id: PRESETS[0]!.id };
 let mode: Picked["kind"] = "preset";
 
-/** This function reads the state of the page from the hash of the address: the input, the packers and the routers. */
-function readHash(): void {
-  const h = new URLSearchParams(location.hash.slice(1));
+/** This function reads the state of the page from the params of the address: the input, the packers and the routers. A param that is absent gives its default. */
+function readState(h: URLSearchParams): void {
   const p = parsePicked(catalog, h.get("input") ?? "");
-  if (p !== undefined && boxesOf(catalog, p) <= catalog.compareMaxBoxes) {
-    picked = p;
-    mode = p.kind;
-  }
+  picked = p !== undefined && boxesOf(catalog, p) <= catalog.compareMaxBoxes ? p : { kind: "preset", id: PRESETS[0]!.id };
+  mode = picked.kind;
   const list = (key: string, all: Set<string>, ids: readonly string[]): void => {
-    const v = h.get(key);
-    if (v === null) return;
+    const v = h.get(key)?.split(",") ?? ids;
     all.clear();
-    for (const id of v.split(",")) if (ids.includes(id)) all.add(id);
+    for (const id of v) if (ids.includes(id)) all.add(id);
   };
   list("packs", onPacks, packs.map((p) => p.id));
   list("routers", onRouters, routers.map((r) => r.id));
@@ -167,9 +164,6 @@ root.innerHTML = `
     <button type="button" data-show="skip" aria-pressed="false">Skipped</button>
   </div>
   <ol id="cards" class="pair-cards"></ol>`;
-
-readHash();
-renderSetup();
 
 let worker: Worker | undefined;
 let job = 0;
@@ -392,5 +386,10 @@ root.addEventListener("change", (e) => {
   renderSetup();
 });
 
-// The page starts the compare of the first preset at once, so the first view shows results.
-start();
+// The page starts the compare of its address at once, so the first view shows results. A link to another compare in the same tab starts that compare.
+followAddress((params) => {
+  if (worker !== undefined) stop();
+  readState(params);
+  renderSetup();
+  start();
+});

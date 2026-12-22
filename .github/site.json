@@ -1,6 +1,7 @@
 {
   "$comment": "The site config of this repository (CI.md of the template, \"The site config\"). The Pages workflow deploys this site from main, and a job of ci.yml checks it on each pull request.",
-  "build": "pnpm --filter @layout-contract/site run build",
+  "build": "pnpm --filter @layout-contract/site run data:weekly && pnpm --filter @layout-contract/site run build",
+  "github-token": true,
   "out": "packages/site/dist",
   "env": {
     "SITE_BASE": "/{repo}"
