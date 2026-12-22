@@ -2078,6 +2078,25 @@ The score is only the fill of the inputs that reach the floor. So the report als
 
 A pass does not change the default. A config that passes also needs the verdict of `time-arms.yml`, so each row keeps its pair id. If L40 changes the default, this test takes the new default as its incumbent. A new default raises the MINOR version, because callers rely on that behavior.
 
+## The flip of each gate
+
+A check of a measure counts only when an injected fault turns it red. A clean copy must stay green in the same job.
+The tests of `packages/joint/src/gate-flip.test.ts` start each production script on a fault copy and on a clean copy. The check `CI OK` runs them on each pull request.
+
+| Gate | What turns it red | Where its flip runs |
+|---|---|---|
+| Memory gate (`bench.mjs gate`) | A peak over the limit, an OOM, or a lost probe | `gate-flip.test.ts` |
+| Night check (`night-check.ts`) | A due night with no result, or an index with no epoch | `gate-flip.test.ts` |
+| Audit of a carry (`bench.mjs carry-audit`) | One other value, or one lost record | `gate-flip.test.ts` |
+| Record count of the joint bench (`bench.mjs analyze`) | One input with no record | `gate-flip.test.ts` |
+| Promotion test (`sweep.mjs promote`) | A config with no full read, with `--fail-on-no-read on` | `gate-flip.test.ts` |
+| Stop of a shard (`sweep.mjs run`) | A slow config that runs past the deadline | The job `stop-flip` of `joint-bench.yml` |
+| Text bench (`bench-text.ts`) | A head that takes more than 1.25 times the time of the last release | Each run of `text-bench.yml`, in the same process |
+
+- The promotion test does not fail when no config passes. That count is a result, and the default stays.
+- The joint bench has no limit on a score. A new score is a result of the engines, and the report shows it.
+- The limit of 1.25 of the text bench is provisional. The two builds share one process, so a small loss is not a proof.
+
 ## The explorer record (L104)
 
 The script `packages/joint/scripts/response.ts` turns the records of a run into one file of the format `response-records/1` of `rigor-statistics`. The explorer of `site-pages` reads this file. The sweep cannot give this file, because its state keeps one score for each config and input. The records of `joint-bench.yml` keep each measure.

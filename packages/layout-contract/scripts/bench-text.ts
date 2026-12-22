@@ -1,6 +1,6 @@
 // The bench of `/text`: the time of `layoutText` on short labels, for a base build and the head build.
 //
-//   node scripts/bench-text.ts --base <file> --head <file> [--rounds 16] [--target-ms 50]
+//   node scripts/bench-text.ts --base <file> --head <file> [--rounds 16] [--target-ms 50] [--limit 1.25]
 //
 // <file> is the path of a built `text.js`. The labels have the shape of the labels of a consumer page: 333 distinct texts of approximately 8 characters, mostly one word.
 // `timeArmRounds` of `@mark1russell7/rigor-bench` times each case. Each round times one batch of the base arm, of the candidate arm and of the A/A arm.
@@ -18,10 +18,14 @@
 //   `wordBreak: "anywhere"`, so each layout takes the overflow path and cuts the last line.
 // The ratio of a case is candidate / base: the median of the ratios of the rounds, with its distribution-free 95% interval (`caseIntervals`).
 // The A/A ratio of the case and its interval show the noise of the run.
+// The limit: the head takes at most `--limit` times the time of the base in each case of two builds (`limitVerdict`, with the noise of the A/A rounds of the case).
+// The script exits with 1 when a case is beyond the limit. A case that cannot decide gives a warning.
+// The flip: two more cases read the limit in the same process. In the fault case, the base build lays out each text 2 times, and that case must be beyond the limit.
+// In the clean case, the candidate is the base build, and that case must not be beyond it. The script exits with 1 when the limit does not read the two cases so.
 // The script writes a Markdown report with the CPU model to stdout. Start it only in CI (`.github/workflows/text-bench.yml`). A shared computer gives times that are not stable.
 import { cpus } from "node:os";
 import { pathToFileURL } from "node:url";
-import { type CaseInterval, type ProcessArm, caseIntervals, timeArmRounds } from "@mark1russell7/rigor-bench";
+import { type CaseInterval, type LimitVerdict, type PairedTime, type ProcessArm, caseIntervals, limitVerdict, timeArmRounds } from "@mark1russell7/rigor-bench";
 import { median } from "@mark1russell7/rigor-statistics";
 import type * as TextModule from "../src/text.ts";
 import { DIGIT_LABELS, helveticaAdvance, LETTER_LABELS as labels } from "./text-labels.ts";
@@ -35,8 +39,10 @@ const headPath = args["head"];
 if (!basePath || !headPath) throw new Error("bench-text: give --base <file> and --head <file>.");
 const rounds = Number(args["rounds"] ?? 16);
 const targetMs = Number(args["target-ms"] ?? 50);
+const limit = Number(args["limit"] ?? 1.25);
 // `caseIntervals` needs 6 rounds or more for its level 0.95. An even count gives each pair each order equally often.
 if (!Number.isSafeInteger(rounds) || rounds < 6 || rounds % 2 !== 0) throw new Error(`bench-text: --rounds is an even whole number of 6 or more, not ${args["rounds"]}.`);
+if (!(limit > 1)) throw new Error(`bench-text: --limit is a ratio above 1, not ${args["limit"]}.`);
 if (!(targetMs > 0)) throw new Error(`bench-text: --target-ms is a number above 0, not ${args["target-ms"]}.`);
 
 // The count of the segmenters that each build makes.
@@ -135,6 +141,8 @@ interface Case {
   readonly candidate: ProcessArm;
   readonly aa?: ProcessArm;
   readonly layouts: number;
+  /** The role of the case in the limit. A case with no role is only in the report. */
+  readonly role?: "gate" | "fault" | "clean";
 }
 
 /** This function gives a case of the base build against the head build, with the A/A arm on the second load of the base build. */
@@ -145,6 +153,7 @@ function builds(name: string, texts: readonly string[], extra: Partial<TextModul
     candidate: layoutArm("head", head, texts, extra),
     aa: layoutArm("base, second load", baseCopy, texts, extra),
     layouts: 1,
+    role: "gate",
   };
 }
 
@@ -175,6 +184,22 @@ for (const family of families) {
 cases.push(builds("split of new texts", SPLIT_TEXTS));
 cases.push(builds("overflow path", OVERFLOW_TEXTS, OVERFLOW));
 
+/** This function gives an arm that does the work of another arm 2 times in each call. It is the injected fault of the flip. */
+function twice(id: string, arm: ProcessArm): ProcessArm {
+  return { id, run: () => arm.run() + arm.run() };
+}
+
+// The flip of the limit: the same base build with the fault, and without it.
+cases.push({
+  name: "flip, fault copy",
+  base: layoutArm("base", base, labels),
+  candidate: twice("base, each text 2 times", layoutArm("base", baseCopy, labels)),
+  aa: layoutArm("base, second load", baseCopy, labels),
+  layouts: 1,
+  role: "fault",
+});
+cases.push({ name: "flip, clean copy", base: layoutArm("base", base, labels), candidate: layoutArm("base, second load", baseCopy, labels), layouts: 1, role: "clean" });
+
 /** The result of one case: the batch count, the median batch times, the ratio, and the A/A arm with its ratio. */
 interface Result {
   readonly case: Case;
@@ -184,6 +209,9 @@ interface Result {
   readonly ratio: CaseInterval;
   readonly aaId: string;
   readonly aa: CaseInterval;
+  /** The paired times of the candidate and of the A/A arm, for the limit. */
+  readonly records: readonly PairedTime[];
+  readonly aaRecords: readonly PairedTime[];
 }
 
 // The index of each case turns its arms before the order of the rounds, so the cases start with different arms.
@@ -194,8 +222,9 @@ const results: Result[] = cases.map((c, offset) => {
   const records = run.pairs[c.candidate.id]!;
   const aaId = c.aa?.id ?? `${c.base.id}~aa`;
   const [ratio] = caseIntervals(records);
-  const [aa] = caseIntervals(run.pairs[aaId]!);
-  return { case: c, count: run.count, baseMs: median(records.map((r) => r.a)), candidateMs: median(records.map((r) => r.b)), ratio: ratio!, aaId, aa: aa! };
+  const aaRecords = run.pairs[aaId]!;
+  const [aa] = caseIntervals(aaRecords);
+  return { case: c, count: run.count, baseMs: median(records.map((r) => r.a)), candidateMs: median(records.map((r) => r.b)), ratio: ratio!, aaId, aa: aa!, records, aaRecords };
 });
 
 const micro = (ms: number, r: Result): string => ((ms * 1000) / (r.count * r.case.layouts)).toFixed(3);
@@ -240,4 +269,30 @@ if (families.length > 0) {
   }
   console.log("");
 }
-console.log("The builds share one process. Thus these times and these ratios are not the cost of a build alone (the bench rule of this repository of 2026-11-02). This bench is a report, not a gate.");
+console.log("The builds share one process. Thus these times and these ratios are not the cost of a build alone (the bench rule of this repository of 2026-11-02). Thus the limit is wide: it stops a large loss, and the table shows a small one.");
+console.log("");
+
+/** This function gives the verdict of the limit over the cases of one role. The noise of a case comes from its own A/A rounds. */
+function limitOf(role: Case["role"]): LimitVerdict {
+  const chosen = results.filter((r) => r.case.role === role);
+  return limitVerdict(
+    chosen.flatMap((r) => r.records),
+    chosen.flatMap((r) => r.aaRecords),
+    { limit, aaFrom: "rounds" },
+  );
+}
+
+const verdict = limitOf("gate");
+const fault = limitOf("fault");
+const clean = limitOf("clean");
+console.log(`The limit ${limit} of the head against the base: ${verdict.outcome}. ${verdict.reason}`);
+console.log("");
+console.log(`The flip of the limit: the fault copy reads "${fault.outcome}", and the clean copy reads "${clean.outcome}".`);
+const problems = [
+  ...(verdict.outcome === "beyond" ? [`The head is slower than the limit ${limit}. ${verdict.reason}`] : []),
+  ...(fault.outcome === "beyond" ? [] : [`The limit did not find the injected fault, so this run cannot show a slower head. ${fault.reason}`]),
+  ...(clean.outcome === "beyond" ? [`The limit refused the clean copy, so its result has no value. ${clean.reason}`] : []),
+];
+if (verdict.outcome === "cannot decide") console.error(`::warning::The text bench cannot decide. ${verdict.reason}`);
+for (const problem of problems) console.error(`::error::${problem}`);
+if (problems.length > 0) process.exitCode = 1;

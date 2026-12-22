@@ -11,8 +11,9 @@
 //        adds the records of round 1 to the state, races the configs, plans round 2, and writes the same files as plan
 //   promote-plan --out <dir> [--target-minutes 30] [--max-shards 20] [--corpus <set>]
 //        plans the promotion test of L61 on its fresh seeds, and writes <out>/plan.json and <out>/matrix.json. The command run reads the seeds from the plan.
-//   promote --plan <dir> --records <dir> --out <dir>
+//   promote --plan <dir> --records <dir> --out <dir> [--fail-on-no-read on]
 //        gives the result of the promotion test: <out>/promotion.json and <out>/promotion.md
+//        With --fail-on-no-read on, it exits with 1 when a config has no read. A config that does not pass is a result, so it does not fail the command.
 //   summarize --night <dir> --records <dir> --data <dir> --out <dir> [--run <id>] [--run-jobs <file>]
 //        adds the records of round 2, and writes the new tree of the data branch to <out>, with <out>/night.md for the summary of the job
 //        --run-jobs is the output of `gh run view --json jobs`. It gives the wall of the rounds. With no such file, the wall reads "not read".
@@ -411,7 +412,12 @@ if (command === "plan") {
   writeFileSync(join(out, "promotion.md"), promoteMarkdown(report));
   console.log(`The promotion test: ${report.passed.length} of ${report.rows.length} configs pass.`);
   // Each no-read is a warning annotation, so it shows on the check and not only in this log.
-  for (const text of promoteNoReads(report, cpuModels(promoteRecords))) console.log(`::warning::${text}`);
+  const noReads = promoteNoReads(report, cpuModels(promoteRecords));
+  for (const text of noReads) console.log(`::warning::${text}`);
+  if (args["fail-on-no-read"] === "on" && noReads.length > 0) {
+    console.error(`::error::The promotion test decided nothing for ${noReads.length} of ${report.rows.length} configs, because they have no full read.`);
+    process.exitCode = 1;
+  }
 } else if (command === "race") {
   const dir = args.night ?? "night";
   const state = readJson(join(dir, "state.json"));
