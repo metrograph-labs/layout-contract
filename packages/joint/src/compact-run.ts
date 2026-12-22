@@ -88,7 +88,7 @@ export function compactRun(input: LayoutInput, base: PairRun, options: CompactRu
 }
 
 /** This function gives the output of the pack with the new positions of the boxes. A side of a free size decreases by the same length as the hull. */
-function movedPack(input: LayoutInput, pack: PackOutput, moved: LayoutInput, saved: { readonly w: number; readonly h: number }): PackOutput {
+export function movedPack(input: LayoutInput, pack: PackOutput, moved: LayoutInput, saved: { readonly w: number; readonly h: number }): PackOutput {
   const at = new Map(moved.boxes.map((b) => [b.id, b]));
   const free = (side: number | null | undefined): boolean => side === null || side === undefined || !Number.isFinite(side);
   return {

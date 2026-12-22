@@ -51,6 +51,17 @@ The arm `demand` adds the term `demand` to the energy of `wire`. Each edge gives
 - The sequential pair is the first layout. A try replaces the best layout only when the pick rule calls it better, so the result is not worse at any time.
 - The arm `search` keeps the router of its base. The arm `search-routers` also chooses between the routers `corners` and `streets`. Each arm has 40 tries.
 
+### The pass over the boxes and the bends
+
+The arm `refine` starts after the route. `refineLayout` moves the boxes and the bend points of the routed pair together, and no router runs again. It can refine the layout of any pair.
+
+- The routes act as rubber bands: each move makes the sum of the route lengths smaller.
+- The order rules are the rules of `compactLayout` ([JOINT-BENCH.md](JOINT-BENCH.md)). Each part of a route stays on its side of each box and of each other part. So the crossings of the route stay, and no route gets a new bend.
+- The hull of the boxes does not grow. A part that touches its limit pushes the next part.
+- `compactLayout` has a different goal: a small hull. The refinement moves a box away from the wall when its routes get shorter.
+- A dense layout has no room for a move, so the pass then gives the layout of the pair.
+- The pass does not take a container with a shape, a box in another box, or a layout above the limit of the compaction.
+
 ## The predictions
 
 Each prediction was in this file before the first run of its arm.
@@ -73,3 +84,9 @@ Each prediction was in this file before the first run of its arm.
 | S3 | 0.5 | On `rows+portfolio`, the fill ratio of `search` is 1.02 or more. |
 | S4 | 0.55 | `search-routers` is better on more inputs than `search`, summed over the two bases. |
 | S5 | 0.45 | On `rows+portfolio`, the route length ratio of `search` is higher than the ratio of `wire`, because the fill comes before the routes in the pick rule. |
+| R1 | 0.6 | On `rows+portfolio`, the route length ratio of `refine` is from 0.85 to 0.97. |
+| R2 | 0.65 | On `maxrects-cp+corners`, the ratio of `refine` is higher than on `rows+portfolio`, because the boxes have less room. |
+| R3 | 0.7 | On the two bases, the crossings ratio of `refine` is from 0.99 to 1.00. |
+| R4 | 0.7 | `refine` is equal to its base by the pick rule on half of the inputs or more, because no level of the rule reads the route length. |
+
+The author of the predictions of `refine` saw the route lengths of 26 small layouts before the predictions.

@@ -10,6 +10,7 @@ import { LOCAL_MOVES, optimizePack, optimizerMiss, repackMove } from "./optimize
 import { searchJoint } from "./joint-search.ts";
 import { HEADLINE, lexicographic, PICK_LEVELS, pickValues } from "./pick.ts";
 import { PACK_ENTRIES, type PackEntry, packedInput, packEntry, packInputOf, readsLinks, routerEntryOf, routerOf } from "./runner.ts";
+import { refineFacts } from "./refine.ts";
 import { turnPass } from "./turn-pass.ts";
 
 /** The schema of the file of a co-optimization read. */
@@ -30,6 +31,8 @@ export interface CoStart {
   readonly router: string;
   /** The count of the tries for each run of the optimizer. */
   readonly steps: number;
+  /** The facts of the sequential pair, for an arm that starts after the route. */
+  readonly routed: LayoutFacts;
 }
 
 /** What an arm gives: a new layout of the boxes, or the facts of a layout that it routed itself. */
@@ -152,6 +155,11 @@ export const CO_ARMS: readonly CoArm[] = Object.freeze([
     does: "It is the arm `search` with the choice between three routers.",
     run: ({ input, start, router, steps }) => ({ facts: searchJoint(input, { start, routers: [...new Set([router, "corners", "streets"])], evaluations: SEARCH_TRIES, steps: Math.ceil(steps / 4) }).facts }),
   },
+  {
+    id: "refine",
+    does: "It moves the boxes and the bend points of the routed pair in one pass, so the routes are shorter and their crossings stay.",
+    run: ({ input, routed }) => ({ facts: refineFacts(input, routed) }),
+  },
 ] satisfies CoArm[]);
 
 /** This function gives the reason that the read does not take an input, or `undefined`. */
@@ -196,7 +204,7 @@ export function coRows(input: LayoutInput, base: CoBase, arms: readonly CoArm[],
     rowOf(BASE_ARM, first),
     ...arms.map((arm) => {
       const own = arm.inputOf?.(input) ?? input;
-      const give = arm.run({ input: own, start, router: base.router, steps });
+      const give = arm.run({ input: own, start, router: base.router, steps, routed: first });
       return rowOf(arm.id, "facts" in give ? give.facts : routedFacts(own, give.output, base.router, arm.id));
     }),
   ];
