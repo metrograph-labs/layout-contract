@@ -227,7 +227,7 @@ export function worseGuards(records: readonly LayoutRecord[], a: string, b: stri
 
 /**
  * This function gives the inputs where the pair `b` has more hard breaks than the pair `a`, in the order of `inputs`.
- * The score is 0 for each miss of the floor, so it does not show a new break on an input where `a` also misses the floor.
+ * The score is 0 for each miss of the floor. So it does not show a new break on an input where `a` also misses the floor.
  */
 export function moreHardBreaks(records: readonly LayoutRecord[], inputs: readonly AnalysisInput[], a: string, b: string): string[] {
   const breaks = (pair: string): Map<string, number> => new Map(records.filter((r) => r.strategy === pair).map((r) => [r.input, hardOf(r, HEADLINE.rule, HEADLINE.cap)]));

@@ -253,7 +253,7 @@ export function catalogKey(id: string, step?: string): string {
 
 /**
  * This function gives the value of an own key of a record, or `undefined`. The keys of `supports`, `needs` and `options` come from a file.
- * A plain read of a name such as `constructor` gives a member of `Object.prototype`.
+ * A plain read of the name `constructor`, for example, gives a member of `Object.prototype`.
  */
 function ownValue<T>(record: Readonly<Record<string, T>>, key: string): T | undefined {
   return Object.hasOwn(record, key) ? record[key] : undefined;

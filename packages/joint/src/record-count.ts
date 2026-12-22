@@ -38,16 +38,16 @@ export interface RecordCount {
   readonly pairs: number;
   /** Each pair with no record on an input that has a measured record, in the order of the manifest. A skipped record is a record. */
   readonly holes: readonly RecordHole[];
-  /** This value is true when each missing input is permitted, no pair of the other inputs is missing, and each input with records is in the manifest. */
+  /** This value is true when each missing input is permitted and no pair of the other inputs is missing. Each input with records is also in the manifest. */
   readonly ok: boolean;
 }
 
 /**
  * This function counts the inputs and the pairs from the records, not from the manifest.
  * The check fails when an input of the manifest has no measured record and `allow` does not hold it.
- * The check also fails when an input has no record of a pair that another input has, unless `allowPartial` is true or `allow` holds the input.
+ * The check also fails when an input has no record of a pair that another input has. `allowPartial` permits this, and `allow` permits it for the inputs that it holds.
  * The check also fails when a record has an input outside the manifest.
- * The check also fails when no input has measured records: an empty manifest, a run of skipped records only, or a list of permitted missing inputs that holds each input. Such a run examined nothing.
+ * The check also fails when no input has measured records, because such a run examined nothing. Examples are an empty manifest and a run of skipped records only.
  */
 export function recordCount(manifest: readonly string[], records: Iterable<CountedRecord>, options: RecordCountOptions = {}): RecordCount {
   const expected = new Set(manifest);

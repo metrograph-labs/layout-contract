@@ -11,6 +11,6 @@
   "roadmap": "docs/ROADMAP.md",
   "site-check": true,
   "data-stamps": "packages/site/data/stamps.json",
-  "site-check-pages": "/playground.html,/,/compare.html,/releases/,/status/",
+  "site-check-pages": "/playground.html,/,/compare.html,/response.html,/releases/,/status/",
   "site-check-probe": "packages/site/src/check-probe.ts"
 }

@@ -14,6 +14,7 @@ import {
   type ResponseReason,
   type ResponseRecord,
 } from "@mark1russell7/rigor-statistics";
+import { deriveSeed } from "@mark1russell7/rigor-generators";
 import type { JointManifest } from "./corpus.ts";
 
 /** The fields of a joint record that this file reads. */
@@ -220,4 +221,72 @@ export function fitJointResponse(data: ResponseData, options: JointFitOptions = 
     folds: options.folds ?? 5,
     seed: options.seed ?? 1,
   });
+}
+
+/** The schema of the file `response.json` of a report. */
+export const JOINT_RESPONSE_SCHEMA = "joint-response/1";
+
+/** The count of the packers and of the routers of a sample. 6 of each give 36 pairs, so a cover run of 101 specs gives 3636 points. */
+export const RESPONSE_SAMPLE_ARMS = 6;
+
+/** The seed of the sample of a report. */
+export const RESPONSE_SAMPLE_SEED = 1;
+
+/** The facts of a sample. The page states them beside the explorer. */
+export interface ResponseSampleFacts {
+  /** The seed of the draw. It breaks the ties between the arms with the same count of records. */
+  readonly seed: number;
+  /** The count of the records of the sample. */
+  readonly points: number;
+  /** The count of the records of the run. */
+  readonly of: number;
+  /** The count of the specs. Each spec gives its first measured input. */
+  readonly specs: number;
+  readonly packs: readonly string[];
+  readonly routers: readonly string[];
+}
+
+/** This function gives the arms with the most records. A seeded key breaks a tie, so the order of the files does not change the sample. */
+function mostMeasured(names: readonly string[], arms: number, seed: number): string[] {
+  const counts = new Map<string, number>();
+  for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
+  const key = (name: string): number => deriveSeed(seed, name);
+  return [...counts].sort(([a, x], [b, y]) => y - x || key(a) - key(b) || (a < b ? -1 : 1)).slice(0, arms).map(([name]) => name).sort();
+}
+
+/**
+ * This function gives a stated sample of the records: the same crossed pairs on one input of each spec.
+ * The explorer shows a point only when each held value agrees. A free draw from 700 pairs leaves almost each view with no point, and crossed pairs give each view its points.
+ * The arms are the packers and the routers with the most records, because these arms ran with each other. The result keeps the order of `rows`.
+ */
+export function sampleResponseRows<T extends Pick<JointResponseRow, "input" | "options">>(rows: readonly T[], options: { readonly arms?: number; readonly seed?: number } = {}): { readonly rows: T[]; readonly sample: ResponseSampleFacts } {
+  const arms = options.arms ?? RESPONSE_SAMPLE_ARMS;
+  const seed = options.seed ?? RESPONSE_SAMPLE_SEED;
+  if (!Number.isInteger(arms) || arms < 1) throw new RangeError(`The arms of a sample are a whole number from 1, not ${arms}.`);
+  const packs = mostMeasured(rows.map((row) => row.options.pack), arms, deriveSeed(seed, PACK));
+  const routers = mostMeasured(rows.map((row) => row.options.router), arms, deriveSeed(seed, ROUTER));
+  const crossed = rows.filter((row) => packs.includes(row.options.pack) && routers.includes(row.options.router));
+  const first = new Map<string, string>();
+  for (const { input } of crossed) {
+    const known = first.get(specOf(input));
+    if (known === undefined || input.localeCompare(known, "en", { numeric: true }) < 0) first.set(specOf(input), input);
+  }
+  const drawn = crossed.filter((row) => first.get(specOf(row.input)) === row.input);
+  return { rows: drawn, sample: { seed, points: drawn.length, of: rows.length, specs: first.size, packs, routers } };
+}
+
+/** The file `response.json` of a report: the record of the explorer, with the facts of its sample. */
+export interface JointResponseFile {
+  readonly schema: typeof JOINT_RESPONSE_SCHEMA;
+  readonly corpus: string;
+  readonly sample: ResponseSampleFacts;
+  readonly record: ResponseRecord;
+}
+
+/** This function gives the file `response.json` of a run, from its records and the manifest of its corpus. It throws when the records have fewer than 3 specs, because a fold holds out a whole spec. */
+export function jointResponseFile(rows: readonly JointResponseRow[], manifest: Pick<JointManifest, "corpus" | "inputs">, options: { readonly arms?: number; readonly seed?: number } = {}): JointResponseFile {
+  const drawn = sampleResponseRows(rows, options);
+  if (drawn.sample.specs < 3) throw new RangeError(`The records have ${drawn.sample.specs} specs, and a fit with held-out specs needs 3 or more.`);
+  const data = jointResponseData(drawn.rows, manifest);
+  return { schema: JOINT_RESPONSE_SCHEMA, corpus: manifest.corpus, sample: drawn.sample, record: fitJointResponse(data, { folds: Math.min(5, drawn.sample.specs) }) };
 }

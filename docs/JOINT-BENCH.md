@@ -2104,4 +2104,14 @@ The first reading is on 186 records of a slice run, with 31 specs, 4 packs and 3
 
 The fit of fill loses to the mean on this slice. This slice is too small to tell if that stays true, so the data of the cover run reads it again.
 
-The cost of a fit of 5761 synthetic points with 829 terms was 92 s on one core and 273 MB. The file had 3.3 MB. A cover run has too many records for a page, so the page uses a stated sample. The sample and the page come with the data of the cover run, because that data has current engines.
+The cost of a fit of 5761 synthetic points with 829 terms was 92 s on one core and 273 MB. The file had 3.3 MB. A cover run has too many records for a page, so the page uses a stated sample.
+
+`bench.mjs analyze` writes that sample with its fit as `response.json`, beside the report. Thus the artifact of the report holds it. The option `--response off` leaves it out.
+
+- The sample has the 6 packers and the 6 routers with the most records, and the 36 pairs of them. A seed breaks a tie.
+- Each spec gives its first measured input, so a run of 101 specs gives 3636 records.
+- A view shows a point only when each held value agrees. A free draw from 700 pairs left almost each view with no point, so the sample is crossed.
+- The file states the seed, the names of the arms, the count of its records and the count of the records of the run.
+- On synthetic values, the sample and the fit took 1.5 s on one core and 198 MB. The file had 4.7 MB.
+
+`docs/SITE.md` tells how the file goes to the page.

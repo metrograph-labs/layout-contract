@@ -47,6 +47,7 @@
 // analyze reads the folds of the greedy portfolios from the split "default" of the split file of the corpus (corpus/splits).
 // analyze fails when an input of the manifest has no measured record, unless the file of `--allow-missing` lists it. The files list one input id on each line.
 // analyze also fails when an input has no record of a pair of the run, or when an end file of a shard (shard-end-<i>.ndjson) shows missing pairs. `--allow-partial on` permits both.
+// analyze also writes response.json, the record of the explorer of the site on a stated sample of the records. `--response off` leaves it out.
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -125,6 +126,7 @@ import {
   PRIOR_PAIRS_FILE,
   isPairFile,
   isShardEndFile,
+  jointResponseFile,
   shardEndCheck,
   shardEndFile,
   runShard,
@@ -937,6 +939,18 @@ if (command === "check") {
     writeFileSync(join(out, "report-without-lanes.md"), `Corpus: ${set}, without the lane pairs.\n\n` + reportMarkdown(old, { rankTop }));
   }
   console.log(markdown);
+  // The record of the explorer goes beside the report. The report does not need it, so a run with too few specs keeps its report.
+  if (args.response !== "off") {
+    const start = performance.now();
+    try {
+      const known = new Set(slice.map(({ entry }) => entry.id));
+      const file = jointResponseFile(records.filter((r) => known.has(r.input)), { corpus: set, inputs: slice.map(({ entry }) => entry) });
+      writeFileSync(join(out, "response.json"), JSON.stringify(file));
+      console.log(`response.json: ${file.sample.points} of ${file.sample.of} records, ${file.sample.specs} specs, the fit took ${((performance.now() - start) / 1000).toFixed(1)} s.`);
+    } catch (error) {
+      console.log(`::warning::The report has no response.json: ${error.message}`);
+    }
+  }
   for (const text of analysisNoReads(records)) console.log(`::warning::${text}`);
   const n = report.count;
   if (!n.ok) {
