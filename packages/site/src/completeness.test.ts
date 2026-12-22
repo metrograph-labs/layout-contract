@@ -18,6 +18,9 @@ const packs = [...catalog.benchPacks, ...catalog.extraPacks];
 const stageOf = (engine: string): string => (engine === "packing" ? PACK_STAGE : ROUTE_STAGE);
 const spaceOf = (engine: string) => (engine === "packing" ? catalog.pack : catalog.route);
 
+/** The time limit of a test that builds the catalog. One build takes about 3 s on a CI runner, and 5 s with coverage. */
+const BUILD_LIMIT_MS = 30_000;
+
 describe("the lists of the joint pages", () => {
   it("has each strategy of the registry of packing, and marks the entries of the benchmark", () => {
     expect([...new Set(packs.map((p) => p.strategy))].sort()).toEqual([...ids.packing].sort());
@@ -42,7 +45,7 @@ describe("the lists of the joint pages", () => {
     expect(exceptionNote({})).toBe("");
   });
 
-  it("holds the waiting text until a cover run lands", () => {
+  it("holds the waiting text until a cover run lands", { timeout: BUILD_LIMIT_MS }, () => {
     expect(catalog.packWaiting.length).toBeGreaterThan(0);
     for (const s of catalog.packWaiting) {
       expect(packs.some((p) => p.strategy === s)).toBe(true);
@@ -52,14 +55,14 @@ describe("the lists of the joint pages", () => {
     expect(buildCatalog(manifestText, versions, true).packWaiting).toEqual([]);
   });
 
-  it("gives the chips of the compare page that the newest run does not hold", () => {
+  it("gives the chips of the compare page that the newest run does not hold", { timeout: BUILD_LIMIT_MS }, () => {
     const ids = [...catalog.benchPacks, ...catalog.extraPacks].map((p) => p.id);
     expect(catalog.packNoResult).toEqual([]);
     expect(buildCatalog(manifestText, versions, false, ids).packNoResult).toEqual([]);
     expect(buildCatalog(manifestText, versions, false, ids.slice(1)).packNoResult).toEqual(ids.slice(0, 1));
   });
 
-  it("tags the seven chips of run 40743187036 that no other tag covers", () => {
+  it("tags the seven chips of run 40743187036 that no other tag covers", { timeout: BUILD_LIMIT_MS }, () => {
     const measured = ["maxrects-baf", "maxrects-bl", "maxrects-blsf", "maxrects-bssf", "maxrects-cp", "rows", "select", "shelf", "shelf-best", "shelf-first", "shelf-first-input", "shelf-next", "skyline"];
     const built = buildCatalog(manifestText, versions, false, measured);
     const chips = [...built.benchPacks, ...built.extraPacks];
