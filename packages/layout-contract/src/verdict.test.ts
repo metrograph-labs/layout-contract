@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { mulberry32, stepRandom, verdict, VERDICT_EXACT_MAX, type VerdictOptions, type VerdictRecord } from "./index.ts";
 
@@ -332,5 +333,69 @@ describe("verdict: the signs of the two means", () => {
     const records = recordsOf({ X: [0.001], Y: [0.001] }).map((r) => ({ ...r, measures: { [M]: r.measures[M]! + 1e9 } }));
     const v = verdict(records, options());
     expect(v.summary).toContain("better on the family mean");
+  });
+});
+
+describe("verdict: the laws for each screen", () => {
+  /** One pair of a screen: the values of the two sides in grid steps, from 0 to 2 units. */
+  const pair = fc.record({ a: fc.integer({ min: 0, max: 2000 }), b: fc.integer({ min: 0, max: 2000 }) });
+  /** A screen of 1 to 4 families with 1 to 5 seeds. A part of the screens has equal and opposite differences, so a mean can be 0. */
+  const free = fc.array(fc.array(pair, { minLength: 1, maxLength: 5 }), { minLength: 1, maxLength: 4 });
+  const balanced = free.map((screen) => [...screen, ...screen.map((list) => list.map((p) => ({ a: p.b, b: p.a })))]);
+  const screens = fc.oneof(free, balanced);
+  type Screen = readonly (readonly { readonly a: number; readonly b: number }[])[];
+  const recordsAt = (screen: Screen, scale: number): VerdictRecord[] =>
+    screen.flatMap((list, f) =>
+      list.flatMap((p, seed) => [
+        { strategy: "base", input: `set/F${f}/s${seed}`, seed, measures: { [M]: p.a / scale } },
+        { strategy: "cand", input: `set/F${f}/s${seed}`, seed, measures: { [M]: p.b / scale } },
+      ]),
+    );
+  const small = options({ runs: 60, draws: 60, exactMax: 6 });
+  const mirror = { better: "worse", worse: "better", "depends on the mix": "depends on the mix", "no verdict": "no verdict" } as const;
+
+  it("gives the negative of each mean and the mirror of the label after a swap of the sides", () => {
+    fc.assert(
+      fc.property(screens, (screen) => {
+        const records = recordsAt(screen, 1000);
+        const v = verdict(records, small);
+        const w = verdict(records, { ...small, a: "cand", b: "base" });
+        expect(w.label).toBe(mirror[v.label]);
+        expect(w.agree).toBe(v.agree);
+        expect(w.permutation).toEqual(v.permutation);
+        expect(w.breadth).toEqual(v.breadth);
+        expect(w.signTest).toEqual({ ...v.signTest, wins: v.signTest.losses, losses: v.signTest.wins });
+        for (const key of ["stratified", "pooled"] as const) {
+          expect(w[key].mean).toBeCloseTo(-v[key].mean, 12);
+          expect(w[key].lo).toBeCloseTo(-v[key].hi, 12);
+          expect(w[key].hi).toBeCloseTo(-v[key].lo, 12);
+        }
+        w.families.forEach((f, i) => expect(f.sign + v.families[i]!.sign).toBe(0));
+      }),
+    );
+  });
+
+  it("gives the same result for each order of the records", () => {
+    const shuffled = screens.chain((screen) => {
+      const records = recordsAt(screen, 1000);
+      return fc.record({ records: fc.constant(records), order: fc.shuffledSubarray(records, { minLength: records.length, maxLength: records.length }) });
+    });
+    fc.assert(
+      fc.property(shuffled, ({ records, order }) => {
+        expect(verdict(order, small)).toEqual(verdict(records, small));
+      }),
+    );
+  });
+
+  // The family signs are not in this law: `compareMeasure` puts each family mean on the grid of `RECORD_EPS`, so a part of a step can be a tie in units only.
+  it("gives the same label for whole grid steps and for the same values in units", () => {
+    fc.assert(
+      fc.property(screens, (screen) => {
+        const steps = verdict(recordsAt(screen, 1), { ...small, tie: 1 });
+        const units = verdict(recordsAt(screen, 1000), { ...small, tie: 0.001 });
+        expect(units.label).toBe(steps.label);
+        expect(units.agree).toBe(steps.agree);
+      }),
+    );
   });
 });
