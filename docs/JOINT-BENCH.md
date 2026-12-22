@@ -315,6 +315,40 @@ This is the result with `packing` 0.20.0 and `highways` 0.20.0.
 - The pairs do not have this cost as their objective, so a ratio of 1.5 is not a fault of a pair. It gives the room between the pairs and a joint solution.
 - The reference makes no claim about inputs with more than 7 boxes.
 
+## The staleness read
+
+A full run takes approximately two days. The staleness read tells if a full run still stands after a new minor version of an engine. It runs a small fixed sample again and compares the hashes.
+
+- The sample is `packages/joint/data/staleness-sample.json`: one case for each of the 20 pack entries with each of the 15 routers. The inputs come from `joint-v2`, by the seed `joint-staleness/1`, and go across 95 of its 101 families.
+- `stalenessSample` of `rigor-bench` made the list. The draw of a case reads only the seed, its pack entry, its router and the inputs. So a new pack entry or router adds cases and changes no other case.
+- The hash is `auditHash`, the hash of the code audit of a carry. It leaves out the times and the facts of the computer.
+- Two processes of one job run the sample on the installed engines. Each case must give the same hash two times. If not, the read is `no read`.
+- A case over 60 seconds, or over its time budget in the full run, is left out and counted.
+
+```sh
+cd packages/joint
+node scripts/staleness.ts due
+node scripts/staleness.ts base --records <dir> --out base.jsonl
+node scripts/staleness.ts run --base base.jsonl --out first/0.jsonl
+node scripts/staleness.ts run --base base.jsonl --out second/0.jsonl
+node scripts/staleness.ts read --base base.jsonl --first first --second second --out read
+```
+
+`due` compares the engines with the full run of `packages/site/data/stamps.json`. `base` reads the records of that full run. `read` gives the verdict of `stalenessVerdict` of `rigor-bench`:
+
+| Outcome | Status | Meaning |
+| --- | --- | --- |
+| `same` | 0 | Each compared case has the hash of the full run. |
+| `changed` | 1 | One or more cases moved. The text names them, and counts them by pack entry and by router. |
+| `no read` | 2 | A case has two hashes on one engine, has no result, or lost its record of the full run. |
+
+- A version of `rigor-bench` without `stalenessVerdict` gives `no read`, and the file `reads.json` has the hashes.
+- A change of the measure code also changes a hash. The read counts the moved cases with the same placement and the same routes.
+- The sample is a grid and not a random draw, so the read gives no rate for the other pairs.
+- A sample that matches does not prove that the cases outside the sample match.
+
+Run the sample in CI only. Some inputs have 1,000 boxes.
+
 ## The iteration pairs
 
 The iteration pairs are the joint strategy of L11: place, route, and place again. A lane pair of L13 sets the gaps one time, from the routes of the base pair. An iteration pair measures the corridors of each new layout from its real routes, and changes the gaps again. It stops when a round gives no gain. The default run has no iteration pairs. The option `--iterate on` of `pnpm bench run` and `pnpm bench plan` adds them, and the input `iterate` of `joint-bench.yml` gives that option.
