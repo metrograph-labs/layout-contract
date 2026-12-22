@@ -1,3 +1,4 @@
+import { isRecord } from "@mark1russell7/optional/read";
 import {
   boundsOf,
   convexCorners,
@@ -15,6 +16,7 @@ import {
 } from "./geometry.ts";
 import type { LayoutBox, LayoutContainer, LayoutInput, Obstacle, PairGap, Port } from "./input.ts";
 import { applyPack, type PackOutput } from "./output.ts";
+import { isPlace, isPoint, regionProblems } from "./output-check.ts";
 import { resizeProblems, shapeFits, sizeFits } from "./resize.ts";
 import { SHAPE_KIND_IDS, shapeKindProblem, type ShapeSupport } from "./shapes.ts";
 import { DEFAULT_TOLERANCE, EPS, RECORD_EPS } from "./tolerance.ts";
@@ -35,8 +37,10 @@ export function placedRect(box: LayoutBox): Rect | undefined {
  * - Version 2 counts two circles, and a circle in a circle container, by the distance of the centers. The other pairs stay on the bounding box.
  * - Version 3 counts a pair with a convex polygon by the separating axis theorem. The other box is a rectangle or a convex polygon, and neither box has a margin.
  *   A convex polygon without a margin in a convex container counts by its corners. The counts of the other inputs do not change.
+ * - Version 4 counts an output with a value that is not of the format. A box with a bad placement does not hide the breaks of the other boxes.
+ *   The counts of an output without a problem of `outputProblems` do not change.
  */
-export const HARD_RULE_VERSION = 3;
+export const HARD_RULE_VERSION = 4;
 
 /** A circle at its place on the board: its center and its radius, without a margin. */
 export interface PlacedCircle {
@@ -623,7 +627,7 @@ export function countObstacleHits(
 /**
  * This function counts the placements with a size outside the bounds of their box (`sizeFits`), or with a shape that does not fit (`shapeFits`).
  * The bounds are in the axes of the placed box: a turned box has the turned bounds. A placement without `w` or `h` keeps that size of the box.
- * A placement with a shape on a box without `resize.reshape` counts. A placement counts one time, also when its size and its shape both break.
+ * A placement with a shape on a box without `resize.reshape` counts, and a shape that is not a region counts. A placement counts one time, also when its size and its shape both break.
  * A placement of an id that is not in the input does not count.
  */
 export function countResizeBreaks(input: LayoutInput, output: PackOutput): number {
@@ -637,7 +641,7 @@ export function countResizeBreaks(input: LayoutInput, output: PackOutput): numbe
     const w = p.w ?? placed.w;
     const h = p.h ?? placed.h;
     const sized = (p.w === undefined && p.h === undefined) || sizeFits(placed, w, h);
-    if (!sized || (p.shape !== undefined && !shapeFits(placed, p.shape, w, h))) count++;
+    if (!sized || (p.shape !== undefined && !(regionProblems(p.shape, "").length === 0 && shapeFits(placed, p.shape, w, h)))) count++;
   }
   return count;
 }
@@ -652,11 +656,19 @@ export function countResizeBreaks(input: LayoutInput, output: PackOutput): numbe
  * Another box without a placement that is not in `overflow` breaks `complete`.
  * `size-kept` is in the result only when a box has `resize` or a placement has `w`, `h` or `shape` (`countResizeBreaks`).
  *
+ * A placement with a value that is not of the format, for example an `x` of NaN, is not a place (`outputProblems`):
+ * - Its box breaks `complete`, also when the box is in `overflow` or has a second placement. The other rules do not read the box.
+ * - A locked box breaks `locked-kept` in its place. The other rules read the box at its position of the input.
+ * - An obstacle with a bad move stays at its place. A `size` with a value that is not finite is one break of `in-container`.
+ *
  * `options` goes to `countOutside` for `in-container`.
  */
 export function packHard(input: LayoutInput, output: PackOutput, tolerance: number = DEFAULT_TOLERANCE.overlap, options: ContainerTest = {}): PackHard {
-  const after = applyPack(input, output);
-  const placed = new Set(output.placements.map((p) => p.id));
+  const given: PackOutput = { ...output, placements: output.placements.filter(isRecord) };
+  const bad = new Set(given.placements.filter((p) => !isPlace(p)).map((p) => p.id));
+  const placements = given.placements.filter((p) => !bad.has(p.id));
+  const after = applyPack(input, { ...output, placements, moved: output.moved.filter(isPoint) });
+  const placed = new Set(placements.map((p) => p.id));
   const out = new Set(output.overflow);
   const was = new Map(input.boxes.map((b) => [b.id, b]));
   let lockedMoved = 0;
@@ -671,16 +683,16 @@ export function packHard(input: LayoutInput, output: PackOutput, tolerance: numb
       kept.push(box);
     } else if (placed.has(box.id)) {
       kept.push(box);
-    } else if (!out.has(box.id)) {
+    } else if (bad.has(box.id) || !out.has(box.id)) {
       incomplete++;
     }
   }
   return {
     "no-overlap": countOverlaps(kept, tolerance, input.pairGaps) + countObstacleHits(kept, after.obstacles, tolerance),
-    "in-container": countOutside({ ...after, boxes: kept }, tolerance, options),
+    "in-container": countOutside({ ...after, boxes: kept }, tolerance, options) + (Number.isFinite(output.size.w) && Number.isFinite(output.size.h) ? 0 : 1),
     "locked-kept": lockedMoved,
     complete: incomplete,
-    ...(resizes(input, output) ? { "size-kept": countResizeBreaks(input, output) } : {}),
+    ...(resizes(input, given) ? { "size-kept": countResizeBreaks(input, given) } : {}),
   };
 }
 
