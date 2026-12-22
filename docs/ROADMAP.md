@@ -50,21 +50,21 @@ A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until th
 | L34 | in progress | P1 | The strategy space as data |
 | L52 | in progress | P1 | Measure joint space coverage, with a weekly trend that rises. The page gives the coverage of the whole space and its weekly change. Next: a design night on the current engines |
 | L81 | done | P2 | Memory gate over each family of the bench, then the dense-hubs peak (3.4-4.3 GB) |
-| L82 | later (parked to 11-11) | P2 | The bench scripts in TypeScript (rule typed-scripts of conventions 0.5.0) |
+| L82 | done | P2 | The bench scripts in TypeScript (rule typed-scripts of conventions 0.5.0). Left: the workflows still name `bench.mjs` and `sweep.mjs`, two files of one import. `notes/all-workflow-changes.workflow.patch` moves them |
 | L132 | in progress | P1 | A short run of chosen rows on each engine release, at most one a day. The page reads short runs, and a rule starts them. Next: the workflow that starts the rule |
 | L96 | in progress | P2 | Two named tables of the family `recorded` in `rigor-generators`, with source, license and date, as joint inputs (`joint-v4`) and size choices of the site. Left: a run of `joint-v4`, then the site drops the label "no bench result" |
 | L98 | done | P2 | Bench: run only chosen rows of the cover |
-| L94 | in progress | P1 | Circle items in the joint bench: one shared family and an exact hard rule in the contract (0.4.0), then the joint corpus. Part 1: the array `shapes` of `joint-v3` gives inputs to `hole-degree`, `circle-quasi-physical` and `exact-strip`. Part 2: the list of cover exceptions is empty, `joint.fill` reads the area of the true shape, and `route.through.shape` counts the routes through the true circle. Next: a run of `joint-v3` with the circle rows. Routes go around the box until highways routes around the true shape |
+| L94 | in progress | P1 | Circle items in the joint bench: one shared family and an exact hard rule in the contract (0.4.0), then the joint corpus. Part 1: the array `shapes` of `joint-v3` gives inputs to `hole-degree`, `circle-quasi-physical` and `exact-strip`. Part 2: the list of cover exceptions is empty, `joint.fill` reads the area of the true shape, and `route.through` counts the routes through the true circle. Next: a run of `joint-v3` with the circle rows. Routes go around the box until highways routes around the true shape |
 | L158 | in progress | P1 | A packer can give a box another size: `resize` bounds on a box, `w` and `h` on a placement, and the optional hard rule `size-kept` (0.9.6) |
 | L108 | done | P2 | The news of the site holds no typed version. The release page is the one list of versions |
 | L109 | later (parked to 11-11) | P2 | The point where two segments cross has its home in the contract, beside `segmentsCross`, and gives a point exactly when that function is true |
 | L105 | done 12-22 | P2 | State the key of the edges as a dimension (`edgeKey`), and do not read crossings alone across routers that share segments. `joint-v3` states the key (140 specs, 420 inputs), and the report reads the crossings with 2 partners, 2 control routers and by edge key ("The crossings with their partners" of `docs/JOINT-BENCH.md`) |
-| L103 | later (parked to 11-11) | P2 | A load factor for each shard from the router `straight`, so a time limit does not depend on the runner |
+| L103 | done 12-22 | P2 | A load factor for each shard from the router `straight`, so a time limit does not depend on the runner. `analyze` writes `shard-load.json`: the factors, the pairs near the budget, and the factor to an earlier run or the reason that the times do not compare (`docs/JOINT-BENCH.md`, "The load of a shard"). Next: read the skip rule for a pack entry again with the factors of the next budgeted run |
 | L104 | in progress | P1 | A response explorer on the site, from the records of a joint run. The builder, the sample of `response.json` and the page are done. The data file of a cover run on current engines is open |
 | L102 | later (parked to 11-11) | P2 | The strategy catalog: each strategy and option of an engine as JSON (`docs/STRATEGY-CATALOG.md`) |
 | L101 | done 11-08 | P0 | Bench: a shard with a deadline, a record for each pair, and a resume of a run |
 | L147 | done 12-22 | P1 | After an engine release, the joint bench measures again only the pairs whose engine output fingerprint changed. Part 3: the carry in `joint-bench.yml` (the input `carry`). Part 4: the nightly sweep keeps its configs over a release that changes no output |
-| L65 | in progress | P1 | One measure registry in layout-contract. Part 1: the entries of the joint measures with source, noise, normalization and cost, and the survey of the measures of the engines (`docs/MEASURE-REGISTRY.md`) |
+| L65 | code done 12-22 in the three repositories, waits for the next release of `packing` and of `highways` | P1 | One measure registry in layout-contract: the entries with source, noise, normalization and cost, and the survey of the measures of the engines (`docs/MEASURE-REGISTRY.md`). The survey keeps the range of each row of an engine |
 | L66 | done 12-22 | P1 | An objective spec with one evaluator (`docs/OBJECTIVE.md`): tiers, weights, targets and tolerances over the registry, and a tier form that no good term can pay for. The compare page ranks by a chosen objective. The joint bench computes the two stability measures (`packages/joint/src/stability.ts`) |
 | L148 | in progress | P1 | The strategy space as a package of its own (`@mark1russell7/strategy-space`): operators, combinators, the count of the grammar, screening and racing |
 | L159 | in progress | P1 | A catalog route for a stage option that is one value of another strategy (`{ strategy, fixed }`), so the check examines its params (0.9.7) |
@@ -101,11 +101,11 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L40 | later (parked to 11-11) | P2 | Confirm the first joint default |
 | L44 | done 12-22 | P2 | The atlas of the joint space (`docs/ATLAS.md`): one file for each epoch, with the theory, the response and the regions, and its part of the site |
 | L61 | later (parked to 11-11) | P2 | Promotion test of the 9 night-1 configs against the default lanes-sides |
-| L62 | blocked by L52 and L61 | P1 | Node layout by physics as a joint step |
+| L62 | code done 12-22, waits for the pairs of the bench on a new epoch | P1 | Node layout by physics as a joint step |
 | L72 | done 12-22 | P2 | Neat is a family of objectives, not one (`docs/OBJECTIVE-FAMILIES.md`): three definitions as data, and their leaders on the compare page |
 | L73 | done 12-22 | P2 | Clarity of structure: 3 macro and 4 micro measures in the registry, the objective `clarity`, and a choice on the compare page |
 | L127 | done | P1 | The page says that the data is current at the start of a run, and what it does not know |
-| L156 | next | P1 | Custom terms of the objective spec as Vex formulas over the measure record of one layout, after a bench of the cost of the evaluator (after L66, 11-18) |
+| L156 | code done 12-22, waits for the CI read of its cost | P1 | Custom terms of the objective spec as Vex formulas over the measure record of one layout (`docs/OBJECTIVE.md`, "A term as a formula"). The limit is 10 µs for each record |
 | L157 | next | P1 | A distribution axis for the shared layout families: a `DistributionSpec` for each size and aspect dimension, drawn with `sampler()` of `rigor-generators` (11-20) |
 
 ## Later
@@ -119,7 +119,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L25 | later | P3 | A cooperative time budget for portfolio() members |
 | L38 | later | P2 | A select rule learned on the joint records |
 | L48 | in progress (the run of the 14 pairs is open) | P2 | Route-first skeleton |
-| L50 | blocked by the order after L101 | P1 | Force-directed refinement after pack |
+| L50 | code done 12-22, waits for the pairs of the bench on a new epoch | P1 | Force-directed refinement after pack |
 | L53 | done 12-22 | P1 | Mark solved regions in the atlas (`docs/ATLAS.md`): a proof by a bound of the score, or by 4 weeks of one leader. No region is solved yet |
 | L67 | in progress | P2 | Any objective, answered post hoc by the atlas (`docs/OBJECTIVE.md`, "The answer from stored vectors"): the stored vectors, the best pair for each region and the page `objective.html`. The prediction for a new input beats one pair for all inputs in only 3 of 10 objectives. Next: a CI run writes the vectors, with more pairs and larger inputs |
 | L68 | in progress | P2 | One optimizer with pluggable energy terms (`docs/OPTIMIZER.md`): 8 terms, 4 moves and the named strategies as its starts. Next: its pairs in the bench, with a new epoch |
@@ -132,12 +132,12 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L87 | done | P3 | Move the boxes and the bend points in one pass |
 | L88 | in progress | P3 | Compact the layout after the route |
 | L89 | done | P3 | A route demand map in the cost of the packer |
-| L90 | later | P3 | Search the objective against real routes |
-| L91 | later | P3 | Align linked boxes so that the edges are straight |
-| L92 | later | P3 | A learned route proxy for the placer |
+| L90 | done | P3 | Search the objective against real routes |
+| L91 | done | P3 | Align linked boxes so that the edges are straight |
+| L92 | done | P3 | A learned route proxy for the placer |
 | L121 | later | P3 | The local `permutation` of the strategy space uses `Random.shuffle` of `@mark1russell7/rigor-generators`, after a byte-equal read. |
-| L106 | later | P2 | One name for routes through a shape: `route.through` takes the true shape when the measure of the router is on npm, and the extra key stops |
-| L107 | later | P2 | An exact rule for a circle beside another shape kind, an obstacle or a polygon container, due 2026-11-28 |
+| L106 | done 12-22 | P2 | One name for routes through a shape: `route.through` takes the true shape (rule version 2, `THROUGH_RULE`), and the extra key is retired. A test holds the count of `highways` equal to `countLinksThroughShapes` of the contract, on each circle board of `joint-v3` with three routers. The page states the rule version |
+| L107 | done 12-22 | P2 | An exact rule for a circle beside another shape kind, an obstacle or a polygon container (`docs/SHAPES.md`, "The rule on a circle beside another shape"). Version 5 of the hard rules has it. Next: `packing` reads `signedRegionDistance` after a release |
 | L117 | in progress | P2 | One timed run over 60 s on the joint runner, with a same-twice check that can go red and its flip. The check, the plan and the sentinels are ready. Next: the workflow options and the first run with a plan |
 | L133 | done | P2 | The epoch key changes when the joint space changes |
 

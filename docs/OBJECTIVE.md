@@ -87,6 +87,26 @@ A person can tell which of two layouts is better more easily than the weight of 
 
 The model has two limits. It reads the side of a difference and not its size. The weights belong to the inputs of the choices: another kind of input can need other weights.
 
+## A term as a formula
+
+A term reads one measure. A person can also want a value that no engine measures, for example the empty share plus one tenth of the turns. The joint package takes such a term as a formula of Vex.
+
+- `vexTerms(terms, registry)` in `packages/joint/src/vex-terms.ts` takes the terms. Each term is a formula with the registry row of its value: the unit, the direction and the range.
+- The id of a term starts with `custom.`, so it does not replace a measure of an engine. `vexTermProblems` gives the faults of a term as text.
+- The formula reads the measure record of one layout. `measureRef(id, state)` makes the reference to one measure. The formula sees no other layout.
+- The result has a registry with the new rows, and `candidate`, which puts the values into the measures of a layout. `rankByObjective` has no change, and an objective names the term as each other measure.
+- A layout without a measure of the formula has no value, and also a layout whose value is not finite. The evaluator gives them the loss 1 and names the term in `missing`.
+
+The formula is data, so a page can keep it, send it and show its trace. A test holds that a formula and the same math in plain code give equal ranks on each record.
+
+### The cost of a formula
+
+The formulas ship only when they are cheap. The rule is from before the first run: a ranking with one formula takes at most 10 µs for each record. Thus 1,500 records rank in one frame of 16 ms.
+
+`node scripts/vex-terms.ts --records <dir>` of the joint package times the ranking on the records of a run. It times the same objective with plain data only, and two equal copies of the arm with the formula. `budgetVerdict` of `@mark1russell7/rigor-bench` compares the interval of the time with the limit. The read decides nothing when the medians of the two copies differ by more than 2 µs.
+
+There is no read from CI yet, so the site does not offer a formula. `notes/all-workflow-changes.workflow.patch` adds the read to the job `analyze` of the joint bench.
+
 ## The answer from stored vectors
 
 A run stores the measures of each layout, and an objective only reads measures. So a new objective needs no new run. The module `packages/joint/src/vectors.ts` answers it from a file of measure vectors.

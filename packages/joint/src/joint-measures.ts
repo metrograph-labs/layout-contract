@@ -1,7 +1,6 @@
 // The joint measures of `docs/JOINT-MEASURES.md`. They score a pack and a route of one input together.
-import { boxArea, countLinksThroughShapes, marginSides, segmentsCross, type LayoutBox, type LayoutEdge } from "@mark1russell7/layout-contract";
+import { boxArea, marginSides, segmentsCross, type LayoutBox, type LayoutEdge } from "@mark1russell7/layout-contract";
 import { spearman as rankCorrelation } from "@mark1russell7/rigor-statistics";
-import { THROUGH_SHAPE } from "./pass-through.ts";
 
 /** A point of a route. */
 export interface JointPoint {
@@ -35,8 +34,6 @@ export interface PlacementFacts {
   readonly straight: ReadonlyMap<string, number>;
   /** The value of `joint.straight.crossings`. */
   readonly crossings: number;
-  /** The placed boxes and the end boxes of each edge, only on a board with a circle. `routesThroughShapes` reads them. */
-  readonly shapes?: { readonly boxes: readonly LayoutBox[]; readonly ends: ReadonlyMap<string, LayoutEdge> };
 }
 
 /** A placed box: a box with its position. */
@@ -68,22 +65,6 @@ export function shapeArea(box: LayoutBox): number {
   return boxArea(box) ?? box.w * box.h;
 }
 
-/**
- * This function counts the routes that go through the true shape of a box that is not one of their ends (`countLinksThroughShapes` of the contract).
- * A board with no circle gives `undefined`, because the count of the router is exact there.
- */
-export function routesThroughShapes(facts: Pick<PlacementFacts, "shapes">, routes: readonly JointRoute[]): number | undefined {
-  if (facts.shapes === undefined) return undefined;
-  const { boxes, ends } = facts.shapes;
-  return countLinksThroughShapes(
-    boxes,
-    routes.flatMap((r) => {
-      const edge = ends.get(r.edge);
-      return edge === undefined ? [] : [{ source: edge.source, target: edge.target, points: r.points }];
-    }),
-  );
-}
-
 /** This function gives the box with its margin. */
 function withMargin(box: Placed): JointRect {
   const m = marginSides(box.margin);
@@ -107,8 +88,7 @@ export function placementFacts(boxes: readonly LayoutBox[], edges: readonly Layo
     segments.push({ source: edge.source, target: edge.target, a, b });
     straight.set(edge.id, Math.abs(a.x - b.x) + Math.abs(a.y - b.y));
   }
-  const shapes = placed.some((b) => b.shape?.kind === "circle") ? { boxes: placed, ends: new Map(edges.map((e) => [e.id, e])) } : undefined;
-  return { scale: Math.sqrt(area), area, bounds: rectHull(placed.map(withMargin)), straight, crossings: straightCrossings(segments), ...(shapes === undefined ? {} : { shapes }) };
+  return { scale: Math.sqrt(area), area, bounds: rectHull(placed.map(withMargin)), straight, crossings: straightCrossings(segments) };
 }
 
 /** The straight segment of one edge: the ids of its end boxes, and the centers of the two boxes. */
@@ -213,7 +193,6 @@ export function spearman(xs: readonly number[], ys: readonly number[]): number |
 /**
  * This function gives the `joint.*` measures of one pack and one route, without the time.
  * An input without edges has no `joint.straight.*`, `joint.spill`, `joint.route.length` or `joint.proxy.rank` values.
- * An input with a circle and with edges also has `THROUGH_SHAPE`.
  * A board without boxes has `joint.fill` 1 and `joint.aspectError` 0, as `pack.fill` and `pack.aspectError` of `packing`.
  */
 export function jointMeasures(facts: PlacementFacts, routes: readonly JointRoute[], edgeCount: number, targetAspect = 1): Record<string, number> {
@@ -226,8 +205,6 @@ export function jointMeasures(facts: PlacementFacts, routes: readonly JointRoute
   out["joint.aspectError"] = hull !== undefined && hull.w > 0 && hull.h > 0 ? Math.abs(Math.log(hull.w / hull.h) - Math.log(targetAspect)) : 0;
   if (edgeCount === 0 || facts.straight.size === 0) return out;
 
-  const through = routesThroughShapes(facts, routes);
-  if (through !== undefined) out[THROUGH_SHAPE] = through;
   let total = 0;
   let inside = 0;
   const routeLength = new Map<string, number>();

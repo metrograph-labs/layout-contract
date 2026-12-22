@@ -1,6 +1,6 @@
 // The messages between the joint pages and their worker, and the view of one pair. The worker packs and routes, and the page draws.
 import type { IterEntry, LaneEntry } from "@layout-contract/joint/browser";
-import { passThroughOf } from "@layout-contract/joint/pass-through";
+import { passThroughOf, THROUGH_RULE } from "@layout-contract/joint/pass-through";
 import type { LayoutRecord, StageChoice } from "@mark1russell7/layout-contract";
 import type { PackChoice, RouterChoice } from "./catalog.ts";
 
@@ -108,10 +108,10 @@ export interface PairParts {
   readonly routes?: readonly { readonly points: readonly { readonly x: number; readonly y: number }[] }[];
 }
 
-/** This function gives the text of the routes through a box. On an input with a circle, the count by the box stays beside it, with its meaning. */
+/** This function gives the text of the routes through a box. On an input with a circle, it states the rule version, and the count by the box stays beside it with its meaning. */
 export function throughText(view: Pick<PairView, "breaks" | "throughByBox">): string {
   const count = String(view.breaks["route.no-pass-through"] ?? 0);
-  return view.throughByBox === undefined ? count : `${count} (${view.throughByBox} by box, not a fault)`;
+  return view.throughByBox === undefined ? count : `${count} by the true shape, rule version ${THROUGH_RULE} (${view.throughByBox} by box, not a fault)`;
 }
 
 /** This function gives the view of one pair from its record, its packed boxes and its routes. */

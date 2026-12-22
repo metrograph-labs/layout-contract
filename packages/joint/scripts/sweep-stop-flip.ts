@@ -40,7 +40,7 @@ function runCopy(root: string, name: string, configs: readonly string[]): StopFl
   const out = join(dir, "records");
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "plan.json"), JSON.stringify(planOf(configs)));
-  const script = join(import.meta.dirname, "sweep.mjs");
+  const script = join(import.meta.dirname, "sweep.ts");
   const at = Date.now();
   const args = [script, "run", "--plan", dir, "--shard", "0", "--out", out, "--deadline-minutes", "0.1", "--hard-deadline-minutes", String(HARD_DEADLINE_MINUTES)];
   const { status } = spawnSync(process.execPath, args, { stdio: "inherit", cwd: join(import.meta.dirname, "..") });

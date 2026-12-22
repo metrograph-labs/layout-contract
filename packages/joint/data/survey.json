@@ -73,7 +73,7 @@
       "idea": null,
       "related": ["L14", "L56"],
       "status": "queued",
-      "note": "L62 names constrained stress with no overlap. Port.along (L56) gives the position of a port on its side. No repo runs this method.",
+      "note": "An analog is in the code, and its pairs wait for a run of the bench. The method `stress` of the placement by physics has a warm start and no overlap. It has no ports and no flow. Port.along (L56) gives the position of a port on its side.",
       "checked": { "by": "page", "page": "https://arxiv.org/abs/1408.4626", "claim": "page" },
       "round": 1
     },
@@ -97,8 +97,8 @@
       "itemTitle": "Align linked boxes so that the edges are straight",
       "idea": "straight-align",
       "related": ["L50", "L62"],
-      "status": "queued",
-      "note": "Placement moves so that the route needs no bend. The joint measures joint.straight.crossings and joint.straight.length can score this. The packing catalog has overlap removal, and no row that aligns linked boxes.",
+      "status": "built",
+      "note": "An analog is built, not this algorithm. The term and the move `align` put linked boxes on one line, so that an edge can be one straight line. The alignment is a soft cost, not a hard constraint. The result has no gain (docs/CO-OPTIMIZATION.md).",
       "checked": { "by": "page", "page": "https://arxiv.org/abs/1308.6368", "claim": "page" },
       "round": 1
     },
@@ -579,8 +579,8 @@
       "itemTitle": "A learned route proxy for the placer",
       "idea": "route-proxy",
       "related": ["L16"],
-      "status": "queued",
-      "note": "L16 picks a pair of strategies, and it does not train a placer. No repo trains a policy over the pair.",
+      "status": "rejected",
+      "note": "L92 is built with a linear proxy of the route length. No repository trains a policy with reinforcement learning over the pair, and no item plans it.",
       "checked": { "by": "page", "page": "https://arxiv.org/abs/2111.00234", "claim": "page" },
       "round": 1
     },
@@ -604,8 +604,8 @@
       "itemTitle": "A learned route proxy for the placer",
       "idea": "route-proxy",
       "related": ["L12", "L68"],
-      "status": "queued",
-      "note": "The joint bench records real routes, and they can train a proxy. The measure joint.proxy.rank tells how well the straight length predicts the route length today. The surrogate of packages/joint predicts the score of a config, and it is not a term of a placer.",
+      "status": "built",
+      "note": "An analog is built, not this algorithm. `fitRouteProxy` learns the route length from real routes, and the arm `proxy` uses it as a cost term of the placer. The proxy is linear, with no graph network and no gradient.",
       "checked": { "by": "page", "page": "https://arxiv.org/abs/2406.02651", "claim": "page" },
       "round": 1
     },
@@ -629,8 +629,8 @@
       "itemTitle": "Search the objective against real routes",
       "idea": "objective-evolve",
       "related": ["L66", "L68"],
-      "status": "queued",
-      "note": "L66 makes an objective into data, and L68 gives it energy terms. Then a search can change the weights of the terms against real routes. No repo does this.",
+      "status": "built",
+      "note": "An analog is built, not this algorithm. `searchPlacerObjective` changes the weights of the terms against real routes. It does not change the form of the objective. The result has no gain over the term `wire` (docs/CO-OPTIMIZATION.md).",
       "checked": { "by": "page", "page": "https://arxiv.org/abs/2607.17398", "claim": "page" },
       "round": 1
     },

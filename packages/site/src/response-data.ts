@@ -1,11 +1,11 @@
 // The data file of the response explorer (`data/response/<run>.json`): its form, its check and its words.
-// The build and the page read this file. The script scripts/joint-data.mjs makes the data file from the `response.json` of a joint report.
+// The build and the page read this file. The script scripts/joint-data.ts makes the data file from the `response.json` of a joint report.
 import { openRecord } from "@mark1russell7/site-pages/explorer";
 
 /** The schema of a data file of the explorer. */
 export const RESPONSE_SCHEMA = "site-response/1";
 
-/** The schema of the file `response.json` that `bench.mjs analyze` writes. */
+/** The schema of the file `response.json` that `bench.ts analyze` writes. */
 export const REPORT_SCHEMA = "joint-response/1";
 
 /** The most characters of a data file. The page loads the whole file, and a sample of 3636 records has approximately 4 million. */

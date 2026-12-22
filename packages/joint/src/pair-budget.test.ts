@@ -71,7 +71,7 @@ describe("budgetMarginError", () => {
 // The two limits of the margin are in the workflow and in the script. A change of one of them fails this test (L142).
 describe("the limits of a bench shard", () => {
   const workflow = readFileSync(new URL("../../../.github/workflows/joint-bench.yml", import.meta.url), "utf8").split("\n");
-  const bench = readFileSync(new URL("../scripts/bench.mjs", import.meta.url), "utf8");
+  const bench = readFileSync(new URL("../scripts/bench.ts", import.meta.url), "utf8");
   const at = workflow.findIndex((line) => line.trim() === "- name: Run one shard");
   const end = workflow.findIndex((line, i) => i > at && line.trim().startsWith("- name:"));
   const step = workflow.slice(at, end);

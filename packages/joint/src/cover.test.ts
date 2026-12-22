@@ -1,8 +1,8 @@
 import { allStrategies } from "@mark1russell7/packing";
-import { listStrategies, MEMBER_FORMS, routerStrategies, STRATEGIES } from "@mark1russell7/highways";
+import { KEYED_STRATEGIES, listStrategies, MEMBER_FORMS, routerStrategies, STRATEGIES } from "@mark1russell7/highways";
 import { describe, expect, it } from "vitest";
 import { BASELINE } from "./analysis.ts";
-import { chosenOptions, COVER_EXCEPTIONS, COVER_PACKS, COVER_ROUTERS, coverEntries, coverOptions, coverPairs, coverRouters, packStrategyIds } from "./cover.ts";
+import { chosenOptions, COVER_EXCEPTIONS, COVER_PACKS, COVER_ROUTERS, coverEntries, coverOptions, coverPairs, coverRouters, fullCoverPairs, packStrategyIds } from "./cover.ts";
 import { jointInput, jointSpecs, SET_V2, SET_V3 } from "./corpus.ts";
 import { jointRegistry } from "./families.ts";
 import { OPEN_ROUTERS, PACK_ENTRIES, pairId, pairRuns, ROUTERS } from "./runner.ts";
@@ -67,6 +67,59 @@ describe("the cover of the catalogs", () => {
   it("is far smaller than the full cross product", () => {
     const { packs, routers, pairs } = coverOptions();
     expect(pairs!.length).toBeLessThan((packs!.length * routers!.length) / 4);
+  });
+});
+
+describe("a cover that grows", () => {
+  const plain = coverOptions().pairs!;
+  const strategies = new Map([...PACK_ENTRIES, ...coverEntries()].map((e) => [e.id, e.strategy]));
+  const keyOf = (pair: string): string => pairId(strategies.get(packOf(pair))!, routerOf(pair));
+
+  it("ends with each strategy and each keyed router as a pair, and gives each id once", () => {
+    const full = fullCoverPairs();
+    const registry = [...listStrategies(KEYED_STRATEGIES, "router"), ...listStrategies(KEYED_STRATEGIES, "highway")].map((s) => s.name);
+    const wanted = packStrategyIds().flatMap((strategy) => [...new Set(registry)].map((router) => pairId(strategy, router)));
+    const have = new Set(full.map(keyOf));
+    expect(wanted.filter((pair) => !have.has(pair))).toEqual([]);
+    // The growth adds no member form of the portfolio, because a member form is not in the registry.
+    expect(full.slice(plain.length).filter((pair) => !registry.includes(routerOf(pair)))).toEqual([]);
+    expect(new Set(full).size).toBe(full.length);
+  });
+
+  it("starts with the plain cover, and adds only pairs that no entry of the strategy has", () => {
+    const full = fullCoverPairs();
+    expect(full.slice(0, plain.length)).toEqual(plain);
+    const seen = new Set(plain.map(keyOf));
+    const twice = full.slice(plain.length).filter((pair) => seen.has(keyOf(pair)) || seen.add(keyOf(pair)) === undefined);
+    expect(twice).toEqual([]);
+  });
+
+  it("keeps each pair of a smaller size, so a carry keeps their records", () => {
+    const small = coverOptions(plain.length + 40).pairs!;
+    const large = coverOptions(plain.length + 90).pairs!;
+    expect(small).toHaveLength(plain.length + 40);
+    expect(large.slice(0, small.length)).toEqual(small);
+    expect(coverOptions(plain.length).pairs).toEqual(plain);
+    expect(coverOptions(1e6).pairs).toEqual(fullCoverPairs());
+  });
+
+  it("spreads each step over the strategies and the routers", () => {
+    const count = packStrategyIds().length;
+    const step = fullCoverPairs().slice(plain.length, plain.length + count);
+    // The first turns skip some pairs of the plain cover, so one step can take a strategy two times.
+    expect(new Set(step.map(packOf)).size).toBeGreaterThan(count / 2);
+    expect(new Set(step.map(routerOf)).size).toBeGreaterThan(count / 2);
+  });
+
+  it("stops on a size below the plain cover, and on a part of a pair", () => {
+    expect(() => coverOptions(plain.length - 1)).toThrow(RangeError);
+    expect(() => coverOptions(plain.length + 0.5)).toThrow(RangeError);
+  });
+
+  it("runs a chosen pair that is not in the plain cover", () => {
+    const pair = fullCoverPairs().at(-1)!;
+    expect(plain).not.toContain(pair);
+    expect(chosenOptions([pair]).pairs).toEqual([BASELINE, pair]);
   });
 });
 

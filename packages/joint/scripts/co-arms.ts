@@ -51,9 +51,9 @@ taken.forEach((input, i) => {
 const results = coResults(rows);
 const ratio = (r: { readonly ratio: number; readonly low: number; readonly high: number } | undefined): string => (r === undefined ? "no value" : `${r.ratio.toFixed(3)} [${r.low.toFixed(3)}, ${r.high.toFixed(3)}]`);
 console.log(`${taken.length} inputs of ${new Set(taken.map((i) => i.family)).size} families, ${steps} tries.`);
-console.log("| Pair | Arm | Inputs: better, worse, equal | Families: won, lost | p (Holm) | Hard breaks: before, after | Fill | Route length | Crossings |");
-console.log("| --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+console.log("| Pair | Arm | Inputs: better, worse, equal | Families: won, lost | p (Holm) | Hard breaks: before, after | Fill | Route length | Crossings | Turn of a route | Gaps: more even, less even |");
+console.log("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
 for (const r of results)
-  console.log(`| \`${r.base}\` | \`${r.arm}\` | ${r.better}, ${r.worse}, ${r.tie} | ${r.wins}, ${r.losses} | ${r.pHolm.toPrecision(2)} | ${r.hard.join(", ")} | ${ratio(r.ratios["joint.fill"])} | ${ratio(r.ratios["joint.route.length"])} | ${ratio(r.ratios["route.crossings.pairs"])} |`);
+  console.log(`| \`${r.base}\` | \`${r.arm}\` | ${r.better}, ${r.worse}, ${r.tie} | ${r.wins}, ${r.losses} | ${r.pHolm.toPrecision(2)} | ${r.hard.join(", ")} | ${ratio(r.ratios["joint.fill"])} | ${ratio(r.ratios["joint.route.length"])} | ${ratio(r.ratios["route.crossings.pairs"])} | ${ratio(r.ratios["route.turn.mean"])} | ${r.gaps.join(", ")} |`);
 const r6 = (x: number): number => Number(x.toPrecision(7));
 if (args.out !== undefined) writeFileSync(args.out, JSON.stringify({ schema: CO_SCHEMA, epoch: epochName(args.corpus), corpus: args.corpus, seeds, steps, maxBoxes, results, rows: rows.map((r) => ({ ...r, measures: Object.fromEntries(Object.entries(r.measures).map(([k, v]) => [k, r6(v)])) })) }) + "\n");

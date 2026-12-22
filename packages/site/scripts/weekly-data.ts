@@ -60,7 +60,7 @@ function refresh(stamps: ReturnType<typeof readStamps>, weekly: WeeklyRun, dir: 
   const versions = Object.entries(engines).map(([name, version]) => `${name}=${version}`).join(",");
   const facts = ["--run", id, "--date", weekly.createdAt.slice(0, 10), "--item", "weekly", "--versions", versions, "--cover", "on"];
   try {
-    run(process.execPath, [join(site, "scripts", "joint-data.mjs"), join(dir, "report", "report.json"), ...facts, "--carry", carry, "--measured-run", measured.run, "--measured-date", measured.date]);
+    run(process.execPath, [join(site, "scripts", "joint-data.ts"), join(dir, "report", "report.json"), ...facts, "--carry", carry, "--measured-run", measured.run, "--measured-date", measured.date]);
     const text = `${JSON.stringify(withRun(stamps, weekly, engines), null, 2)}\n`;
     const faults = stampFaults(readStamps(text), JSON.parse(readFileSync(dataFile(id), "utf8")) as JointData);
     if (faults.length > 0) throw new Error(faults.join(" "));
@@ -94,7 +94,7 @@ function refreshShapes(dir: string): void {
   run("gh", ["run", "download", id, "-R", REPO, "-n", "joint-report", "-D", join(dir, "shapes")]);
   const versions = Object.entries(engines).map(([name, version]) => `${name}=${version}`).join(",");
   const facts = ["--run", id, "--date", shape.createdAt.slice(0, 10), "--item", "shapes", "--versions", versions, "--corpus", SHAPE_CORPUS, "--short", "on"];
-  run(process.execPath, [join(site, "scripts", "joint-data.mjs"), join(dir, "shapes", "report.json"), ...facts]);
+  run(process.execPath, [join(site, "scripts", "joint-data.ts"), join(dir, "shapes", "report.json"), ...facts]);
   console.log(`weekly-data: the site has the shape run ${id} of ${shape.createdAt} (${versions}).`);
 }
 

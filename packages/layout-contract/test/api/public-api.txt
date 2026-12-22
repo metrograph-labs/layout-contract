@@ -594,6 +594,7 @@ shapesOf: build/measures.chunk.d.ts#shapesOf
 shapesOverlap: build/index.d.ts#shapesOverlap
 sharedDimension: build/index.d.ts#sharedDimension
 siblingEdges: build/index.d.ts#siblingEdges
+signedRegionDistance: build/measures.chunk.d.ts#signedRegionDistance
 sizeBoundsOf: build/index.d.ts#sizeBoundsOf
 sizeFits: build/index.d.ts#sizeFits
 sizeSpreadStep: build/index.d.ts#sizeSpreadStep
@@ -1148,7 +1149,7 @@ export interface GridSearch {
 }
 
 ### build/index.d.ts#HARD_RULE_VERSION
-export declare const HARD_RULE_VERSION = 4;
+export declare const HARD_RULE_VERSION = 5;
 
 ### build/index.d.ts#HIGHLIGHT_OBJECTIVE
 export declare const HIGHLIGHT_OBJECTIVE: Objective;
@@ -3381,6 +3382,9 @@ declare function shapeSupportProblems(uses: readonly ShapeSupport[]): string[];
 
 ### build/measures.chunk.d.ts#shapesOf
 declare function shapesOf(use: Pick<ShapeSupport, "shapes">): readonly ShapeKind[];
+
+### build/measures.chunk.d.ts#signedRegionDistance
+declare function signedRegionDistance(p: Point, region: Region): number;
 
 ### build/measures.chunk.d.ts#snapRect
 declare function snapRect(rect: Rect): Rect;
