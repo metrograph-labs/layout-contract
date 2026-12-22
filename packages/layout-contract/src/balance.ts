@@ -69,7 +69,7 @@ function rectDistance(a: Rect, b: Rect): number {
 /** The count of boxes in a leaf of the tree of `nearestGaps`. */
 const GAP_LEAF = 8;
 
-/** A node of the tree of `nearestGaps`: the bounding box of the boxes below it, and either its two children or the indices of its boxes. */
+/** A node of the tree of `nearestGaps`. It holds the bounding box of its boxes. It has two children, or it has the indices of its boxes. */
 interface GapNode {
   readonly x0: number;
   readonly y0: number;
