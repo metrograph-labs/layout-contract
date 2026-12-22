@@ -100,6 +100,22 @@ describe("promoteConfigs", () => {
     expect(row.passed).toBe(true);
   });
 
+  it("does not pass a config with a hard break on an input where the incumbent has none", () => {
+    // The incumbent also misses the floor there by its excess area, so its score is 0 too, and the score does not show the break.
+    const at = INPUTS[0]!.id;
+    const made = [...records, ...INPUTS.map((input) => record("clean", input, 0.1))].map((r) => {
+      if (r.input !== at) return r;
+      if (r.strategy === incumbent) return { ...r, measures: { ...r.measures, "pack.overflow.excessArea": 0.02 } };
+      return r.strategy === rows[0]!.id ? { ...r, hard: { ...r.hard, "pack.no-overlap": 1 } } : r;
+    });
+    const report = promoteConfigs(made, INPUTS, rows, incumbent);
+    const row = report.rows[0]!;
+    expect(row).toMatchObject({ incomplete: 0, overAa: true, worseGuards: [], unreadGuards: [], hardBreaks: [at] });
+    expect(row.compare?.better).toBe(true);
+    expect(row.passed).toBe(false);
+    expect(promoteMarkdown(report)).toContain("| More breaks |");
+  });
+
   it("gives the changes in the units of a reader", () => {
     const row = promoteConfigs(records, INPUTS, rows, incumbent).rows[0]!;
     expect(row.units.find((u) => u.id === "crossings")?.change).toBeCloseTo(-30);

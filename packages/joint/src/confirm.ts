@@ -1,7 +1,7 @@
 // The confirmation of the first joint default (`docs/JOINT-BENCH.md`, roadmap item L40). It reads the records of a run on fresh seeds and gives a decision. It has no input or output of its own.
 import { JOINT_MEASURES, verdict, type LayoutRecord, type VerdictResult, type VerdictSignTest } from "@mark1russell7/layout-contract";
 import { holm, quantileSorted } from "@mark1russell7/rigor-statistics";
-import { cellValues, HEADLINE, indexRecords, scoreOf, type AnalysisInput, type CellValues } from "./analysis.ts";
+import { cellValues, hardOf, HEADLINE, indexRecords, scoreOf, type AnalysisInput, type CellValues } from "./analysis.ts";
 import { iterEntries, ITER_VARIANTS, laneEntries, LANE_VARIANTS, type IterEntry, type LaneEntry } from "./lanes.ts";
 import { familyOf } from "./memory-gate.ts";
 import { SWEEP_LEVEL, SWEEP_TIE } from "./sweep.ts";
@@ -142,6 +142,8 @@ export interface ConfirmReport {
   readonly guardCount: number;
   /** The guards with no paired value for the chosen cap against the incumbent. A guard that nothing reads is not a clean guard. */
   readonly unreadGuards: readonly string[];
+  /** The headline inputs where the chosen cap has more hard breaks than the incumbent. */
+  readonly hardBreaks: readonly string[];
   readonly confirmed: boolean;
   /** The conditions of `confirmed`, each with its value. */
   readonly conditions: Readonly<Record<string, boolean>>;
@@ -223,6 +225,17 @@ export function worseGuards(records: readonly LayoutRecord[], a: string, b: stri
   return out;
 }
 
+/**
+ * This function gives the inputs where the pair `b` has more hard breaks than the pair `a`, in the order of `inputs`.
+ * The score is 0 for each miss of the floor, so it does not show a new break on an input where `a` also misses the floor.
+ */
+export function moreHardBreaks(records: readonly LayoutRecord[], inputs: readonly AnalysisInput[], a: string, b: string): string[] {
+  const breaks = (pair: string): Map<string, number> => new Map(records.filter((r) => r.strategy === pair).map((r) => [r.input, hardOf(r, HEADLINE.rule, HEADLINE.cap)]));
+  const left = breaks(a);
+  const right = breaks(b);
+  return inputs.map((i) => i.id).filter((id) => (right.get(id) ?? 0) > (left.get(id) ?? Infinity));
+}
+
 /** This function finds one comparison of a scope. */
 function compareOf(scope: ConfirmScope, a: string, b: string): ConfirmCompare {
   const found = scope.compares.find((c) => c.a === a && c.b === b);
@@ -236,6 +249,7 @@ function compareOf(scope: ConfirmScope, a: string, b: string): ConfirmCompare {
  * - The chosen cap is better than each baseline, after the Holm correction.
  * - It is not worse than the incumbent or the base pair. This test is a veto, so it reads the label with no correction. A correction makes a veto weaker.
  * - Against the incumbent, no guard is worse and each guard has values.
+ * - No headline input has more hard breaks of the chosen cap than of the incumbent.
  * - Each pair has a record on each headline input, so a lost shard cannot change the decision.
  */
 export function confirmDefault(records: readonly LayoutRecord[], inputs: readonly AnalysisInput[]): ConfirmReport {
@@ -248,6 +262,7 @@ export function confirmDefault(records: readonly LayoutRecord[], inputs: readonl
   const guards = [CONFIRM_ITER3, CONFIRM_ITER2].flatMap((b) => [CONFIRM_INCUMBENT, CONFIRM_BASE].flatMap((a) => worseGuards(live, a, b)));
   const guardCount = guards.filter((g) => g.a === CONFIRM_INCUMBENT && g.b === chosen).length;
   const unreadGuards = CONFIRM_GUARDS.filter((g) => !guardRead(live, g, CONFIRM_INCUMBENT, chosen)).map((g) => g.id);
+  const hardBreaks = moreHardBreaks(live, headlineInputs, CONFIRM_INCUMBENT, chosen);
   const conditions = {
     complete: headline.incomplete === 0,
     ...Object.fromEntries(CONFIRM_BASELINES.map((a) => [`better than ${a}`, compareOf(headline, a, chosen).better])),
@@ -255,8 +270,9 @@ export function confirmDefault(records: readonly LayoutRecord[], inputs: readonl
     "not worse than the base pair": compareOf(headline, CONFIRM_BASE, chosen).label !== "worse",
     "no worse guard": guardCount === 0,
     "each guard read": unreadGuards.length === 0,
+    "no new hard break": hardBreaks.length === 0,
   };
-  return { schema: "joint-confirm/1", seeds: CONFIRM_SEEDS, tie: SWEEP_TIE, level: SWEEP_LEVEL, headline, stress, chosen, worseGuards: guards, guardCount, unreadGuards, confirmed: Object.values(conditions).every((c) => c), conditions };
+  return { schema: "joint-confirm/1", seeds: CONFIRM_SEEDS, tie: SWEEP_TIE, level: SWEEP_LEVEL, headline, stress, chosen, worseGuards: guards, guardCount, unreadGuards, hardBreaks, confirmed: Object.values(conditions).every((c) => c), conditions };
 }
 
 /** This function gives a number with 3 decimals and a sign. */
@@ -294,6 +310,8 @@ export function confirmMarkdown(report: ConfirmReport): string {
     `## The worse guards: ${report.guardCount} for the chosen cap against the incumbent`,
     "",
     `The guards with no value: ${report.unreadGuards.length === 0 ? "none" : report.unreadGuards.join(", ")}.`,
+    "",
+    `The headline inputs with more hard breaks than the incumbent: ${report.hardBreaks.length}${report.hardBreaks.length === 0 ? "" : ` (${report.hardBreaks.join(", ")})`}.`,
     "",
     "| Candidate | Against | Measure | Mean | n |",
     "|---|---|---|---:|---:|",
