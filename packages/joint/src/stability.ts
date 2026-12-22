@@ -3,6 +3,7 @@
 import { frechet } from "@mark1russell7/highways";
 import type { LayoutInput, StrategyConfig } from "@mark1russell7/layout-contract";
 import { deriveSeed, random } from "@mark1russell7/rigor-generators";
+import { mean } from "@mark1russell7/rigor-statistics";
 import { hashOf } from "./corpus.ts";
 import { placementFacts, type JointRoute } from "./joint-measures.ts";
 import { pairRuns, type PairRun, type RunOptions } from "./runner.ts";
@@ -75,7 +76,7 @@ export function jointStability(base: JointLayout, variant: JointLayout): JointSt
     }),
   ].map((m) => m / width);
   if (moves.length === 0) return undefined;
-  return { mean: moves.reduce((s, m) => s + m, 0) / moves.length, moved: moves.filter((m) => m > MOVED_MIN).length / moves.length, stays: moves.length };
+  return { mean: mean(moves), moved: moves.filter((m) => m > MOVED_MIN).length / moves.length, stays: moves.length };
 }
 
 /** This function gives the layout of a run, or `undefined` for a skipped pair. */
