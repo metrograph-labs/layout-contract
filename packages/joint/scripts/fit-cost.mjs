@@ -25,11 +25,10 @@
 // The margin of a spec is the q90 of real / predicted over its seeds. The default margin is the q90 over all inputs.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { jointCorpus, laneEntries, lanePasses, PACK_ENTRIES, parseCostModel, ROUTERS, SET_V2, SETS } from "../src/index.ts";
+import { jointCorpus, laneEntries, lanePasses, PACK_ENTRIES, parseCliOptions, parseCostModel, ROUTERS, SET_V2, SETS } from "../src/index.ts";
 
 const rest = process.argv.slice(2);
-const args = {};
-for (let i = 0; i < rest.length; i += 2) args[rest[i].replace(/^--/, "")] = rest[i + 1];
+const args = parseCliOptions(Object.fromEntries(["commit", "corpus", "logs", "out", "run", "terms"].map((name) => [name, {}])), rest);
 const set = args.corpus ?? SET_V2;
 if (!SETS.includes(set)) throw new RangeError(`The corpus is one of ${SETS.join(", ")}, not "${set}".`);
 if (args.logs === undefined || args.run === undefined || args.commit === undefined) throw new RangeError("The script needs --logs, --run and --commit.");

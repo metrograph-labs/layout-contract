@@ -83,11 +83,18 @@ import {
   summaryTable,
   unitExpected,
   wholeLines,
+  parseCliOptions,
 } from "../src/index.ts";
 
 const [command, ...rest] = process.argv.slice(2);
-const args = {};
-for (let i = 0; i < rest.length; i += 2) args[rest[i].replace(/^--/, "")] = rest[i + 1];
+/** The options of the commands of this script. A name outside the table, a name with no value and a number that is not a number stop the script. */
+const OPTIONS = {
+  ...Object.fromEntries(
+    ["budget-facts", "budget-minutes", "child", "corpus", "data", "date", "deadline-minutes", "design", "hard-deadline-minutes", "lanes", "max-configs", "max-shards", "night", "out", "overhead-minutes", "plan", "records", "run", "run-jobs", "runs", "scale", "target-minutes"].map((name) => [name, {}]),
+  ),
+  shard: { type: "integer", min: 0 },
+};
+const args = parseCliOptions(OPTIONS, rest);
 
 /** This function reads a JSON file. */
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));

@@ -151,11 +151,25 @@ import {
   analysisNoReads,
   confirmNoReads,
   cpuModels,
+  parseCliOptions,
 } from "../src/index.ts";
 
 const [command, ...rest] = process.argv.slice(2);
-const args = {};
-for (let i = 0; i < rest.length; i += 2) args[rest[i].replace(/^--/, "")] = rest[i + 1];
+/** The options of the commands of this script. A name outside the table, a name with no value and a number that is not a number stop the script. */
+const OPTIONS = {
+  ...Object.fromEntries(
+    ["allow-missing", "audit", "baseline", "body-end", "child", "commit", "compare", "confirm", "corpus", "cover", "engines", "exclude-pack", "expected", "from", "from-commit", "groups", "head", "inputs", "iterate", "jobs", "lanes", "limit-repeats", "limits", "logs", "modes", "oracle-without", "out", "pair-budget", "pairs", "prior", "probes", "records", "run", "seed", "slice", "subset", "times", "to", "trailer", "url"].map((name) => [name, {}]),
+  ),
+  shards: { type: "integer", min: 1 },
+  shard: { type: "integer", min: 0 },
+  "deadline-minutes": { type: "number", min: 0 },
+  top: { type: "integer", min: 0 },
+  "rank-top": { type: "integer", min: 0 },
+  repeats: { type: "integer", min: 1 },
+  "limit-mb": { type: "number", min: 0 },
+  quantile: { type: "number", min: 0 },
+};
+const args = parseCliOptions(OPTIONS, rest);
 const set = args.corpus ?? SET_V2;
 if (!SETS.includes(set)) throw new RangeError(`The corpus is one of ${SETS.join(", ")}, not "${set}".`);
 // The lane pairs of L13 run only with `--lanes on`. Thus the default plan and the default records do not change.
