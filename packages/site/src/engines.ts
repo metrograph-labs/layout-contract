@@ -11,16 +11,16 @@ import {
 } from "@mark1russell7/layout-contract";
 import * as highways from "@mark1russell7/highways";
 import * as packing from "@mark1russell7/packing";
+import { strategyCatalog as packCatalog } from "@mark1russell7/packing/strategy-catalog";
 import { MODE, OMIT, PACK_STAGE, packConfig, ROUTE_STAGE, routeConfig, VALUE, type Control, type JointCatalog, type JointPair, type PackChoice } from "./catalog.ts";
 
 /** The facts of one option of a strategy, before it becomes params. */
 interface OptionSpec {
   readonly key: string;
-  /** The schema of the option: the `OptionSchema` of `highways`, or one that the site made from a default. */
+  /** The declaration of the option, from the engine. */
   readonly schema: Readonly<Record<string, unknown>>;
   /** The value that the strategy uses when the caller does not set the option. `undefined` tells that the option has no default. */
   readonly value: unknown;
-  readonly derived: boolean;
 }
 
 /** A strategy as the catalog sees it: its id, its options and one line about it. */
@@ -35,101 +35,22 @@ interface StrategyFacts {
 /** The types of an option value that no control can set. */
 const FIXED_TYPES = new Set(["function", "strategy", "list", "object"]);
 
-/** This function gives each exported list of strings of a module. A string option takes its values from the list that holds its default. */
-function stringLists(mod: Readonly<Record<string, unknown>>): (readonly [string, readonly string[]])[] {
-  return Object.entries(mod).filter((e): e is [string, string[]] => Array.isArray(e[1]) && e[1].length > 1 && e[1].every((x) => typeof x === "string"));
-}
-
 /**
- * This function gives the string lists for the options of one strategy. The lists with a name that starts with the id of the strategy come first.
- * For example, `maxrects` gets `MAXRECTS_RULES` before `GUILLOTINE_CHOICES`. Both lists hold `bssf`, but only the first list holds `bl`.
+ * This function gives the facts of each strategy of `packing` from the strategy catalog of `packing`: its line, its options and their ranges.
+ * An option `strategy` with its options in a second option is the strategy that a meta strategy wraps. The member form sets the two options.
  */
-function listsOf(lists: readonly (readonly [string, readonly string[]])[], strategy: string): (readonly string[])[] {
-  const prefix = strategy.toUpperCase().replace(/-/g, "_").replace(/S$/, "");
-  const own = lists.filter(([name]) => name.startsWith(prefix));
-  return [...own, ...lists.filter((l) => !own.includes(l))].map(([, list]) => list);
-}
-
-/**
- * This function gives a schema for an option that has a default and no schema. The site makes it, so the field `derived` is `true`.
- * A whole number gets the range 0 or 1 to 4 times the value. A string gets the exported list that holds it. Another value is fixed.
- */
-function schemaOfDefault(value: unknown, lists: readonly (readonly string[])[]): Readonly<Record<string, unknown>> {
-  if (typeof value === "boolean") return { type: "boolean", default: value };
-  if (typeof value === "number" && Number.isInteger(value)) {
-    const max = Math.max(4, 4 * value);
-    return value >= 1 && max >= 32 ? { type: "integer", min: 1, max, step: 1, scale: "log", default: value } : { type: "integer", min: 0, max, step: 1, default: value };
-  }
-  if (typeof value === "number" && Number.isFinite(value)) return { type: "number", min: 0, max: Math.max(1, 4 * value), default: value };
-  if (typeof value === "string") return { type: "enum", values: lists.find((l) => l.includes(value)) ?? [value], default: value };
-  return { type: typeof value === "function" ? "function" : Array.isArray(value) ? "list" : "object" };
-}
-
-/**
- * The options of the strategies of `packing` that have no default, from the option types of `packing` 0.2.17.
- * `packing` declares no option schema, so the site lists them here. The completeness test checks each key of `defaults` without this list.
- */
-const PACK_EXTRAS: Readonly<Record<string, readonly OptionSpec[]>> = {
-  shelf: [{ key: "fit", schema: { type: "enum", values: [OMIT, ...packing.SHELF_FITS], default: OMIT, describe: "The fit rule of a shelf. The default is the rule of version 0.2.3." }, value: undefined, derived: false }],
-  maxrects: [
-    {
-      key: "bandHeight",
-      schema: { type: "integer", min: 8, max: 4 * packing.MAXRECTS_BANDS, step: 8, default: packing.MAXRECTS_BANDS, describe: "The largest height of a band in a space that is not plain." },
-      value: undefined,
-      derived: true,
-    },
-  ],
-  portfolio: [
-    { key: "k", schema: { type: "enum", values: [OMIT, 2, 3], default: OMIT, describe: "The size of the set of the cell. The default uses the set of 3." }, value: undefined, derived: false },
-    { key: "maxMembers", schema: { type: "integer", min: 1, max: 16, step: 1, default: 3, describe: "The largest count of the members that run." }, value: undefined, derived: true },
-    { key: "budgetMs", schema: { type: "number", min: 1, max: 2000, scale: "log", default: packing.PORTFOLIO_FRAME_MS, describe: "The time limit in milliseconds. A cut member makes the result not deterministic." }, value: undefined, derived: true },
-    { key: "members", schema: { type: "list", describe: "The members of each input. The default is the set of the cell." }, value: undefined, derived: false },
-    { key: "key", schema: { type: "list", describe: "The measure ids of the key after the hard breaks." }, value: undefined, derived: false },
-  ],
-  "aspect-fit": [
-    { key: "targetAspect", schema: { type: "number", min: 0.25, max: 4, scale: "log", default: 1, describe: "The target aspect: the width divided by the height. The default is the aspect of the container." }, value: undefined, derived: true },
-  ],
-  select: [
-    { key: "members", schema: { type: "list", describe: "The members that the table picks from." }, value: undefined, derived: false },
-    { key: "table", schema: { type: "object", describe: "The table of the picks." }, value: undefined, derived: false },
-  ],
-};
-
-/**
- * The strategies of `packing` 0.5.0 with the option type `ItemOrder` for `sortOrder`: a sort order or a graph order (roadmap item L47).
- * The strategy `push` takes only a sort order. `packing` exports no list of each item order, so the site joins `SORT_ORDERS` and `GRAPH_ORDERS`.
- */
-const ITEM_ORDER_STRATEGIES: ReadonlySet<string> = new Set(["rows", "skyline", "shelf", "maxrects", "guillotine"]);
-const ITEM_ORDERS: readonly string[] = [...packing.SORT_ORDERS, ...packing.GRAPH_ORDERS];
-
-/** The options of a strategy of `packing` that hold the strategy that it wraps. */
-const PACK_WRAPS: Readonly<Record<string, { readonly keys: readonly string[]; readonly describe: string }>> = {
-  "aspect-fit": { keys: ["strategy", "options"], describe: "The strategy that aspect-fit wraps, and its options." },
-};
-
-/** One line about each strategy of `packing`. A new strategy gets its family. */
-const PACK_ABOUT: Readonly<Record<string, string>> = {
-  rows: "Puts the boxes in rows, from the top.",
-  skyline: "Puts each box on the lowest part of the top line.",
-  shelf: "Puts the boxes on shelves of the height of the first box.",
-  push: "Pushes boxes away to make room. Only for the mode incremental.",
-  maxrects: "Keeps a list of the free rectangles, and fills the best one.",
-  portfolio: "Packs with a set of strategies and keeps the best output.",
-  "aspect-fit": "Packs at some widths near the target aspect, and keeps the best output.",
-  select: "Picks rows or maxrects-bl from the features of the input.",
-  "hole-degree": "Packs circles by the maximum hole degree. Only for circle items.",
-};
-
-/** This function gives the facts of each strategy of `packing`: the base strategies, then the composites. */
 function packFacts(): StrategyFacts[] {
-  const all = stringLists(packing as unknown as Record<string, unknown>);
-  return packing.allStrategies.map((listing) => packing.strategy(listing.id)).map((s) => {
-    const defaults = (s.defaults ?? {}) as Readonly<Record<string, unknown>>;
-    const lists = ITEM_ORDER_STRATEGIES.has(s.id) ? [ITEM_ORDERS, ...listsOf(all, s.id)] : listsOf(all, s.id);
-    const options: OptionSpec[] = Object.entries(defaults).map(([key, value]) => ({ key, schema: schemaOfDefault(value, lists), value, derived: true }));
-    for (const extra of PACK_EXTRAS[s.id] ?? []) if (!options.some((o) => o.key === extra.key)) options.push(extra);
-    const wraps = PACK_WRAPS[s.id];
-    return { id: s.id, about: PACK_ABOUT[s.id] ?? `A strategy of the family ${s.family}.`, options, ...(wraps === undefined ? {} : { wraps }) };
+  return packCatalog.strategies.map((s) => {
+    const wrapped = Object.entries(s.options).find(([, o]) => o.type === "strategy" && o.noDefault?.reason === "required");
+    const [key, o] = wrapped ?? [];
+    const keys = key === undefined ? [] : [key, ...(o?.type === "strategy" && o.optionsKey !== undefined ? [o.optionsKey] : [])];
+    const options = Object.entries(s.options).filter(([k]) => !keys.includes(k));
+    return {
+      id: s.id,
+      about: s.describe,
+      options: options.map(([k, declaration]): OptionSpec => ({ key: k, schema: declaration as unknown as OptionSpec["schema"], value: declaration.default })),
+      ...(keys.length === 0 ? {} : { wraps: { keys, describe: o?.describe ?? "" } }),
+    };
   });
 }
 
@@ -160,7 +81,7 @@ function routerKeys(s: RouterStrategy): string[] {
 
 /**
  * This function gives the facts of each router of the joint benchmark, from the declarations of `highways` (SCHEMA-GAPS).
- * The site makes a schema only for an option without a declaration. The portfolio router declares each option except the clock `now`.
+ * The portfolio router declares each option except the clock `now`, which is a function. Another option without a declaration stops the build.
  */
 function routeFacts(): StrategyFacts[] {
   return jointRouterStrategies().map((s) => {
@@ -169,7 +90,8 @@ function routeFacts(): StrategyFacts[] {
     const options = routerKeys(s).map((key): OptionSpec => {
       const given = schema[key];
       const value = Object.hasOwn(defaults, key) ? defaults[key] : given?.["default"];
-      return given === undefined ? { key, schema: schemaOfDefault(value, []), value, derived: true } : { key, schema: given, value, derived: false };
+      if (given === undefined && typeof value !== "function") throw new Error(`The option ${s.name}.${key} of highways has no declaration.`);
+      return { key, schema: given ?? { type: "function" }, value };
     });
     return { id: s.name, about: s.describe ?? "", options };
   });
@@ -185,8 +107,10 @@ function paramsOf(o: OptionSpec): { readonly params: SpaceParam[]; readonly kind
   if (FIXED_TYPES.has(type)) return { params: [], kind: "fixed", type };
   if (type === "boolean") return { params: [{ name: o.key, kind: "bool", default: typeof o.value === "boolean" ? o.value : Boolean(s["default"]) }], kind: "param" };
   if (type === "enum") {
-    const values = (s["values"] as (string | number)[]).map((v) => v);
+    const listed = s["values"] as (string | number)[];
     const value = o.value ?? s["default"];
+    // Without a default, the list starts with `OMIT`, so the engine keeps its own rule.
+    const values = value === undefined ? [OMIT, ...listed] : listed;
     return { params: [{ name: o.key, kind: "enum", values, default: (values.includes(value as string) ? value : values[0]) as string }], kind: "param" };
   }
   // A number with `values` takes only those values, so its control is a list. Without a default, the list also has `OMIT`.
@@ -236,9 +160,9 @@ function spaceOf(engine: "packing" | "highways", version: string, stage: string,
       const p = paramsOf(o);
       params.push(...p.params);
       const describe = typeof o.schema["describe"] === "string" ? o.schema["describe"] : "";
-      controls.push({ engine, option: f.id, key: o.key, kind: p.kind, params: p.params.map((x) => x.name), ...(p.type === undefined ? {} : { type: p.type }), describe, derived: o.derived });
+      controls.push({ engine, option: f.id, key: o.key, kind: p.kind, params: p.params.map((x) => x.name), ...(p.type === undefined ? {} : { type: p.type }), describe });
     }
-    for (const key of f.wraps?.keys ?? []) controls.push({ engine, option: f.id, key, kind: "member", params: [], describe: f.wraps!.describe, derived: false });
+    for (const key of f.wraps?.keys ?? []) controls.push({ engine, option: f.id, key, kind: "member", params: [], describe: f.wraps!.describe });
     return f.wraps === undefined ? { id: f.id, params } : { id: f.id, params, members: { min: 1, max: 1, ordered: true } };
   });
   return { space: { schema: STRATEGY_SPACE_SCHEMA, engine, version, stages: [{ name: stage, options }] }, controls };
@@ -313,15 +237,6 @@ export function engineCatalog(versions: Readonly<Record<string, string>>, coverR
   };
 }
 
-/** The keys of the options of `packing` that the site lists by hand, for each strategy. The completeness test gives each a control. */
-export function packExtraKeys(): Record<string, string[]> {
-  return Object.fromEntries(Object.entries(PACK_EXTRAS).map(([id, list]) => [id, list.map((o) => o.key)]));
-}
-
-/**
- * This function gives the strategies of the registry of `highways` that the joint benchmark races.
- * The list has each router strategy, each highway strategy, `portfolioStrategy` with the name `portfolio`, and each member form of the portfolio.
- */
 /**
  * This function gives the names of the router and highway entries of the registry of the pinned `highways`: the denominator of the measure `routers-on-compare`.
  * The other families of the registry (group, plugs, levels, curve, room, whole) are parts of a router, so they are not in the list.
@@ -333,6 +248,10 @@ export function keyedRouterNames(): string[] {
   return [...new Set([...routers, ...plans].map((s) => s.name))];
 }
 
+/**
+ * This function gives the strategies of the registry of `highways` that the joint benchmark races.
+ * The list has each router strategy, each highway strategy, `portfolioStrategy` with the name `portfolio`, and each member form of the portfolio.
+ */
 function registryRouters(): RouterStrategy[] {
   const routers = highways.listStrategies(highways.KEYED_STRATEGIES, "router") as unknown as readonly RouterStrategy[];
   const plans = highways.listStrategies(highways.KEYED_STRATEGIES, "highway") as unknown as readonly RouterStrategy[];
@@ -347,10 +266,10 @@ export function registryIds(): { readonly packing: string[]; readonly highways: 
   return { packing: packing.allStrategies.map((s) => s.id), highways: registryRouters().map((s) => s.name) };
 }
 
-/** The declared options of each strategy in the registries: the keys of `defaults`, and for `highways` the keys of `schema`. */
+/** The options of each strategy: for `packing` the keys of `defaults` and of its catalog, and for `highways` the keys of `defaults` and of `schema`. */
 export function declaredOptions(): { readonly packing: Record<string, string[]>; readonly highways: Record<string, string[]> } {
   return {
-    packing: Object.fromEntries([...packing.strategies, ...packing.composites].map((s) => [s.id, Object.keys(s.defaults ?? {})])),
+    packing: Object.fromEntries(packing.allStrategies.map((s) => [s.id, [...new Set([...Object.keys(packing.strategy(s.id).defaults ?? {}), ...Object.keys(packCatalog.strategies.find((c) => c.id === s.id)?.options ?? {})])]])),
     highways: Object.fromEntries(registryRouters().map((s) => [s.name, routerKeys(s)])),
   };
 }

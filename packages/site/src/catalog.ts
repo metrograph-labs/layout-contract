@@ -62,8 +62,6 @@ export interface Control {
   readonly type?: string;
   /** One line that tells the option. */
   readonly describe: string;
-  /** The value `true` tells that the site made the range, because the engine declares no range. */
-  readonly derived: boolean;
 }
 
 /** One input of the corpus `joint-v2`, or one preset. The worker makes the input again from its spec and its seed. */

@@ -148,8 +148,8 @@ The Vite plugin `jointCatalog` makes the module `virtual:joint-catalog` at build
 |---|---|
 | The packers | `strategies`, `composites` and `shapeStrategies` of `@mark1russell7/packing`. The entries are `PACK_ENTRIES` of `@layout-contract/joint`. Each other strategy gets one entry. |
 | The routers | `listStrategies(STRATEGIES, "router")` of `@mark1russell7/highways`, the highway strategies of `HIGHWAY_ROUTERS`, then `portfolio`. They are `ROUTERS` of the joint benchmark. The list then has the open routers of `OPEN_ROUTERS`. The benchmark does not race those routers, and only the playground uses them. |
-| The options of a router | The field `schema` of each strategy, with `optionDefaults`. `portfolio` has no schema, so the site makes one from `PORTFOLIO_RULES`, `PORTFOLIO_CAPS`, `PORTFOLIO_KS_API` and `PORTFOLIO_HASHES`. |
-| The options of a packer | The field `defaults` of each strategy. `packing` declares no schema, so the site makes a range from each default and tags it "site range". `PACK_EXTRAS` in `src/engines.ts` lists the options without a default. |
+| The options of a router | The field `schema` of each strategy, with `optionDefaults`. An option with no declaration stops the build. The strategy catalog of `highways` takes the place of this list after its release. |
+| The options of a packer | The strategy catalog of `packing` (`@mark1russell7/packing/strategy-catalog`): the line of each strategy, and the range, the default and the text of each option. An option without a default starts on "default", so the engine keeps its own rule. |
 | The joint pairs | `laneEntries()` and `iterEntries()` of `@layout-contract/joint`: 18 lane pairs and 18 iteration pairs. They are the named configs of `JOINT_SPACE` after the pairs of the product. |
 | The joint options | `laneSpace()` of `@layout-contract/joint`. |
 | The inputs | `jointCorpus("joint-v2")`. The build compares each hash with the committed manifest. |

@@ -1,11 +1,12 @@
 // The completeness test of the joint pages: each strategy and each option of the engines has a place on the compare page and in the playground.
 import { COVER_EXCEPTIONS, coverEntries, iterEntries, JOINT_SPACE, laneEntries, laneSpace, OPEN_ROUTERS, PACK_ENTRIES, pairId, ROUTERS } from "@layout-contract/joint/browser";
 import { checkSpace } from "@mark1russell7/layout-contract";
+import { strategyCatalog as packCatalog } from "@mark1russell7/packing/strategy-catalog";
 import { describe, expect, it } from "vitest";
 import manifestText from "../../joint/corpus/joint-v2/corpus.json?raw";
 import { buildCatalog } from "./build-catalog.ts";
-import { exceptionNote, LANE_STAGE, laneFormSpace, LANE_TEXT, PACK_STAGE, ROUTE_STAGE, VARIANT_TEXT } from "./catalog.ts";
-import { declaredOptions, inForms, packExtraKeys, registryIds } from "./engines.ts";
+import { exceptionNote, LANE_STAGE, laneFormSpace, LANE_TEXT, OMIT, PACK_STAGE, ROUTE_STAGE, VARIANT_TEXT } from "./catalog.ts";
+import { declaredOptions, inForms, registryIds } from "./engines.ts";
 import { formHtml } from "./form.ts";
 import { PRESETS } from "./inputs.ts";
 import { esc } from "./ui.ts";
@@ -118,15 +119,29 @@ describe("the lists of the joint pages", () => {
 describe("the controls of the playground", () => {
   it("has a control for each declared option of each strategy", () => {
     const declared = declaredOptions();
-    const extras = packExtraKeys();
     const missing: string[] = [];
     for (const engine of ["packing", "highways"] as const) {
       for (const [id, keys] of Object.entries(declared[engine])) {
-        const all = [...keys, ...(engine === "packing" ? (extras[id] ?? []) : [])];
-        for (const key of all) if (!catalog.controls.some((c) => c.engine === engine && c.option === id && c.key === key)) missing.push(`${engine} ${id}.${key}`);
+        for (const key of keys) if (!catalog.controls.some((c) => c.engine === engine && c.option === id && c.key === key)) missing.push(`${engine} ${id}.${key}`);
       }
     }
     expect(missing).toEqual([]);
+  });
+
+  it("takes the line of each packer and the text of each option from the strategy catalog of packing", () => {
+    for (const s of packCatalog.strategies) {
+      expect(catalog.about.packing[s.id], s.id).toBe(s.describe);
+      for (const [key, option] of Object.entries(s.options)) {
+        const control = catalog.controls.find((c) => c.engine === "packing" && c.option === s.id && c.key === key);
+        if (control?.kind !== "member") expect(control?.describe, `${s.id}.${key}`).toBe(option.describe);
+      }
+    }
+    expect(catalog.controls.filter((c) => c.kind === "member").map((c) => `${c.option}.${c.key}`)).toEqual(["aspect-fit.strategy", "aspect-fit.options"]);
+  });
+
+  it("starts an enum without a default on the value that keeps the rule of the engine", () => {
+    const rule = catalog.route.stages[0]!.options.find((o) => o.id === "shared-all")!.params.find((p) => p.name === "rule");
+    expect(rule).toMatchObject({ kind: "enum", values: [OMIT, "collection", "all"], default: OMIT });
   });
 
   it("leaves out only the benchmark entries with a member or a table, until roadmap item L80", () => {
