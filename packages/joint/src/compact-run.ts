@@ -102,7 +102,7 @@ function movedPack(input: LayoutInput, pack: PackOutput, moved: LayoutInput, sav
 }
 
 /** The measures, the hard counts and the hash of one layout, with the layout. */
-interface LayoutFacts {
+export interface LayoutFacts {
   readonly packed: PackedInput;
   readonly pack: PackOutput;
   readonly result: Result;
@@ -111,8 +111,11 @@ interface LayoutFacts {
   readonly hash: string;
 }
 
-/** This function measures one layout with the measures and the hard rules of the runner. It gives no time of a router, because no router ran. */
-function layoutFacts(input: LayoutInput, packed: PackedInput, pack: PackOutput, result: Result): LayoutFacts {
+/**
+ * This function measures one layout with the measures and the hard rules of the runner. It gives no time of a router, because no router ran.
+ * Thus a layout that no pair of the bench made gets the same values as a pair with the same boxes and routes.
+ */
+export function layoutFacts(input: LayoutInput, packed: PackedInput, pack: PackOutput, result: Result): LayoutFacts {
   const score = packInputOf(input);
   const graph = inputGraph(packed.input as unknown as Parameters<typeof inputGraph>[0]);
   const { row } = benchRun({ name: COMPACT_VARIANT, route: () => result }, packed.input.id, graph, 2);

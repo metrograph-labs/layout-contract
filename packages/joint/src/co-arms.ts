@@ -1,0 +1,224 @@
+// The co-optimization arms against the sequential baseline (`docs/CO-OPTIMIZATION.md`). An arm changes the boxes of a packed input before the route, and the same router then routes both.
+// It does not use Node, so the site can use it in a Web Worker.
+import type { LayoutInput, PackOutput } from "@mark1russell7/layout-contract";
+import { inputGraph } from "@mark1russell7/highways";
+import { bootstrap, holm, mean, signTest } from "@mark1russell7/rigor-statistics";
+import { type LayoutFacts, layoutFacts } from "./compact-run.ts";
+import { WIRE_TERM } from "./co-terms.ts";
+import { CROSSINGS_TERM, OVERLAP_TERM, type WeightedTerm } from "./energy.ts";
+import { LOCAL_MOVES, optimizePack, optimizerMiss, repackMove } from "./optimizer.ts";
+import { HEADLINE, lexicographic, PICK_LEVELS, pickValues } from "./pick.ts";
+import { PACK_ENTRIES, type PackEntry, packedInput, packEntry, packInputOf, readsLinks, routerEntryOf, routerOf } from "./runner.ts";
+
+/** The schema of the file of a co-optimization read. */
+export const CO_SCHEMA = "joint-co/1";
+
+/** One sequential pair: the packer gives the start of each arm, and the router routes each arm. */
+export interface CoBase {
+  readonly id: string;
+  readonly pack: PackEntry;
+  readonly router: string;
+}
+
+/** The facts that an arm gets. */
+export interface CoStart {
+  readonly input: LayoutInput;
+  /** The layout of the packer of the base. */
+  readonly start: PackOutput;
+  readonly router: string;
+  /** The count of the tries for each run of the optimizer. */
+  readonly steps: number;
+}
+
+/** What an arm gives: a new layout of the boxes, or the facts of a layout that it routed itself. */
+export type CoGive = { readonly output: PackOutput } | { readonly facts: LayoutFacts };
+
+/** One arm of the read. */
+export interface CoArm {
+  readonly id: string;
+  /** What the arm does, in one sentence. */
+  readonly does: string;
+  readonly run: (from: CoStart) => CoGive;
+}
+
+/** The measures of a row, by their ids in the records. */
+export const CO_MEASURES: readonly string[] = Object.freeze(["joint.fill", "joint.spill", "joint.route.length", "route.crossings.pairs", "joint.straight.crossings", "joint.straight.length"]);
+
+/** One layout of the read: one arm of one base on one input. The arm `base` is the sequential pair. */
+export interface CoRow {
+  readonly input: string;
+  /** The family of the input. The seeds of one family are not independent, so a family is the unit of the statistics. */
+  readonly family: string;
+  readonly base: string;
+  readonly arm: string;
+  /** The hard breaks in the headline cell, with the edges above the cap. */
+  readonly hard: number;
+  readonly measures: Readonly<Record<string, number>>;
+  /** The result against the base by the levels of the pick rule. The base has none. */
+  readonly verdict?: "better" | "worse" | "tie";
+  readonly hash: string;
+}
+
+/** The id of the row of the sequential pair. */
+export const BASE_ARM = "base";
+
+const entryOf = (id: string): PackEntry => {
+  const entry = PACK_ENTRIES.find((e) => e.id === id);
+  if (entry === undefined) throw new RangeError(`There is no pack entry "${id}".`);
+  return entry;
+};
+
+/** The two sequential pairs of the read: the default pair of the bench, and the best named pair of its first run. */
+export const CO_BASES: readonly CoBase[] = Object.freeze([
+  { id: "rows+portfolio", pack: entryOf("rows"), router: "portfolio" },
+  { id: "maxrects-cp+corners", pack: entryOf("maxrects-cp"), router: "corners" },
+]);
+
+/** The energy of the arm `wire`: the estimate of the route length and the crossings, and no overlap. */
+export const WIRE_ENERGY: readonly WeightedTerm[] = Object.freeze([
+  { term: WIRE_TERM, weight: 1 },
+  { term: CROSSINGS_TERM, weight: 0.5 },
+  { term: OVERLAP_TERM, weight: 10 },
+]);
+
+/** The packer of the arm `wire-order`. It places the boxes in the order that it gets. */
+export const ORDER_PACK: PackEntry = Object.freeze({ id: "maxrects-cp-input", strategy: "maxrects", options: Object.freeze({ rule: "cp", sortOrder: "input" }) });
+
+/** The share of the tries that an order search gets. One try packs all the boxes again, so it costs more than a local move. */
+const ORDER_SHARE = 0.1;
+
+/** The arms of the read, in their order. */
+export const CO_ARMS: readonly CoArm[] = Object.freeze([
+  {
+    id: "wire",
+    does: "It moves the boxes of the packer, so the estimated edges are short and have few crossings.",
+    run: ({ input, start, steps }) => ({ output: optimizePack(input, start, { terms: WIRE_ENERGY, moves: LOCAL_MOVES, steps }).output }),
+  },
+  {
+    id: "wire-order",
+    does: "It changes the order of the boxes of a packer, so the packed layout has short estimated edges with few crossings.",
+    run: ({ input, start, steps }) => ({ output: optimizePack(input, start, { terms: WIRE_ENERGY, moves: [repackMove(ORDER_PACK)], steps: Math.max(1, Math.round(steps * ORDER_SHARE)) }).output }),
+  },
+] satisfies CoArm[]);
+
+/** This function gives the reason that the read does not take an input, or `undefined`. */
+export function coMiss(input: LayoutInput, maxBoxes = 100): string | undefined {
+  if ((input.edges ?? []).length === 0) return "The input has no edges.";
+  if (input.boxes.length > maxBoxes) return `The input has more than ${maxBoxes} boxes.`;
+  if (input.boxes.some((b) => b.shape !== undefined)) return "A box has a shape.";
+  return optimizerMiss(input);
+}
+
+/** This function routes a layout of an input with a router and gives the facts of the runner. The route runs one time. */
+export function routedFacts(input: LayoutInput, output: PackOutput, router: string, id: string): LayoutFacts {
+  const packed = packedInput(input, output, id);
+  const graph = inputGraph(packed.input as unknown as Parameters<typeof inputGraph>[0]);
+  return layoutFacts(input, packed, output, routerOf(routerEntryOf(router)).route(graph));
+}
+
+/** This function gives the values of the pick levels of the facts of a layout, in the headline cell. */
+export function coValues(facts: Pick<LayoutFacts, "measures" | "hard">): Record<string, number> {
+  return pickValues(facts as unknown as Parameters<typeof pickValues>[0], HEADLINE.rule, HEADLINE.cap);
+}
+
+/** This function runs one base and its arms on one input. The first row is the base. */
+export function coRows(input: LayoutInput, base: CoBase, arms: readonly CoArm[], steps: number): CoRow[] {
+  const start = packEntry(base.pack, packInputOf(input, { links: readsLinks(base.pack) }), input.seed ?? 0);
+  const first = routedFacts(input, start, base.router, BASE_ARM);
+  const own = coValues(first);
+  const rowOf = (arm: string, facts: LayoutFacts): CoRow => {
+    const values = coValues(facts);
+    return {
+      input: input.id,
+      family: input.family ?? input.id,
+      base: base.id,
+      arm,
+      hard: values["hard"]!,
+      measures: Object.fromEntries(CO_MEASURES.flatMap((m) => (facts.measures[m] === undefined ? [] : [[m, facts.measures[m]]]))),
+      ...(arm === BASE_ARM ? {} : { verdict: lexicographic(values, own, PICK_LEVELS) }),
+      hash: facts.hash,
+    };
+  };
+  return [
+    rowOf(BASE_ARM, first),
+    ...arms.map((arm) => {
+      const give = arm.run({ input, start, router: base.router, steps });
+      return rowOf(arm.id, "facts" in give ? give.facts : routedFacts(input, give.output, base.router, arm.id));
+    }),
+  ];
+}
+
+/** The mean of a measure of an arm against its base: the geometric mean ratio over the families, with its 95 % interval. */
+export interface CoRatio {
+  readonly ratio: number;
+  readonly low: number;
+  readonly high: number;
+  /** The count of the families with a value above 0 in both layouts. */
+  readonly families: number;
+}
+
+/** The result of one arm of one base. */
+export interface CoResult {
+  readonly base: string;
+  readonly arm: string;
+  readonly inputs: number;
+  /** The count of the inputs by their verdict. */
+  readonly better: number;
+  readonly worse: number;
+  readonly tie: number;
+  /** The families where the arm wins on more inputs than it loses, and the families of the other kind. */
+  readonly wins: number;
+  readonly losses: number;
+  /** The p value of the two-sided sign test on the families, and its value after the correction of Holm over all the results. */
+  readonly p: number;
+  readonly pHolm: number;
+  /** The hard breaks of the base and of the arm over the inputs. */
+  readonly hard: readonly [number, number];
+  readonly ratios: Readonly<Record<string, CoRatio>>;
+}
+
+/** The measures that get a ratio. A ratio of a count has no meaning at 0, so a family with a 0 in one of the two layouts does not count. */
+const RATIO_MEASURES = ["joint.fill", "joint.route.length", "route.crossings.pairs"] as const;
+
+/** This function gives the results of the rows, one for each base and arm, in the order of the rows. `seed` is the seed of the intervals. */
+export function coResults(rows: readonly CoRow[], seed = 1): CoResult[] {
+  const bases = new Map(rows.filter((r) => r.arm === BASE_ARM).map((r) => [`${r.base}\n${r.input}`, r]));
+  const groups = Map.groupBy(rows.filter((r) => r.arm !== BASE_ARM), (r) => `${r.base}\n${r.arm}`);
+  const results = [...groups.values()].map((group) => {
+    const families = [...Map.groupBy(group, (r) => r.family).values()];
+    const lead = families.map((f) => f.filter((r) => r.verdict === "better").length - f.filter((r) => r.verdict === "worse").length);
+    const wins = lead.filter((d) => d > 0).length;
+    const losses = lead.filter((d) => d < 0).length;
+    const count = (v: CoRow["verdict"]): number => group.filter((r) => r.verdict === v).length;
+    const baseOf = (r: CoRow): CoRow => bases.get(`${r.base}\n${r.input}`)!;
+    const ratios: Record<string, CoRatio> = {};
+    for (const measure of RATIO_MEASURES) {
+      const logs = families.flatMap((f) => {
+        const values = f.flatMap((r) => {
+          const [a, b] = [r.measures[measure] ?? 0, baseOf(r).measures[measure] ?? 0];
+          return a > 0 && b > 0 ? [Math.log(a / b)] : [];
+        });
+        return values.length === 0 ? [] : [mean(values)];
+      });
+      if (logs.length < 2) continue;
+      const interval = bootstrap(logs, (sample) => mean(sample), { seed });
+      ratios[measure] = { ratio: Math.exp(mean(logs)), low: Math.exp(interval.low), high: Math.exp(interval.high), families: logs.length };
+    }
+    const sum = (values: readonly number[]): number => values.reduce((s, v) => s + v, 0);
+    return {
+      base: group[0]!.base,
+      arm: group[0]!.arm,
+      inputs: group.length,
+      better: count("better"),
+      worse: count("worse"),
+      tie: count("tie"),
+      wins,
+      losses,
+      p: signTest(wins, losses, 2),
+      hard: [sum(group.map((r) => baseOf(r).hard)), sum(group.map((r) => r.hard))] as const,
+      ratios,
+    };
+  });
+  const corrected = holm(results.map((r) => r.p));
+  return results.map(({ p, ...r }, i) => ({ ...r, p, pHolm: corrected[i]!.adjusted }));
+}
