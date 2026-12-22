@@ -160,7 +160,7 @@ const STAGES: readonly string[] = ["pack", "route", "joint"];
 const RECORD_STRINGS = ["step", "strategy", "corpus", "input", "inputHash", "set"] as const;
 /** The number fields of a record, each with its rule. A number that is not finite is not a good value. */
 const RECORD_NUMBERS: readonly (readonly [string, (n: number) => boolean, string])[] = [
-  ["seed", Number.isInteger, "a whole number"],
+  ["seed", (n) => Number.isInteger(n), "a whole number"],
   ["nodes", (n) => Number.isInteger(n) && n >= 0, "a count"],
   ["edges", (n) => Number.isInteger(n) && n >= 0, "a count"],
   ["ms", (n) => Number.isFinite(n) && n >= 0, "a finite number of 0 or more"],
