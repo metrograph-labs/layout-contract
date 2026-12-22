@@ -84,7 +84,7 @@ describe("the win regions", () => {
     const total = (key: "estimate" | "heldOut"): number => incumbent.reduce((s, v) => s + v[key], 0);
     expect(total("estimate") / incumbent.length).toBeGreaterThan(0.02);
     expect(Math.abs(total("heldOut"))).toBeLessThan(total("estimate") / 4);
-  }, 60_000);
+  });
 
   it("reads the verdict from the corrected p, the interval and the folds", () => {
     const gain = { estimate: 0.1, low: 0.05, high: 0.15, adjusted: 0.01 };
