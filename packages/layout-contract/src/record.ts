@@ -55,6 +55,12 @@ export interface LayoutRecord {
   readonly budgetMs?: number;
   /** The lower limit of the time of a pair that a stop ended, in milliseconds. This time is censored, so a mean does not read it. */
   readonly msAtLeast?: number;
+  /** The bytes that one more pass allocates, after the timed repeats of the pair. Only a run that asks for the memory has it. */
+  readonly allocBytes?: number;
+  /** The times of a second checkout on the same pair, in the same process. Only a run with a baseline arm has it. */
+  readonly baseline?: RecordBaseline;
+  /** The facts of the layout that a control or a composite chose, for example the member and its width. */
+  readonly choice?: Readonly<Record<string, string | number>>;
   /** The pairs that caused a skip, for example the pairs over budget that stopped the larger inputs of a strategy. */
   readonly because?: readonly string[];
   /**
@@ -73,6 +79,23 @@ export interface LayoutRecord {
    * The measures, the hashes and the times stay the values of the versions of `carried.from`.
    */
   readonly carried?: Carried;
+}
+
+/**
+ * The baseline arm of a record: the times of another commit of the engine on the same input.
+ * The timed repeats of the two arms alternate, so a drift of the computer cancels in `ratio`.
+ */
+export interface RecordBaseline {
+  /** The commit of the baseline. */
+  readonly commit: string;
+  /** The median of `msRuns` of the baseline, in milliseconds. */
+  readonly ms: number;
+  /** The time of each timed repeat of the baseline, in milliseconds. */
+  readonly msRuns: readonly number[];
+  /** The median over the repeats of the time of the record over the time of the baseline. A value below 1 is faster than the baseline. */
+  readonly ratio: number;
+  /** The value is `true` when the two arms give the same output. Only then does `ratio` compare the same work. */
+  readonly sameOutput: boolean;
 }
 
 /**
@@ -229,6 +252,21 @@ function carriedProblems(carried: unknown): string[] {
   return out;
 }
 
+/** This function tells if a value is a finite number that is 0 or more. */
+const isAmount = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
+
+/** This function gives the problems of the field `baseline` of a record. */
+function baselineProblems(baseline: unknown): string[] {
+  if (!isFields(baseline)) return ["baseline is not an object"];
+  const out: string[] = [];
+  if (typeof baseline["commit"] !== "string" || baseline["commit"] === "") out.push("baseline.commit is not a commit");
+  for (const key of ["ms", "ratio"] as const) if (!isAmount(baseline[key])) out.push(`baseline.${key} is not a number of 0 or more`);
+  const runs = baseline["msRuns"];
+  if (!Array.isArray(runs) || runs.length === 0 || !runs.every(isAmount)) out.push("baseline.msRuns is not a list of numbers");
+  if (typeof baseline["sameOutput"] !== "boolean") out.push("baseline.sameOutput is not a boolean");
+  return out;
+}
+
 /** This function gives the problems of the field `env` of a record. */
 function envProblems(env: unknown): string[] {
   if (!isFields(env)) return ["env is not an object"];
@@ -275,6 +313,10 @@ export function checkLayoutRecord(value: unknown): string[] {
   for (const [key, ok, what] of RECORD_OPTIONAL_NUMBERS) if (v[key] !== undefined) numberProblem(out, key, v[key], ok, what);
   const because = v["because"];
   if (because !== undefined && (!Array.isArray(because) || !because.every((s) => typeof s === "string"))) out.push("because is not a list of strings");
+  if (v["allocBytes"] !== undefined && !isAmount(v["allocBytes"])) out.push("allocBytes is not a number of 0 or more");
+  if (v["baseline"] !== undefined) out.push(...baselineProblems(v["baseline"]));
+  const choice = v["choice"];
+  if (choice !== undefined && (!isFields(choice) || !Object.values(choice).every((x) => typeof x === "string" || typeof x === "number"))) out.push("choice is not a map of strings and numbers");
   if (v["env"] !== undefined) out.push(...envProblems(v["env"]));
   if (v["carried"] !== undefined) {
     out.push(...carriedProblems(v["carried"]));

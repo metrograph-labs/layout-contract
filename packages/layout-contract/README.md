@@ -113,6 +113,9 @@ The package has six runtime dependencies. A host gets each one:
   - An old skipped record has `deterministic: true`. `checkLayoutRecord` accepts it, and `parseLayoutRecord` gives `null` in its place.
   - `env` gives the computer of the run: `node`, `os`, `arch`, `runner`, `cpu` and `cpus`. A timing record also gives `mode`, and it can give `context`.
   - `env.mode` is the mode of the timing, for example `process` or `fresh` of `paired-time/1`. `env.context` is `ci` or `local`, with the Node flags.
+  - `allocBytes` is the bytes that one more pass allocates. Only a run that asks for the memory writes it.
+  - `baseline` has the times of another commit on the same pair: `commit`, `ms`, `msRuns`, `ratio` and `sameOutput`. Read `ratio` only when `sameOutput` is `true`.
+  - `choice` has the facts of the layout that a control or a composite chose, for example the member and its width.
   - `checkLayoutRecord(value)` gives the problems of one record. `parseLayoutRecord(value)` throws a `TypeError` with them. Both accept fields that the format does not know.
 - **The tolerances.** `EPS` (`1e-6`) is for the float compares in an engine. `RECORD_EPS` (`1e-3`) is for the compares on a written file. A record writes the tolerance of each hard rule in its field `tolerance`. The defaults are `overlap` `0.001` and `through` `0.5`.
 
