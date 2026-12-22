@@ -153,6 +153,42 @@ describe("layoutText", () => {
   it("refuses a bad line height", () => {
     expect(() => layoutText("a", base({ lineHeight: 0 }))).toThrow(RangeError);
   });
+
+  it("refuses a number option that gives NaN, an infinite or a negative box, or no cut", () => {
+    const bad: [string, Record<string, number>][] = [
+      ["wrapWidth", { wrapWidth: 0 }],
+      ["wrapWidth", { wrapWidth: -5 }],
+      ["wrapWidth", { wrapWidth: Number.NaN }],
+      ["wrapWidth", { wrapWidth: Infinity }],
+      ["padding", { padding: -1 }],
+      ["padding", { padding: Infinity }],
+      ["minWidth", { minWidth: -1 }],
+      ["minWidth", { minWidth: Number.NaN }],
+      ["maxWidth", { maxWidth: -1 }],
+      ["maxWidth", { maxWidth: Number.NaN }],
+      ["maxLines", { maxLines: 0 }],
+      ["maxLines", { maxLines: 1.5 }],
+      ["maxLines", { maxLines: Number.NaN }],
+      ["maxChars", { maxChars: 0 }],
+      ["maxChars", { maxChars: 2.5 }],
+      ["maxChars", { maxChars: -Infinity }],
+    ];
+    for (const [name, o] of bad) expect(() => layoutText("a b c", base(o)), JSON.stringify(o)).toThrow(new RegExp(`layoutText: ${name} is`));
+  });
+
+  it("takes the edge values of the number options", () => {
+    const good = [{ wrapWidth: 1 }, { padding: 0 }, { minWidth: 0 }, { maxWidth: 0 }, { maxWidth: Infinity }, { maxLines: 1 }, { maxLines: Infinity }, { maxChars: 1 }, { maxChars: Infinity }, { maxLines: undefined, maxChars: undefined }];
+    for (const o of good) {
+      const l = layoutText("aa bb cc", base({ wrapWidth: 40, ...o }));
+      expect(Number.isFinite(l.width) && l.width >= 0 && l.height >= 0, JSON.stringify(o)).toBe(true);
+    }
+  });
+
+  it("adds a space only where the text has white space after a word, also when white space inside a piece collapses", () => {
+    // UAX #14 breaks after the solidus, so the piece "a  /" holds a run of two spaces inside it and no space at its end.
+    expect(layoutText("a  /b", base({ wrapWidth: 1000 })).lines).toEqual(["a /b"]);
+    expect(layoutText("a  / b", base({ wrapWidth: 1000 })).lines).toEqual(["a / b"]);
+  });
 });
 
 describe("textMeasures", () => {

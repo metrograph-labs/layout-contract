@@ -86,6 +86,17 @@ describe("carryPlan", () => {
     expect(carryPlan(records, { from: probe(from, samePacks, sameRouters), to: probe(to, samePacks, sameRouters), packs: otherOptions }).counts["options changed"]).toBe(2);
   });
 
+  it("reads a refused probe of the pack as no evidence, at one version or at both", () => {
+    const refused = { ...samePacks, [packKey("shelf", three.id)]: REFUSED_PROBE };
+    const plan = (a: Record<string, string>, b: Record<string, string>) => carryPlan(records, { from: probe(from, a, sameRouters), to: probe(to, b, sameRouters), packs: packFacts });
+    for (const [a, b] of [[refused, refused], [samePacks, refused], [refused, samePacks]] as const) {
+      const p = plan(a, b);
+      expect(p.counts["no pack probe"], "two pairs of the shelf pack").toBe(2);
+      expect(p.carried.map((r) => r.options["pack"])).toEqual(["rows", "rows"]);
+    }
+    expect(plan(samePacks, samePacks).carried).toHaveLength(records.length);
+  });
+
   it("measures a skipped record again", () => {
     const skipped = { ...records[0]!, measures: {}, skipped: "The strategy does not support count 10." } as LayoutRecord;
     const plan = carryPlan([skipped], { from: probe(from, samePacks, sameRouters), to: probe(to, samePacks, sameRouters), packs: packFacts });

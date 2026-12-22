@@ -97,6 +97,7 @@ const layout = layoutText("12345", { font, measurer, lineHeight: 16, wrapWidth: 
 - **Box of a skipped label.** No measure means no exact width, so the box of a skipped label is the box of the bound. The lines, the height and `truncated` of a skipped label are the `exact` values.
 - **Lines of `bound`.** The breaker uses the bound of each word. A label can thus get more lines than `exact`, and the greedy breaker does not give fewer. A label that wraps at `maxLines` gets one measure, for the ellipsis.
 - **Charset.** `bound-first` and `bound` need `charset`. Without it, `layoutText` gives a `RangeError`.
+- **Numbers.** `layoutText` gives a `RangeError` for a number that has no sense. `wrapWidth` is finite and above 0. `padding` and `minWidth` are finite and 0 or more. `maxWidth` is 0 or more. `maxLines` and `maxChars` are whole numbers of 1 or more, or `Infinity` for no limit.
 - **First use.** The set measures each of its members once for each font and measurer: 10 measures for `DIGITS`, 95 for `PRINTABLE_ASCII`. After `measurer.reset()`, it measures them again. For a measurer without `generation`, it measures them on each call.
 - **The largest advance.** The set takes the largest member advance in units, and it adds 1 unit. The added unit is necessary: 5 characters of 7.3 pixels give 2336 units as one segment, but 5 times the rounded advance is 2335.
 

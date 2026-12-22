@@ -45,8 +45,10 @@ function gridFactor(options: HashOptions): number | undefined {
 /**
  * This function gives a copy of a value with each number on the grid. The value `-0` becomes `0`.
  * It throws a `RangeError` for a number that is not finite.
+ * A value with a method `toJSON`, for example a `Date`, goes on as the result of that method, as in `canonicalJson`.
+ * A `Map`, a `Set`, a `Promise` or another object that JSON cannot hold, and a cycle, cause a `TypeError`. A key with the name `__proto__` stays a key.
  */
-function onGrid(value: unknown, path: string, k: number | undefined, skip: ReadonlySet<string>): unknown {
+function onGrid(value: unknown, path: string, k: number | undefined, skip: ReadonlySet<string>, open: Set<object> = new Set()): unknown {
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new RangeError(`The value has the number ${value} at ${path}. JSON has no form for it.`);
     if (k === undefined) return value;
@@ -55,18 +57,31 @@ function onGrid(value: unknown, path: string, k: number | undefined, skip: Reado
     return r === 0 ? 0 : r;
   }
   if (value === null || typeof value !== "object") return value;
-  if (Array.isArray(value)) return value.map((v: unknown, i) => onGrid(v, `${path}[${i}]`, k, skip));
-  const o = value as Record<string, unknown>;
-  const out: Record<string, unknown> = {};
-  for (const key of Object.keys(o)) if (!skip.has(key)) out[key] = onGrid(o[key], `${path}.${key}`, k, skip);
-  return out;
+  const toJson = (value as { readonly toJSON?: unknown }).toJSON;
+  if (typeof toJson === "function") {
+    const result: unknown = toJson.call(value, "");
+    if (result !== value) return onGrid(result, path, k, skip, open);
+  }
+  if (open.has(value)) throw new TypeError(`The value has a cycle at ${path}.`);
+  open.add(value);
+  try {
+    if (Array.isArray(value)) return value.map((v: unknown, i) => onGrid(v, `${path}[${i}]`, k, skip, open));
+    const tag = Object.prototype.toString.call(value);
+    if (tag !== "[object Object]") throw new TypeError(`The value at ${path} is ${tag}, and JSON has no form for it.`);
+    const o = value as Record<string, unknown>;
+    // An entry list, not an assignment: a key `__proto__` is an own key of the copy.
+    return Object.fromEntries(Object.keys(o).filter((key) => !skip.has(key)).map((key) => [key, onGrid(o[key], `${path}.${key}`, k, skip, open)]));
+  } finally {
+    open.delete(value);
+  }
 }
 
 /**
  * This function gives the hash of an output: the first 16 hex characters of the SHA-256 of its canonical form.
  * Before the canonical form, each number goes to the nearest point of the grid, and `-0` becomes `0`.
  * With the default grid, the rounding is `round3` of `packing`: `Math.round(x * 1000) / 1000`.
- * The function throws a `RangeError` for `NaN` and for an infinite number. The fields of `options.skip` are out of the form.
+ * The function throws a `RangeError` for `NaN` and for an infinite number, and a `TypeError` for a `Map`, a `Set`, a `Promise` or a cycle. The fields of `options.skip` are out of the form.
+ * A `Date` or another value with `toJSON` has the form of the result of that method.
  *
  * The grid can split two outputs. Two numbers near a rounding boundary can go to two different points.
  * The grid can also merge two outputs whose numbers go to the same points. This merge is intentional: it removes the noise of floating-point numbers.

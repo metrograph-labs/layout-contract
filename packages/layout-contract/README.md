@@ -2,7 +2,16 @@
 
 The shared contract of two layout engines: [`packing`](https://github.com/metrograph-labs/packing) places boxes, and [`highways`](https://github.com/metrograph-labs/highways) routes the edges between them. Neither engine depends on the other. Both use this contract, so a placement and a routing compose.
 
-The package has one runtime dependency: `@mark1russell7/rigor-generators`, the home of the seeded generator `mulberry32`.
+The package has six runtime dependencies. A host gets each one:
+
+| Dependency | Area |
+|---|---|
+| `@mark1russell7/rigor-generators` | Seeded random numbers (`mulberry32`), seeds from names, SHA-256 and canonical JSON. |
+| `@mark1russell7/rigor-statistics` | The bootstraps and the sign tests of the verdicts. |
+| `@mark1russell7/predicates` | The exact orientation sign of three points. |
+| `@mark1russell7/collections` | The priority queue of the grid walk. |
+| `@mark1russell7/strategy-space` | The option declarations and the strategy spaces. |
+| `@mark1russell7/typeset` | Text segmentation, line breaking and hyphenation. |
 
 ## The contents
 

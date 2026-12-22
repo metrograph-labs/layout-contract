@@ -1,7 +1,7 @@
 // The carry of the records of a run over an engine release (docs/JOINT-BENCH.md, section "Carry", roadmap item L147).
 // A probe gives a fingerprint of each pack entry on each input and of each router, at one set of engine versions.
 // A record keeps its measures when its pack and its router have the same fingerprints at the two versions. A seeded audit then measures a sample again.
-import { canonicalJson, carryRecord, fingerprintOf, sha256Hex, type CarriedCode, type LayoutRecord } from "@mark1russell7/layout-contract";
+import { canonicalJson, carryRecord, fingerprintOf, REFUSED_PROBE, sha256Hex, type CarriedCode, type LayoutRecord } from "@mark1russell7/layout-contract";
 import { random } from "@mark1russell7/rigor-generators";
 import { wilson, Z95 } from "@mark1russell7/rigor-statistics";
 import { NOT_RUN_OVER_BUDGET, OVER_BUDGET } from "./analysis.ts";
@@ -119,7 +119,7 @@ export interface CarryFacts {
  * This function gives the plan of a carry. A record goes to the run again in each of these cases:
  * - The record is skipped.
  * - An earlier run kept the record over a change of the measure code (`carried.code`).
- * - Its pack entry or its router has no probe.
+ * - Its pack entry or its router has no probe, or a probe of its pack was refused (`REFUSED_PROBE`: the probe has no output, so it is no evidence).
  * - Its pack strategy or its full pack options changed.
  * - The fingerprint of its pack on its input changed.
  * - The fingerprint of its router changed.
@@ -159,7 +159,8 @@ export function carryPlan(records: readonly LayoutRecord[], facts: CarryFacts): 
     const router = String(record.options["router"]);
     const key = packKey(pack, record.input);
     const entry = facts.packs.get(pack);
-    if (entry === undefined || from.packs[key] === undefined || to.packs[key] === undefined) {
+    // A refused probe is the same text at the two versions, but it has no output to compare: it is no evidence that the pack kept its output.
+    if (entry === undefined || from.packs[key] === undefined || to.packs[key] === undefined || from.packs[key] === REFUSED_PROBE || to.packs[key] === REFUSED_PROBE) {
       miss(record, "no pack probe");
       continue;
     }

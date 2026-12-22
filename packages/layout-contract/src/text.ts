@@ -154,7 +154,8 @@ function splitWords(text: string): Word[] {
     const piece = text.slice(start, place.offset);
     start = place.offset;
     const body = piece.replace(TRAILING_SPACE, "").replace(SPACES, " ");
-    const spaced = body.length < piece.length;
+    // Only white space at the end of the piece is a gap after the word. White space inside the piece collapses and stays in the word.
+    const spaced = TRAILING_SPACE.test(piece);
     // White space at the start of a piece, for example after a line feed, is the gap after the word before it. A piece of only white space adds no word.
     const word = body.startsWith(" ") ? body.slice(1) : body;
     if (word.length < body.length || body === "") {
@@ -421,6 +422,21 @@ interface Line {
   units: number;
 }
 
+/** This function throws a `RangeError` for a number option of `layoutText` that has no sense. Such a number gives `NaN`, an infinite box, a negative box, or a cut that does not happen. */
+function checkNumbers(options: TextLayoutOptions): void {
+  const bad = (name: string, rule: string, value: unknown): never => {
+    throw new RangeError(`layoutText: ${name} is ${rule}, not ${String(value)}.`);
+  };
+  const { wrapWidth, padding, minWidth, maxWidth, maxLines, maxChars } = options;
+  if (wrapWidth !== undefined && !(Number.isFinite(wrapWidth) && wrapWidth > 0)) bad("wrapWidth", "a finite number above 0", wrapWidth);
+  if (padding !== undefined && !(Number.isFinite(padding) && padding >= 0)) bad("padding", "a finite number of 0 or more", padding);
+  if (minWidth !== undefined && !(Number.isFinite(minWidth) && minWidth >= 0)) bad("minWidth", "a finite number of 0 or more", minWidth);
+  if (maxWidth !== undefined && !(typeof maxWidth === "number" && maxWidth >= 0)) bad("maxWidth", "a number of 0 or more", maxWidth);
+  // Infinity is the default of each: it means no limit.
+  if (maxLines !== undefined && !(maxLines === Infinity || (Number.isInteger(maxLines) && maxLines >= 1))) bad("maxLines", "a whole number of 1 or more", maxLines);
+  if (maxChars !== undefined && !(maxChars === Infinity || (Number.isInteger(maxChars) && maxChars >= 1))) bad("maxChars", "a whole number of 1 or more", maxChars);
+}
+
 /**
  * This function lays out a text. It cuts the text to `maxChars`. It keeps the text on one line when it fits in `maxWidth`. Else it breaks the text into lines of `wrapWidth`.
  *
@@ -433,6 +449,7 @@ interface Line {
 export function layoutText(text: string, options: TextLayoutOptions): TextLayout {
   const { font, measurer, lineHeight } = options;
   if (!(Number.isFinite(lineHeight) && lineHeight > 0)) throw new RangeError(`layoutText: lineHeight is a finite number above 0, not ${lineHeight}.`);
+  checkNumbers(options);
   const ellipsis = options.ellipsis ?? "…";
   const padding = options.padding ?? 0;
   const keep = (options.wordBreak ?? "keep") === "keep";

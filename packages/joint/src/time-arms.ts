@@ -178,6 +178,10 @@ export interface JointTimeResult {
   readonly rounds: { readonly min: number; readonly max: number };
   /** The labels of the jobs. */
   readonly jobs: readonly string[];
+  /** The jobs of the plan (`JOINT_TIME.jobs`) with no records. They make the outcome `cannot decide`. The list is empty when the verdict has no plan. */
+  readonly missingJobs: readonly string[];
+  /** The jobs of the records that the plan does not have. They also make the outcome `cannot decide`. */
+  readonly unplannedJobs: readonly string[];
   /** The CPU models of the records. */
   readonly cpus: readonly string[];
   /** The interval of the candidate median ratio over the A/A median ratio, or `null` without one. */
@@ -209,8 +213,10 @@ const byLabel = (x: string, y: string): number => x.localeCompare(y, "en", { num
  * - `pooledVerdict` balances the orders, and a job against the pooled direction makes the outcome `cannot decide`.
  * - All records of the candidate pair have one baseline and one candidate. The A/A records have that baseline in their two arms.
  * - `settings.timeMargin` is the margin of the verdict, and the result writes it.
+ * - With `settings.jobs`, the plan has the jobs "0" to "jobs - 1". A job of the plan with no records, or a job outside the plan, makes the outcome `cannot decide`.
+ *   Thus a verdict over the jobs that a run happened to keep is not a verdict of the plan.
  */
-export function jointTimeVerdict(jobs: readonly TimeJob[], settings: Pick<TimeSettings, "timeMargin">): JointTimeResult {
+export function jointTimeVerdict(jobs: readonly TimeJob[], settings: Pick<TimeSettings, "timeMargin"> & Partial<Pick<TimeSettings, "jobs">>): JointTimeResult {
   const sorted = [...jobs].sort((x, y) => byLabel(x.job, y.job));
   const records = sorted.flatMap((j) => j.records);
   const other = records.find((r) => r.kind !== "candidate" && r.kind !== "aa");
@@ -225,6 +231,9 @@ export function jointTimeVerdict(jobs: readonly TimeJob[], settings: Pick<TimeSe
   const input = sorted.map(
     (j): JobRecords => ({ job: j.job, candidate: j.records.filter((r) => r.kind === "candidate"), aa: j.records.filter((r) => r.kind === "aa"), skipped: j.skipped }),
   );
+  const planned = settings.jobs === undefined ? undefined : Array.from({ length: settings.jobs }, (_, i) => String(i));
+  const missing = planned === undefined ? [] : planned.filter((label) => !sorted.some((j) => j.job === label && j.records.length > 0));
+  const unplanned = planned === undefined ? [] : sorted.map((j) => j.job).filter((label) => !planned.includes(label));
   const v = pooledVerdict(input, { margin: settings.timeMargin });
   const { pooled } = v;
   const gone = new Set(v.dropped);
@@ -249,12 +258,19 @@ export function jointTimeVerdict(jobs: readonly TimeJob[], settings: Pick<TimeSe
     `The margin timeMargin is ${settings.timeMargin}. Thus same is an interval in [${r4(Math.exp(-settings.timeMargin))}, ${r4(Math.exp(settings.timeMargin))}].`,
     `The pooled outcome is ${pooled.outcome}. ${pooled.reason}`,
     v.opposed.length > 0 ? `The jobs ${v.opposed.join(", ")} give the opposite direction of the pooled outcome. Thus the outcome is cannot decide.` : "No job gives the opposite direction of the pooled outcome.",
+    planned === undefined
+      ? "The verdict does not compare the jobs with a plan."
+      : missing.length + unplanned.length === 0
+        ? `The plan has ${planned.length} jobs, and each job gave its records.`
+        : `The plan has the jobs ${planned.join(", ")}. ${missing.length > 0 ? `The jobs ${missing.join(", ")} gave no records. ` : ""}${unplanned.length > 0 ? `The jobs ${unplanned.join(", ")} are not in the plan. ` : ""}Thus the outcome is cannot decide.`,
   ];
+  const incomplete = missing.length + unplanned.length > 0;
+  const outcome: TimeOutcome = incomplete ? "cannot decide" : v.outcome;
   return {
     schema: "joint-time/2",
-    outcome: v.outcome,
-    decided: v.outcome !== "cannot decide",
-    reason: v.reason,
+    outcome,
+    decided: outcome !== "cannot decide",
+    reason: incomplete ? `The run has not all jobs of the plan: ${missing.length > 0 ? `no records from the jobs ${missing.join(", ")}` : ""}${missing.length > 0 && unplanned.length > 0 ? ", and " : ""}${unplanned.length > 0 ? `the jobs ${unplanned.join(", ")} are not in the plan` : ""}.` : v.reason,
     rule: pooled.rule,
     timeMargin: settings.timeMargin,
     baseline,
@@ -263,6 +279,8 @@ export function jointTimeVerdict(jobs: readonly TimeJob[], settings: Pick<TimeSe
     aaCases,
     rounds: { min: rounds.length === 0 ? 0 : Math.min(...rounds), max: rounds.length === 0 ? 0 : Math.max(...rounds) },
     jobs: labels,
+    missingJobs: missing,
+    unplannedJobs: unplanned,
     cpus: [...new Set(records.map((r) => r.env.cpu))].sort(),
     interval: interval === null ? null : { estimate: r4(interval.estimate), low: r4(interval.low), high: r4(interval.high), level: interval.level, runs: interval.runs },
     aaMedian: pooled.band === undefined ? null : r4(pooled.band.median),

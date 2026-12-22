@@ -52,7 +52,7 @@
 // analyze also fails when an input has no record of a pair of the run, or when an end file of a shard (shard-end-<i>.ndjson) shows missing pairs. `--allow-partial on` permits both.
 // analyze also writes response.json, the record of the explorer of the site on a stated sample of the records. `--response off` leaves it out.
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { caseProgress, startSupervisedProcess, superviseCases } from "@mark1russell7/rigor-bench/supervise";
 import { Session } from "node:inspector";
@@ -128,7 +128,7 @@ import {
   chosenOptions,
   coverOptions,
   doneKey,
-  keptRecordLines,
+  joinLines,
   keyParts,
   measuredCost,
   pairFactors,
@@ -144,9 +144,9 @@ import {
   runShard,
   benchStamp,
   benchStampLine,
-  auditCompare,
-  auditSample,
-  carryPlan,
+  auditReport,
+  carryFiles,
+  resumeFiles,
   carryProbe,
   localImports,
   lockVersions,
@@ -171,11 +171,26 @@ import {
   analysisNoReads,
   confirmNoReads,
   cpuModels,
+  parseCliOptions,
 } from "../src/index.ts";
 
 const [command, ...rest] = process.argv.slice(2);
-const args = {};
-for (let i = 0; i < rest.length; i += 2) args[rest[i].replace(/^--/, "")] = rest[i + 1];
+/** The options of the commands of this script. A name outside the table, a name with no value and a number that is not a number stop the script. */
+const OPTIONS = {
+  ...Object.fromEntries(
+    ["allow-missing", "allow-partial", "audit", "baseline", "body-end", "child", "commit", "compare", "confirm", "corpus", "cover", "engines", "exclude-pack", "expected", "from", "from-commit", "groups", "head", "inputs", "iterate", "jobs", "lanes", "limit-repeats", "limits", "logs", "modes", "one-run", "oracle-without", "out", "pair-budget", "pairs", "prior", "probes", "records", "response", "run", "seed", "slice", "subset", "times", "to", "trailer", "url"].map((name) => [name, {}]),
+  ),
+  shards: { type: "integer", min: 1 },
+  shard: { type: "integer", min: 0 },
+  "deadline-minutes": { type: "number", min: 0 },
+  top: { type: "integer", min: 0 },
+  "rank-top": { type: "integer", min: 0 },
+  repeats: { type: "integer", min: 1 },
+  "limit-mb": { type: "number", min: 0 },
+  quantile: { type: "number", min: 0 },
+  "one-run-over": { type: "number", min: 0 },
+};
+const args = parseCliOptions(OPTIONS, rest);
 const set = args.corpus ?? SET_V2;
 if (!SETS.includes(set)) throw new RangeError(`The corpus is one of ${SETS.join(", ")}, not "${set}".`);
 // The lane pairs of L13 run only with `--lanes on`. Thus the default plan and the default records do not change.
@@ -224,12 +239,6 @@ function engineVersions() {
  */
 let runStampResult;
 const stampOfRun = () => (runStampResult ??= benchStamp(fileURLToPath(new URL("../../../", import.meta.url)), { corpus: set, space: BENCH_SPACE_VERSION, pairBudget: pairBudget?.text }));
-
-/** This function gives the lines of a pair file that join this run: the lines of its stamp, for a pair of this run, on an input with the same hash. */
-function joinLines(text, stamp, hashes, wanted) {
-  const read = parsePairLines(text, stamp);
-  return { ...read, lines: read.lines.filter((line) => hashes.get(line.input) === line.inputHash && wanted.has(line.strategy)) };
-}
 
 /** This function gives the pair lines of `--prior` for the rows of a slice. Without the option it gives undefined. */
 async function priorLines(rows) {
@@ -325,6 +334,11 @@ async function superviseShard({ rows, done, prior, file, pairFile, progressFile,
   // A child that a signal stopped has the code null. Only the supervisor stops a child, and then it starts another child for the pairs that are left.
   const failed = result.code !== null ? result.code !== 0 : result.left.length > 0;
   if (failed) process.exit(result.code ?? 1);
+}
+
+/** This function reads the files of a folder, with their names below it. The files can be in folders: `gh run download` writes each artifact into a folder of its name. */
+function readFiles(dir) {
+  return readdirSync(dir, { recursive: true }).map(String).sort().filter((name) => statSync(join(dir, name)).isFile()).map((name) => ({ name, text: readFileSync(join(dir, name), "utf8") }));
 }
 
 /** This function reads the records of a folder. The files can be in folders: `gh run download` writes each artifact into a folder of its name. */
@@ -544,37 +558,10 @@ if (command === "check") {
   mkdirSync(args.out, { recursive: true });
   const rows = corpusSlice();
   const hashes = new Map(rows.map(({ input, entry }) => [entry.id, input.hash ?? ""]));
-  const wanted = new Set(expectedPairs);
-  const { stamp } = await stampOfRun();
-  const names = readdirSync(args.records, { recursive: true }).map(String).sort();
-  const byKey = new Map();
-  let otherStamp = 0;
-  let broken = 0;
-  let outside = 0;
-  for (const name of names.filter(isPairFile)) {
-    const text = readFileSync(join(args.records, name), "utf8");
-    const all = parsePairLines(text, stamp);
-    const read = joinLines(text, stamp, hashes, wanted);
-    otherStamp += all.otherStamp;
-    broken += all.broken;
-    outside += all.lines.length - read.lines.length;
-    for (const line of read.lines) if (!byKey.has(doneKey(line.input, line.strategy))) byKey.set(doneKey(line.input, line.strategy), line);
-  }
-  // Each kept file comes from one file of the earlier run, so no file grows past the size that readRecords reads.
-  const seen = new Set();
-  const accepted = new Set(byKey.keys());
-  let kept = 0;
-  for (const name of names.filter((n) => n.endsWith(".jsonl"))) {
-    const lines = keptRecordLines(readFileSync(join(args.records, name), "utf8"), accepted, seen);
-    if (lines.length === 0) continue;
-    writeFileSync(join(args.out, `prior-${kept}.jsonl`), lines.join("\n") + "\n");
-    kept += 1;
-  }
-  // A pair line with no whole record is not a finished pair.
-  const pairLines = [...seen].map((key) => byKey.get(key));
-  writeFileSync(join(args.out, PRIOR_PAIRS_FILE), pairLines.map((line) => JSON.stringify(line) + "\n").join(""));
+  const resumed = resumeFiles(readFiles(args.records), { stamp: (await stampOfRun()).stamp, hashes, wanted: new Set(expectedPairs) });
+  for (const file of resumed.files) writeFileSync(join(args.out, file.name), file.text);
   console.log(benchStampLine(await stampOfRun()));
-  console.log(`${pairLines.length} of ${rows.length * expectedPairs.length} pairs kept. Left out: ${otherStamp} of another stamp, ${outside} of another input or pair, ${broken} cut lines, ${byKey.size - pairLines.length} with no record.`);
+  console.log(resumed.summary);
 } else if (command === "carry-probe") {
   // The probe of a carry (L147): the fingerprint of each pack entry on each input of the shard, and in shard 0 the fingerprint of each router.
   // The probe job runs one time with the engines of the earlier run, and one time with the engines of this run. The command carry reads the two.
@@ -616,51 +603,17 @@ if (command === "check") {
   mkdirSync(args.out, { recursive: true });
   const rows = corpusSlice();
   const hashes = new Map(rows.map(({ input, entry }) => [entry.id, input.hash ?? ""]));
-  const wanted = new Set(expectedPairs);
-  const names = readdirSync(args.records, { recursive: true }).map(String).sort();
-  const pairTexts = names.filter(isPairFile).map((n) => readFileSync(join(args.records, n), "utf8"));
-  // The earlier run has one stamp: the stamp of most of its pair lines.
-  const counts = new Map();
-  for (const text of pairTexts) for (const raw of text.split("\n")) if (raw.trim() !== "") {
-    try { const stamp = JSON.parse(raw).stamp; counts.set(stamp, (counts.get(stamp) ?? 0) + 1); } catch { /* a cut line */ }
-  }
-  const fromStamp = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
-  if (fromStamp === undefined) throw new RangeError(`${args.records} has no pair lines.`);
-  const byKey = new Map();
-  for (const text of pairTexts) for (const line of joinLines(text, fromStamp, hashes, wanted).lines) if (!byKey.has(doneKey(line.input, line.strategy))) byKey.set(doneKey(line.input, line.strategy), line);
-  const seen = new Set();
-  const records = [];
-  const accepted = new Set(byKey.keys());
-  for (const name of names.filter((n) => n.endsWith(".jsonl"))) for (const raw of keptRecordLines(readFileSync(join(args.records, name), "utf8"), accepted, seen)) records.push(JSON.parse(raw));
-  const plan = carryPlan(records, { from, to, packs: packFacts(cover.packs ?? PACK_ENTRIES), run: args.run, ...(code === undefined ? {} : { code }) });
-  // A code bridge takes the code audit of the plan. Its seed comes from the two commits, so --seed does not change it.
-  const audit = new Set(plan.audit ?? auditSample(plan.carried.map((r) => doneKey(r.input, r.strategy)), args.seed ?? args.run));
-  const kept = plan.carried.filter((r) => !audit.has(doneKey(r.input, r.strategy)));
-  const { stamp } = await stampOfRun();
-  const chunk = 20000;
-  for (let i = 0; i * chunk < kept.length; i += 1) writeFileSync(join(args.out, `prior-${i}.jsonl`), kept.slice(i * chunk, (i + 1) * chunk).map((r) => JSON.stringify(r)).join("\n") + "\n");
-  writeFileSync(join(args.out, PRIOR_PAIRS_FILE), kept.map((r) => JSON.stringify({ ...byKey.get(doneKey(r.input, r.strategy)), stamp }) + "\n").join(""));
-  writeFileSync(join(args.out, "carry-audit.jsonl"), plan.carried.filter((r) => audit.has(doneKey(r.input, r.strategy))).map((r) => JSON.stringify(r) + "\n").join(""));
-  const changedPairs = plan.counts["pack changed"] + plan.counts["router changed"] + plan.counts["options changed"];
-  const summary = { fromStamp, stamp, from: from.engines, to: to.engines, records: records.length, carried: plan.carried.length, audit: audit.size, kept: kept.length, again: plan.counts, changedShare: records.length === 0 ? 0 : changedPairs / records.length, codeChanged: changed, ...(plan.code === undefined ? {} : { code: plan.code }) };
+  const carried = carryFiles(readFiles(args.records), { stamp: (await stampOfRun()).stamp, hashes, wanted: new Set(expectedPairs), from, to, packs: packFacts(cover.packs ?? PACK_ENTRIES), run: args.run, changed, ...(args.seed === undefined ? {} : { seed: args.seed }), ...(code === undefined ? {} : { code }) });
+  for (const file of carried.files) writeFileSync(join(args.out, file.name), file.text);
   console.log(benchStampLine(await stampOfRun()));
-  writeFileSync(join(args.out, "carry.json"), JSON.stringify(summary, null, 2) + "\n");
-  console.log(`Carry from stamp ${fromStamp} to ${stamp}: ${records.length} records, ${plan.carried.length} carried (${audit.size} of them in the audit, so the run measures them again), ${kept.length} kept.`);
-  console.log(`Measured again: ${JSON.stringify(plan.counts)}. Changed share: ${(100 * summary.changedShare).toFixed(2)} %.`);
-  if (plan.code !== undefined) console.log(`Code bridge: ${plan.code.audit} audit pairs, a 95 % upper bound of ${(100 * plan.code.upper).toFixed(2)} % for the rate of a difference with 0 differences.`);
+  for (const line of carried.lines) console.log(line);
 } else if (command === "carry-audit") {
   // The audit of a carry (L147). The run measured the audit pairs again. One pair with another record, without the times, fails the carry.
   if (args.audit === undefined || args.records === undefined) throw new RangeError("The arguments of carry-audit are --audit <file> --records <dir> [--out <file>].");
-  const carried = readFileSync(args.audit, "utf8").split("\n").filter((line) => line.trim() !== "").map((line) => JSON.parse(line));
-  const result = auditCompare(carried, readRecords(args.records));
-  if (args.out !== undefined) writeFileSync(args.out, JSON.stringify(result, null, 2) + "\n");
-  console.log(
-    `Audit of the carry: ${result.pairs} pairs, ${result.differing.length} with another record, ${result.missing.length} not measured, ${result.unread.length} with no read (a skip of the time budget). ` +
-      `${result.read} reads give a 95 % upper bound of ${(100 * result.upper).toFixed(3)} % for the rate of a difference. ${result.unreadStrata.length} strata with no read. ${result.pass ? "pass" : "fail"}.`,
-  );
-  for (const d of result.differing.slice(0, 20)) console.log(`  ${d.key.replaceAll("\n", " ")}: ${d.fields.join(", ")}`);
-  for (const key of result.unread.slice(0, 20)) console.log(`  no read: ${key.replaceAll("\n", " ")}`);
-  for (const s of result.unreadStrata.slice(0, 20)) console.log(`  stratum with no read: ${s.replaceAll("\n", " ")}`);
+  const report = auditReport(readFileSync(args.audit, "utf8"), readRecords(args.records));
+  const { result } = report;
+  if (args.out !== undefined) writeFileSync(args.out, report.json);
+  for (const line of report.lines) console.log(line);
   if (!result.pass) {
     console.error("::error::The audit of the carry failed, so the carried records do not join. Measure each pair of the engine again: a resume with no carry.");
     process.exit(1);
