@@ -9,7 +9,7 @@ An atlas divides the input space into regions, for example one region for each i
 | `kind` | The region is solved when | Fields |
 | --- | --- | --- |
 | `bound` | Its best result is within a measured distance of a proven bound. | `measure`, `best`, `bound`, `within` |
-| `weeks` | The same strategy leads in each weekly read of a period. | `leader`, `weeks`, `since`, `until` |
+| `weeks` | The same strategy leads in each read of `rule.weeks` weeks. | `leader`, `weeks`, `since`, `until` |
 
 - The proof by a bound comes first. A new strategy cannot break it, but a new strategy can break a proof by weeks.
 - `rule.within` is the distance to the bound. Use the measured noise of the bench or the `minEffect` of the measure. A number is absolute, and `{ rel }` is a share of the larger value.
