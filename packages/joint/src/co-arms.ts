@@ -4,7 +4,7 @@ import type { LayoutInput, PackOutput } from "@mark1russell7/layout-contract";
 import { inputGraph } from "@mark1russell7/highways";
 import { bootstrap, holm, mean, signTest } from "@mark1russell7/rigor-statistics";
 import { type LayoutFacts, layoutFacts } from "./compact-run.ts";
-import { PORTS_TERM, WIRE_TERM } from "./co-terms.ts";
+import { DEMAND_TERM, PORTS_TERM, WIRE_TERM } from "./co-terms.ts";
 import { CROSSINGS_TERM, OVERLAP_TERM, type WeightedTerm } from "./energy.ts";
 import { LOCAL_MOVES, optimizePack, optimizerMiss, repackMove } from "./optimizer.ts";
 import { HEADLINE, lexicographic, PICK_LEVELS, pickValues } from "./pick.ts";
@@ -91,6 +91,9 @@ export const PORTS_ENERGY: readonly WeightedTerm[] = Object.freeze([
   { term: OVERLAP_TERM, weight: 10 },
 ]);
 
+/** The energy of the arm `demand`: the energy of `wire`, and the demand map. The weight of the map is small, because its value is larger than the value of `wire`. */
+export const DEMAND_ENERGY: readonly WeightedTerm[] = Object.freeze([...WIRE_ENERGY, { term: DEMAND_TERM, weight: 0.1 }]);
+
 /**
  * This function places the boxes of a packer for their ports. It turns the boxes, moves them with the energy of the ports, and turns them again at their new places.
  * An input without a turnable box gets only the moves.
@@ -129,6 +132,11 @@ export const CO_ARMS: readonly CoArm[] = Object.freeze([
     does: "It is the arm `ports` on an input where each box can turn.",
     inputOf: (input) => ({ ...input, boxes: input.boxes.map((b) => ({ ...b, turnable: true })) }),
     run: ({ input, start, steps }) => ({ output: placeForPorts(input, start, steps) }),
+  },
+  {
+    id: "demand",
+    does: "It is the arm `wire` with a route demand map, so the edges and the boxes stay out of the areas with much wire.",
+    run: ({ input, start, steps }) => ({ output: optimizePack(input, start, { terms: DEMAND_ENERGY, moves: LOCAL_MOVES, steps }).output }),
   },
 ] satisfies CoArm[]);
 

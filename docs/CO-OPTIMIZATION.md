@@ -35,6 +35,13 @@ The arm `ports` uses the term `ports` in place of `wire`. The term reads the way
 - `turnPass` turns a box around its center when the turn makes the term lower and breaks no hard rule. It does this before the moves and after them.
 - No box of `joint-v2` can turn. So the arm `ports-turn` gives each box the permission to turn, and its base does not turn a box.
 
+### The route demand map
+
+The arm `demand` adds the term `demand` to the energy of `wire`. Each edge gives its wire, with one density, to the rectangle between the centers of its ends. This map is RUDY (Spindler and Johannes 2007). No router runs.
+
+- Two edges with one area pay for the shared area. An edge over a box that is not one of its ends pays for the wire that must go around it.
+- The value is a sum over pairs of edges and pairs of an edge and a box. So it needs no grid, and a move reads only the pairs of its boxes.
+
 ## The predictions
 
 Each prediction was in this file before the first run of its arm.
@@ -49,3 +56,6 @@ Each prediction was in this file before the first run of its arm.
 | P1 | 0.6 | On the two bases, `ports` has a lower route length ratio than `wire`. |
 | P2 | 0.4 | On `maxrects-cp+corners`, the route length ratio of `ports-turn` is lower than the ratio of `ports` by 0.02 or more. |
 | P3 | 0.35 | On the two bases, `ports` has a lower crossings ratio than `wire`. |
+| D1 | 0.5 | On `rows+portfolio`, `demand` has a lower crossings ratio than `wire`. |
+| D2 | 0.55 | On the two bases, `demand` has a higher route length ratio than `wire`. |
+| D3 | 0.4 | On the two bases, `demand` has fewer hard breaks than `wire`, because the edges above the cap are the edges with a way around boxes. |

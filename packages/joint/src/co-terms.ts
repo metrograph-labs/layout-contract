@@ -91,5 +91,74 @@ export const PORTS_TERM: EnergyTerm = {
   },
 };
 
+/** The least side of the area of an edge in the demand map, in length units. Two boxes on one line have an area without a width. */
+export const DEMAND_LEAST = 0.25;
+
+/** The area between the two ends of a link, and its demand: the wire for each unit of area. */
+interface Demand {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+  readonly density: number;
+}
+
+/**
+ * The route demand map: each edge gives its wire, with one density, to the rectangle between the centers of its two ends (RUDY, Spindler and Johannes 2007).
+ * The value has two parts, and the two are 0 on a layout where no area has more than one use.
+ *
+ * - The overlap of two edges: the shared area times the two densities. Its sum is the integral of the square of the map, without the part of each edge with itself.
+ * - The overlap of an edge and a box that is not one of its ends: the shared area times the density, in length units. This wire must go around the box.
+ *
+ * The parts are sums over pairs. Thus the value needs no grid, and a move reads only the pairs of its boxes.
+ */
+export const DEMAND_TERM: EnergyTerm = {
+  id: "demand",
+  prepare: (problem) => {
+    const { boxes, links, incident, unit } = problem;
+    const least = DEMAND_LEAST * unit;
+    const demandOf = (p: Places, k: number): Demand => {
+      const { a, b } = links[k]!;
+      const [ax, ay] = [p.x[a]! + boxes[a]!.w / 2, p.y[a]! + boxes[a]!.h / 2];
+      const [bx, by] = [p.x[b]! + boxes[b]!.w / 2, p.y[b]! + boxes[b]!.h / 2];
+      const w = Math.max(least, Math.abs(ax - bx));
+      const h = Math.max(least, Math.abs(ay - by));
+      const [cx, cy] = [(ax + bx) / 2, (ay + by) / 2];
+      return { x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2, density: (w + h) / (w * h) };
+    };
+    const shared = (d: Demand, x0: number, y0: number, x1: number, y1: number): number => {
+      const w = Math.min(d.x1, x1) - Math.max(d.x0, x0);
+      const h = Math.min(d.y1, y1) - Math.max(d.y0, y0);
+      return w > 0 && h > 0 ? w * h : 0;
+    };
+    const onBox = (p: Places, d: Demand, i: number): number => shared(d, p.x[i]!, p.y[i]!, p.x[i]! + boxes[i]!.w, p.y[i]! + boxes[i]!.h) * d.density;
+    return (p, moved) => {
+      if (links.length === 0) return 0;
+      const demands = links.map((_, k) => demandOf(p, k));
+      const isRead = new Uint8Array(links.length);
+      const chosen = moved === undefined ? [...links.keys()] : [...new Set(moved.flatMap((i) => incident[i]!))];
+      let wires = 0;
+      let around = 0;
+      for (const k of chosen) {
+        isRead[k] = 1;
+        const d = demands[k]!;
+        for (let m = 0; m < links.length; m++) {
+          if (isRead[m] === 1) continue;
+          const o = demands[m]!;
+          wires += shared(d, o.x0, o.y0, o.x1, o.y1) * d.density * o.density;
+        }
+        for (let i = 0; i < boxes.length; i++) if (i !== links[k]!.a && i !== links[k]!.b) around += onBox(p, d, i);
+      }
+      // The links that did not move still go over the boxes that moved.
+      if (moved !== undefined)
+        for (let k = 0; k < links.length; k++) {
+          if (isRead[k] === 1) continue;
+          for (const i of moved) if (i !== links[k]!.a && i !== links[k]!.b) around += onBox(p, demands[k]!, i);
+        }
+      return wires / links.length + around / (links.length * unit);
+    };
+  },
+};
+
 /** The terms of this module, by id. */
-export const CO_TERMS: readonly EnergyTerm[] = Object.freeze([WIRE_TERM, PORTS_TERM]);
+export const CO_TERMS: readonly EnergyTerm[] = Object.freeze([WIRE_TERM, PORTS_TERM, DEMAND_TERM]);

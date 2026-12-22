@@ -1,7 +1,7 @@
 import { type LayoutBox, type LayoutInput, type Port, SIDES } from "@mark1russell7/layout-contract";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { CO_TERMS, PORTS_TERM, WIRE_TERM } from "./co-terms.ts";
+import { CO_TERMS, DEMAND_LEAST, DEMAND_TERM, PORTS_TERM, WIRE_TERM } from "./co-terms.ts";
 import { type EnergyTerm, energyProblem, placesOf } from "./energy.ts";
 import { placementFacts } from "./joint-measures.ts";
 
@@ -50,6 +50,19 @@ describe("the terms of the routes", () => {
     expect(read(PORTS_TERM, two({ ports: [{ id: "p", side: "right" }] }))).toBe(3.5);
     // A port that the router places, and an edge without a port, give the value of `wire`.
     expect(read(PORTS_TERM, two({ ports: [{ id: "p" }] }))).toBe(read(WIRE_TERM, two({})));
+  });
+
+  it("give the demand of the edges over other edges and over other boxes", () => {
+    // One edge alone has no demand on another part.
+    expect(read(DEMAND_TERM, inputOf([box("a", 0, 0), box("b", 30, 40)], [["a", "b"]]))).toBe(0);
+    // The edge goes along x from (5, 5) to (65, 5), so its area is 60 by 2.5. The box `c` covers 10 by 2.5 of it.
+    const thin = DEMAND_LEAST * 10;
+    const density = (60 + thin) / (60 * thin);
+    const across = inputOf([box("a", 0, 0), box("b", 60, 0), box("c", 30, 0)], [["a", "b"]]);
+    expect(read(DEMAND_TERM, across)).toBeCloseTo((10 * thin * density) / 10, 12);
+    expect(read(DEMAND_TERM, inputOf([box("a", 0, 0), box("b", 60, 0), box("c", 30, 20)], [["a", "b"]]))).toBe(0);
+    // Two edges between the same boxes share the whole area, so the overlap of the pair is the area times the square of the density.
+    expect(read(DEMAND_TERM, inputOf([box("a", 0, 0), box("b", 60, 0)], [["a", "b"], ["a", "b"]]))).toBeCloseTo((60 * thin * density ** 2) / 2, 12);
   });
 
   it("change by the same number in the part of the moved boxes and in the full read", () => {
