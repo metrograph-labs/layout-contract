@@ -138,7 +138,8 @@ export function highwaysFamily(family: HighwaysFamily): CorpusFamily<LayoutInput
 }
 
 /**
- * The steps of a highways family in each joint corpus: the steps of `JOINT_STEPS` without `EDGES_STEP` and `EDGE_KEY_STEP`, because the board has its edges and their keys.
+ * The steps of a highways family in each joint corpus: the steps of `JOINT_STEPS` without `EDGES_STEP` and `EDGE_KEY_STEP`.
+ * The board has its edges and their keys, so it does not need the two steps.
  * A step with a dimension of the same name as a dimension of the family is not used.
  * For example, `sparse-long` of highways 0.9.4 and later has its own `spacing`: the size of the cell of each node.
  */

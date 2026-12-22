@@ -2135,3 +2135,63 @@ The cost of a fit of 5761 synthetic points with 829 terms was 92 s on one core a
 - On synthetic values, the sample and the fit took 1.5 s on one core and 198 MB. The file had 4.7 MB.
 
 `docs/SITE.md` tells how the file goes to the page.
+
+## The route-first skeleton
+
+A skeleton pair decides the ways of the edges before the final pack. The lane pairs route first with the real router, and then they widen the margins. A skeleton pair makes only a cheap sketch, and it keeps the corridors of the sketch free.
+
+A skeleton pair has a base pack entry and a router. Its id is `lanes-skeleton.<pack entry>.<router>+<router>`, for example `lanes-skeleton.rows.corners+corners`. The base pair is `<pack entry>+<router>`.
+
+### The steps of a skeleton pair
+
+1. The runner packs the input with the base pack entry. The sketch reads this pack only to know which boxes are near each other.
+2. A coarse grid divides the rectangle of the placed boxes into equal cells. A cell is at least 2 times as wide and as high as the largest box with its margins and its gap. Each direction has at most 6 cells.
+3. The sketch routes each edge on the lines between the cells. A sketch route starts at a line of the cell of the source, and it ends at a line of the cell of the target. An edge inside one cell has no sketch route.
+4. A piece of a line is the part between two crossings of lines. A piece with 2 sketch routes or more becomes a corridor. Its width is the need of its lanes (`laneNeed`), less the gap and the margins that the packer adds on its two sides.
+5. The corridors become obstacles of the pack input. In a direction where the container can grow, each corridor moves the lines after it, so a cell keeps its size.
+6. The runner packs the input again around the corridors, and it routes the new pack with the real router. The router does not see the corridors.
+7. The record holds the second pack and its routes. The runner scores the pack against the input without the corridors, so each measure compares with the base pair.
+
+A skeleton pair packs 2 times and routes 1 time. A lane pair with 1 pass packs 2 times and routes 2 times.
+
+### The prediction for the skeleton pairs
+
+This prediction comes before the build of the skeleton pairs and before their run. The entries stay the same after the run.
+
+The run has `joint-v2` (303 inputs) and 14 pairs. The floor of each input comes from these 14 pairs:
+
+- the 6 skeleton pairs of `rows`, `maxrects-cp` and `select` with `corners` and `portfolio`
+- the 6 base pairs of these skeleton pairs
+- the lane pairs `lanes-sides.maxrects-cp.corners+corners` and `lanes-sides.rows.corners+corners`
+
+The headline cell and the stress cell are the cells of the lane pairs: the rule `all` and the cap 1.25.
+
+| Id | Confidence | Claim |
+|---|---|---|
+| K1 | 0.9 | No skeleton record is skipped when the record of its base pair is not skipped. |
+| K2 | 0.8 | In the headline cell, each of the 6 skeleton pairs has a lower mean `joint.fill` than its base pair. |
+| K3 | 0.45 | In the headline cell, `lanes-skeleton.maxrects-cp.corners+corners` misses the floor on fewer inputs than `maxrects-cp+corners`. |
+| K4 | 0.7 | In the headline cell, `lanes-sides.maxrects-cp.corners+corners` misses the floor on fewer inputs than `lanes-skeleton.maxrects-cp.corners+corners`. |
+| K5 | 0.85 | In the stress cell, each skeleton pair has a broken record of `no-pass-through` on 65 inputs or more, of 81. |
+| K6 | 0.65 | In the stress cell, each skeleton pair has fewer breaks of `no-pass-through` than its base pair. |
+| K7 | 0.2 | In the headline cell, one skeleton pair or more has a gain over its base pair with an interval above 0. |
+| K8 | 0.5 | In the headline cell, the mean of `skeleton.use` of the 3 skeleton pairs of `corners` is 0.2 or more. It is the part of the route length inside the corridors. |
+| K9 | 0.75 | In the headline cell, the mean `joint.ms` of each skeleton pair is less than 2.5 times that of its base pair. |
+
+The reasons for the confidences:
+
+- K1 comes from the code. Each strategy of `packing` accepts fixed obstacles, and the pair uses the pack entry and the router of its base pair.
+- K2: a corridor takes area, and a box that does not fit beside it leaves a hole. A lane pair lost 0.05 to 0.11 of fill on each of its 18 pairs.
+- K3: `lanes-sides` cut the misses of this base pair from 47 to 22. But a corridor gives space only between cells, and the sketch does not know the real router. A lower fill loses the ties.
+- K4: the margins of `lanes-sides` come from the real routes, so the space goes to the sides that need it.
+- K5: the boxes inside one cell still touch in the stress cell. `lanes-sides` had 76 to 78 broken records there.
+- K6: the routes in a corridor do not go through a box. But the second pack moves the boxes, and one pair of 6 can get worse by chance.
+- K7: no lane pair and no iteration pair had an interval above 0 against its base pair. Thus this claim is improbable.
+- K8: a router takes the shortest free way. A corridor is a free way, but most edges end inside a cell. No run has a number for this value.
+- K9: the pair adds 1 sketch, 1 pack and the same count of real routes. The pack is the larger part only for the search packers, and the pairs have none.
+
+### The decision after the run
+
+- The skeleton becomes an option of the joint space only when K7 holds and K4 does not hold. Then a skeleton gives something that the lane margins do not give.
+- When K7 does not hold, the skeleton pairs stay out of the default plan, and the result goes into this section.
+- When K8 does not hold, the sketch does not predict the real routes. Then a better sketch comes before a better pack.

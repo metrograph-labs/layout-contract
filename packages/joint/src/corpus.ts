@@ -70,10 +70,16 @@ export const GRID_DIMENSIONS_V2: Dimensions = Object.freeze({ ...GRID_DIMENSIONS
 /** The dimensions of the array of the families of a user interface of `joint-v2`: the 6 dimensions of `joint-v1` and `spacing`. */
 export const UI_DIMENSIONS_V2: Dimensions = Object.freeze({ ...UI_DIMENSIONS, ...SPACING_DIMENSION });
 
-/** The dimension `edgeKey` of `joint-v3`, with the values of the shared table: no key, a random key for each target box, or a key for each cluster of boxes. */
+/**
+ * The dimension `edgeKey` of `joint-v3`, with the values of the shared table.
+ * The values are no key, a random key for each target box, and a key for each cluster of boxes.
+ */
 export const EDGE_KEY_DIMENSION: Dimensions = Object.freeze({ edgeKey: CORPUS_DIMENSIONS["edgeKey"]!.values!.map(String) });
 
-/** The dimensions of the array of `rect-grid` of `joint-v3`: the dimensions of `joint-v2` and `edgeKey`, and `sizes` with the names of `OPEN_SIZES` too. */
+/**
+ * The dimensions of the array of `rect-grid` of `joint-v3`: the dimensions of `joint-v2` and `edgeKey`.
+ * The dimension `sizes` also has the names of `OPEN_SIZES`.
+ */
 export const GRID_DIMENSIONS_V3: Dimensions = Object.freeze({ ...GRID_DIMENSIONS_V2, sizes: [...GRID_DIMENSIONS["sizes"]!, ...OPEN_SIZE_NAMES], ...EDGE_KEY_DIMENSION });
 
 /** The dimensions of the array of the families of a user interface of `joint-v3`: the dimensions of `joint-v2` and `edgeKey`. */
@@ -111,7 +117,10 @@ export const STRIP_COUNTS: readonly number[] = Object.freeze([8, 12]);
 /** The edges of each fixed case and each spec of the array `shapes`: medium and random, with no groups and free ports. */
 const FIXED_EDGES: EdgeParams = Object.freeze({ edgeDensity: "medium", edgeShape: "random", groups: "none", ports: "free", hubBy: "area" });
 
-/** The key of the edges of each fixed case and each spec of the array `shapes` of `joint-v3`: a random key for each target box, as `edgeStep` gives the shape `random`. */
+/**
+ * The key of the edges of each fixed case and each spec of the array `shapes` of `joint-v3`: a random key for each target box.
+ * `edgeStep` gives the same key to the shape `random`.
+ */
 const FIXED_EDGE_KEY: EdgeKey = "random";
 
 /**

@@ -81,7 +81,8 @@ export type WorkerMessage =
 export const VIEW_MEASURES: readonly string[] = Object.freeze(["joint.fill", "pack.fill", "pack.overflow", "joint.overflow.edges", "route.crossings", "route.crossings.pairs", "route.overlap.peak", "joint.routes", "route.ms", "pack.ms"]);
 
 /**
- * This function gives the crossings of a pair in words, always with their partners: the crossings between pairs of routes, and the most routes on one piece of a line.
+ * This function gives the crossings of a pair in words, always with their two partners.
+ * The partners are the crossings between pairs of routes, and the most routes on one piece of a line.
  * Routes on one line do not cross in the drawing, so the first count alone does not compare routers that share segments.
  */
 export function crossingsText(measures: Readonly<Record<string, number>>): string {
