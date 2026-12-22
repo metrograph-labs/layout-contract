@@ -101,7 +101,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L40 | later (parked to 11-11) | P2 | Confirm the first joint default |
 | L44 | done 12-22 | P2 | The atlas of the joint space (`docs/ATLAS.md`): one file for each epoch, with the theory, the response and the regions, and its part of the site |
 | L61 | later (parked to 11-11) | P2 | Promotion test of the 9 night-1 configs against the default lanes-sides |
-| L62 | code done 12-22 | P1 | Node layout by physics as a joint step: six methods, a warm start and their arms (`docs/CO-OPTIMIZATION.md`, "The placement by physics"). Result: shorter routes than the base, and longer routes than the local moves with `wire`. Next: the pairs of the bench, with a new epoch |
+| L62 | code done 12-22, waits for the pairs of the bench on a new epoch | P1 | Node layout by physics as a joint step |
 | L72 | done 12-22 | P2 | Neat is a family of objectives, not one (`docs/OBJECTIVE-FAMILIES.md`): three definitions as data, and their leaders on the compare page |
 | L73 | done 12-22 | P2 | Clarity of structure: 3 macro and 4 micro measures in the registry, the objective `clarity`, and a choice on the compare page |
 | L127 | done | P1 | The page says that the data is current at the start of a run, and what it does not know |
@@ -119,7 +119,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L25 | later | P3 | A cooperative time budget for portfolio() members |
 | L38 | later | P2 | A select rule learned on the joint records |
 | L48 | in progress (the run of the 14 pairs is open) | P2 | Route-first skeleton |
-| L50 | code done 12-22 | P1 | Force-directed refinement after pack: the arm `pull` (`docs/CO-OPTIMIZATION.md`, "The pull after the pack"). Result: 11 to 12 % shorter routes than the base. Next: the pairs of the bench, with a new epoch |
+| L50 | code done 12-22, waits for the pairs of the bench on a new epoch | P1 | Force-directed refinement after pack |
 | L53 | done 12-22 | P1 | Mark solved regions in the atlas (`docs/ATLAS.md`): a proof by a bound of the score, or by 4 weeks of one leader. No region is solved yet |
 | L67 | later | P2 | Any objective, answered post hoc by the atlas |
 | L68 | in progress | P2 | One optimizer with pluggable energy terms (`docs/OPTIMIZER.md`): 7 terms, 4 moves and the named strategies as its starts. Next: its pairs in the bench, with a new epoch |
@@ -132,9 +132,9 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L87 | done | P3 | Move the boxes and the bend points in one pass |
 | L88 | in progress | P3 | Compact the layout after the route |
 | L89 | done | P3 | A route demand map in the cost of the packer |
-| L90 | done 12-22 | P3 | Search the objective against real routes: `searchPlacerObjective`, five folds of families and the arm `objective` (`docs/CO-OPTIMIZATION.md`, "The learned weights"). Result: no gain over the term `wire` |
-| L91 | done 12-22 | P3 | Align linked boxes so that the edges are straight: the term, the move and the arm `align` (`docs/CO-OPTIMIZATION.md`, "The alignment"). Result: longer routes than `wire`, and no straighter routes |
-| L92 | done 12-22 | P3 | A learned route proxy for the placer: `fitRouteProxy` and the arm `proxy` (`docs/CO-OPTIMIZATION.md`, "The learned weights"). The held-out R² is 0.93, and the term `wire` alone has 0.80. Result: 8 % shorter routes than `wire` |
+| L90 | done | P3 | Search the objective against real routes |
+| L91 | done | P3 | Align linked boxes so that the edges are straight |
+| L92 | done | P3 | A learned route proxy for the placer |
 | L121 | later | P3 | The local `permutation` of the strategy space uses `Random.shuffle` of `@mark1russell7/rigor-generators`, after a byte-equal read. |
 | L106 | done 12-22 | P2 | One name for routes through a shape: `route.through` takes the true shape (rule version 2, `THROUGH_RULE`), and the extra key is retired. A test holds the count of `highways` equal to `countLinksThroughShapes` of the contract, on each circle board of `joint-v3` with three routers. The page states the rule version |
 | L107 | done 12-22 | P2 | An exact rule for a circle beside another shape kind, an obstacle or a polygon container (`docs/SHAPES.md`, "The rule on a circle beside another shape"). Version 5 of the hard rules has it. Next: `packing` reads `signedRegionDistance` after a release |
