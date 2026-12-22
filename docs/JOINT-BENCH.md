@@ -360,6 +360,18 @@ The analysis counts the inputs from the records, not from the manifest. The func
 - `pnpm bench analyze` writes the report, and then fails on a missing input.
 - The option `--allow-missing <file>` gives a list of input ids. The check does not fail on a missing input of the list.
 
+### The check same twice
+
+The runner runs each pack and each route two times. The field `deterministic` of a record states if the two runs gave the same hash. The function `sameTwice` of `src/same-twice.ts` reads it.
+
+- The line "Same twice" of the report counts the records with `true` and the records that differ. It also counts the records with one run and no claim, the skipped records and the records with no value.
+- The count reads all records, also the records of a pack of `--exclude-pack`.
+- The line lists the first 20 pairs that differ, in the order of the strategy and the input.
+- `pnpm bench analyze` writes the report, and then fails when a record differs.
+- A record with `oneRun: true` and `deterministic: null` makes no claim. The check counts it apart, and it does not fail on it.
+
+The base of the check: the 4 nights of the runs 41270043640, 41384329446, 41573500756 and 41962938304 have 31,590 records in 82 files. Each of them has `deterministic: true`.
+
 ### The headline on a subset
 
 The option `--subset <file>` of `pnpm bench analyze` gives a list of input ids. With it, the report also gives the headline cell on these inputs only.
@@ -2086,9 +2098,9 @@ The tests of `packages/joint/src/gate-flip.test.ts` start each production script
 | Gate | What turns it red | Where its flip runs |
 |---|---|---|
 | Memory gate (`bench.mjs gate`) | A peak over the limit, an OOM, or a lost probe | `gate-flip.test.ts` |
-| Night check (`night-check.ts`) | A due night with no result, or an index with no epoch | `gate-flip.test.ts` |
+| Night check (`night-check.ts`) | A due night with no result, an index with no epoch, or a record that differs between its two runs | `gate-flip.test.ts` |
 | Audit of a carry (`bench.mjs carry-audit`) | One other value, or one lost record | `gate-flip.test.ts` |
-| Record count of the joint bench (`bench.mjs analyze`) | One input with no record | `gate-flip.test.ts` |
+| Analysis of the joint bench (`bench.mjs analyze`) | One input with no record, or one record that differs between its two runs | `gate-flip.test.ts` |
 | Promotion test (`sweep.mjs promote`) | A config with no full read, with `--fail-on-no-read on` | `gate-flip.test.ts` |
 | Stop of a shard (`sweep.mjs run`) | A slow config that runs past the deadline | The job `stop-flip` of `joint-bench.yml` |
 | Text bench (`bench-text.ts`) | A head that takes more than 1.25 times the time of the last release | Each run of `text-bench.yml`, in the same process |

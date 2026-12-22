@@ -92,12 +92,12 @@ describe("each gate check of a measure can fail", () => {
     expectFlip(gate("clean", "0", 900), { peak: [gate("peak", "0", 100_000), fail], oom: [gate("oom", "134", undefined), fail], lost: [gate("lost", "0", undefined), fail] });
   });
 
-  it("the night check: a due night with no result", { timeout: 60_000 }, () => {
+  it("the night check: a due night with no result, and a record that differs between its two runs", { timeout: 60_000 }, () => {
     // The clean copy gets the night of tomorrow, so a run over midnight in UTC does not change its result.
     const day = (offset: number): string => new Date(Date.parse(nightDue(new Date(), true)) + offset * 86_400_000).toISOString().slice(0, 10);
     const check = (name: string, index: unknown): Started => start("night-check.ts", [put(`night/${name}.json`, JSON.stringify(index)), "--ended"]);
-    const index = (last: string) => ({ latest: "epoch", epochs: { epoch: { nights: 1, last, missing: 0 } } });
-    expectFlip(check("clean", index(day(1))), { late: [check("late", index(day(-3))), "::error::"], empty: [check("empty", {}), "::error::"] });
+    const index = (last: string, differ = 0) => ({ latest: "epoch", epochs: { epoch: { nights: 1, last, missing: 0, differ } } });
+    expectFlip(check("clean", index(day(1))), { twice: [check("twice", index(day(1), 1)), "::error::"], late: [check("late", index(day(-3))), "::error::"], empty: [check("empty", {}), "::error::"] });
   });
 
   it("the audit of a carry: one other value, and one lost record", { timeout: 60_000 }, () => {
@@ -111,14 +111,14 @@ describe("each gate check of a measure can fail", () => {
     expectFlip(audit("clean", pairs), { value: [audit("value", [other, ...pairs.slice(1)]), "1 with another record"], lost: [audit("lost", pairs.slice(1)), "1 not measured"] });
   });
 
-  it("the record count of the joint bench: one input with no record", { timeout: 180_000 }, () => {
+  it("the analysis of the joint bench: one input with no record, and one record that differs between its two runs", { timeout: 180_000 }, () => {
     const inputs = jointCorpus(SET_V2, {}).manifest.inputs.filter((e) => e.id.endsWith("/s1") && (e.cell["count"] === "10" || e.id.includes("/edge-cases."))).map((e) => e.id);
     const records = inputs.flatMap((id) => [record("rows+portfolio", id), record("shelf+corners", id, { measures: { ...record("", id).measures, "joint.fill": 0.4 } })]);
     const analyze = (name: string, rows: readonly LayoutRecord[]): Started => {
       put(`count/${name}/records.jsonl`, jsonl(rows));
       return start("bench.mjs", ["analyze", "--records", join(dir, "count", name), "--out", join(dir, "count", `${name}-out`), "--slice", "pr"]);
     };
-    expectFlip(analyze("clean", records), { lost: [analyze("lost", records.filter((r) => r.input !== inputs[0])), "The record count check fails"] });
+    expectFlip(analyze("clean", records), { lost: [analyze("lost", records.filter((r) => r.input !== inputs[0])), "The record count check fails"], twice: [analyze("twice", [{ ...records[0]!, deterministic: false }, ...records.slice(1)]), "1 differ"] });
   });
 
   it("the promotion test: a config with no full read", { timeout: 300_000 }, () => {
