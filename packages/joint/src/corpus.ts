@@ -1,4 +1,4 @@
-import { CIRCLE_SCATTERED, type CorpusManifest, corpusManifestText, documentHash, EDGE_STEP_VERSION, type EdgeStepParams, type LayoutInput } from "@mark1russell7/layout-contract";
+import { CIRCLE_SCATTERED, CORPUS_DIMENSIONS, type CorpusManifest, corpusManifestText, documentHash, EDGE_KEY_STEP_VERSION, EDGE_STEP_VERSION, type EdgeKey, type EdgeKeyParams, type EdgeStepParams, type LayoutInput } from "@mark1russell7/layout-contract";
 import { cellOf, countCell, generator, toPackInput, type CorpusCell, type GeneratorParams } from "@mark1russell7/packing";
 import { pairwise, type Dimensions, type Row } from "./pairwise.ts";
 import { JOINT_BASES, jointRegistry } from "./families.ts";
@@ -70,13 +70,19 @@ export const GRID_DIMENSIONS_V2: Dimensions = Object.freeze({ ...GRID_DIMENSIONS
 /** The dimensions of the array of the families of a user interface of `joint-v2`: the 6 dimensions of `joint-v1` and `spacing`. */
 export const UI_DIMENSIONS_V2: Dimensions = Object.freeze({ ...UI_DIMENSIONS, ...SPACING_DIMENSION });
 
-/** The dimensions of the array of `rect-grid` of `joint-v3`: the dimensions of `joint-v2`, and `sizes` with the names of `OPEN_SIZES` too. */
-export const GRID_DIMENSIONS_V3: Dimensions = Object.freeze({ ...GRID_DIMENSIONS_V2, sizes: [...GRID_DIMENSIONS["sizes"]!, ...OPEN_SIZE_NAMES] });
+/** The dimension `edgeKey` of `joint-v3`, with the values of the shared table: no key, a random key for each target box, or a key for each cluster of boxes. */
+export const EDGE_KEY_DIMENSION: Dimensions = Object.freeze({ edgeKey: CORPUS_DIMENSIONS["edgeKey"]!.values!.map(String) });
+
+/** The dimensions of the array of `rect-grid` of `joint-v3`: the dimensions of `joint-v2` and `edgeKey`, and `sizes` with the names of `OPEN_SIZES` too. */
+export const GRID_DIMENSIONS_V3: Dimensions = Object.freeze({ ...GRID_DIMENSIONS_V2, sizes: [...GRID_DIMENSIONS["sizes"]!, ...OPEN_SIZE_NAMES], ...EDGE_KEY_DIMENSION });
+
+/** The dimensions of the array of the families of a user interface of `joint-v3`: the dimensions of `joint-v2` and `edgeKey`. */
+export const UI_DIMENSIONS_V3: Dimensions = Object.freeze({ ...UI_DIMENSIONS_V2, ...EDGE_KEY_DIMENSION });
 
 /** This function gives the dimensions of the 2 arrays of a corpus. */
 export function arrayDimensions(set: JointSet): { readonly grid: Dimensions; readonly ui: Dimensions } {
   if (set === SET) return { grid: GRID_DIMENSIONS, ui: UI_DIMENSIONS };
-  return { grid: set === SET_V3 ? GRID_DIMENSIONS_V3 : GRID_DIMENSIONS_V2, ui: UI_DIMENSIONS_V2 };
+  return set === SET_V3 ? { grid: GRID_DIMENSIONS_V3, ui: UI_DIMENSIONS_V3 } : { grid: GRID_DIMENSIONS_V2, ui: UI_DIMENSIONS_V2 };
 }
 
 /** The cases of `edge-cases` outside the arrays. They have the edges `random` and `medium`. */
@@ -105,11 +111,14 @@ export const STRIP_COUNTS: readonly number[] = Object.freeze([8, 12]);
 /** The edges of each fixed case and each spec of the array `shapes`: medium and random, with no groups and free ports. */
 const FIXED_EDGES: EdgeParams = Object.freeze({ edgeDensity: "medium", edgeShape: "random", groups: "none", ports: "free", hubBy: "area" });
 
+/** The key of the edges of each fixed case and each spec of the array `shapes` of `joint-v3`: a random key for each target box, as `edgeStep` gives the shape `random`. */
+const FIXED_EDGE_KEY: EdgeKey = "random";
+
 /**
  * The cell of a joint input: the cell of `packing`, with the 4 dimensions of the edges. `edgeShape` can be `hubs`.
- * A cell of `joint-v2` also has `spacing`. `LayoutCell` of the contract does not have it.
+ * A cell of `joint-v2` also has `spacing`, and a cell of `joint-v3` also has `edgeKey`. `LayoutCell` of the contract does not have them.
  */
-export type JointCell = Omit<CorpusCell, "groups" | "sizes"> & { readonly sizes?: string } & Pick<EdgeParams, "edgeDensity" | "edgeShape" | "groups" | "ports"> & { readonly spacing?: Spacing };
+export type JointCell = Omit<CorpusCell, "groups" | "sizes"> & { readonly sizes?: string } & Pick<EdgeParams, "edgeDensity" | "edgeShape" | "groups" | "ports"> & { readonly spacing?: Spacing; readonly edgeKey?: EdgeKey };
 
 /** The stamp of the step `edges` in a spec. */
 export interface EdgesStamp {
@@ -132,6 +141,13 @@ export interface OpenSizesStamp {
   readonly params: OpenSizesParams;
 }
 
+/** The stamp of the step `edge-key` in a spec of `joint-v3`. The step goes directly after the step `edges`. */
+export interface EdgeKeyStamp {
+  readonly name: "edge-key";
+  readonly version: number;
+  readonly params: EdgeKeyParams;
+}
+
 /** One spec of the corpus: the base generator with its full parameters, the steps and the seeds. A spec of `joint-v2` also has the step `spacing`. */
 export interface JointSpec {
   /** The array of the spec: `grid`, `ui`, `fixed` for a case of `edge-cases`, or `shapes` for a spec of `SHAPE_SPECS` in `joint-v3`. */
@@ -142,6 +158,8 @@ export interface JointSpec {
   readonly steps: readonly [EdgesStamp] | readonly [EdgesStamp, SpacingStamp];
   /** The open point of a spec of `joint-v3`. Without it, the boxes keep the sizes of the generator. */
   readonly openSizes?: OpenSizesStamp;
+  /** The stated key of the edges of a spec of `joint-v3`. Without it, the edges keep the key that `edgeStep` gives by shape. */
+  readonly edgeKey?: EdgeKeyStamp;
   readonly seeds: readonly number[];
 }
 
@@ -190,8 +208,29 @@ export function jointEdgesOf(row: Row): EdgeParams {
   };
 }
 
-/** This function gives a spec with the full parameters of its generator. With a value of `spacing`, the spec also has the step `spacing`. */
-export function jointSpecOf(array: JointSpec["array"], name: string, params: GeneratorParams, edges: EdgeParams, spacing?: Spacing, openSize?: string): JointSpec {
+/** This function gives the stamp of the step `edge-key` for a spec, or no field for a corpus without the step. */
+function edgeKeyField(edgeKey: EdgeKey | undefined): { readonly edgeKey?: EdgeKeyStamp } {
+  return edgeKey === undefined ? {} : { edgeKey: { name: "edge-key", version: EDGE_KEY_STEP_VERSION, params: { edgeKey } } };
+}
+
+/**
+ * This function gives the key that `edgeStep` gives the edges of a shape: `cluster` for `bundled`, and `random` for each other shape.
+ * The corpora `joint-v1` and `joint-v2` do not state the key, so a reader of their cells gets it from here.
+ */
+export function edgeKeyOfShape(edgeShape: string): EdgeKey {
+  return edgeShape === "bundled" ? "cluster" : "random";
+}
+
+/**
+ * This function gives the key of the edges of a cell. A cell of `joint-v3` states it.
+ * For `joint-v1` and `joint-v2`, the key comes from the shape, as `edgeStep` sets it.
+ */
+export function edgeKeyOfCell(cell: Readonly<Record<string, unknown>>): string {
+  return typeof cell["edgeKey"] === "string" ? cell["edgeKey"] : edgeKeyOfShape(String(cell["edgeShape"]));
+}
+
+/** This function gives a spec with the full parameters of its generator. With a value of `spacing` or `edgeKey`, the spec also has that step. */
+export function jointSpecOf(array: JointSpec["array"], name: string, params: GeneratorParams, edges: EdgeParams, spacing?: Spacing, openSize?: string, edgeKey?: EdgeKey): JointSpec {
   const gen = generator(name);
   const edgesStamp: EdgesStamp = { name: "edges", version: EDGE_STEP_VERSION, params: edges };
   return {
@@ -201,12 +240,16 @@ export function jointSpecOf(array: JointSpec["array"], name: string, params: Gen
     params: gen.withDefaults(params),
     steps: spacing === undefined ? [edgesStamp] : [edgesStamp, { name: "spacing", version: SPACING_STEP_VERSION, params: spacingParams(spacing) }],
     ...(openSize === undefined ? {} : { openSizes: { name: "open-sizes" as const, version: OPEN_SIZES_STEP_VERSION, params: { point: openSize } } }),
+    ...edgeKeyField(edgeKey),
     seeds: [...SEEDS],
   };
 }
 
 /** This function gives the value of `spacing` of a row, or `undefined` for a row without it. */
 const spacingOf = (row: Row): Spacing | undefined => row["spacing"] as Spacing | undefined;
+
+/** This function gives the value of `edgeKey` of a row, or `undefined` for a row without it. */
+const edgeKeyOfRow = (row: Row): EdgeKey | undefined => row["edgeKey"] as EdgeKey | undefined;
 
 /** This function gives the open point of a row, or `undefined` for a closed name of `sizes`. */
 const openSizeOf = (row: Row): string | undefined => (OPEN_SIZE_NAMES.includes(row["sizes"]!) ? row["sizes"] : undefined);
@@ -225,16 +268,18 @@ export function jointSpecs(set: JointSet = SET): JointSpec[] {
       jointEdgesOf(row),
       spacingOf(row),
       openSizeOf(row),
+      edgeKeyOfRow(row),
     ),
   );
-  const ui = pairwise(dims.ui, ARRAY_SEED).map((row) => jointSpecOf("ui", row["family"]!, { containerSize: row["containerSize"]! }, jointEdgesOf(row), spacingOf(row)));
+  const ui = pairwise(dims.ui, ARRAY_SEED).map((row) => jointSpecOf("ui", row["family"]!, { containerSize: row["containerSize"]! }, jointEdgesOf(row), spacingOf(row), undefined, edgeKeyOfRow(row)));
+  const fixedKey = set === SET_V3 ? FIXED_EDGE_KEY : undefined;
   const fixed = FIXED_CASES.flatMap((c) =>
-    set === SET ? [jointSpecOf("fixed", "edge-cases", { case: c }, FIXED_EDGES)] : FIXED_SPACINGS[c]!.map((s) => jointSpecOf("fixed", "edge-cases", { case: c }, FIXED_EDGES, s)),
+    set === SET ? [jointSpecOf("fixed", "edge-cases", { case: c }, FIXED_EDGES)] : FIXED_SPACINGS[c]!.map((s) => jointSpecOf("fixed", "edge-cases", { case: c }, FIXED_EDGES, s, undefined, fixedKey)),
   );
   return [...grid, ...ui, ...fixed, ...(set === SET_V3 ? shapeSpecs() : [])];
 }
 
-/** This function gives a circle spec of `joint-v3`: `circle-scattered` with its default count, in one container, then the steps `edges` and `spacing`. */
+/** This function gives a circle spec of `joint-v3`: `circle-scattered` with its default count, in one container, then the steps `edges`, `edge-key` and `spacing`. */
 export function circleSpecOf(containerShape: string, spacing: Spacing): JointSpec {
   return {
     array: "shapes",
@@ -245,6 +290,7 @@ export function circleSpecOf(containerShape: string, spacing: Spacing): JointSpe
       { name: "edges", version: EDGE_STEP_VERSION, params: FIXED_EDGES },
       { name: "spacing", version: SPACING_STEP_VERSION, params: spacingParams(spacing) },
     ],
+    ...edgeKeyField(FIXED_EDGE_KEY),
     seeds: [...SEEDS],
   };
 }
@@ -256,7 +302,7 @@ export function circleSpecOf(containerShape: string, spacing: Spacing): JointSpe
  */
 export function shapeSpecs(): JointSpec[] {
   const circles = CIRCLE_CONTAINERS.flatMap((c) => CIRCLE_SPACINGS.map((s) => circleSpecOf(c, s)));
-  const strips = STRIP_CUTS.flatMap((cut) => STRIP_COUNTS.map((count) => jointSpecOf("shapes", "perfect-cut", { cut, containerSize: "freeHeight", count }, FIXED_EDGES, "stress")));
+  const strips = STRIP_CUTS.flatMap((cut) => STRIP_COUNTS.map((count) => jointSpecOf("shapes", "perfect-cut", { cut, containerSize: "freeHeight", count }, FIXED_EDGES, "stress", undefined, FIXED_EDGE_KEY)));
   return [...circles, ...strips];
 }
 
@@ -305,7 +351,9 @@ export function jointInput(spec: JointSpec, seed: number, set: JointSet, registr
   const edges = spec.steps[0].params;
   const spacing = spec.steps[1]?.params.spacing;
   const open = spec.openSizes?.params.point;
-  const dims = { ...spec.params, ...edges, ...(spacing === undefined ? {} : { spacing }), ...(set === SET_V3 && packing ? { openSize: open ?? NO_OPEN_SIZE } : {}) };
+  // A spec of joint-v3 with no stated key gets the key that edgeStep gives its shape, so the cell always names the key of the file.
+  const edgeKey = set === SET_V3 ? (spec.edgeKey?.params.edgeKey ?? edgeKeyOfShape(edges.edgeShape)) : undefined;
+  const dims = { ...spec.params, ...edges, ...(edgeKey === undefined ? {} : { edgeKey }), ...(spacing === undefined ? {} : { spacing }), ...(set === SET_V3 && packing ? { openSize: open ?? NO_OPEN_SIZE } : {}) };
   const input = registry.generate(spec.generator, seed, dims, { set });
   const cell: JointCell = {
     ...(packing ? generator(spec.generator).cell(spec.params) : shapeCell(input)),
@@ -314,6 +362,7 @@ export function jointInput(spec: JointSpec, seed: number, set: JointSet, registr
     edgeShape: edges.edgeShape,
     groups: edges.groups,
     ports: edges.ports,
+    ...(edgeKey === undefined ? {} : { edgeKey }),
     ...(spacing === undefined ? {} : { spacing }),
   };
   return { input, entry: { id: input.id, hash: input.hash!, cell, ...(spacing === "stress" ? { stress: true as const } : {}) } };

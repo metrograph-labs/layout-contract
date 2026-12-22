@@ -8,7 +8,7 @@ import { pairSvg } from "./draw.ts";
 import { configOfState, formHtml, parseValue, stateOfConfig, type FormState } from "./form.ts";
 import { boxesOf, parsePicked, pickedText, pickerHtml, PRESETS, readPicker, refOf, shortId, type Picked } from "./inputs.ts";
 import { catalog } from "./joint-catalog.ts";
-import type { PairView, RunJob, WorkerMessage } from "./protocol.ts";
+import { crossingsText, type PairView, type RunJob, type WorkerMessage } from "./protocol.ts";
 import { RECIPES, type Recipe } from "./recipes.ts";
 import "./style.css";
 import { byId, esc, f3 } from "./ui.ts";
@@ -236,6 +236,7 @@ function renderResult(view: PairView, record: LayoutRecord): void {
         ${fact("hard breaks", String(Object.values(view.breaks).reduce((s, v) => s + v, 0)), Object.keys(view.breaks).length > 0)}
         ${fact("pass-through", String(pass), pass > 0)}
         ${fact("overflow", `${m["pack.overflow"] ?? 0} boxes, ${m["joint.overflow.edges"] ?? 0} edges`)}
+        ${fact("crossings", crossingsText(m))}
         ${fact("time", `${Math.round(view.ms)} ms`)}
       </div>
       <p class="hint">The floor and the score compare a pair with the other pairs of the input. <a href="compare.html#${esc(new URLSearchParams({ input: pickedText(picked) }).toString())}">Compare each pair</a> to see them.</p>
@@ -249,7 +250,7 @@ function onMessage(m: WorkerMessage): void {
   if (m.job !== job) return;
   const status = byId("pg-status");
   if (m.type === "input") {
-    status.dataset["input"] = `${shortId(m.input.id)} (${m.input.boxes} boxes, ${m.input.edges} edges)`;
+    status.dataset["input"] = `${shortId(m.input.id)} (${m.input.boxes} boxes, ${m.input.edges} edges, edge key ${m.input.edgeKey})`;
     status.textContent = `Packing and routing ${m.input.boxes} boxes…`;
   } else if (m.type === "pair") renderResult(m.view, m.record);
   else if (m.type === "error") {

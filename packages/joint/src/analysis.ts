@@ -12,6 +12,7 @@ import {
 import { bootstrapClusters, quantileSorted } from "@mark1russell7/rigor-statistics";
 import { recordCount, type RecordCount } from "./record-count.ts";
 import type { ShardEndCheck } from "./shard-run.ts";
+import type { CrossingsReport, CrossingsRow } from "./crossings-claim.ts";
 import { CAPS, ITER_STOPS, PAIR_SEPARATOR, pairId, ROUTERS } from "./runner.ts";
 import { isIterPack, isLanePack, laneParts } from "./lanes.ts";
 import { EXCESS_SPEC as EXCESS, HEADLINE, lexicographic, PICK_LEVELS, pickValues } from "./pick.ts";
@@ -86,6 +87,8 @@ export interface AnalysisOptions {
   readonly allowPartial?: boolean;
   /** The check of the end files of the shards. The report names each shard with missing pairs. */
   readonly shardEnds?: ShardEndCheck;
+  /** The read of the crossings of `crossingsReport`. The caller makes it, so a browser that uses this file does not load rigor-bench. */
+  readonly crossings?: CrossingsReport;
   /** The ids of the inputs of the second headline. With it, the report also gives the headline cell on these inputs only. */
   readonly subset?: readonly string[];
   /**
@@ -512,6 +515,8 @@ export interface Report {
   readonly shardEnds?: ShardEndCheck;
   /** The results of a time budget. A run with no tagged pair has no value. */
   readonly budget?: BudgetReport;
+  /** The crossings with their partners and by edge key. It is there only with the option `crossings`. */
+  readonly crossings?: CrossingsReport;
   /** Each lane pair of L13 against its base pair, outside and in the stress cell. It is absent when the records have no lane pair. */
   readonly lanes?: readonly LaneRow[];
 }
@@ -1485,6 +1490,7 @@ export function analyze(allRecords: readonly LayoutRecord[], allInputs: readonly
     ...(options.times === undefined ? {} : { times: routeTimes(runRecords, allInputs, options.times) }),
     ...(options.jobs === undefined ? {} : { shardTimes: shardTimes(options.jobs) }),
     ...(options.shardEnds === undefined ? {} : { shardEnds: options.shardEnds }),
+    ...(options.crossings === undefined ? {} : { crossings: options.crossings }),
     ...(lanes.length === 0 ? {} : { lanes }),
     ...(budget === undefined ? {} : { budget }),
   };
@@ -1754,6 +1760,38 @@ function openShardLines(check: ShardEndCheck | undefined): string[] {
   ];
 }
 
+/** The count of the routers in each table of the report. */
+export const CROSSINGS_TOP = 12;
+
+/** This function writes the section of the crossings. It gives no lines without a read. */
+function crossingsLines(report: Report): string[] {
+  const read = report.crossings;
+  if (read === undefined) return [];
+  const lines = [
+    "",
+    "### The crossings with their partners",
+    "",
+    `Routes on one line do not cross, so the count of crossings alone does not compare routers that share segments. The pack entry is ${read.pack}.`,
+    `The controls ${read.controls.join(" and ")} share all that they can. A win on the crossings counts alone only for a router that beats both.`,
+  ];
+  for (const s of read.scopes) {
+    const cells = (m: Omit<CrossingsRow, "alone" | "likeControl">): string => `${m.router} | ${m.inputs} | ${m.crossings} | ${m.pairs} | ${m.peak}`;
+    lines.push(
+      "",
+      `#### ${s.edgeKey === "all" ? "All edge keys" : `The edge key ${s.edgeKey}`} (${s.inputs} inputs)`,
+      "",
+      `${s.rows.filter((r) => r.alone).length} of ${s.rows.length} routers have a win that counts alone. The table has the ${Math.min(CROSSINGS_TOP, s.rows.length)} routers with the fewest crossings, then the controls.`,
+      "",
+      "| Router | Inputs | Median crossings | Median crossings of pairs | Median peak overlap | The win counts alone | Reads like a control |",
+      "|---|---|---|---|---|---|---|",
+      ...s.rows.slice(0, CROSSINGS_TOP).map((r) => `| ${cells(r)} | ${r.alone ? "yes" : "no"} | ${r.likeControl ? "yes" : "no"} |`),
+      ...s.controls.map((c) => `| ${cells(c)} | control | control |`),
+    );
+    if (s.findings.length > 0) lines.push("", "The findings of the check:", "", ...s.findings.map((f) => `- ${f}`));
+  }
+  return lines;
+}
+
 /** The options of `reportMarkdown`. */
 export interface MarkdownOptions {
   /** The count of the rows of the ranking of the output groups. The default is `RANK_TOP`. */
@@ -1798,6 +1836,7 @@ export function reportMarkdown(report: Report, options: MarkdownOptions = {}): s
   lines.push(...withoutLines(report));
   lines.push(...baselineLines(report));
   lines.push(...compareLines(report));
+  lines.push(...crossingsLines(report));
   lines.push(...timeLines(report));
   lines.push(...(report.budget === undefined ? [] : budgetLines(report.budget)));
   lines.push(...shardLines(report));

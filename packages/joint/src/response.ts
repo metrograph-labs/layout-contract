@@ -36,6 +36,8 @@ export const RESPONSE_MEASURES: readonly MeasureSpec[] = [
   { id: "joint.fill", label: "fill", unit: "", direction: "higher", range: [0, 1] },
   { id: "joint.spill", label: "spill", unit: "", direction: "lower", range: [0, 1] },
   { id: "route.crossings", label: "crossings", unit: "", direction: "lower", log: true },
+  { id: "route.crossings.pairs", label: "crossings between pairs of routes", unit: "", direction: "lower", log: true },
+  { id: "route.overlap.peak", label: "most routes on one line", unit: "", direction: "lower", log: true },
   { id: "route.detour.mean", label: "mean detour", unit: "", direction: "lower" },
   { id: "joint.ms", label: "time", unit: "ms", direction: "lower", log: true },
 ];

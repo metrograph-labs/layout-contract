@@ -23,7 +23,7 @@ A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until th
 | L111 | later (parked to 11-11) | P2 | The cost claim of the sweep is an interval for the whole night, then for each shard, and the night record states the inputs of its budget |
 | L110 | later (parked to 11-11) | P2 | The step between two sweep nights reads route values: detour, routed crossings and the route length of the contract (`joint.route.length`) |
 | L109 | later (parked to 11-11) | P2 | The point where two segments cross has its home in the contract, beside `segmentsCross`, and gives a point exactly when that function is true |
-| L105 | later (parked to 11-11) | P2 | State the key of the edges as a dimension (`edgeKey`), and do not read crossings alone across routers that share segments |
+| L105 | done 12-22 | P2 | State the key of the edges as a dimension (`edgeKey`), and do not read crossings alone across routers that share segments. `joint-v3` states the key (140 specs, 420 inputs), and the report reads the crossings with 2 partners, 2 control routers and by edge key ("The crossings with their partners" of `docs/JOINT-BENCH.md`) |
 | L103 | later (parked to 11-11) | P2 | A load factor for each shard from the router `straight`, so a time limit does not depend on the runner |
 | L104 | in progress | P1 | A response explorer on the site, from the records of a joint run. The builder, the sample of `response.json` and the page are done. The data file of a cover run on current engines is open |
 | L102 | later (parked to 11-11) | P2 | The strategy catalog: each strategy and option of an engine as JSON (`docs/STRATEGY-CATALOG.md`) |

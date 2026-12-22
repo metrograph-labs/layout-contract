@@ -31,6 +31,8 @@ export interface InputView {
   readonly id: string;
   readonly boxes: number;
   readonly edges: number;
+  /** The key of the edges: `none`, `random` or `cluster`. The count of crossings depends on it for a router that shares segments. */
+  readonly edgeKey: string;
   readonly hash: string;
 }
 
@@ -76,7 +78,18 @@ export type WorkerMessage =
   | { readonly type: "error"; readonly job: number; readonly message: string };
 
 /** The measures of a record that the page shows. */
-export const VIEW_MEASURES: readonly string[] = Object.freeze(["joint.fill", "pack.fill", "pack.overflow", "joint.overflow.edges", "route.crossings", "joint.routes", "route.ms", "pack.ms"]);
+export const VIEW_MEASURES: readonly string[] = Object.freeze(["joint.fill", "pack.fill", "pack.overflow", "joint.overflow.edges", "route.crossings", "route.crossings.pairs", "route.overlap.peak", "joint.routes", "route.ms", "pack.ms"]);
+
+/**
+ * This function gives the crossings of a pair in words, always with their partners: the crossings between pairs of routes, and the most routes on one piece of a line.
+ * Routes on one line do not cross in the drawing, so the first count alone does not compare routers that share segments.
+ */
+export function crossingsText(measures: Readonly<Record<string, number>>): string {
+  const [ink, pairs, peak] = ["route.crossings", "route.crossings.pairs", "route.overlap.peak"].map((id) => measures[id]);
+  if (ink === undefined) return "–";
+  const partners = [...(pairs === undefined ? [] : [`${pairs} between pairs of routes`]), ...(peak === undefined ? [] : [`at most ${peak} on one line`])];
+  return [String(ink), ...partners].join(", ");
+}
 
 /** This function rounds a coordinate to 0.1, so the messages and the drawings stay small. */
 const r1 = (v: number): number => Math.round(v * 10) / 10;

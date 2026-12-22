@@ -1,7 +1,7 @@
 {
   "schema": "corpus-split/1",
   "corpus": "joint-v3",
-  "corpusHash": "9b9557161f2eaab9",
+  "corpusHash": "0456c68c97340ce7",
   "splits": {
     "default": {"folds": [
       {"train": [2, 3], "heldOut": [1]},

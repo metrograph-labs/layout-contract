@@ -32,7 +32,7 @@ The parameters:
 
 `hubs` is not a value of `LayoutCell.edgeShape` yet. It becomes a value at the next breaking change of the contract.
 
-The step `edges` sets the key `data.collection` by shape. The shape `bundled` has a name for each cluster. Each other shape has a random name for each target box, so its key has no meaning. The step `edge-key` (`EDGE_KEY_STEP`) states the key as a dimension with the values `none`, `random` and `cluster`. It does not change the edges in any other way. No set uses this step at this time.
+The step `edges` sets the key `data.collection` by shape. The shape `bundled` has a name for each cluster. Each other shape has a random name for each target box, so its key has no meaning. The step `edge-key` (`EDGE_KEY_STEP`) states the key as a dimension with the values `none`, `random` and `cluster`. It does not change the edges in any other way. The corpus `joint-v3` uses this step.
 
 ## The step `spacing` (version 1)
 
@@ -199,7 +199,8 @@ Thus the corpus has 95 specs (55, 37 and 3) and 285 inputs.
 `jointCorpus("joint-v3")` gives the third corpus. The corpora `joint-v1` and `joint-v2` stay frozen. Their manifests and their inputs do not change.
 
 - The closed list of `joint-v2` has 6 names of sizes. The corpus `joint-v3` adds 6 named points of the open families of `@mark1russell7/rigor-generators`.
-- The dimension `sizes` of the array `grid` has the 12 names. The array `ui` keeps its dimensions.
+- The dimension `sizes` of the array `grid` has the 12 names. The array `ui` keeps its families and container sizes.
+- The 2 arrays have the dimension `edgeKey`, with the values `none`, `random` and `cluster`. The section "The key of the edges in `joint-v3`" tells the reason.
 - The function `pairwise` makes each array again, with the same seed. The test gets a share of 1 for each array.
 - A row with an open name uses the generator `rect-grid` with the name `uniform`. Then the step `open-sizes` gives each box a new area.
 - The value `sizes` of the cell of such a row is the open name.
@@ -208,12 +209,24 @@ Thus the corpus has 95 specs (55, 37 and 3) and 285 inputs.
 
 | Array | Rows |
 |---|---|
-| `grid` | 88: 43 with a closed name and 45 with an open name |
+| `grid` | 90: 45 with a closed name and 45 with an open name |
 | `ui` | 36 |
 | fixed cases | 6 |
 | `shapes` | 8: 4 with circle items, 4 small strips (L94) |
 
-Thus the corpus has 138 specs and 414 inputs. The claims are the claims of `joint-v2`.
+Thus the corpus has 140 specs and 420 inputs. The claims are the claims of `joint-v2`.
+
+### The key of the edges in `joint-v3`
+
+The step `edges` gives the edges a key by their shape. Thus the shape and the key change together in `joint-v1` and `joint-v2`, and a comparison cannot read them apart.
+
+- The step `edge-key` of the contract states the key. It comes directly after the step `edges`, and it changes only `data.collection`.
+- `none` gives no key, `random` gives a random name for each target box, and `cluster` gives a name for each cluster of boxes.
+- 132 inputs have the value `none`, 165 `random` and 123 `cluster`. The arrays `grid` and `ui` cover each pair of a key and a shape.
+- The fixed cases and the array `shapes` have the value `random`, because the shape of their edges is `random`.
+- The spec has the stamp in the field `edgeKey`, the cell has the value `edgeKey`, and the family has the part `key-<edgeKey>`.
+- A family of `highways` keeps the keys of its board, so it does not get the step.
+- The cells of `joint-v1` and `joint-v2` do not state the key. The function `edgeKeyOfShape` gives it from the shape: `cluster` for `bundled`, and `random` for each other shape.
 
 ### The array `shapes` of `joint-v3` (L94)
 

@@ -7,6 +7,9 @@ Pick one input. The page packs it with each packer, then routes the packed boxes
 - The **floor** is the lowest hard count of all the pairs on this input. A pair with a higher hard count **misses** the floor.
 - The **score** is `joint.fill` of a pair that reaches the floor, else 0. `joint.fill` is the share of the area of the layout that the boxes fill.
 - **pass-through** counts the routes that go through a box. The rule `route.no-pass-through` of `highways` finds them.
+- **Crossings** has three numbers. The first counts the lines that cross in the drawing. The second counts the crossings between pairs of routes. The third is the most routes on one piece of a line.
+- Routes on one line do not cross in the drawing. So a router that puts its routes on top of each other has a low first number. Compare such routers on the three numbers together.
+- The **edge key** of an input groups its edges: `none` for no groups, `random` for a random group for each target box, and `cluster` for a group for each cluster of boxes. Some routers share a line only inside one group.
 - **Overflow** counts the boxes that do not fit, and the edges that the router does not get because of them.
 
 The order is the order of the benchmark: the fewest misses, then the highest score. Your browser does all the work in a background thread, so the page stays responsive.

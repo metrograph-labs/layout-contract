@@ -124,6 +124,7 @@ import {
   parsePairBudget,
   parsePairLines,
   PRIOR_PAIRS_FILE,
+  crossingsReport,
   isPairFile,
   isShardEndFile,
   jointResponseFile,
@@ -905,6 +906,8 @@ if (command === "check") {
   if (!(Number.isInteger(rankTop) && rankTop >= 0)) throw new RangeError(`The option --rank-top is an integer of 0 or more, not ${args["rank-top"]}.`);
   const endFiles = readdirSync(dir, { recursive: true }).map(String).filter(isShardEndFile).sort();
   const shardEnds = shardEndCheck(endFiles.map((name) => readFileSync(join(dir, name), "utf8")));
+  const measured = new Set(slice.map(({ entry }) => entry.id));
+  const crossings = crossingsReport(records.filter((r) => measured.has(r.input)), slice.map(({ entry }) => ({ id: entry.id, cell: entry.cell })));
   const options = {
     // The job check examines that the committed manifest is the manifest of the code.
     folds: loadSplit(JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "corpus", set, "corpus.json"), "utf8"))),
@@ -920,6 +923,7 @@ if (command === "check") {
     ...(times.length === 0 ? {} : { times }),
     ...(composite === undefined ? {} : { composite }),
     ...(jobs === undefined ? {} : { jobs }),
+    ...(crossings === undefined ? {} : { crossings }),
   };
   const report = analyze(records, inputs, options);
   mkdirSync(out, { recursive: true });

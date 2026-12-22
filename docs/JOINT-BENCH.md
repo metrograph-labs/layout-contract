@@ -477,6 +477,26 @@ The field `ranking` of a cell gives the output groups from the best to the worst
 
 The report lists each board kind with fewer than 10 inputs. A board kind is the generator of an input. The report also gives the kinds with fewer than 10 inputs for one `containerSize`.
 
+### The crossings with their partners
+
+The measure `route.crossings` counts the lines that cross in the drawing. Two routes on one line do not cross, so a router that puts its routes on top of each other has a low count.
+Thus this count alone does not compare routers that share segments. `crossingsReport` reads it with 2 partners and 2 control routers.
+
+| Measure | Controls | Partners |
+|---|---|---|
+| `route.crossings` | `one-trunk`, `perimeter` | `route.crossings.pairs`, `route.overlap.peak` |
+| `route.crossings.pairs` | `straight` | `route.crossings` |
+| `route.overlap.peak` | `straight` | `route.crossings` |
+
+- The controls share all that they can: `one-trunk` has one trunk, and `perimeter` has one ring around the boxes. The router `straight` shares nothing, and it goes through the boxes.
+- `checkMeasures` of `@mark1russell7/rigor-bench` makes the tests. A win on the crossings counts alone only for a router that beats the 2 controls on the crossings (`winClaim(...).alone`).
+- For each other router, read the 3 numbers together. The report shows them in one row, and the pages of the site show them in one line.
+- A sampled count, a skipped pair and a record with no value are censored: no test reads them.
+- The read uses one pack entry, the entry with the most inputs of the 2 controls. Thus no input counts two times.
+- The report reads all inputs together, and then the inputs of each edge key apart. The key of a `joint-v1` or `joint-v2` input comes from the shape of its edges.
+- Each read has its own Holm families. The seeds of one spec are not independent, so a result is about these inputs and not about other inputs.
+- A run with no control router has no such section. The cover run has the controls.
+
 ## The corpus check
 
 The manifest of `joint-v2` holds the field `claims`. The pure function `checkCorpus(manifest, inputs)` of the joint package examines each claim. It gives the broken claims with the ids of their inputs.
@@ -506,7 +526,7 @@ A split file of `corpus-split/1` is beside each manifest, in `packages/joint/cor
 - The job `check` reads the split file with `loadSplit`. A missing file, a wrong corpus hash or a bad fold stops the run.
 - `pnpm bench analyze` gives the folds of the split `default` to `analyze`. These folds are the folds of leave-one-seed-out, so the report does not change.
 - On the slice `pr`, a fold without held-out inputs gives no row. A training seed without inputs adds no input.
-- The pinned corpus hashes are `277ffd12181e74ef` for `joint-v1`, `1d0909caec40631e` for `joint-v2` and `9b9557161f2eaab9` for `joint-v3`. A change of an input needs a new split file.
+- The pinned corpus hashes are `277ffd12181e74ef` for `joint-v1`, `1d0909caec40631e` for `joint-v2` and `0456c68c97340ce7` for `joint-v3`. A change of an input needs a new split file.
 
 ## The Time row
 
@@ -2089,7 +2109,7 @@ node scripts/response.ts --records <dir> --corpus <corpus.json> --out <file> [--
 - Each record is one point. The dimensions are the pack, the router and each field of a cell with 2 or more levels. The count is an ordinal dimension on a log scale.
 - The points of one spec are one group, so a fold holds out a whole spec. Thus the fit must have 3 or more specs. Records of one spec stop the fit.
 - A pair with no measures stays a point. Each absent measure states its reason: over budget, not run, or skipped.
-- The measures are fill, spill, crossings, mean detour and time. Crossings and time are on a log scale, with a floor of 0.5.
+- The measures are fill, spill, crossings with their 2 partners, mean detour and time. The 3 counts of crossings and overlap and the time are on a log scale, with a floor of 0.5.
 - The fit is a ridge fit over stated terms. The terms are each dimension alone, the count with each arm, and the products of a pack and a router. When the products do not fit under the limit of 1023 terms, the pairs with the most points stay.
 
 The first reading is on 186 records of a slice run, with 31 specs, 4 packs and 3 routers. The numbers are the held-out error of the fit and of a plain mean, on the scale of the model.

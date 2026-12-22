@@ -6,6 +6,7 @@ import {
   composeFamily,
   CORPUS_DIMENSIONS,
   createFamilyRegistry,
+  EDGE_KEY_STEP,
   EDGES_STEP,
   familyKind,
   sharedDimension,
@@ -104,11 +105,11 @@ export const OPEN_SIZES_STEP: CorpusStep = Object.freeze({
   apply: (input: LayoutInput, seed: number, d: DimensionValues) => openSizesStep(input, { point: String(d["openSize"]) }, seed),
 });
 
-/** The steps of each joint corpus: `edges` for `joint-v1`, `edges` then `spacing` for `joint-v2`, and `open-sizes` before them for `joint-v3`. */
+/** The steps of each joint corpus: `edges` for `joint-v1`, `edges` then `spacing` for `joint-v2`, and for `joint-v3` `open-sizes` before them and `edge-key` directly after `edges`. */
 export const JOINT_STEPS: Readonly<Record<"joint-v1" | "joint-v2" | "joint-v3", readonly CorpusStep[]>> = Object.freeze({
   "joint-v1": [EDGES_STEP],
   "joint-v2": [EDGES_STEP, SPACING_STEP],
-  "joint-v3": [OPEN_SIZES_STEP, EDGES_STEP, SPACING_STEP],
+  "joint-v3": [OPEN_SIZES_STEP, EDGES_STEP, EDGE_KEY_STEP, SPACING_STEP],
 });
 
 /**
@@ -137,13 +138,13 @@ export function highwaysFamily(family: HighwaysFamily): CorpusFamily<LayoutInput
 }
 
 /**
- * The steps of a highways family in each joint corpus: the steps of `JOINT_STEPS` without `EDGES_STEP`, because the board has its edges.
+ * The steps of a highways family in each joint corpus: the steps of `JOINT_STEPS` without `EDGES_STEP` and `EDGE_KEY_STEP`, because the board has its edges and their keys.
  * A step with a dimension of the same name as a dimension of the family is not used.
  * For example, `sparse-long` of highways 0.9.4 and later has its own `spacing`: the size of the cell of each node.
  */
 function highwaysSteps(set: keyof typeof JOINT_STEPS, family: HighwaysFamily): readonly CorpusStep[] {
   const own = new Set(family.dimensions.map((d) => d.name));
-  return JOINT_STEPS[set].filter((s) => s !== EDGES_STEP && s !== OPEN_SIZES_STEP && s.dimensions.every((d) => !own.has(d.name)));
+  return JOINT_STEPS[set].filter((s) => s !== EDGES_STEP && s !== EDGE_KEY_STEP && s !== OPEN_SIZES_STEP && s.dimensions.every((d) => !own.has(d.name)));
 }
 
 /**
@@ -182,7 +183,7 @@ function shapeSteps(set: keyof typeof JOINT_STEPS): readonly CorpusStep[] {
 
 /**
  * This function gives the registry of a joint corpus. It has one family for each name of `JOINT_BASES`: the generator of `packing`, then the steps of the corpus.
- * Then it has one family for each family of `HIGHWAYS_FAMILIES`: the board of `highways`, then the steps of the corpus without `EDGES_STEP`.
+ * Then it has one family for each family of `HIGHWAYS_FAMILIES`: the board of `highways`, then the steps of `highwaysSteps`.
  * A highways family does not get a step with a dimension of the family.
  * Then it has the families of `JOINT_SHAPE_FAMILIES`: `circleFamily`, then the steps of `shapeSteps`.
  * The name of each family is the name of its generator. A highways family with the kind of a family before it throws a `RangeError`.
