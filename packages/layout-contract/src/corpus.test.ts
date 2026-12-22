@@ -129,6 +129,14 @@ describe("leaveOneSeedOut", () => {
     ]);
     expect(checkSplit(fileOf({ loso: { folds: leaveOneSeedOut([1, 2, 3]) } }), manifest)).toEqual([]);
   });
+
+  it("refuses the seeds that give a fold which checkSplit refuses", () => {
+    expect(() => leaveOneSeedOut([7])).toThrow(new RangeError("leaveOneSeedOut: a fold of the seeds [7] has no train seeds. The function needs 2 different whole seeds or more."));
+    expect(() => leaveOneSeedOut([7, 7])).toThrow(/has no train seeds/);
+    expect(() => leaveOneSeedOut([])).toThrow(/has no seeds/);
+    expect(() => leaveOneSeedOut([1, 2.5])).toThrow(RangeError);
+    expect(() => leaveOneSeedOut([1, Number.NaN])).toThrow(RangeError);
+  });
 });
 
 describe("the declared properties", () => {

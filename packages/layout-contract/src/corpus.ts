@@ -274,6 +274,18 @@ export function splitFileName(corpus: string, hash: string): string {
 /** This function tells if a value is a list of whole numbers. */
 const isSeeds = (value: unknown): value is number[] => Array.isArray(value) && value.every((s) => Number.isInteger(s));
 
+/** This function gives the problems of one fold: a list that is not seeds, an empty list and a seed in the two lists. */
+function foldProblems(fold: Partial<SplitFold> | null): string[] {
+  const { train, heldOut } = fold ?? {};
+  const out: string[] = [];
+  if (!isSeeds(train) || train.length === 0) out.push("has no train seeds");
+  if (!isSeeds(heldOut) || heldOut.length === 0) out.push("has no heldOut seeds");
+  if (!isSeeds(train) || !isSeeds(heldOut)) return out;
+  const common = train.filter((s) => heldOut.includes(s));
+  if (common.length > 0) out.push(`has the seeds ${common.join(", ")} in train and in heldOut`);
+  return out;
+}
+
 /**
  * This function checks a split file against a manifest. It gives one break `split` for each problem. An empty list tells that the file is good.
  *
@@ -307,12 +319,9 @@ export function checkSplit(split: unknown, corpus: SplitCorpus, name?: string): 
     }
     folds.forEach((fold: Partial<SplitFold> | null, k) => {
       const at = `the fold ${k} of the split ${key}`;
+      out.push(...foldProblems(fold).map((p) => `${at} ${p}`));
       const { train, heldOut } = fold ?? {};
-      if (!isSeeds(train) || train.length === 0) out.push(`${at} has no train seeds`);
-      if (!isSeeds(heldOut) || heldOut.length === 0) out.push(`${at} has no heldOut seeds`);
       if (!isSeeds(train) || !isSeeds(heldOut)) return;
-      const common = train.filter((s) => heldOut.includes(s));
-      if (common.length > 0) out.push(`${at} has the seeds ${common.join(", ")} in train and in heldOut`);
       const unknown = [...train, ...heldOut].filter((s) => !seeds.has(s));
       if (unknown.length > 0) out.push(`${at} has the seeds ${unknown.join(", ")}, which are not in the corpus`);
     });
@@ -334,8 +343,14 @@ export function splitFolds(split: unknown, corpus: SplitCorpus, name: string, wh
   return found.folds.map((f) => ({ train: [...f.train], heldOut: [...f.heldOut] }));
 }
 
-/** This function gives the folds that hold out one seed each, in the order of the seeds. Each fold trains on the other seeds. */
+/**
+ * This function gives the folds that hold out one seed each, in the order of the seeds. Each fold trains on the other seeds.
+ * It throws a `RangeError` for a seed that is not a whole number and for fewer than 2 different seeds, because `checkSplit` refuses a fold with no train seed.
+ */
 export function leaveOneSeedOut(seeds: readonly number[]): SplitFold[] {
   const sorted = [...new Set(seeds)].sort((a, b) => a - b);
-  return sorted.map((s) => ({ train: sorted.filter((t) => t !== s), heldOut: [s] }));
+  const folds = sorted.map((s): SplitFold => ({ train: sorted.filter((t) => t !== s), heldOut: [s] }));
+  const problem = folds.length === 0 ? "has no seeds" : folds.flatMap(foldProblems)[0];
+  if (problem !== undefined) throw new RangeError(`leaveOneSeedOut: a fold of the seeds [${sorted.join(", ")}] ${problem}. The function needs 2 different whole seeds or more.`);
+  return folds;
 }

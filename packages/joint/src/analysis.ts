@@ -900,7 +900,9 @@ function cellReport(
   const folds = new Map<number, Fold[]>(options.sizes.map((k) => [k, []]));
   /** The picks of each portfolio size on the held-out inputs of all folds, for the baseline. */
   const heldPicks = new Map<number, Map<string, string | undefined>>(options.sizes.map((k) => [k, new Map()]));
-  for (const fold of options.folds ?? leaveOneSeedOut(seeds)) {
+  // One seed has no fold of leave-one-seed-out. Its fold has no train seed.
+  const seedFolds = options.folds ?? (seeds.length > 1 ? leaveOneSeedOut(seeds) : seeds.map((s) => ({ train: [], heldOut: [s] })));
+  for (const fold of seedFolds) {
     const trainSeeds = new Set(fold.train);
     const heldSeeds = new Set(fold.heldOut);
     const test = fold.heldOut[0]!;

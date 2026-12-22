@@ -98,7 +98,7 @@ The file is beside the corpus, so the corpus does not change. Its name is `<corp
 
 `splitFolds(split, corpus, name, where)` gives a copy of the folds of one split. It throws an `Error` for each problem of `checkSplit`. Then it throws for an unknown split name. `where` names the file in the message. The messages are the messages of `loadSplit` of `packing`.
 
-`leaveOneSeedOut(seeds)` gives one fold for each seed. The fold holds out that seed and trains on the other seeds.
+`leaveOneSeedOut(seeds)` gives one fold for each seed. The fold holds out that seed and trains on the other seeds. Fewer than 2 different seeds, or a seed that is not a whole number, cause a `RangeError`: `checkSplit` refuses such a fold.
 
 ## The joint corpus
 
