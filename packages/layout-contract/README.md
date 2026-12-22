@@ -159,6 +159,7 @@ The comments of the source name each doc as `docs/<NAME>.md`. The docs are in th
 | [`docs/SHAPES.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/SHAPES.md) | The shape kinds, the levels of a rule and what a bound value proves |
 | [`docs/SOLVED.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/SOLVED.md) | The rule of a solved region of the input space, and its proof in a record |
 | [`docs/STRATEGY-SPACE.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/STRATEGY-SPACE.md) | The strategy space |
+| [`docs/TAXONOMY.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/TAXONOMY.md) | The types of the input and of the output, their constraints and rules, and the terms of the literature |
 | [`docs/VERDICT.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/VERDICT.md) | The verdict over families |
 
 The formats are in `docs/FORMAT.md` of `packing` and `docs/LAYOUT-RECORDS.md` of `highways`. The TSDoc of `ShapeBound` also has the table of what a bound value proves.
