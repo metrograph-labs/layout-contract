@@ -168,7 +168,7 @@ describe("createTextLayoutCache: two different options do not share an entry", (
       ["x", { font: "a", lineHeight: 16, maxLines: 5 }, "x", { font: "a", lineHeight: 16, maxChars: 5 }],
       ["x", { font: "a", lineHeight: 16, minWidth: 5 }, "x", { font: "a", lineHeight: 16, padding: 5 }],
       // Zero and negative zero: `Object.is` shows the difference in the result.
-      ["long text", { font: "a", lineHeight: 16, wrapWidth: 0 }, "long text", { font: "a", lineHeight: 16, wrapWidth: -0 }],
+      ["long text", { font: "a", lineHeight: 16, padding: 0 }, "long text", { font: "a", lineHeight: 16, padding: -0 }],
     ];
     for (const [t1, o1, t2, o2] of pairs) {
       const cache = createTextLayoutCache();
