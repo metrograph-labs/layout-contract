@@ -66,6 +66,11 @@ The package has one runtime dependency: `@mark1russell7/rigor-generators`, the h
   - An input without `along` keeps its hash.
 - **The shapes in `no-overlap`.** Two circles count by the distance of their centers. A convex polygon without a margin, beside a rectangle or another convex polygon, counts by the separating axis theorem. Each other pair counts by its bounding boxes.
 - **The hard rules of a pack.** `no-overlap` counts the pairs of boxes and the pairs of a box and an obstacle. A pair of `pairGaps` uses its gap in place of the margins. A locked box without a placement, or with a move of more than `RECORD_EPS`, breaks `locked-kept`. `checkInput` refuses a locked box without a position. Another box without a placement and not in `overflow` breaks `complete`.
+- **The check of an input.** `checkInput(input)` gives the problems of the whole file, and an empty list tells that the file is good. It does not throw, also for a value of a wrong type.
+  - Each number is finite and in its range: the positions, the sizes, the margins, the inset, the gap, the ports and the regions.
+  - `fixed` of a container is one of its four values, and each fixed side has a value or a shape.
+  - A port has one of the four sides, and each port that an edge names is on its box. The id of each box and of each obstacle is unique.
+  - The hard rules read a good input. An engine thus starts `checkInput` before it packs a file from another program.
 - **The check of an output.** `outputProblems(input, output)` gives the problems of the values of an output, as `checkInput` does for an input. It does not throw.
   - Each `x`, `y`, `w` and `h` is a finite number. The turn is 0 or 90, and a shape is a region (`regionProblems`). Each id is in the input.
   - `packHard` does not place a box at a bad value, for example at an `x` of NaN. That box breaks `complete`, and a locked box breaks `locked-kept`. Thus a bad value cannot hide the overlap of two other boxes.

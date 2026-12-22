@@ -284,13 +284,13 @@ describe("composeFamily", () => {
 const NODE_IMPORT = /^(node:|fs$|path$|os$|crypto$|worker_threads$|child_process$|module$|url$)/;
 const NODE_GLOBAL = /\b(process\.|Buffer\.|require\(|__dirname|__filename)/;
 /** The runtime dependencies of the package. Each one is the home of an area in the map of homes. The test examines its build too. */
-const RUNTIME_DEPENDENCIES = ["@mark1russell7/collections", "@mark1russell7/predicates", "@mark1russell7/rigor-generators", "@mark1russell7/rigor-statistics", "@mark1russell7/strategy-space", "@mark1russell7/typeset"];
+const RUNTIME_DEPENDENCIES = ["@mark1russell7/collections", "@mark1russell7/optional", "@mark1russell7/predicates", "@mark1russell7/rigor-generators", "@mark1russell7/rigor-statistics", "@mark1russell7/strategy-space", "@mark1russell7/typeset"];
 /**
  * The packages that the builds of the runtime dependencies import, and that the package itself does not import.
  * Each one is the home of an area in the map of homes. The test examines its build too.
- * `@mark1russell7/collections` imports `@mark1russell7/algebra` and `@mark1russell7/optional`. The grid walk imports `@mark1russell7/collections`, so it is a runtime dependency.
+ * `@mark1russell7/collections` imports `@mark1russell7/algebra`. The grid walk imports `@mark1russell7/collections`, so it is a runtime dependency.
  */
-const TRANSITIVE_DEPENDENCIES = ["@mark1russell7/algebra", "@mark1russell7/optional"];
+const TRANSITIVE_DEPENDENCIES = ["@mark1russell7/algebra"];
 
 /** This function gives the local files of the import closure of a module, and the external imports. */
 function closure(entry: URL): { files: string[]; external: string[] } {
@@ -350,7 +350,7 @@ describe("browser safety", () => {
       const { files, external } = closure(new URL(entry, import.meta.url));
       expect(files.length).toBeGreaterThan(3);
       expect(external.filter((s) => NODE_IMPORT.test(s)), entry).toEqual([]);
-      expect(external.filter((s) => !RUNTIME_DEPENDENCIES.includes(s)), entry).toEqual([]);
+      expect(external.filter((s) => !RUNTIME_DEPENDENCIES.includes(packageOf(s))), entry).toEqual([]);
       for (const f of files) {
         const code = readFileSync(new URL(f), "utf8").replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "");
         expect(NODE_GLOBAL.test(code), f).toBe(false);
@@ -363,7 +363,9 @@ describe("browser safety", () => {
     expect(Object.keys(pkg.dependencies ?? {})).toEqual(RUNTIME_DEPENDENCIES);
     const require = createRequire(import.meta.url);
     const seen = new Set<string>();
-    for (const dep of RUNTIME_DEPENDENCIES) examineBuild(dep, require, seen);
+    // The package imports some entries of a dependency by their subpath, for example `@mark1russell7/optional/read`.
+    const { external } = closure(new URL("./index.ts", import.meta.url));
+    for (const dep of new Set([...RUNTIME_DEPENDENCIES, ...external])) examineBuild(dep, require, seen);
     expect(seen.size).toBeGreaterThanOrEqual(RUNTIME_DEPENDENCIES.length);
   });
 

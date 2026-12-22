@@ -8,6 +8,7 @@ export * from "./output.ts";
 export { outputProblems, regionProblems } from "./output-check.ts";
 export * from "./record.ts";
 export * from "./rules.ts";
+export * from "./input-check.ts";
 export * from "./turn.ts";
 export * from "./resize.ts";
 export * from "./measures.ts";

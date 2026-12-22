@@ -14,11 +14,11 @@ import {
   type Region,
   type Ring,
 } from "./geometry.ts";
-import type { LayoutBox, LayoutContainer, LayoutInput, Obstacle, PairGap, Port } from "./input.ts";
+import type { LayoutBox, LayoutContainer, LayoutInput, Obstacle, PairGap } from "./input.ts";
 import { applyPack, type PackOutput } from "./output.ts";
 import { isPlace, isPoint, regionProblems } from "./output-check.ts";
-import { resizeProblems, shapeFits, sizeFits } from "./resize.ts";
-import { SHAPE_KIND_IDS, shapeKindProblem, type ShapeSupport } from "./shapes.ts";
+import { shapeFits, sizeFits } from "./resize.ts";
+import { SHAPE_KIND_IDS, type ShapeSupport } from "./shapes.ts";
 import { DEFAULT_TOLERANCE, EPS, RECORD_EPS } from "./tolerance.ts";
 import { turnBox } from "./turn.ts";
 
@@ -720,70 +720,4 @@ function resizes(input: LayoutInput, output: PackOutput): boolean {
   if (input.boxes.some((b) => b.resize !== undefined) || output.placements.some((p) => p.w !== undefined || p.h !== undefined || p.shape !== undefined)) return true;
   const rigid = new Set(input.boxes.filter((b) => b.turnable !== true).map((b) => b.id));
   return output.placements.some((p) => p.turn === 90 && rigid.has(p.id));
-}
-
-/**
- * This function gives the problems of an input file. An empty list tells that the file is good.
- * A problem is a bad input, not a break of a hard rule. Thus an engine refuses the input.
- * In `pairGaps`, an unknown box, a pair of one box, a repeated pair in either order, a bad `gap` and bad `lanes` are problems.
- * A port with `along` and no `side`, with `x` or `y`, or with a value outside [0, 1] is a problem.
- *
- * A bad `resize` is a problem (`resizeProblems`).
- */
-export function checkInput(input: LayoutInput): readonly string[] {
-  const problems: string[] = [];
-  const ids = new Set<string>();
-  for (const box of input.boxes) {
-    if (ids.has(box.id)) problems.push(`box ${box.id}: the id is not unique`);
-    ids.add(box.id);
-    if (!(box.w > 0 && box.h > 0 && Number.isFinite(box.w) && Number.isFinite(box.h))) problems.push(`box ${box.id}: the size is not positive and finite`);
-    if (box.locked === true && (box.x === undefined || box.y === undefined)) problems.push(`box ${box.id}: a locked box has no position`);
-    const shape = shapeKindProblem(box);
-    if (shape !== undefined) problems.push(shape);
-    for (const port of box.ports ?? []) problems.push(...alongProblems(box.id, port));
-    problems.push(...resizeProblems(box));
-  }
-  if (countPortsOffBorder(input.boxes) > 0) problems.push("a fixed port is not on the border of its box");
-  for (const edge of input.edges ?? []) {
-    if (!ids.has(edge.source) || !ids.has(edge.target)) problems.push(`edge ${edge.id}: a box of the edge is not in the input`);
-  }
-  problems.push(...pairGapProblems(input.pairGaps, ids));
-  return problems;
-}
-
-/** This function gives the problems of the `along` of a port: no side, a value outside [0, 1], or `x` or `y` with it. A port without `along` has no problem. */
-function alongProblems(boxId: string, port: Port): string[] {
-  if (port.along === undefined) return [];
-  const at = `box ${boxId} port ${port.id}`;
-  const problems: string[] = [];
-  if (port.side === undefined) problems.push(`${at}: a port with along has no side`);
-  if (typeof port.along !== "number" || !Number.isFinite(port.along) || port.along < 0 || port.along > 1)
-    problems.push(`${at}: the along value ${String(port.along)} is not a finite number from 0 to 1`);
-  if (port.x !== undefined || port.y !== undefined) problems.push(`${at}: a port with along also has x or y`);
-  return problems;
-}
-
-/** This function gives the problems of the `pairGaps` of an input. `ids` has the ids of the boxes. */
-function pairGapProblems(pairGaps: LayoutInput["pairGaps"], ids: ReadonlySet<string>): string[] {
-  if (pairGaps === undefined) return [];
-  if (!Array.isArray(pairGaps)) return ["pairGaps: the value is not a list"];
-  const problems: string[] = [];
-  const seen = new Map<string, number>();
-  pairGaps.forEach((p: PairGap, i) => {
-    const at = `pair gap ${i} (${String(p?.a)}, ${String(p?.b)})`;
-    if (typeof p !== "object" || p === null || typeof p.a !== "string" || typeof p.b !== "string") {
-      problems.push(`pair gap ${i}: the entry has no string ids a and b`);
-      return;
-    }
-    for (const id of [p.a, p.b]) if (!ids.has(id)) problems.push(`${at}: the box ${id} is not in the input`);
-    if (p.a === p.b) problems.push(`${at}: the two ids are the same box`);
-    if (typeof p.gap !== "number" || !Number.isFinite(p.gap) || p.gap < 0) problems.push(`${at}: the gap ${String(p.gap)} is not a finite number of 0 or more`);
-    if (p.lanes !== undefined && (typeof p.lanes !== "number" || !Number.isInteger(p.lanes) || p.lanes < 0))
-      problems.push(`${at}: the lanes value ${String(p.lanes)} is not a whole number of 0 or more`);
-    const key = JSON.stringify(p.a < p.b ? [p.a, p.b] : [p.b, p.a]);
-    const first = seen.get(key);
-    if (first !== undefined) problems.push(`${at}: the pair is also pair gap ${first}`);
-    else seen.set(key, i);
-  });
-  return problems;
 }
