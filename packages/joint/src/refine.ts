@@ -29,6 +29,15 @@ export interface RefinedLayout {
 }
 
 /**
+ * This function gives the reason why `refineLayout` does not take a layout, or `undefined`.
+ * It does not take a layout that `compactMiss` refuses. It also does not take a container with a shape, because a move away from the wall can leave the shape.
+ */
+export function refineMiss(input: LayoutInput, result: Result, options: CompactOptions = {}): string | undefined {
+  if (input.container?.shape !== undefined) return "The refinement does not take a container with a shape.";
+  return compactMiss(input, result, options);
+}
+
+/**
  * This function moves the boxes and the bend points of a layout together, so that its routes are shorter.
  *
  * It alternates a pass along `x` and a pass along `y`. A pass moves sets of parts, and each move decreases the length of all routes.
@@ -39,10 +48,10 @@ export interface RefinedLayout {
  *
  * The function does not change an argument. The same layout gives the same result.
  *
- * @throws RangeError for a layout that `compactMiss` refuses, and for a bundle or a run with a point that is on no route.
+ * @throws RangeError for a layout that `refineMiss` refuses, and for a bundle or a run with a point that is on no route.
  */
 export function refineLayout(input: LayoutInput, result: Result, options: CompactOptions = {}): RefinedLayout {
-  const miss = compactMiss(input, result, options);
+  const miss = refineMiss(input, result, options);
   if (miss !== undefined) throw new RangeError(miss);
   const board = boardOf(input, result, options);
   const start = board.points.map((p) => ({ x: p.x, y: p.y }));
@@ -214,7 +223,7 @@ function shorten(board: Board, axis: Axis): boolean {
  * It gives the old facts when the pass does not take the layout. It also gives them when the new layout has more breaks of a hard rule.
  */
 export function refineFacts(input: LayoutInput, facts: LayoutFacts, options: CompactOptions = {}): LayoutFacts {
-  if (compactMiss(facts.packed.input, facts.result, options) !== undefined) return facts;
+  if (refineMiss(facts.packed.input, facts.result, options) !== undefined) return facts;
   const refined = refineLayout(facts.packed.input, facts.result, options);
   if (refined.rounds === 0) return facts;
   const next = layoutFacts(input, { input: refined.input, dropped: facts.packed.dropped }, movedPack(input, facts.pack, refined.input, refined.saved), refined.result);

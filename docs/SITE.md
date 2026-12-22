@@ -39,6 +39,7 @@ The data folder has these files:
 | `data/examples/<name>.json` | `site-space/1` | An example space. The site labels it as an example. |
 | `data/news.json` | `site-news/1` | The news, from the newest item to the oldest. |
 | `data/joint-exact.json` | `joint-exact/1` | The exact reference on small inputs, from `packages/joint/scripts/exact-reference.ts`. |
+| `data/joint-compact.json` | `joint-compact/1` | The compaction after the route over the corpus, from `packages/joint/scripts/compact.ts --report`. |
 | `data/stamps.json` | `data-stamp/1` | The runs of each measured page, with their dates and engine versions, and a run in flight. |
 
 The time `at` of `kpi.json` is the date of the oldest pair that the page shows, and the age of the data reads it (L132). The page shows the newest full run, and each short run of its date or later. The date of a pair is the date of the newest shown run that has it. So a short run refreshes only its own pairs, and old pairs do not read as new. The measure `pairs-shown` counts the shown pairs, with the date of the median pair. The measure `pairs-in-run` counts the newest cover run, with the date of that run. When no run is a cover run, it counts the newest full run. The measures `packers-measured` and `routers-on-compare` count each run with the versions of `packing` and `highways` of that run. Thus a run of some pairs of the cover adds its strategies. The date of such a count is the oldest of the newest dates of its names. So a default run after a cover run does not lower the coverage, and a new date does not make old coverage look new.
@@ -148,7 +149,7 @@ The steps below are for a manual run. The records of a run are CI artifacts, and
 
 3. Commit `packages/site/data/joint/<run>.json`. The site shows the newest result first, and a list gives the other results. Give `--cover on` for a cover run. The site marks that result and tells that its floors do not compare with older runs. Give `--short on` for a short run of some chosen pairs (the workflow input `pairs`). The site marks it, and opens on the newest full run. A short run is not a cover run, so the script refuses both flags on one file. Until a cover run is in `data/joint/`, each covered entry has the tag "waiting for the first cover run". The next build removes the tag when that file lands.
 
-The option `--response <dir>/response.json` also writes `data/response/<run>.json`, the record of the response explorer. `bench.ts analyze` puts `response.json` beside `report.json`. Keep only the newest file, because each file has approximately 5 MB.
+The option `--response <dir>/response.json` also writes `data/response/<run>.json`, the record of the response explorer. `bench.ts analyze` puts `response.json` beside `report.json`. Keep only the newest file, because each file has approximately 5 MB. The weekly run gives this option itself, so the explorer shows the run of the home page. A bad `response.json` gives a warning, and the site then shows the run without a new record of the explorer.
 
 A run that kept records of an earlier run (a carry, L147) gives three more options:
 
@@ -234,6 +235,7 @@ A joint pair packs, routes, then packs again with more space for the lanes of th
 
 - `max` and `sides` are the lane pairs of L13. Their params are `passes`, `clearance`, `space` and `cap`.
 - `iter` is the iteration of L11, with the param `rounds`.
+- The box **Compact the layout** of the playground starts `compactRun` after the route. The page then shows the layout before and after, with one scale, and the address holds `compact=1`.
 - The option `none` of the playground sets no lane pass. It is not an option of the space, because the stage is optional.
 
 The control "Best by" of the compare page changes the objective of the order (`docs/OBJECTIVE.md`). The worker sends the record of each pair, so the page ranks the finished pairs again with no new run.
@@ -254,9 +256,17 @@ The Vite plugin `jointCatalog` makes the module `virtual:joint-catalog` at build
 | The joint options | `laneSpace()` of `@layout-contract/joint`. |
 | The inputs | `jointCorpus("joint-v2")`. The build compares each hash with the committed manifest. |
 
-The site makes the two spaces from the lists, with one option for each strategy and each router. A record names a strategy and its options, so the forms do too.
+The site makes the two spaces from the lists, with one option for each strategy and each router. A record names a strategy and its options, so the first form does too.
 
-The forms do not use the stages of `packSpace` and `routeSpace`. `routeSpace` of `highways` 0.20.0 has no point for 15 of the 164 routers of the page, and `portfolio` is one of them.
+The button **Each stage** of the playground opens a second form of a side. `src/stage-form.ts` makes it from the stages of `packSpace` or `routeSpace`:
+
+- The state of the form is a config of the space. A choice that breaks a constraint also changes the other stages, and the form names them.
+- A meta option, for example `portfolio`, hides the other stages and shows the stages of each member.
+- The page reads the space from `data/spaces/` when a person opens the form, so the first load does not hold it.
+- The worker makes the entry with `configEntry` or `routeConfigEntry`, the functions of the benchmark. The entry has the id `cfg-` and the config id.
+- The address holds the config in `packStages` and `routeStages`.
+
+The two forms stay side by side, because `routeSpace` of `highways` 0.20.0 has no point for 15 of the 164 routers of the page. The router `portfolio` is one of them.
 
 The joint space is `jointSpace(pack, route)` of `@layout-contract/joint`, the function that also makes `JOINT_SPACE`. Thus the site and the benchmark have one joint space. Its named pairs are each pack entry of the site with each router of `ROUTERS`, then the joint pairs. The playground gives the current counts.
 

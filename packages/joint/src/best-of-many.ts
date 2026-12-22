@@ -1,7 +1,7 @@
 // The test and the interval of the best of many configs against one reference (`docs/SWEEP.md`, "The rule of a win region").
 // The best config of many is a little lucky, because the same specs choose it and measure it. So the two statistics read the maximum over all configs in each draw.
 import { random } from "@mark1russell7/rigor-generators";
-import { quantileSorted } from "@mark1russell7/rigor-statistics";
+import { mean, quantileSorted, sd } from "@mark1russell7/rigor-statistics";
 
 /** The read of the best of many configs against a reference. */
 export interface BestOfMany {
@@ -36,7 +36,7 @@ export function bestOfMany(differences: readonly (readonly number[])[], options:
   const runs = options.runs ?? 20_000;
   const n = differences[0]?.length ?? 0;
   if (n < 2) throw new RangeError(`bestOfMany: a read needs 2 specs or more, not ${n}.`);
-  const means = differences.map((d) => d.reduce((s, v) => s + v, 0) / n);
+  const means = differences.map((d) => mean(d));
   let index = 0;
   for (let c = 1; c < means.length; c++) if (means[c]! > means[index]!) index = c;
   const used = differences.flatMap((d, c) => (d.some((v) => v !== 0) ? [c] : []));
@@ -79,7 +79,7 @@ export function bestOfMany(differences: readonly (readonly number[])[], options:
   const p = exact ? extreme / count : (extreme + 1) / (count + 1);
 
   // A config with one equal difference on each spec has no spread, so its interval has no width.
-  const errors = differences.map((d, c) => Math.sqrt(d.reduce((s, v) => s + (v - means[c]!) ** 2, 0) / (n - 1) / n));
+  const errors = differences.map((d) => sd(d) / Math.sqrt(n));
   const spread = tableOf((c, s) => (errors[c]! > 1e-12 ? (differences[c]![s]! - means[c]!) / (errors[c]! * n) : 0));
   const counts = new Uint16Array(n);
   const tops = new Float64Array(runs);

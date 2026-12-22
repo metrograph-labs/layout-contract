@@ -265,29 +265,40 @@ A pass is a system of order rules between the parts. The rules hold before the p
 
 `compactRun` gives the record of a pair with the compaction, with the id `compact.<pair>`. It measures the new layout with the measures and the hard rules of the runner. A layout with more breaks of a hard rule is refused, and the record then has the layout of the pair. The records of the bench do not change, because the plan has no such pair.
 
-The function does not take a container with a shape, a box in another box, or a layout with more than 2,000 parts. The record is then a skip with its reason.
+A container with a shape adds one wall for each part. A box that is inside the shape stops at its border, with its margins and the inset. `roomInRegion` of the contract gives the way to the border. A route point inside the shape also stays inside it.
 
-This is the result on the inputs of `joint-v2` with 60 boxes or fewer. The values are the ratio of the new layout to the layout of its pair.
+- A box that is outside the shape has no wall of the shape. It has only the walls of the hull.
+- A circle can be inside a circle container only by its distance, while its bounding box is not. Such a box does not move.
+- `refineLayout` moves the boxes in both directions, so it still refuses a container with a shape.
+
+The function does not take a box in another box, or a layout with more than 2,000 parts. The record is then a skip with its reason.
+
+This is the result of a local run on the 240 inputs of `joint-v2` with 100 boxes or fewer (packing 0.20.0, highways 0.20.0). The values are the ratio of the new layout to the layout of its pair.
 
 ```sh
 cd packages/joint
-node scripts/compact.ts
+node scripts/compact.ts --max-boxes 100 --report ../site/data/joint-compact.json
 ```
 
-| Pair | Inputs | Inputs with a move | Refused | `pack.area`: median, least | `joint.route.length`: median, least |
-| --- | --- | --- | --- | --- | --- |
-| `rows+corners` | 51 | 3 | 0 | 1.000, 1.000 | 1.000, 0.854 |
-| `lanes-max.rows.corners+corners` | 51 | 32 | 0 | 0.991, 0.753 | 0.992, 0.854 |
-| `lanes-max.rows.portfolio+portfolio` | 51 | 34 | 0 | 0.979, 0.791 | 0.980, 0.799 |
-| `lanes-max.maxrects-cp.corners+corners` | 51 | 32 | 0 | 0.984, 0.810 | 0.991, 0.958 |
-| `lanes-max.maxrects-cp.portfolio+portfolio` | 51 | 35 | 0 | 0.967, 0.755 | 0.980, 0.918 |
-| `lanes-max.select.corners+corners` | 51 | 30 | 0 | 0.992, 0.875 | 0.991, 0.854 |
-| `lanes-max.select.portfolio+portfolio` | 51 | 34 | 0 | 0.979, 0.786 | 0.976, 0.764 |
+| Pair | Inputs | Inputs with a move | Refused | `pack.area`: median, least | `joint.route.length`: median, least | Shaped containers: inputs, median `pack.area` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `rows+corners` | 240 | 26 | 0 | 1.000, 0.941 | 1.000, 0.854 | 99, 1.000 |
+| `lanes-max.rows.corners+corners` | 240 | 182 | 0 | 0.987, 0.753 | 0.993, 0.845 | 99, 0.991 |
+| `lanes-max.rows.portfolio+portfolio` | 240 | 188 | 0 | 0.974, 0.775 | 0.989, 0.799 | 99, 0.974 |
+| `lanes-max.maxrects-cp.corners+corners` | 234 | 192 | 0 | 0.960, 0.570 | 0.979, 0.675 | 93, 0.930 |
+| `lanes-max.maxrects-cp.portfolio+portfolio` | 240 | 206 | 0 | 0.942, 0.455 | 0.967, 0.651 | 99, 0.915 |
+| `lanes-max.select.corners+corners` | 240 | 177 | 0 | 0.985, 0.768 | 0.992, 0.751 | 99, 0.988 |
+| `lanes-max.select.portfolio+portfolio` | 240 | 185 | 0 | 0.976, 0.770 | 0.988, 0.751 | 99, 0.980 |
 
 - A plain pack has little free room between its boxes, so the compaction finds almost nothing there.
 - A lane pair with one gap for all boxes gives room to channels that have no route. The compaction takes this room back.
 - The count of the crossings of route pairs is the same in each layout.
-- The skips are 273 pairs on 39 inputs, each with a container with a shape. The table makes no claim about these inputs, or about inputs with more than 60 boxes.
+- The inputs with a shaped container have about the same gain as the others. No layout broke a hard rule more.
+- A route can become longer by 0.2% or less, because the small hull comes first.
+- Six layouts of 100 boxes are above the limit of 2,000 parts.
+- The run does not have the 63 inputs with 1,000 boxes. For `rows+corners`, 57 of these layouts are above the limit of parts, and 6 are not.
+
+The option `--from <dir>` makes the report again from the records of an earlier run with `--out <dir>`. The home page of the site shows the report, and the playground shows one layout before and after its compaction.
 
 ## The exact reference on small inputs
 
@@ -1475,6 +1486,8 @@ Routers run in the process of the runner and do not yield, so only a hard stop e
 - A new child runs the pairs that are left. The pairs before it stay on the disk. Only an overrun costs a new child, so the other pairs keep the caches of a normal run.
 - After 2 pairs of one router pass the budget on one input, the other pairs of that router on that input get the reason `not run: over budget on this input`. These records name the 2 pairs. The same rule holds for 2 pack stages of one pack entry. An overrun is measured, and a skip is not.
 - An overrun in a pack stage counts for the pack entry, and an overrun in a route stage counts for the router. A slow router thus does not count against a packer.
+- A lane pair and a skeleton pair have the same 2 stages. Their stage `route` is the last route, and their stage `pack` holds each step before it. Such a pair has its own pack group, and its last route counts for the router.
+- The budget does not go with the iteration pairs or with the option `--confirm`.
 - A tagged pair is a result, so a resume does not run it again. Its time does not go into the costs of the plan. A run with a larger budget has another stamp, and that run can fill these rows.
 - A resume counts the overruns of the earlier run, so a stop does not change the rows. A group with 1 overrun before a stop reaches its limit at the next overrun.
 - A shard stops after the pair that runs at 330 minutes, and the step limit is 350 minutes. The plan thus refuses a budget that gives all the stages of one pair 20 minutes or more (L142). Then the step limit cannot stop a pair with no record.
@@ -2420,6 +2433,16 @@ The reasons for the confidences:
 - The skeleton becomes an option of the joint space only when K7 holds and K4 does not hold. Then a skeleton gives something that the lane margins do not give.
 - When K7 does not hold, the skeleton pairs stay out of the default plan, and the result goes into this section.
 - When K8 does not hold, the sketch does not predict the real routes. Then a better sketch comes before a better pack.
+
+The report of the run reads the claims K1 to K9 and this decision itself. The section "The predictions of the skeleton pairs" of `report.md` has the results, and `skeletons.json` has the same data. A claim without its records gets "no read". A run with fewer than the 222 headline inputs gives no decision.
+
+Start `joint-bench.yml` with the corpus `joint-v2` and these 8 ids in the input `pairs`. The run adds the 6 base pairs.
+
+```text
+lanes-skeleton.rows.corners+corners,lanes-skeleton.rows.portfolio+portfolio,lanes-skeleton.maxrects-cp.corners+corners,lanes-skeleton.maxrects-cp.portfolio+portfolio,lanes-skeleton.select.corners+corners,lanes-skeleton.select.portfolio+portfolio,lanes-sides.maxrects-cp.corners+corners,lanes-sides.rows.corners+corners
+```
+
+Set the input `pair-budget` to `5`. The job plan refuses a run of chosen pairs with no pair budget. A resume does not take a lane pair or a skeleton pair, so a new run replaces a run that a deadline stopped.
 
 ## The learned select rule (L38)
 

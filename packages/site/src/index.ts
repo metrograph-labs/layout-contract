@@ -11,6 +11,7 @@ import sweepText from "../content/sweep.md?raw";
 import { initBuild, initTheme } from "./chrome.ts";
 import { checkJoint, checkNews, checkSpaceFile, type JointData, type NewsData, type SpaceFile } from "./data.ts";
 import { renderAtlas } from "./atlas.ts";
+import { checkCompaction, compactionHtml, type CompactionData } from "./compaction.ts";
 import { renderEfficacy } from "./efficacy.ts";
 import { checkExactReference, exactReferenceHtml, type ExactReferenceData } from "./exact-reference.ts";
 import { renderJoint } from "./joint.ts";
@@ -24,6 +25,7 @@ import { byId, esc } from "./ui.ts";
 const jointFiles = import.meta.glob<unknown>("../data/joint/*.json", { eager: true, import: "default" });
 const spaceFiles = import.meta.glob<unknown>(["../data/spaces/*.json", "../data/examples/*.json"], { eager: true, import: "default" });
 const exactFiles = import.meta.glob<unknown>("../data/joint-exact.json", { eager: true, import: "default" });
+const compactFiles = import.meta.glob<unknown>("../data/joint-compact.json", { eager: true, import: "default" });
 const newsFiles = import.meta.glob<unknown>("../data/news.json", { eager: true, import: "default" });
 
 const problems: string[] = [];
@@ -46,6 +48,7 @@ byId("coverage-about").innerHTML = md(coverageText);
 
 renderJoint(byId("joint"), good<JointData>(jointFiles, checkJoint).map(([, v]) => v), countSources);
 byId("joint-exact").innerHTML = good<ExactReferenceData>(exactFiles, checkExactReference).map(([, data]) => exactReferenceHtml(data)).join("");
+byId("joint-compact").innerHTML = good<CompactionData>(compactFiles, checkCompaction).map(([, data]) => compactionHtml(data)).join("");
 renderSpace(
   byId("space"),
   good<SpaceFile>(spaceFiles, checkSpaceFile).map(([path, file]): SpaceEntry => ({ path, file })),

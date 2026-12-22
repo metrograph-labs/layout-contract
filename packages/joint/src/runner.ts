@@ -348,9 +348,12 @@ export interface RunOptions {
   readonly commit?: string;
   /** The clock in milliseconds. The default is `performance.now`. */
   readonly now?: () => number;
-  /** This function is called before each stage of a pair. A time budget starts its clock here. */
+  /**
+   * This function is called before each stage of a pair. A time budget starts its clock here.
+   * A lane pair and a skeleton pair also have the two stages, each one time. Their stage `route` is the last route, and their stage `pack` holds each step before it.
+   */
   readonly onStart?: (pair: string, phase: PairPhase) => void;
-  /** The pairs that did not finish in an earlier process. Each gives its tagged record, with no pack and no route. */
+  /** The plain pairs, the lane pairs and the skeleton pairs that did not finish in an earlier process. Each gives its tagged record, with no pack and no route. */
   readonly tags?: ReadonlyMap<string, PairTag>;
   /**
    * The lane pairs of the joint strategy of L13 (`laneEntries`). The default is none, so the default plan does not change.
@@ -863,6 +866,13 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
     const extra = { lanes: { variant: lane.variant.name, mode: lane.variant.mode, passes: lane.variant.passes, base: pairId(lane.pack, lane.router), ...laneOpts } };
     // A generator cannot yield in a closure, so each skip of a lane pair yields its record here.
     const skip = (reason: string): PairRun => ({ record: skippedRecord(entry, lane.router, reason, lane.id, extra) });
+    const lanePair = pairId(lane.id, lane.router);
+    const laneTag = options.tags?.get(lanePair);
+    if (laneTag !== undefined) {
+      yield { record: skippedRecord(entry, lane.router, laneTag.reason, lane.id, { ...extra, budget: laneTag.facts }) };
+      continue;
+    }
+    options.onStart?.(lanePair, "pack");
     let run = packRuns.get(lane.pack) ?? packOnce(entry, inputFor(entry), cell, seed, now, limitMs, packInput);
     packRuns.set(lane.pack, run);
     if (!run.ok) {
@@ -915,6 +925,7 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
         }
         totalMs += run.ms + routes.ms;
       } else {
+        options.onStart?.(lanePair, "route");
         const route = routeOf(g, lane.router);
         if (!route.ok) {
           failed = route.reason;
@@ -1060,6 +1071,13 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
     const entry = packs.find((p) => p.id === pair.pack) ?? PACK_ENTRIES.find((p) => p.id === pair.pack);
     if (entry === undefined) throw new RangeError(`There is no pack entry "${pair.pack}" for the skeleton pair "${pair.id}".`);
     const extra = { skeleton: { base: pairId(pair.pack, pair.router), ...runLane } };
+    const skeletonPair = pairId(pair.id, pair.router);
+    const tag = options.tags?.get(skeletonPair);
+    if (tag !== undefined) {
+      yield { record: skippedRecord(entry, pair.router, tag.reason, pair.id, { ...extra, budget: tag.facts }) };
+      continue;
+    }
+    options.onStart?.(skeletonPair, "pack");
     const base = packRuns.get(pair.pack) ?? packOnce(entry, inputFor(entry), cell, seed, now, limitMs, packInput);
     packRuns.set(pair.pack, base);
     if (!base.ok) {
@@ -1081,6 +1099,7 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
       continue;
     }
     const g = groupOf(run, pair.id);
+    options.onStart?.(skeletonPair, "route");
     const route = routeOf(g, pair.router);
     if (!route.ok) {
       yield { record: skippedRecord(entry, pair.router, route.reason, pair.id, extra), packed: g.packed, pack: run.output };

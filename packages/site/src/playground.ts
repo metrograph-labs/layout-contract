@@ -1,16 +1,18 @@
 // The page "Playground": one packer and one router with each of their options, on one input. The forms come from the strategy spaces.
-import { checkConfig, configId, joinConfigs, splitConfig, type LayoutRecord, type StrategyConfig } from "@mark1russell7/layout-contract";
+import { checkConfig, configId, joinConfigs, splitConfig, type LayoutRecord, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
 import { marked } from "marked";
 import aboutText from "../content/playground.md?raw";
 import { followAddress } from "./address.ts";
-import { LANE_STAGE, laneFormSpace, LANE_NONE, LANE_TEXT, PACK_STAGE, pairOfConfigs, ROUTE_STAGE } from "./catalog.ts";
+import { LANE_STAGE, laneFormSpace, LANE_NONE, LANE_TEXT, namedOf, PACK_STAGE, packPart, ROUTE_STAGE, routePart, type PackChoice, type RouterChoice } from "./catalog.ts";
 import { initBuild, initTheme } from "./chrome.ts";
+import { beforeHtml, compactionText } from "./compaction.ts";
 import { pairSvg } from "./draw.ts";
 import { configOfState, formHtml, parseValue, stateOfConfig, type FormState } from "./form.ts";
 import { boxesOf, parsePicked, pickedText, pickerHtml, PRESETS, readPicker, refOf, shortId, type Picked } from "./inputs.ts";
 import { catalog } from "./joint-catalog.ts";
 import { crossingsText, throughText, type PairView, type RunJob, type WorkerMessage } from "./protocol.ts";
 import { RECIPES, type Recipe } from "./recipes.ts";
+import { changeConfig, firstConfig, movedStages, stagesHtml, type StageChange } from "./stage-form.ts";
 import "./style.css";
 import { byId, esc, f3 } from "./ui.ts";
 
@@ -54,6 +56,42 @@ let mode: Picked["kind"] = "preset";
 let packState: FormState;
 let routeState: FormState;
 let laneState: FormState;
+/** The value is `true` when the worker compacts the layout after its route. */
+let compact = false;
+
+/** The two sides of a pair that have a form for each stage of the engine. */
+type Side = "pack" | "route";
+
+/** The files of the spaces of the engines. The browser gets a file only when a person opens the form of its stages. */
+const SPACE_FILES: Readonly<Record<Side, () => Promise<unknown>>> = {
+  pack: async () => (await import("../data/spaces/packing.json")).default.space,
+  route: async () => (await import("../data/spaces/highways.json")).default.space,
+};
+
+/** The stage form of one side: the space of the engine, the config of the form and the stages that the last choice also changed. */
+interface StageState {
+  readonly space: StrategySpace;
+  readonly config: StrategyConfig;
+  readonly moved: readonly string[];
+}
+
+/** The stage form of each side. A side with no entry shows the form of one strategy. */
+let stageStates: Partial<Record<Side, StageState>> = {};
+
+/** This function gives the stage form of a side with a config, or with the point of the chosen strategy. A bad config gives the point too. */
+async function stageStateOf(side: Side, text: string | null): Promise<StageState> {
+  const space = (await SPACE_FILES[side]()) as StrategySpace;
+  let config = firstConfig(space, (side === "pack" ? packState : routeState).option);
+  if (text !== null) {
+    try {
+      const given = JSON.parse(text) as StrategyConfig;
+      if (checkConfig(space, given).length === 0) config = given;
+    } catch {
+      // A bad config in the address gives the point of the strategy.
+    }
+  }
+  return { space, config, moved: [] };
+}
 
 /** This function gives the form state of the joint option of a joint config. A config without the stage `lanes.mode` has no lane pass. */
 function laneStateOf(joint: StrategyConfig): FormState {
@@ -73,6 +111,7 @@ function fromNamed(name: string): void {
 function readState(h: URLSearchParams): void {
   picked = parsePicked(catalog, h.get("input") ?? "") ?? { kind: "preset", id: PRESETS[0]!.id };
   mode = picked.kind;
+  compact = h.get("compact") === "1";
   const pair = h.get("pair");
   const config = h.get("config");
   const first = RECIPES.find((r) => r.pair === undefined || named.includes(r.pair));
@@ -118,6 +157,9 @@ byId("playground").innerHTML = `
   <div class="panel"><h2 class="panel-title">5. The joint option <span class="count-note">lanes ${esc(catalog.lanes.version)}</span></h2>
     <p class="hint">A joint option packs again after the first route, with more space for the lanes of the routes. The strategy <code>${LANE_NONE}</code> packs and routes once.</p>
     <div id="pg-lane" class="stage-form"></div></div>
+  <div class="panel"><h2 class="panel-title">6. After the route <span class="count-note">optional</span></h2>
+    <label class="field check"><input type="checkbox" id="pg-compact" /><span class="field-name">Compact the layout</span></label>
+    <p class="hint">The compaction moves the boxes and the routes together into the free room, and it keeps each crossing. A pair with lanes has the most room.</p></div>
   <div class="panel ids" id="pg-ids"></div>
   <div class="go">
     <button type="button" class="primary" id="pg-start">Pack and route</button>
@@ -140,10 +182,20 @@ function renderSize(): void {
       : `${n} boxes. <a href="compare.html#${esc(new URLSearchParams({ input: pickedText(picked) }).toString())}">Compare each pair on this input</a>.`;
 }
 
-/** This function draws the two forms from their states. */
+/** This function gives the HTML of one side: the choice of the form, then the form of one strategy or the form of each stage. */
+function sideHtml(side: Side, one: () => string): string {
+  const s = stageStates[side];
+  const button = (stages: boolean, label: string): string => `<button type="button" role="radio" data-side="${side}" data-stages="${stages}" aria-checked="${stages === (s !== undefined)}">${label}</button>`;
+  const head = `<div class="seg" role="radiogroup" aria-label="The form of the ${side === "pack" ? "packer" : "router"}">${button(false, "One strategy")}${button(true, "Each stage")}</div>`;
+  if (s === undefined) return head + one();
+  const moved = s.moved.length === 0 ? "" : ` Your last choice also changed ${s.moved.map((m) => `<code>${esc(m)}</code>`).join(", ")}.`;
+  return `${head}<p class="hint" role="status">The stages of <code>${esc(s.space.engine)}</code> ${esc(catalog.versions[s.space.engine] ?? "")}. A choice can change another stage, because some options do not fit together.${moved}</p>${stagesHtml(s.space, s.config, `${side}.stage.`)}`;
+}
+
+/** This function draws the forms from their states. */
 function renderForms(): void {
-  byId("pg-pack").innerHTML = formHtml(catalog.pack, PACK_STAGE, packState, packFacts, PACK);
-  byId("pg-route").innerHTML = formHtml(catalog.route, ROUTE_STAGE, routeState, routeFacts, ROUTE);
+  byId("pg-pack").innerHTML = sideHtml("pack", () => formHtml(catalog.pack, PACK_STAGE, packState, packFacts, PACK));
+  byId("pg-route").innerHTML = sideHtml("route", () => formHtml(catalog.route, ROUTE_STAGE, routeState, routeFacts, ROUTE));
   byId("pg-lane").innerHTML = formHtml(laneForm, LANE_STAGE, laneState, laneFacts, LANE);
 }
 
@@ -160,44 +212,105 @@ function readForm(root: HTMLElement, prefix: string): FormState | undefined {
   return { option: select.value, params, ...(member === undefined ? {} : { member }) };
 }
 
-/** The configs of the forms, their problems and the entries for the worker. */
-function current(): { readonly problems: string[]; readonly pack?: StrategyConfig; readonly route?: StrategyConfig; readonly lane?: StrategyConfig } {
-  const pack = configOfState(catalog.pack, PACK_STAGE, packState);
-  const route = configOfState(catalog.route, ROUTE_STAGE, routeState);
-  const lane = laneState.option === LANE_NONE ? undefined : configOfState(catalog.lanes, LANE_STAGE, laneState);
-  const problems = [...checkConfig(catalog.pack, pack), ...checkConfig(catalog.route, route), ...(lane === undefined ? [] : checkConfig(catalog.lanes, lane))].map((b) => b.detail);
-  return problems.length > 0 ? { problems } : { problems, pack, route, ...(lane === undefined ? {} : { lane }) };
+/** One side of the pair of the forms: the entry for the worker, its config, the config id and the name of a named point. */
+interface Part<T> {
+  readonly entry: T;
+  readonly config: StrategyConfig;
+  readonly id: string;
+  readonly name?: string;
 }
 
-/** This function gives the joint config of the forms. A config without a joint option has no stage `lanes.mode`, as the pairs of the product. */
-function jointOf(c: { readonly pack: StrategyConfig; readonly route: StrategyConfig; readonly lane?: StrategyConfig }): StrategyConfig {
-  return joinConfigs(catalog.joint.engine, [c.pack, c.route, ...(c.lane === undefined ? [] : [c.lane])]);
+/** The pair of the forms. The field `joint` is the config of the joint space, and it is absent when a side has its stage form. */
+interface Current {
+  readonly pack: Part<PackChoice>;
+  readonly route: Part<RouterChoice>;
+  readonly lane?: StrategyConfig;
+  readonly joint?: StrategyConfig;
+  /** The config of the forms of one strategy. The address holds it, also when a side has its stage form. */
+  readonly base: StrategyConfig;
 }
+
+/** This function gives the config id and the name of a stage form. The id of the entry is `cfg-` and the config id, as in the records of the benchmark. */
+function stagePart(s: StageState): { readonly id: string; readonly entryId: string; readonly name?: string } {
+  const id = configId(s.space, s.config);
+  const name = namedOf(s.space, s.config);
+  return { id, entryId: `cfg-${id}`, ...(name === undefined ? {} : { name }) };
+}
+
+/** This function gives the pair of the forms, or the problems of their values. */
+function current(): { readonly problems: string[]; readonly pair?: Current } {
+  const packConfig = configOfState(catalog.pack, PACK_STAGE, packState);
+  const routeConfig = configOfState(catalog.route, ROUTE_STAGE, routeState);
+  const lane = laneState.option === LANE_NONE ? undefined : configOfState(catalog.lanes, LANE_STAGE, laneState);
+  const { pack: ps, route: rs } = stageStates;
+  const breaks = [
+    ...checkConfig(catalog.pack, packConfig),
+    ...checkConfig(catalog.route, routeConfig),
+    ...(lane === undefined ? [] : checkConfig(catalog.lanes, lane)),
+    ...(ps === undefined ? [] : checkConfig(ps.space, ps.config)),
+    ...(rs === undefined ? [] : checkConfig(rs.space, rs.config)),
+  ];
+  if (breaks.length > 0) return { problems: breaks.map((b) => b.detail) };
+  // A config without a joint option has no stage `lanes.mode`, as the pairs of the product.
+  const base = joinConfigs(catalog.joint.engine, [packConfig, routeConfig, ...(lane === undefined ? [] : [lane])]);
+  const onePack = (): Part<PackChoice> => {
+    const { pack, packId } = packPart(catalog, packConfig);
+    return { entry: pack, config: packConfig, id: packId };
+  };
+  const oneRoute = (): Part<RouterChoice> => {
+    const { router, routeId } = routePart(catalog, routeConfig);
+    return { entry: router, config: routeConfig, id: routeId };
+  };
+  const stagesPack = (s: StageState): Part<PackChoice> => {
+    const { entryId, ...part } = stagePart(s);
+    return { ...part, config: s.config, entry: { id: entryId, strategy: "config", options: {}, config: s.config } };
+  };
+  const stagesRoute = (s: StageState): Part<RouterChoice> => {
+    const { entryId, ...part } = stagePart(s);
+    return { ...part, config: s.config, entry: { id: entryId, router: "config", options: {}, config: s.config } };
+  };
+  return {
+    problems: [],
+    pair: {
+      pack: ps === undefined ? onePack() : stagesPack(ps),
+      route: rs === undefined ? oneRoute() : stagesRoute(rs),
+      base,
+      ...(lane === undefined ? {} : { lane }),
+      ...(ps === undefined && rs === undefined ? { joint: base } : {}),
+    },
+  };
+}
+
+/** This function gives the config of the pair as JSON. With a stage form, the text has the config of each side in place of the joint config. */
+const configText = (c: Current): string => JSON.stringify(c.joint ?? { pack: c.pack.config, route: c.route.config, ...(c.lane === undefined ? {} : { lanes: c.lane }) }, null, 2);
 
 /** This function shows the config ids of the chosen config, and writes it in the hash of the address. */
 function renderIds(): void {
-  const c = current();
+  const { problems, pair: c } = current();
   const box = byId("pg-ids");
-  byId<HTMLButtonElement>("pg-start").disabled = c.pack === undefined;
-  if (c.pack === undefined || c.route === undefined) {
-    box.innerHTML = `<p class="problems">The config is not good: ${c.problems.map((p) => esc(p)).join("; ")}.</p>`;
+  byId<HTMLButtonElement>("pg-start").disabled = c === undefined;
+  if (c === undefined) {
+    box.innerHTML = `<p class="problems">The config is not good: ${problems.map((p) => esc(p)).join("; ")}.</p>`;
     return;
   }
-  const joint = jointOf({ pack: c.pack, route: c.route, ...(c.lane === undefined ? {} : { lane: c.lane }) });
-  const id = configId(catalog.joint, joint);
-  const name = namedById.get(id);
-  const pair = pairOfConfigs(catalog, c.pack, c.route);
+  const id = c.joint === undefined ? undefined : configId(catalog.joint, c.joint);
+  const name = id === undefined ? undefined : namedById.get(id);
+  const badge = name === undefined ? `<span class="badge">custom</span>` : `<span class="badge good">the pair ${esc(name)} of the benchmark</span>`;
+  const part = (p: Part<{ readonly id: string }>): string => `<code>${esc(p.entry.id)}</code> · id <code>${esc(p.id)}</code>${p.name === undefined ? "" : ` · the named point <code>${esc(p.name)}</code>`}`;
   box.innerHTML = `<dl class="facts">
-      <dt>config id</dt><dd><code class="config-id">${esc(id)}</code> ${name === undefined ? `<span class="badge">custom</span>` : `<span class="badge good">the pair ${esc(name)} of the benchmark</span>`}</dd>
-      <dt>packer</dt><dd><code>${esc(pair.pack.id)}</code> · id <code>${esc(pair.packId)}</code></dd>
-      <dt>router</dt><dd><code>${esc(pair.router.id)}</code> · id <code>${esc(pair.routeId)}</code></dd>
+      ${id === undefined ? "" : `<dt>config id</dt><dd><code class="config-id">${esc(id)}</code> ${badge}</dd>`}
+      <dt>packer</dt><dd>${part(c.pack)}</dd>
+      <dt>router</dt><dd>${part(c.route)}</dd>
       <dt>joint option</dt><dd>${c.lane === undefined ? `<code>${LANE_NONE}</code>: one pack and one route` : `<code>${esc(laneState.option)}</code> · id <code>${esc(configId(catalog.lanes, c.lane))}</code>`}</dd>
     </dl>
-    <details class="more"><summary>The config as JSON (<code>strategy-space/1</code>)</summary><pre class="code scroll-cue" tabindex="0" aria-label="The config">${esc(JSON.stringify(joint, null, 2))}</pre>
+    <details class="more"><summary>The config as JSON (<code>strategy-space/1</code>)</summary><pre class="code scroll-cue" tabindex="0" aria-label="The config">${esc(configText(c))}</pre>
     <button type="button" id="pg-copy">Copy the config</button></details>`;
   const h = new URLSearchParams({ input: pickedText(picked) });
-  if (name !== undefined) h.set("pair", name);
-  else h.set("config", JSON.stringify(joint));
+  const pairName = name ?? namedById.get(configId(catalog.joint, c.base));
+  if (pairName !== undefined) h.set("pair", pairName);
+  else h.set("config", JSON.stringify(c.base));
+  if (compact) h.set("compact", "1");
+  for (const [side, s] of Object.entries(stageStates)) h.set(`${side}Stages`, JSON.stringify(s.config));
   history.replaceState(null, "", `#${h.toString()}`);
   const sel = byId<HTMLSelectElement>("pg-named");
   if (name !== undefined) sel.value = name;
@@ -212,8 +325,8 @@ function workerOf(): Worker {
   return worker;
 }
 
-/** This function draws the result of one pair: the drawing, the joint measures, the hard breaks and the record. */
-function renderResult(view: PairView, record: LayoutRecord): void {
+/** This function draws the result of one pair: the drawing, the joint measures, the hard breaks and the record. A compacted pair also has its layout before the compaction. */
+function renderResult(view: PairView, record: LayoutRecord, before?: { readonly view: PairView; readonly measures: Readonly<Record<string, number>> }): void {
   const m = record.measures;
   const pass = view.breaks["route.no-pass-through"] ?? 0;
   const rows = (o: Readonly<Record<string, number>>, keys: string[]): string =>
@@ -225,7 +338,8 @@ function renderResult(view: PairView, record: LayoutRecord): void {
     view.skipped !== undefined
       ? `<p class="note">The pair <code>${esc(view.pair)}</code> skipped this input: ${esc(view.skipped)}</p>`
       : `<div class="result">
-      <figure class="result-figure">${pairSvg(view, `The layout of ${view.pair}`)}<figcaption><code>${esc(view.pair)}</code> on ${esc(byId("pg-status").dataset["input"] ?? "")}</figcaption></figure>
+      ${before === undefined ? (compact ? `<p class="note">The layout is above the limit of the compaction, or it has a form that the compaction does not take.</p>` : "") : beforeHtml(before.view, view, compactionText(before.measures, m))}
+      <figure class="result-figure" id="pg-layout">${pairSvg(view, `The layout of ${view.pair}`, before?.view)}<figcaption><code>${esc(view.pair)}</code> on ${esc(byId("pg-status").dataset["input"] ?? "")}</figcaption></figure>
       <div class="tiles">
         ${fact("<code>joint.fill</code>", m["joint.fill"] === undefined ? "–" : f3(m["joint.fill"]))}
         ${fact("hard breaks", String(Object.values(view.breaks).reduce((s, v) => s + v, 0)), Object.keys(view.breaks).length > 0)}
@@ -247,7 +361,7 @@ function onMessage(m: WorkerMessage): void {
   if (m.type === "input") {
     status.dataset["input"] = `${shortId(m.input.id)} (${m.input.boxes} boxes, ${m.input.edges} edges, edge key ${m.input.edgeKey})`;
     status.textContent = `Packing and routing ${m.input.boxes} boxes…`;
-  } else if (m.type === "pair") renderResult(m.view, m.record);
+  } else if (m.type === "pair") renderResult(m.view, m.record, m.before);
   else if (m.type === "error") {
     finish();
     status.textContent = "";
@@ -265,16 +379,15 @@ function finish(): void {
 
 /** This function packs and routes the input with the chosen pair. */
 function start(): void {
-  const c = current();
+  const c = current().pair;
   const input = refOf(catalog, picked);
-  if (c.pack === undefined || c.route === undefined || input === undefined) return;
-  const pair = pairOfConfigs(catalog, c.pack, c.route);
+  if (c === undefined || input === undefined) return;
   job++;
   byId<HTMLButtonElement>("pg-start").disabled = true;
   byId<HTMLButtonElement>("pg-stop").disabled = false;
   byId("pg-status").textContent = "Making the input…";
   const lane = c.lane?.stages[LANE_STAGE];
-  const message: RunJob = { type: "run", job, input, packs: [pair.pack], routers: [pair.router], ...(lane === undefined || lane === null ? {} : { lane }) };
+  const message: RunJob = { type: "run", job, input, packs: [c.pack.entry], routers: [c.route.entry], ...(lane === undefined || lane === null ? {} : { lane }), ...(compact ? { compact } : {}) };
   workerOf().postMessage(message);
 }
 
@@ -312,18 +425,82 @@ function update(redraw: boolean): void {
   renderIds();
 }
 
+/** This function gives the side of a control of a stage form, or `undefined` for each other control. */
+function stageSideOf(el: HTMLElement): Side | undefined {
+  if (el.closest("[data-stage], [data-member], [data-add-member]") === null) return undefined;
+  return el.closest("#pg-pack") !== null ? "pack" : "route";
+}
+
+/** This function gives the change of a control of a stage form. A slider gives the value of its number box. */
+function changeOf(el: HTMLElement): StageChange | undefined {
+  if (el.dataset["addMember"] !== undefined) return { kind: "add" };
+  if (el.dataset["removeMember"] !== undefined) return { kind: "remove", member: Number(el.dataset["removeMember"]) };
+  const stage = el.closest<HTMLElement>("[data-stage]")?.dataset["stage"];
+  if (stage === undefined) return undefined;
+  const block = el.closest<HTMLElement>("[data-member]")?.dataset["member"];
+  const at = block === undefined ? { stage } : { stage, member: Number(block) };
+  if (el.dataset["pick"] !== undefined) return { kind: "option", ...at, option: (el as HTMLSelectElement).value || null };
+  const box = (el.dataset["p"] === undefined ? el.closest(".num-pair")?.querySelector<HTMLInputElement>("[data-p]") : (el as HTMLInputElement)) ?? undefined;
+  if (box === undefined) return undefined;
+  return { kind: "param", ...at, param: box.dataset["p"]!, value: parseValue(box.dataset["kind"] ?? "", box.value, box.checked) };
+}
+
+/** This function gives the config of a stage form its change. With `redraw`, it draws the forms again, so the options of the other stages show their new notes. */
+function updateStages(side: Side, change: StageChange | undefined, redraw: boolean): void {
+  const s = stageStates[side];
+  if (s === undefined || change === undefined) return;
+  const config = changeConfig(s.space, s.config, change);
+  const moved = change.kind === "option" && change.member === undefined ? movedStages(s.space, s.config, config, change.stage) : [];
+  stageStates = { ...stageStates, [side]: { ...s, config, moved } };
+  if (redraw) renderForms();
+  renderIds();
+}
+
+/** This function shows that a file of the site did not load, for example a space of an engine after a cut of the network. */
+function showFault(fault: unknown): void {
+  byId("pg-result").innerHTML = `<p class="problems">The page did not open the stages of the engine: ${esc(fault instanceof Error ? fault.message : String(fault))}</p>`;
+}
+
+/** This function opens the stage form of a side, or goes back to the form of one strategy. */
+async function setForm(side: Side, stages: boolean): Promise<void> {
+  if (stages === (stageStates[side] !== undefined)) return;
+  if (stages) {
+    // The address keeps the form of one strategy, so a bad value of that form goes back to its default.
+    const [space, stage, state] = side === "pack" ? [catalog.pack, PACK_STAGE, packState] : [catalog.route, ROUTE_STAGE, routeState];
+    if (checkConfig(space, configOfState(space, stage, state)).length > 0) {
+      if (side === "pack") packState = { option: state.option, params: {} };
+      else routeState = { option: state.option, params: {} };
+    }
+    const next = await stageStateOf(side, null);
+    stageStates = { ...stageStates, [side]: next };
+  } else {
+    const { [side]: _, ...rest } = stageStates;
+    stageStates = rest;
+  }
+  renderForms();
+  renderIds();
+}
+
 page.addEventListener("input", (e) => {
   const t = e.target as HTMLInputElement;
   if (t.type === "range" || t.type === "number") {
     syncNumber(t);
-    update(false);
+    const side = stageSideOf(t);
+    if (side === undefined) update(false);
+    else updateStages(side, changeOf(t), false);
   }
 });
 
 page.addEventListener("change", (e) => {
   const t = e.target as HTMLElement;
+  if (t.id === "pg-compact") {
+    compact = (t as HTMLInputElement).checked;
+    renderIds();
+    return;
+  }
   if (t.id === "pg-named") {
     fromNamed((t as HTMLSelectElement).value);
+    stageStates = {};
     recipe = undefined;
     renderRecipes();
     renderForms();
@@ -341,6 +518,8 @@ page.addEventListener("change", (e) => {
       recipe = undefined;
       renderRecipes();
     }
+    const side = stageSideOf(t);
+    if (side !== undefined) return updateStages(side, changeOf(t), t.tagName === "SELECT" || (t as HTMLInputElement).type === "checkbox");
     update(t.tagName === "SELECT" || (t as HTMLInputElement).type === "checkbox");
   }
 });
@@ -354,6 +533,7 @@ page.addEventListener("click", (e) => {
     const r = RECIPES.find((x) => x.id === d["recipe"]);
     if (r === undefined) return;
     fromRecipe(r);
+    stageStates = {};
     recipe = r.id;
     renderRecipes();
     renderForms();
@@ -361,9 +541,12 @@ page.addEventListener("click", (e) => {
     return;
   }
   if (t.id === "pg-stop") return stop();
+  if (d["side"] !== undefined) return void setForm(d["side"] as Side, d["stages"] === "true").catch(showFault);
+  const side = stageSideOf(t);
+  if (side !== undefined) return updateStages(side, changeOf(t), true);
   if (t.id === "pg-copy") {
-    const c = current();
-    if (c.pack !== undefined && c.route !== undefined) void navigator.clipboard?.writeText(JSON.stringify(jointOf({ pack: c.pack, route: c.route, ...(c.lane === undefined ? {} : { lane: c.lane }) }), null, 2));
+    const c = current().pair;
+    if (c !== undefined) void navigator.clipboard?.writeText(configText(c));
     t.textContent = "Copied";
     return;
   }
@@ -381,13 +564,30 @@ page.addEventListener("click", (e) => {
   }
 });
 
-// The page starts the pair of its address at once. A link to another pair in the same tab starts that pair.
-followAddress((params) => {
+/** The count of the address reads. A read that waits for a space stops when a newer read started. */
+let reads = 0;
+
+/** This function draws the state of an address and starts its pair. The stage forms of the address wait for the spaces of their engines. */
+async function openAddress(params: URLSearchParams): Promise<void> {
+  const mine = ++reads;
   if (worker !== undefined) stop();
+  stageStates = {};
   readState(params);
+  for (const side of ["pack", "route"] as const) {
+    const text = params.get(`${side}Stages`);
+    if (text === null) continue;
+    const next = await stageStateOf(side, text);
+    if (mine !== reads) return;
+    stageStates = { ...stageStates, [side]: next };
+    recipe = undefined;
+  }
   renderInput();
   renderRecipes();
   renderForms();
+  byId<HTMLInputElement>("pg-compact").checked = compact;
   renderIds();
   start();
-});
+}
+
+// The page starts the pair of its address at once. A link to another pair in the same tab starts that pair.
+followAddress((params) => void openAddress(params).catch(showFault));

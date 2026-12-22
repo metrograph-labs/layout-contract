@@ -20,7 +20,7 @@ export const OPEN_SIZE_NAMES: readonly string[] = Object.freeze(Object.keys(OPEN
 /**
  * The named points of the recorded tables of `@mark1russell7/rigor-generators`. Each number of a table is the relative area of one box.
  * These points are values of `joint-v4`. They are not values of `joint-v3`, so that corpus stays frozen.
- * The site offers them as size choices. They have no bench result at this time.
+ * The site offers them as size choices. A label tells that they have no bench result, until a run of `joint-v4` lands.
  */
 export const RECORDED_SIZE_TABLES: Readonly<Record<string, RecordedTable>> = Object.freeze({
   "recorded-diagram-boxes": DIAGRAM_BOX_AREA,

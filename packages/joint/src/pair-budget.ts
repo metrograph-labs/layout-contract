@@ -2,7 +2,7 @@
 // The supervisor of @mark1russell7/rigor-bench holds each stage of a pair to the budget. This file gives it the cases of a shard, and gives the tag of each end.
 import type { SupervisedCase, SupervisedEnd } from "@mark1russell7/rigor-bench/supervise";
 import { NOT_RUN_OVER_BUDGET, OVER_BUDGET, packOf, routerOfPair } from "./analysis.ts";
-import type { PairPhase, PairTag } from "./runner.ts";
+import { pairId, type PairPhase, type PairTag, type RunOptions } from "./runner.ts";
 import { doneKey, type PairLine } from "./shard-run.ts";
 
 /** The budget of a run. The inputs of at most `boxes` boxes take the minutes of the first step that holds them, and each larger input takes `rest`. */
@@ -57,6 +57,22 @@ export function pairBudgetMs(budget: PairBudget, boxes: number): number {
 export function budgetCases(inputs: readonly BudgetInput[], pairs: readonly string[], budget: PairBudget): SupervisedCase[] {
   const stages = (input: string, pair: string): Readonly<Record<PairPhase, string>> => ({ pack: `${input}\npack\n${packOf(pair)}`, route: `${input}\nroute\n${routerOfPair(pair)}` });
   return inputs.flatMap((input) => pairs.map((pair) => ({ id: doneKey(input.id, pair), budgetMs: pairBudgetMs(budget, input.boxes), groups: stages(input.id, pair) })));
+}
+
+/** The lane pairs and the skeleton pairs of a run. */
+export type DerivedPairs = Required<Pick<RunOptions, "lanes" | "skeletons">>;
+
+/** This function gives the ids of the pairs of each input: the plain pairs, then the lane pairs and the skeleton pairs. */
+export function runPairIds(plain: readonly string[], derived: DerivedPairs): string[] {
+  return [...plain, ...[...derived.lanes, ...derived.skeletons].map((entry) => pairId(entry.id, entry.router))];
+}
+
+/** This function gives the run options of a part of the pairs of `runPairIds`. A plain id is an id that no lane pair and no skeleton pair has. */
+export function pairOptions(ids: readonly string[], derived: DerivedPairs): DerivedPairs & { readonly pairs: readonly string[] } {
+  const wanted = new Set(ids);
+  const of = <T extends { readonly id: string; readonly router: string }>(entries: readonly T[]): T[] => entries.filter((entry) => wanted.has(pairId(entry.id, entry.router)));
+  const other = new Set(runPairIds([], derived));
+  return { pairs: ids.filter((id) => !other.has(id)), lanes: of(derived.lanes), skeletons: of(derived.skeletons) };
 }
 
 /** This function gives the longest time of one pair of `cases` under its budget. That time is the budget of a stage times the count of the stages of the pair. A case with no groups has 1 stage. */

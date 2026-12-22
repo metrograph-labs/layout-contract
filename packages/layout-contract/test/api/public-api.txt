@@ -573,6 +573,8 @@ resizeBox: build/index.d.ts#resizeBox
 resizeProblems: build/index.d.ts#resizeProblems
 resolveDimensions: build/index.d.ts#resolveDimensions
 ringCentroid: build/measures.chunk.d.ts#ringCentroid
+ringDistance: build/measures.chunk.d.ts#ringDistance
+roomInRegion: build/index.d.ts#roomInRegion
 rotatePoint3: build/index.d.ts#rotatePoint3
 rotationAbout: build/index.d.ts#rotationAbout
 ruleLevel: build/measures.chunk.d.ts#ruleLevel
@@ -594,6 +596,7 @@ shapesOf: build/measures.chunk.d.ts#shapesOf
 shapesOverlap: build/index.d.ts#shapesOverlap
 sharedDimension: build/index.d.ts#sharedDimension
 siblingEdges: build/index.d.ts#siblingEdges
+signedArea: build/measures.chunk.d.ts#signedArea
 signedRegionDistance: build/measures.chunk.d.ts#signedRegionDistance
 sizeBoundsOf: build/index.d.ts#sizeBoundsOf
 sizeFits: build/index.d.ts#sizeFits
@@ -2689,6 +2692,9 @@ export declare function resizeProblems(box: LayoutBox): string[];
 ### build/index.d.ts#resolveDimensions
 export declare function resolveDimensions(dimensions: readonly CorpusDimension[], dims?: Readonly<Record<string, ParamValue>>, where?: string, by?: string): DimensionValues;
 
+### build/index.d.ts#roomInRegion
+export declare function roomInRegion(region: Region, rect: Rect, side: Side): number;
+
 ### build/index.d.ts#rotatePoint3
 export declare function rotatePoint3(rotation: Rotation3, point: Point3): Point3;
 
@@ -3356,6 +3362,9 @@ declare function regionPerimeter(region: Region): number;
 ### build/measures.chunk.d.ts#ringCentroid
 declare function ringCentroid(ring: Ring): Point;
 
+### build/measures.chunk.d.ts#ringDistance
+declare function ringDistance(p: Point, ring: Ring): number;
+
 ### build/measures.chunk.d.ts#ruleLevel
 declare function ruleLevel(rule: Pick<ShapeSupport, "shapes" | "safe">, kind: ShapeKind): RuleLevel;
 
@@ -3382,6 +3391,9 @@ declare function shapeSupportProblems(uses: readonly ShapeSupport[]): string[];
 
 ### build/measures.chunk.d.ts#shapesOf
 declare function shapesOf(use: Pick<ShapeSupport, "shapes">): readonly ShapeKind[];
+
+### build/measures.chunk.d.ts#signedArea
+declare function signedArea(ring: Ring): number;
 
 ### build/measures.chunk.d.ts#signedRegionDistance
 declare function signedRegionDistance(p: Point, region: Region): number;

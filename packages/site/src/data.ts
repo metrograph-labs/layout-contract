@@ -2,6 +2,7 @@
 // The Vite config and the tests use the checks. Thus a bad data file stops the build.
 
 import { partsOfPair, type PairIdParts } from "@layout-contract/joint/pair-id";
+import { checkCompaction } from "./compaction.ts";
 import { checkExactReference } from "./exact-reference.ts";
 
 /** The schema of a joint benchmark file in `data/joint/`. */
@@ -425,6 +426,7 @@ export function checkDataFile(path: string, text: string): Problems {
   if (path.startsWith("spaces/") || path.startsWith("examples/")) return checkSpaceFile(value);
   if (path === "news.json") return checkNews(value);
   if (path === "joint-exact.json") return checkExactReference(value);
+  if (path === "joint-compact.json") return checkCompaction(value);
   if (path === "stamps.json") return isObj(value) && value["schema"] === "data-stamp/1" ? [] : ["the file does not have the schema data-stamp/1"];
   return [`the path ${path} is not a known data file`];
 }
