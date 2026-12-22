@@ -337,7 +337,7 @@ function ownProblems(d: CorpusDimension): string[] {
   return out;
 }
 
-/** This function gives the problems of the `distributions` of a dimension: a dimension that is not an `enum`, and a key that is not a value. */
+/** This function gives the problems of the `distributions` of a dimension. The dimension is not an `enum`, or a key is not a value. */
 function distributionProblems(d: CorpusDimension): string[] {
   if (d.distributions === undefined) return [];
   if (d.kind !== "enum") return [`the distributions of "${d.name}" are for an enum, but the dimension is a ${d.kind}`];

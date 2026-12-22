@@ -889,7 +889,7 @@ function unsafeValues(v: unknown, at: string): string[] {
 /**
  * This function gives the text of the catalog file, sorted by key. The same source and version give the same bytes.
  * The file has the oldest schema that holds it. A catalog with no `output` and no `fingerprint` stays valid for a reader of the schema 1.
- * A catalog with no `fingerprint` stays valid for a reader of the schema 2, and one with no `probeSet` for a reader of the schema 3.
+ * A catalog with no `fingerprint` stays valid for a reader of the schema 2. One with no `probeSet` stays valid for a reader of the schema 3.
  * The caller gives the version from `package.json`. The function throws an error if the file breaks a rule of the format.
  */
 export function writeStrategyCatalog(source: StrategyCatalogSource, version: string): string {

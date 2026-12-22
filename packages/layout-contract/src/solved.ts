@@ -1,4 +1,5 @@
 // The rule of a solved region of the input space, and the proof that a record of the region keeps (`docs/SOLVED.md`).
+import { isRecord } from "@mark1russell7/optional/read";
 import { compareMeasure, type MeasureSpec, minEffectOf } from "./measures.ts";
 
 /** The days of one week. */
@@ -23,7 +24,7 @@ export interface BoundProof {
   readonly within: number;
 }
 
-/** The proof by weeks: the same strategy leads the region in each read of a number of weeks. */
+/** The proof by weeks: the same strategy leads the region in each weekly read of a period. */
 export interface WeeksProof {
   readonly kind: "weeks";
   /** The id of the strategy that leads. */
@@ -128,11 +129,6 @@ export function solvedProof(facts: RegionFacts, rule: SolvedRule): SolvedProof |
   return weeksProof(facts.reads ?? [], rule);
 }
 
-/** This function tells if a value is an object with fields. */
-function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 /** The fields of each kind of proof. */
 const PROOF_FIELDS: Readonly<Record<SolvedProof["kind"], readonly string[]>> = { bound: ["kind", "measure", "best", "bound", "within"], weeks: ["kind", "leader", "weeks", "since", "until"] };
 
@@ -141,7 +137,7 @@ const PROOF_FIELDS: Readonly<Record<SolvedProof["kind"], readonly string[]>> = {
  * A reader of an atlas uses it, because the record comes from JSON. It examines the numbers again, so a proof that its own numbers break is a fault.
  */
 export function checkSolvedProof(value: unknown): string[] {
-  if (!isObject(value)) return ["solved is not an object"];
+  if (!isRecord(value)) return ["solved is not an object"];
   const kind = value["kind"];
   if (kind !== "bound" && kind !== "weeks") return [`solved.kind is ${JSON.stringify(kind)}. It must be "bound" or "weeks"`];
   const faults = Object.keys(value)
