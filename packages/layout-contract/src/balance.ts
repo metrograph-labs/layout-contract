@@ -1,3 +1,4 @@
+import { mean as meanOf } from "@mark1russell7/rigor-statistics";
 import { SIDES, type Rect, type Side } from "./geometry.ts";
 import type { MeasureSpec } from "./measures.ts";
 import { SHAPE_KIND_IDS, type ShapeKind } from "./shapes.ts";
@@ -153,7 +154,8 @@ export function nearestGaps(boxes: readonly Rect[]): number[] {
  */
 export function balanceOf(boxes: readonly Rect[], container: Rect): Balance {
   const gaps = boxes.length < 2 ? [] : nearestGaps(boxes);
-  const mean = gaps.length === 0 ? 0 : gaps.reduce((s, g) => s + g, 0) / gaps.length;
+  const mean = gaps.length === 0 ? 0 : meanOf(gaps);
+  // The standard deviation has the divisor n (a population), and `sd` of `rigor-statistics` has the divisor n - 1, so the sum stays here.
   const sd = gaps.length === 0 ? 0 : Math.sqrt(gaps.reduce((s, g) => s + (g - mean) ** 2, 0) / gaps.length);
   const gapCv = mean > 0 ? sd / mean : 0;
 
