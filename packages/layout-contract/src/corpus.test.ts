@@ -259,6 +259,14 @@ describe("the families of checkDeclared", () => {
     expect(check(inputs, { familyBy: { "rect-grid": ["obstacles"] }, familyMin: 2 })).toEqual([{ detail: 'the family "rect-grid/edge" has 1 inputs, below familyMin 2', inputs: ["g3"] }]);
   });
 
+  it("counts the families by the kind of the cell when the claim has familyMin and no familyBy", () => {
+    const inputs = [grid("g1", "wall"), grid("g2", "edge"), { id: "u1", cell: { kind: "gallery" } }];
+    expect(check(inputs, { familyMin: 2 })).toEqual([{ detail: 'the family "gallery" has 1 inputs, below familyMin 2', inputs: ["u1"] }]);
+    expect(check(inputs, { familyMin: 1 })).toEqual([]);
+    expect(check([{ id: "a" }], { familyMin: 1 })).toEqual([{ detail: "1 inputs have no cell, which familyBy needs", inputs: ["a"] }]);
+    expect(check([{ id: "a" }], {})).toEqual([]);
+  });
+
   it("reads the cells with the hook cellOf", () => {
     const inputs = [{ id: "rect-grid/a/s1" }, { id: "gallery/b/s1" }];
     const cellOf = (i: { id: string }): Cell => ({ kind: i.id.split("/")[0]! });

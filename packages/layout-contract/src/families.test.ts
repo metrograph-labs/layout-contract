@@ -2,13 +2,12 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
-import { familyOf } from "./corpus.ts";
+import { DEFAULT_FAMILY_BY, familyOf } from "./corpus.ts";
 import { edgeKeyStep, edgeStep } from "./edges.ts";
 import {
   composeFamily,
   CORPUS_DIMENSIONS,
   createFamilyRegistry,
-  DEFAULT_FAMILY_BY,
   DEFAULT_RNG,
   dimensionAt,
   dimensionSupports,

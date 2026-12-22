@@ -172,9 +172,6 @@ export interface FamilyRegistry<O = LayoutInput> {
   familyBy(): FamilyBy;
 }
 
-/** The default key of a family in a manifest: the kind of the cell alone. It is the map form of `FamilyBy` with the entry `"*"`. */
-export const DEFAULT_FAMILY_BY: FamilyBy = /* @__PURE__ */ Object.freeze({ "*": /* @__PURE__ */ Object.freeze([]) as readonly string[] });
-
 /** This function gives an `enum` dimension. */
 const choice = (name: string, values: readonly string[], value: string, meaning: string, engines: readonly string[]): CorpusDimension =>
   Object.freeze({ name, kind: "enum", values: Object.freeze([...values]), default: value, meaning, engines: Object.freeze([...engines]) });

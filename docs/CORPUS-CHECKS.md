@@ -52,7 +52,9 @@ For example, `{ "rect-grid": ["obstacles"], "*": [] }` gives `rect-grid/wall` fo
 - `declaredClaimOf` reads `familyBy` and `familyMin`. A value that is not a list of dimensions or a map of lists causes an `Error`.
 - `checkDeclared` reads the cell of each input with the hook `cellOf`. The default hook reads the field `cell` of the input.
 
-With `familyBy`, `checkDeclared` also gives one break `declared` for each of these problems. The break names the inputs.
+A claim with `familyMin` and no `familyBy` uses `DEFAULT_FAMILY_BY`: the key is the kind of the cell.
+
+With `familyBy` or `familyMin`, `checkDeclared` also gives one break `declared` for each of these problems. The break names the inputs.
 
 1. An input has no cell.
 2. A cell does not have a dimension of the key of its kind.

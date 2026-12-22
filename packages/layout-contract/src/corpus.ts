@@ -21,7 +21,7 @@ export interface DeclaredClaim {
   readonly counts: Readonly<Record<string, number>>;
   /** The key of the family of an input. `familyOf` gives the key of one cell. The family is the unit of a verdict. */
   readonly familyBy?: FamilyBy;
-  /** The minimum count of the inputs of each family. Without it, `checkDeclared` does not count the families. */
+  /** The minimum count of the inputs of each family. Without it, `checkDeclared` does not count the families. Without `familyBy`, the key is `DEFAULT_FAMILY_BY`. */
   readonly familyMin?: number;
 }
 
@@ -38,6 +38,9 @@ export type FamilyCell = Readonly<Record<string, unknown>>;
 
 /** The entry of the map form of `FamilyBy` for each kind without its own entry. */
 export const FAMILY_ANY_KIND = "*";
+
+/** The default key of a family in a manifest: the kind of the cell alone. It is the map form of `FamilyBy` with the entry `"*"`. */
+export const DEFAULT_FAMILY_BY: FamilyBy = /* @__PURE__ */ Object.freeze({ "*": /* @__PURE__ */ Object.freeze([]) as readonly string[] });
 
 /** The separator of the parts of a family key. */
 const FAMILY_SEP = "/";
@@ -146,7 +149,8 @@ export function declaredClaimOf(manifest: object): DeclaredClaim | undefined {
  * - An id with a count below `minCount` is in `thin`. Each id of `thin` is an id of `ids`.
  * - Each id that `declares` gives is an id of `ids`.
  *
- * With `claim.familyBy`, the hook `cellOf` gives the cell of each input. The default reads the field `cell` of the input.
+ * With `claim.familyBy` or `claim.familyMin`, the hook `cellOf` gives the cell of each input. The default reads the field `cell` of the input.
+ * A claim with only `familyMin` has the key `DEFAULT_FAMILY_BY`: the kind of the cell.
  *
  * - Each cell has each dimension of its key. In the map form, each cell has a `kind`, and the kind has an entry or the entry `"*"` is there.
  * - Two cells with different dimension values do not give the same key.
@@ -174,7 +178,7 @@ export function checkDeclared<I>(
   for (const id of claim.thin) if (!ids.includes(id)) out.push(`"${id}" of thin is not a declared property`);
   for (const id of Object.keys(computed)) if (!ids.includes(id)) out.push(`${computed[id]} inputs declare "${id}", which is not a declared property`);
   const breaks: ClaimBreak[] = out.map((detail) => ({ claim: "declared", detail, inputs: [] }));
-  if (claim.familyBy !== undefined) breaks.push(...checkFamilies(list, claim.familyBy, claim.familyMin, cellOf));
+  if (claim.familyBy !== undefined || claim.familyMin !== undefined) breaks.push(...checkFamilies(list, claim.familyBy ?? DEFAULT_FAMILY_BY, claim.familyMin, cellOf));
   return breaks;
 }
 
