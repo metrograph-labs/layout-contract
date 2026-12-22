@@ -5,10 +5,18 @@ import { type AnyOption, declarationIssues, type ListItem, type NoDefaultReason,
 import type { ParamValue, SpaceParam, StageOption, StrategySpace } from "./strategy-space.ts";
 
 /** The newest schema of a strategy catalog. A new field is a new version of the schema. */
-export const STRATEGY_CATALOG_SCHEMA = "strategy-catalog/3";
+export const STRATEGY_CATALOG_SCHEMA = "strategy-catalog/4";
 
-/** The schemas that `parseStrategyCatalog` reads, oldest first. Schema 2 adds the field `output` of an entry, and schema 3 adds the field `fingerprint`. */
-export const STRATEGY_CATALOG_SCHEMAS: readonly ["strategy-catalog/1", "strategy-catalog/2", "strategy-catalog/3"] = ["strategy-catalog/1", "strategy-catalog/2", STRATEGY_CATALOG_SCHEMA];
+/**
+ * The schemas that `parseStrategyCatalog` reads, oldest first.
+ * Schema 2 adds the field `output` of an entry, schema 3 adds the field `fingerprint`, and schema 4 adds the field `probeSet`.
+ */
+export const STRATEGY_CATALOG_SCHEMAS: readonly ["strategy-catalog/1", "strategy-catalog/2", "strategy-catalog/3", "strategy-catalog/4"] = [
+  "strategy-catalog/1",
+  "strategy-catalog/2",
+  "strategy-catalog/3",
+  STRATEGY_CATALOG_SCHEMA,
+];
 
 /** The form of the field `fingerprint` of an entry: the 16 lowercase hex digits that `fingerprintOf` gives. */
 const FINGERPRINT = /^[0-9a-f]{16}$/u;
@@ -46,6 +54,17 @@ export const OUTPUT_NEAR_WHOLE = 1e-9;
 
 /** The fewest packed inputs for the class `whole` or `near-whole`. A fraction needs no such count, because one counterexample is a proof. */
 export const OUTPUT_CLASS_MIN_INPUTS = 30;
+
+/**
+ * The name of the probe inputs of a fingerprint. Two fingerprints compare only when their probe sets are equal.
+ * The engine keeps the probe inputs. The version changes when a probe is new, gone or changed.
+ */
+export interface ProbeSet {
+  /** The id of the probe set, for example `packing-golden`. */
+  readonly id: string;
+  /** The version of the probe set, for example `2` or a hash of the inputs. */
+  readonly version: string;
+}
 
 /** What one read of an output covers. The row states no promise beyond this evidence. */
 export interface OutputEvidence {
@@ -116,8 +135,10 @@ export interface CatalogEntry {
   readonly baseline?: true;
   /** The reads of the output of the strategy. A file with this field has the schema 2. */
   readonly output?: readonly OutputRow[];
-  /** The fingerprint of the outputs of the strategy on the probes of its engine, from `fingerprintOf`. A file with this field has the schema 3. */
+  /** The fingerprint of the outputs of the strategy on the probes of its engine, from `fingerprintOf`. A file with this field has the schema 3 or 4. */
   readonly fingerprint?: string;
+  /** The probe set that made `fingerprint`. An entry with no fingerprint has no probe set. A file with this field has the schema 4. */
+  readonly probeSet?: ProbeSet;
   /** The declarations of the options, in the order of a form. */
   readonly options: Readonly<Record<string, AnyOption>>;
 }
@@ -221,7 +242,7 @@ const STRATEGY_KINDS: readonly string[] = ["single", "composite", "shape"];
 const NO_DEFAULT_REASONS: readonly NoDefaultReason[] = ["unset", "required", "derived", "function"];
 const SCALES: readonly OptionScale[] = ["linear", "log"];
 const TOP_FIELDS: readonly string[] = ["schema", "engine", "version", "strategies"];
-const ENTRY_FIELDS: readonly string[] = ["key", "id", "step", "family", "kind", "describe", "supports", "limits", "deterministic", "determinismNote", "optIn", "baseline", "output", "fingerprint", "options"];
+const ENTRY_FIELDS: readonly string[] = ["key", "id", "step", "family", "kind", "describe", "supports", "limits", "deterministic", "determinismNote", "optIn", "baseline", "output", "fingerprint", "probeSet", "options"];
 const COMMON_FIELDS: readonly string[] = ["type", "describe", "default", "noDefault", "when"];
 const NUMBER_FIELDS: readonly string[] = /* @__PURE__ */ COMMON_FIELDS.concat(["min", "max", "step", "scale", "special", "marks", "values"]);
 const ENUM_FIELDS: readonly string[] = /* @__PURE__ */ COMMON_FIELDS.concat(["values", "custom"]);
@@ -488,6 +509,17 @@ function checkEvidence(at: string, property: unknown, rowClass: unknown, raw: un
   if (rowClass !== expected) faults.push(`${at}: the evidence gives the class "${expected}".`);
 }
 
+/** This function adds the faults of the field `probeSet` of one entry. */
+function checkProbeSet(at: string, raw: unknown, fingerprint: unknown, schema: unknown, faults: string[]): void {
+  if (schema !== STRATEGY_CATALOG_SCHEMAS[3]) faults.push(`${at}: the field "probeSet" needs the schema ${STRATEGY_CATALOG_SCHEMAS[3]}.`);
+  if (fingerprint === undefined) faults.push(`${at}: "probeSet" has no "fingerprint".`);
+  if (!isFields(raw) || !isText(raw["id"]) || !isText(raw["version"])) {
+    faults.push(`${at}: "probeSet" does not have the texts "id" and "version".`);
+    return;
+  }
+  for (const field of Object.keys(raw)) if (field !== "id" && field !== "version") faults.push(`${at}: "probeSet" has the unknown field "${field}".`);
+}
+
 /** This function adds the faults of the field `output` of one entry. */
 function checkOutput(at: string, raw: unknown, schema: unknown, faults: string[]): void {
   if (schema === STRATEGY_CATALOG_SCHEMAS[0]) faults.push(`${at}: the field "output" needs the schema ${STRATEGY_CATALOG_SCHEMAS[1]} or a newer schema.`);
@@ -531,9 +563,10 @@ function readEntry(at: string, raw: unknown, schema: unknown, faults: string[]):
   checkLimits(at, raw["limits"], faults);
   if (raw["output"] !== undefined) checkOutput(at, raw["output"], schema, faults);
   if (raw["fingerprint"] !== undefined) {
-    if (schema !== STRATEGY_CATALOG_SCHEMAS[2]) faults.push(`${at}: the field "fingerprint" needs the schema ${STRATEGY_CATALOG_SCHEMAS[2]}.`);
+    if (schema === STRATEGY_CATALOG_SCHEMAS[0] || schema === STRATEGY_CATALOG_SCHEMAS[1]) faults.push(`${at}: the field "fingerprint" needs the schema ${STRATEGY_CATALOG_SCHEMAS[2]} or a newer schema.`);
     if (!isText(raw["fingerprint"]) || !FINGERPRINT.test(raw["fingerprint"])) faults.push(`${at}: "fingerprint" is not 16 lowercase hex digits.`);
   }
+  if (raw["probeSet"] !== undefined) checkProbeSet(at, raw["probeSet"], raw["fingerprint"], schema, faults);
   if (isText(raw["id"]) && raw["key"] !== catalogKey(raw["id"], raw["step"] as string | undefined)) faults.push(`${at}: the key does not follow from "step" and "id".`);
   if (!isFields(raw["options"])) {
     faults.push(`${at}: "options" is not an object.`);
@@ -568,6 +601,7 @@ function readEntry(at: string, raw: unknown, schema: unknown, faults: string[]):
     ...(raw["baseline"] === true ? { baseline: true as const } : {}),
     ...(raw["output"] === undefined ? {} : { output: raw["output"] as readonly OutputRow[] }),
     ...(raw["fingerprint"] === undefined ? {} : { fingerprint: raw["fingerprint"] as string }),
+    ...(raw["probeSet"] === undefined ? {} : { probeSet: raw["probeSet"] as ProbeSet }),
     options,
   };
 }
@@ -743,6 +777,7 @@ function writeEntry(e: CatalogEntry): Fields {
     ...(e.baseline === true ? { baseline: true } : {}),
     ...(e.output === undefined ? {} : { output: e.output.map(writeRow) }),
     ...(e.fingerprint === undefined ? {} : { fingerprint: e.fingerprint }),
+    ...(e.probeSet === undefined ? {} : { probeSet: { id: e.probeSet.id, version: e.probeSet.version } }),
     options,
   };
 }
@@ -759,13 +794,13 @@ function unsafeValues(v: unknown, at: string): string[] {
 /**
  * This function gives the text of the catalog file, sorted by key. The same source and version give the same bytes.
  * The file has the oldest schema that holds it. A catalog with no `output` and no `fingerprint` stays valid for a reader of the schema 1.
- * A catalog with no `fingerprint` stays valid for a reader of the schema 2.
+ * A catalog with no `fingerprint` stays valid for a reader of the schema 2, and one with no `probeSet` for a reader of the schema 3.
  * The caller gives the version from `package.json`. The function throws an error if the file breaks a rule of the format.
  */
 export function writeStrategyCatalog(source: StrategyCatalogSource, version: string): string {
   const strategies = [...source.strategies].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)).map(writeEntry);
-  const has = (field: "output" | "fingerprint"): boolean => source.strategies.some((e) => e[field] !== undefined);
-  const schema = has("fingerprint") ? STRATEGY_CATALOG_SCHEMAS[2] : has("output") ? STRATEGY_CATALOG_SCHEMAS[1] : STRATEGY_CATALOG_SCHEMAS[0];
+  const has = (field: "output" | "fingerprint" | "probeSet"): boolean => source.strategies.some((e) => e[field] !== undefined);
+  const schema = STRATEGY_CATALOG_SCHEMAS[has("probeSet") ? 3 : has("fingerprint") ? 2 : has("output") ? 1 : 0];
   const doc = { schema, engine: source.engine, version, strategies };
   const unsafe = unsafeValues(doc, "catalog");
   if (unsafe.length > 0) throw new Error(`The catalog of ${source.engine} has values that JSON cannot hold: ${unsafe.join(" ")}`);
@@ -773,6 +808,17 @@ export function writeStrategyCatalog(source: StrategyCatalogSource, version: str
   const parsed = parseStrategyCatalog(JSON.parse(text));
   if (!parsed.ok) throw new Error(`The catalog of ${source.engine} breaks the format: ${parsed.faults.join(" ")}`);
   return text;
+}
+
+/**
+ * This function tells if the outputs of a strategy changed between two catalogs. It compares the fingerprints of the two entries.
+ * It gives `undefined` when the entries do not compare: an entry has no fingerprint or no probe set, or the probe sets are different.
+ * A bench runs the strategy again for each answer that is not `false`.
+ */
+export function outputsChanged(from: Pick<CatalogEntry, "fingerprint" | "probeSet">, to: Pick<CatalogEntry, "fingerprint" | "probeSet">): boolean | undefined {
+  if (from.fingerprint === undefined || to.fingerprint === undefined || from.probeSet === undefined || to.probeSet === undefined) return undefined;
+  if (from.probeSet.id !== to.probeSet.id || from.probeSet.version !== to.probeSet.version) return undefined;
+  return from.fingerprint !== to.fingerprint;
 }
 
 /** This function gives the default of each option of an entry that has a default. */

@@ -12,6 +12,7 @@ import {
   OUTPUT_CLASS_MIN_INPUTS,
   OUTPUT_GRID_PROPERTIES,
   outputGridClass,
+  outputsChanged,
   type OutputRow,
   type ParamRoute,
   parseStrategyCatalog,
@@ -124,7 +125,7 @@ describe("the parser", () => {
   it("refuses what is not a catalog", () => {
     expect(parseStrategyCatalog(null)).toEqual({ ok: false, faults: ["The catalog is not an object."] });
     expect(parseStrategyCatalog({ ...fileOf(), strategies: 1 })).toMatchObject({ ok: false });
-    const parsed = parseStrategyCatalog({ ...fileOf(), schema: "strategy-catalog/4", engine: "", version: 1, extra: true });
+    const parsed = parseStrategyCatalog({ ...fileOf(), schema: "strategy-catalog/5", engine: "", version: 1, extra: true });
     expect(parsed.ok ? [] : parsed.faults).toHaveLength(4);
   });
 
@@ -236,8 +237,8 @@ describe("the output of a strategy", () => {
     return parsed.ok ? [] : parsed.faults;
   };
 
-  it("names the three schemas, and the newest is the last", () => {
-    expect(STRATEGY_CATALOG_SCHEMAS).toEqual(["strategy-catalog/1", "strategy-catalog/2", "strategy-catalog/3"]);
+  it("names the four schemas, and the newest is the last", () => {
+    expect(STRATEGY_CATALOG_SCHEMAS).toEqual(["strategy-catalog/1", "strategy-catalog/2", "strategy-catalog/3", "strategy-catalog/4"]);
     expect(STRATEGY_CATALOG_SCHEMAS.at(-1)).toBe(STRATEGY_CATALOG_SCHEMA);
     expect(OUTPUT_GRID_PROPERTIES).toEqual(["position-grid", "size-grid"]);
   });
@@ -333,13 +334,64 @@ describe("the output of a strategy", () => {
     });
 
     it("refuses a fingerprint in a schema 1 or a schema 2 file", () => {
-      const fault = 'The strategy shelf: the field "fingerprint" needs the schema strategy-catalog/3.';
+      const fault = 'The strategy shelf: the field "fingerprint" needs the schema strategy-catalog/3 or a newer schema.';
       expect(printFaults(print, "strategy-catalog/1")).toEqual([fault]);
       expect(printFaults(print, "strategy-catalog/2")).toEqual([fault]);
     });
 
     it.each([["upper case", "0123456789ABCDEF"], ["15 digits", "0123456789abcde"], ["17 digits", "0123456789abcdef0"], ["a number", 12], ["an empty text", ""], ["a full sha256", "0".repeat(64)]])("refuses a fingerprint that is %s", (_, value) => {
       expect(printFaults(value)).toEqual(['The strategy shelf: "fingerprint" is not 16 lowercase hex digits.']);
+    });
+  });
+
+  describe("the probe set of a fingerprint (schema 4)", () => {
+    const fingerprint = fingerprintOf({ "rect-small": "0123456789abcdef" });
+    const probeSet = { id: "packing-golden", version: "2" };
+    const withSet: StrategyCatalogSource = { engine: "packing", strategies: [{ ...shelf, fingerprint, probeSet }, wrap] };
+    /** This function gives the faults of a file of a schema whose entry `shelf` has these fields. */
+    const faultsOf = (fields: Record<string, unknown>, schema: string = STRATEGY_CATALOG_SCHEMA): readonly string[] => {
+      const doc = fileOf() as { schema: string; strategies: Record<string, unknown>[] };
+      doc.schema = schema;
+      Object.assign(doc.strategies.find((s) => s["key"] === "shelf")!, fields);
+      const parsed = parseStrategyCatalog(doc);
+      return parsed.ok ? [] : parsed.faults;
+    };
+
+    it("writes schema 4 with the set beside the fingerprint, and reads it back", () => {
+      const text = writeStrategyCatalog(withSet, "1.2.3");
+      const doc = JSON.parse(text) as { schema: string; strategies: Record<string, unknown>[] };
+      expect(doc.schema).toBe("strategy-catalog/4");
+      expect(Object.keys(doc.strategies.find((s) => s["key"] === "shelf")!).slice(-3)).toEqual(["fingerprint", "probeSet", "options"]);
+      const parsed = parseStrategyCatalog(doc);
+      if (!parsed.ok) throw new Error(parsed.faults.join(" "));
+      expect(parsed.catalog.strategies.find((s) => s.key === "shelf")?.probeSet).toEqual(probeSet);
+      expect(writeStrategyCatalog(parsed.catalog, "1.2.3")).toBe(text);
+    });
+
+    it("keeps the schema 3 and its bytes for a fingerprint with no set", () => {
+      const text = writeStrategyCatalog({ engine: "packing", strategies: [{ ...shelf, fingerprint }, wrap] }, "1.2.3");
+      expect(JSON.parse(text)).toMatchObject({ schema: "strategy-catalog/3" });
+      expect(text).not.toContain("probeSet");
+    });
+
+    it("refuses a set in an older schema, with no fingerprint and in a wrong form", () => {
+      const form = 'The strategy shelf: "probeSet" does not have the texts "id" and "version".';
+      expect(faultsOf({ fingerprint, probeSet })).toEqual([]);
+      expect(faultsOf({ fingerprint, probeSet }, "strategy-catalog/3")).toEqual(['The strategy shelf: the field "probeSet" needs the schema strategy-catalog/4.']);
+      expect(faultsOf({ probeSet })).toEqual(['The strategy shelf: "probeSet" has no "fingerprint".']);
+      for (const wrong of [null, "packing-golden", {}, { id: "packing-golden" }, { id: "", version: "2" }, { id: "packing-golden", version: 2 }]) expect(faultsOf({ fingerprint, probeSet: wrong })).toEqual([form]);
+      expect(faultsOf({ fingerprint, probeSet: { ...probeSet, inputs: 12 } })).toEqual(['The strategy shelf: "probeSet" has the unknown field "inputs".']);
+    });
+
+    it("compares two fingerprints only on one probe set", () => {
+      const entry = { fingerprint, probeSet };
+      const other = "fedcba9876543210";
+      expect(outputsChanged(entry, { ...entry })).toBe(false);
+      expect(outputsChanged(entry, { ...entry, fingerprint: other })).toBe(true);
+      expect(outputsChanged(entry, { fingerprint: other, probeSet: { ...probeSet, version: "3" } })).toBeUndefined();
+      expect(outputsChanged(entry, { fingerprint, probeSet: { ...probeSet, id: "packing-stress" } })).toBeUndefined();
+      expect(outputsChanged(entry, { fingerprint })).toBeUndefined();
+      expect(outputsChanged({}, entry)).toBeUndefined();
     });
   });
 
