@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkInput, packHard, type LayoutInput } from "./index.ts";
+import { checkInput, countPortsOffBorder, packHard, RECORD_EPS, type LayoutBox, type LayoutInput, type Port } from "./index.ts";
 
 // One negative case for each field that `checkInput` reads. The case changes one field of a good file.
 
@@ -92,5 +92,53 @@ describe("checkInput on the whole format", () => {
     // The hard rules cannot count this file, so the check of the input stops it.
     expect(packHard(file, { placements: [{ id: "a", x: 0, y: 0 }, { id: "b", x: 5, y: 0 }], overflow: [], size: { w: 100, h: 100 }, moved: [] })["no-overlap"]).toBe(0);
     expect(checkInput(file)).toHaveLength(4);
+  });
+});
+
+describe("the ids and the sizes of checkInput", () => {
+  it("finds a repeated id", () => {
+    expect(check({ boxes: [BOX, { ...BOX, w: 5 }, { ...BOX, id: "b" }] })).toEqual(["box a: the id is not unique"]);
+  });
+
+  it.each(["w", "h"].flatMap((axis) => [0, -1, Number.NaN, Infinity].map((value) => [axis, value] as const)))("finds a size with %s = %s", (axis, value) => {
+    expect(check({ boxes: [{ ...BOX, [axis]: value }] })).toEqual(["box a: the size is not positive and finite"]);
+  });
+});
+
+describe("countPortsOffBorder", () => {
+  const W = 40;
+  const H = 10;
+  const count = (...ports: Omit<Port, "id">[]): number => countPortsOffBorder([{ id: "a", w: W, h: H, ports: ports.map((p, i) => ({ id: `p${i}`, ...p })) } satisfies LayoutBox]);
+  /** A fixed port of each side: `off` is the distance out of the box, and `along` is the place on the side. */
+  const SIDE: Record<"top" | "right" | "bottom" | "left", { readonly length: number; readonly at: (off: number, along: number) => { x: number; y: number } }> = {
+    top: { length: W, at: (off, along) => ({ x: along, y: -off }) },
+    right: { length: H, at: (off, along) => ({ x: W + off, y: along }) },
+    bottom: { length: W, at: (off, along) => ({ x: along, y: H + off }) },
+    left: { length: H, at: (off, along) => ({ x: -off, y: along }) },
+  };
+
+  it.each(["top", "right", "bottom", "left"] as const)("counts a port off the side %s, and past each end of it", (side) => {
+    const { length, at } = SIDE[side];
+    const one = (off: number, along: number): number => count({ side, ...at(off, along) });
+    expect([one(0, 0), one(0, length / 2), one(0, length)]).toEqual([0, 0, 0]);
+    expect([one(3, length / 2), one(-3, length / 2)]).toEqual([1, 1]);
+    expect([one(0, -3), one(0, length + 3)]).toEqual([1, 1]);
+    // The two sides of the tolerance, for each of the four tests.
+    const near = RECORD_EPS / 2;
+    const far = RECORD_EPS * 2;
+    expect([one(near, 5), one(-near, 5), one(0, -near), one(0, length + near)]).toEqual([0, 0, 0, 0]);
+    expect([one(far, 5), one(-far, 5), one(0, -far), one(0, length + far)]).toEqual([1, 1, 1, 1]);
+  });
+
+  it("counts each port, and skips a port without a side or with one value", () => {
+    expect(count({ side: "top", x: 5, y: 5 }, { side: "top", x: 500, y: 0 }, { side: "top", x: 5, y: 0 })).toBe(2);
+    expect(count({ x: 5, y: 5 }, { side: "top", x: 500 }, { side: "left", y: 500 }, { side: "top" })).toBe(0);
+  });
+
+  it("gives checkInput its problem", () => {
+    const box = (x: number, y: number): unknown => ({ boxes: [{ ...BOX, ports: [{ id: "p", side: "top", x, y }] }] });
+    expect(check(box(5, 5))).toEqual(["a fixed port is not on the border of its box"]);
+    expect(check(box(500, 0))).toEqual(["a fixed port is not on the border of its box"]);
+    expect(check(box(5, 0))).toEqual([]);
   });
 });
