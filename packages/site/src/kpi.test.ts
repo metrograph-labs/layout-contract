@@ -160,6 +160,7 @@ describe("siteKpiInput", () => {
       "pairs-in-run": "2026-10-28T00:00:00Z",
       "pairs-shown": "2026-10-28T00:00:00Z",
       "packers-measured": "2026-10-28T00:00:00Z",
+      "packers-without-result": commitAt,
       "routers-on-compare": "2026-10-28T00:00:00Z",
       "routers-keyed": commitAt,
       "engines-current": npm.at,
@@ -176,7 +177,7 @@ describe("siteKpiInput", () => {
 
   it("leaves out each measure that reads npm when the read failed", () => {
     const input = siteKpiInput([run("2026-10-28", 130, {})], catalog, undefined, entries, commitAt, keyed);
-    expect(input?.measures.map((m) => m.id)).toEqual(["pairs-in-run", "pairs-shown", "packers-measured", "routers-on-compare", "routers-keyed"]);
+    expect(input?.measures.map((m) => m.id)).toEqual(["pairs-in-run", "pairs-shown", "packers-measured", "packers-without-result", "routers-on-compare", "routers-keyed"]);
   });
 
   it("gives coverage-shown 1 only when the page shows a week view, with the date of the latest night (L52)", () => {
@@ -194,9 +195,21 @@ describe("siteKpiInput", () => {
       "pairs-in-run": [650, "2026-11-04T00:00:00Z"],
       "pairs-shown": [1, "2026-11-10T00:00:00Z"],
       "packers-measured": [3, "2026-11-04T00:00:00Z"],
+      "packers-without-result": [1, commitAt],
       "routers-on-compare": [3, "2026-11-04T00:00:00Z"],
       "routers-keyed": [3, commitAt],
     });
+  });
+
+  it("counts each strategy of the registry with no result, and a short run on another corpus closes the gap", () => {
+    const withSkyline = [...entries, { id: "skyline", strategy: "skyline" }];
+    const gap = (files: readonly JointData[]) => siteKpiInput(files, catalog, npm, withSkyline, commitAt, keyed)?.measures.find((m) => m.id === "packers-without-result");
+    const now = { packing: "0.10.2", highways: "0.15.0" };
+    const cover = coverOf(run("2026-11-07", 650, now, ["shelf", "rows"]));
+    const pairs = (versions: Record<string, string>) => ({ ...shortOf(run("2026-11-08", 6, versions, ["anneal-maxrects-bl-k16", "skyline"])), corpus: "joint-v3" });
+    expect(gap([cover])).toEqual({ id: "packers-without-result", value: 2, unit: "packers", at: commitAt });
+    expect(gap([cover, pairs(now)])?.value).toBe(0);
+    expect(gap([cover, pairs({ ...now, packing: "0.9.0" })])?.value).toBe(2);
   });
 
   it("counts only the strategies of the runs at the engines of the latest run", () => {
@@ -222,6 +235,7 @@ describe("coverageRuns and countOverRuns", () => {
       "pairs-in-run": [650, "2026-11-07T00:00:00Z"],
       "pairs-shown": [5, "2026-11-07T00:00:00Z"],
       "packers-measured": [3, "2026-11-07T00:00:00Z"],
+      "packers-without-result": [1, commitAt],
       "routers-on-compare": [3, "2026-11-07T00:00:00Z"],
     });
   });
