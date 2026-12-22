@@ -5,18 +5,15 @@
       "page": "index.html",
       "runs": [
         {
-          "id": "44992565150",
-          "url": "https://github.com/mark1russell7/layout-contract/actions/runs/44992565150",
-          "date": "2026-11-22T06:10:50Z",
-          "engines": { "@mark1russell7/highways": "0.19.3", "@mark1russell7/packing": "0.19.0" }
+          "id": "49388024197",
+          "url": "https://github.com/metrograph-labs/layout-contract/actions/runs/49388024197",
+          "date": "2026-12-14T20:42:34Z",
+          "engines": {
+            "@mark1russell7/highways": "0.20.0",
+            "@mark1russell7/packing": "0.20.0"
+          }
         }
       ],
-      "inFlight": {
-        "id": "47658453700",
-        "url": "https://github.com/mark1russell7/layout-contract/actions/runs/47658453700",
-        "date": "2026-12-06T14:02:26Z",
-        "engines": { "@mark1russell7/highways": "0.20.0", "@mark1russell7/packing": "0.20.0" }
-      },
       "limit": {
         "days": 14,
         "reason": "The joint benchmark runs again each week, and one full run takes about two days on three runners, so the data of this page can be up to 14 days old.",
@@ -27,18 +24,15 @@
       "page": "compare.html",
       "runs": [
         {
-          "id": "44992565150",
-          "url": "https://github.com/mark1russell7/layout-contract/actions/runs/44992565150",
-          "date": "2026-11-22T06:10:50Z",
-          "engines": { "@mark1russell7/highways": "0.19.3", "@mark1russell7/packing": "0.19.0" }
+          "id": "49388024197",
+          "url": "https://github.com/metrograph-labs/layout-contract/actions/runs/49388024197",
+          "date": "2026-12-14T20:42:34Z",
+          "engines": {
+            "@mark1russell7/highways": "0.20.0",
+            "@mark1russell7/packing": "0.20.0"
+          }
         }
       ],
-      "inFlight": {
-        "id": "47658453700",
-        "url": "https://github.com/mark1russell7/layout-contract/actions/runs/47658453700",
-        "date": "2026-12-06T14:02:26Z",
-        "engines": { "@mark1russell7/highways": "0.20.0", "@mark1russell7/packing": "0.20.0" }
-      },
       "limit": {
         "days": 14,
         "reason": "The joint benchmark runs again each week, and one full run takes about two days on three runners, so the data of this page can be up to 14 days old.",
