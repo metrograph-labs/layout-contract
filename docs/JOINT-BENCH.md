@@ -2106,3 +2106,36 @@ The first reading is on 186 records of a slice run, with 31 specs, 4 packs and 3
 The fit of fill loses to the mean on this slice. This slice is too small to tell if that stays true, so the data of the cover run reads it again.
 
 The cost of a fit of 5761 synthetic points with 829 terms was 92 s on one core and 273 MB. The file had 3.3 MB. A cover run has too many records for a page, so the page uses a stated sample. The sample and the page come with the data of the cover run, because that data has current engines.
+
+## The learned select rule (L38)
+
+The strategy `select` of `packing` picks `rows` or `maxrects-bl` from 4 features of its input. Its table comes from records of packings alone. The module `packages/joint/src/select-rule.ts` learns the same form of table from the joint records, so the pick also counts the routes.
+
+```
+node scripts/select-rule.ts outcomes --out <file.jsonl>
+node scripts/select-rule.ts learn --outcomes <file.jsonl>
+node scripts/select-rule.ts learn
+```
+
+- The command `outcomes` packs and routes each input with the two members. It writes one line for each input, and it continues a file that an earlier run started.
+- The command `learn` writes `data/select-outcomes.json` and `data/select-rule.json`. Without `--outcomes`, it learns again from the committed outcomes. A test does the same and compares the rule.
+- The score of a member is its `joint.fill` on the floor of the input, and 0 below the floor. It is the mean over the routers `corners` and `portfolio`.
+- The floor compares only the two members, so these misses do not compare with the misses of the full benchmark.
+- The learner tries each table with at most 3 tests on a path, with at most 24 thresholds for each number feature. A leaf has 5 specs or more, and each test must add 0.001 to the mean score.
+- Two values with a distance of 0.000001 or less get no threshold between them. The first read split the inputs on a spread of 5e-15, which is a rounding error of equal boxes.
+
+The learner reads the seeds 1 to 3 of `joint-v2`. The seeds 4 to 6 give the verdict. The intervals sample the specs, at 95 %. The engines are `packing` 0.20.0 and `highways` 0.20.0.
+
+| Read | Inputs | Learned | Current table | `rows` | `maxrects-bl` | Best member of each input | Gain, learned minus current |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Train seeds | 303 | 0.513 | 0.472 | 0.482 | 0.435 | 0.575 | 0.042 [0.010, 0.075] |
+| Held-out seeds, headline | 222 | 0.449 | 0.446 | 0.415 | 0.468 | 0.520 | 0.003 [-0.018, 0.023] |
+| Held-out seeds, stress | 81 | 0.676 | 0.545 | 0.702 | 0.376 | 0.782 | 0.131 [0.032, 0.251] |
+| Train seeds, new specs | 303 | 0.451 | 0.472 | 0.482 | 0.435 | 0.575 | -0.021 [-0.058, 0.015] |
+
+The verdict is `open`, so `packing` keeps its table.
+
+- On the held-out seeds of the headline, the interval of the gain holds 0. The learned table has 41 misses, and the current table has 45.5.
+- In the stress cell, the learned table is better. But `rows` alone is better than the two tables there, so that gain does not need a table.
+- The row "new specs" holds out each spec one time, in 5 folds. There the learned table has 80 misses, and the current table has 69. Thus the learner fits the specs that it sees, and it does not find a rule for new inputs.
+- The best member of each input gives 0.07 more than the current table on the held-out headline. So a better pick has a value, but this learner does not find it from the 4 features. A next try can add a feature of the edges, because the table does not see them.

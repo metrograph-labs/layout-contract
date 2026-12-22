@@ -1,0 +1,211 @@
+{
+  "schema": "select-rule/1",
+  "corpus": "joint-v2",
+  "versions": {
+    "packing": "0.20.0",
+    "highways": "0.20.0"
+  },
+  "members": [
+    "rows",
+    "maxrects-bl"
+  ],
+  "table": {
+    "feature": "count",
+    "below": 56,
+    "yes": {
+      "feature": "spread",
+      "below": 0.222,
+      "yes": {
+        "feature": "fixed",
+        "yes": {
+          "leaf": 0,
+          "pick": 1
+        },
+        "no": {
+          "leaf": 1,
+          "pick": 0
+        }
+      },
+      "no": {
+        "feature": "spread",
+        "below": 0.52,
+        "yes": {
+          "leaf": 2,
+          "pick": 1
+        },
+        "no": {
+          "leaf": 3,
+          "pick": 0
+        }
+      }
+    },
+    "no": {
+      "feature": "spread",
+      "below": 0.013,
+      "yes": {
+        "feature": "count",
+        "below": 550,
+        "yes": {
+          "leaf": 4,
+          "pick": 1
+        },
+        "no": {
+          "leaf": 5,
+          "pick": 0
+        }
+      },
+      "no": {
+        "feature": "fixed",
+        "yes": {
+          "leaf": 6,
+          "pick": 1
+        },
+        "no": {
+          "leaf": 7,
+          "pick": 0
+        }
+      }
+    }
+  },
+  "seeds": {
+    "train": [
+      1,
+      2,
+      3
+    ],
+    "heldOut": [
+      4,
+      5,
+      6
+    ]
+  },
+  "train": {
+    "inputs": 303,
+    "learned": {
+      "misses": 47.5,
+      "score": 0.5134088522831285
+    },
+    "current": {
+      "misses": 69,
+      "score": 0.4718832879199437
+    },
+    "single": {
+      "rows": {
+        "misses": 63,
+        "score": 0.48228105583855896
+      },
+      "maxrects-bl": {
+        "misses": 81,
+        "score": 0.43494777923848704
+      }
+    },
+    "oracle": {
+      "misses": 7,
+      "score": 0.5748496842473536
+    },
+    "gain": {
+      "mean": 0.041525564363184615,
+      "lo": 0.009523843228815674,
+      "hi": 0.0752611639828915,
+      "open": false,
+      "n": 303
+    }
+  },
+  "heldOut": {
+    "inputs": 222,
+    "learned": {
+      "misses": 41,
+      "score": 0.4489677650141874
+    },
+    "current": {
+      "misses": 45.5,
+      "score": 0.4457234228750779
+    },
+    "single": {
+      "rows": {
+        "misses": 54,
+        "score": 0.4145967356751481
+      },
+      "maxrects-bl": {
+        "misses": 32.5,
+        "score": 0.46801988572090014
+      }
+    },
+    "oracle": {
+      "misses": 4.5,
+      "score": 0.5200147734072403
+    },
+    "gain": {
+      "mean": 0.0032443421391096725,
+      "lo": -0.01776401730102735,
+      "hi": 0.02302998794763591,
+      "open": true,
+      "n": 222
+    }
+  },
+  "stress": {
+    "inputs": 81,
+    "learned": {
+      "misses": 13,
+      "score": 0.6760915892110686
+    },
+    "current": {
+      "misses": 28,
+      "score": 0.5447537346636947
+    },
+    "single": {
+      "rows": {
+        "misses": 10,
+        "score": 0.7014989318046726
+      },
+      "maxrects-bl": {
+        "misses": 44.5,
+        "score": 0.3763371368736625
+      }
+    },
+    "oracle": {
+      "misses": 0,
+      "score": 0.7822888885544446
+    },
+    "gain": {
+      "mean": 0.13133785454737365,
+      "lo": 0.03202103774833465,
+      "hi": 0.2507404896108737,
+      "open": false,
+      "n": 81
+    }
+  },
+  "newSpecs": {
+    "inputs": 303,
+    "learned": {
+      "misses": 80,
+      "score": 0.45109463141981215
+    },
+    "current": {
+      "misses": 69,
+      "score": 0.4718832879199437
+    },
+    "single": {
+      "rows": {
+        "misses": 63,
+        "score": 0.48228105583855896
+      },
+      "maxrects-bl": {
+        "misses": 81,
+        "score": 0.43494777923848704
+      }
+    },
+    "oracle": {
+      "misses": 7,
+      "score": 0.5748496842473536
+    },
+    "gain": {
+      "mean": -0.02078865650013162,
+      "lo": -0.05822903042754678,
+      "hi": 0.014994450420859127,
+      "open": true,
+      "n": 303
+    }
+  },
+  "verdict": "open"
+}

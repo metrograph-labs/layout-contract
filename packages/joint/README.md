@@ -70,4 +70,10 @@ node scripts/time-arms.ts run --candidate select+portfolio --job 0 --out time
 node scripts/time-arms.ts verdict --records time --out verdict
 ```
 
+The script `scripts/select-rule.ts` learns the pick of the strategy `select` from the packer and the router together (`docs/JOINT-BENCH.md`, "The learned select rule"):
+
+```sh
+node scripts/select-rule.ts learn
+```
+
 The package is not on npm.
