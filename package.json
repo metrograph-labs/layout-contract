@@ -41,6 +41,12 @@
   },
   "conventions": {
     "rules": {
+      "follow-hash": {
+        "ignore": [
+          "packages/site/src/check-probe.ts"
+        ],
+        "reason": "This file is the probe of the site check, not a page. It reads the address to check the page, and it writes the address to check that the page follows it."
+      },
       "typed-scripts": {
         "ignore": [
           "packages/*/scripts/*.mjs"

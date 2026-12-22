@@ -1,0 +1,162 @@
+// The tests of the weekly refresh of the joint data: the choice of the run, its facts and its stamps, and the script on a false GitHub CLI.
+import { spawnSync } from "node:child_process";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { DataStamps } from "@mark1russell7/site-pages";
+import { afterEach, describe, expect, it } from "vitest";
+import { readStamps } from "./stamps.ts";
+import { enginesOf, measuredRun, newerRun, SOURCE_DAYS, sourceWarning, type WeeklyRun, withRun } from "./weekly-data.ts";
+
+const OLD = { id: "10", url: "https://example.test/10", date: "2026-11-22T06:10:50Z", engines: { "@mark1russell7/highways": "0.19.3", "@mark1russell7/packing": "0.19.0" } };
+const FLIGHT = { ...OLD, id: "20", url: "https://example.test/20", date: "2026-12-06T14:02:26Z" };
+const LIMIT = { days: 14, reason: "The benchmark runs each week.", workflow: ".github/workflows/joint-bench.yml" };
+const stamps: DataStamps = {
+  schema: "data-stamp/1",
+  pages: ["index.html", "compare.html"].map((page) => ({ page, runs: [OLD], inFlight: FLIGHT, limit: LIMIT })),
+};
+const weekly = (databaseId: number, createdAt: string): WeeklyRun => ({ databaseId, createdAt, headSha: "a".repeat(40), url: `https://example.test/${databaseId}` });
+const NEW = weekly(30, "2026-12-14T20:42:34Z");
+const ENGINES = { highways: "0.20.0", packing: "0.20.0" };
+
+describe("the choice of the weekly run", () => {
+  it("takes the newest run after the run of the stamps", () => {
+    expect(newerRun([weekly(25, "2026-12-07T04:20:00Z"), NEW], stamps)).toEqual(NEW);
+  });
+
+  it("takes no run when the stamps have the newest run, or when each run is older", () => {
+    expect(newerRun([NEW], withRun(stamps, NEW, ENGINES))).toBeUndefined();
+    expect(newerRun([weekly(5, "2026-11-16T04:20:00Z")], stamps)).toBeUndefined();
+    expect(newerRun([], stamps)).toBeUndefined();
+  });
+});
+
+describe("the facts of the weekly run", () => {
+  it("reads the versions of the engines from the end of the carry", () => {
+    expect(enginesOf({ from: { highways: "0.19.3", packing: "0.19.0" }, to: { ...ENGINES, "layout-contract": "0.12.1" } })).toEqual(ENGINES);
+    expect(() => enginesOf({ to: { highways: "0.20.0" } })).toThrow(/no version of packing/);
+    expect(() => enginesOf(null)).toThrow(/no version of highways/);
+  });
+
+  it("gives the date of the oldest kept records", () => {
+    const own = { run: "10", date: "2026-11-22" };
+    expect(measuredRun(OLD, undefined)).toEqual(own);
+    expect(measuredRun(OLD, { carry: { run: "3", date: "2026-11-08", kept: 0 } })).toEqual(own);
+    expect(measuredRun(OLD, { carry: { run: "3", date: "2026-11-08", kept: 7 } })).toEqual({ run: "3", date: "2026-11-08" });
+  });
+});
+
+describe("the stamps of the weekly run", () => {
+  it("puts the run on each page, removes the older run in flight, and keeps the limit", () => {
+    const next = withRun(stamps, NEW, ENGINES);
+    const run = { id: "30", url: NEW.url, date: NEW.createdAt, engines: { "@mark1russell7/highways": "0.20.0", "@mark1russell7/packing": "0.20.0" } };
+    expect(next.pages).toEqual(["index.html", "compare.html"].map((page) => ({ page, runs: [run], limit: LIMIT })));
+    expect(readStamps(JSON.stringify(next))).toEqual(next);
+  });
+
+  it("keeps a run in flight that started later", () => {
+    const later = { ...FLIGHT, date: "2026-12-21T11:41:52Z" };
+    const next = withRun({ ...stamps, pages: stamps.pages.map((p) => ({ ...p, inFlight: later })) }, NEW, ENGINES);
+    expect(next.pages.map((p) => p.inFlight)).toEqual([later, later]);
+  });
+
+  it("warns when the committed run is near the end of its artifacts", () => {
+    const at = (days: number): Date => new Date(Date.parse(OLD.date) + days * 86_400_000);
+    expect(sourceWarning(stamps, at(SOURCE_DAYS - 1))).toBeUndefined();
+    expect(sourceWarning(stamps, at(SOURCE_DAYS))).toMatch(/run 10 is 60 days old/);
+  });
+});
+
+// The false `gh` answers from a folder of files. A missing file is a failed read, as a token with no access gives.
+const FALSE_GH = `#!/usr/bin/env node
+const { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync } = require("node:fs");
+const { basename, join } = require("node:path");
+const args = process.argv.slice(2);
+const home = process.env.FALSE_GH;
+appendFileSync(join(home, "calls.txt"), args.join(" ") + "\\n");
+const of = (flag) => args[args.indexOf(flag) + 1];
+const names = { "joint-report": "report.json", "joint-carry-audit": "carry.json" };
+const file = join(home, args[1] === "list" ? "list.json" : args[1] === "download" ? names[of("-n")] : "stamps.json");
+if (!existsSync(file)) { console.error("HTTP 403: Resource not accessible by integration"); process.exit(1); }
+if (args[1] === "download") { mkdirSync(of("-D"), { recursive: true }); copyFileSync(file, join(of("-D"), basename(file))); }
+else process.stdout.write(readFileSync(file));
+`;
+
+const site = fileURLToPath(new URL("../", import.meta.url));
+const made: string[] = [];
+
+/** This function makes a copy of the scripts and the sources of the site with the old stamps, and a false `gh` with a new weekly run. */
+function falseSite(): { readonly root: string; readonly gh: string; readonly start: () => string } {
+  const root = mkdtempSync(join(tmpdir(), "weekly-data-test-"));
+  made.push(root);
+  const gh = join(root, "gh-home");
+  for (const d of [gh, join(root, "bin"), join(root, "data", "joint")]) mkdirSync(d, { recursive: true });
+  for (const d of ["src", "scripts"]) cpSync(join(site, d), join(root, d), { recursive: true });
+  symlinkSync(join(site, "node_modules"), join(root, "node_modules"), "junction");
+  writeFileSync(join(root, "package.json"), `{ "type": "module" }`);
+  writeFileSync(join(root, "bin", "package.json"), `{ "type": "commonjs" }`);
+  writeFileSync(join(root, "bin", "gh"), FALSE_GH);
+  chmodSync(join(root, "bin", "gh"), 0o755);
+  const text = `${JSON.stringify(stamps, null, 2)}\n`;
+  writeFileSync(join(root, "data", "stamps.json"), text);
+  writeFileSync(join(gh, "stamps.json"), text);
+  writeFileSync(join(gh, "list.json"), JSON.stringify([NEW]));
+  writeFileSync(join(gh, "carry.json"), JSON.stringify({ to: ENGINES, kept: 5 }));
+  writeFileSync(join(gh, "report.json"), JSON.stringify(reportOf()));
+  const start = (): string => {
+    const env = { ...process.env, PATH: `${join(root, "bin")}${delimiter}${dirname(process.execPath)}${delimiter}${process.env["PATH"] ?? ""}`, FALSE_GH: gh, GITHUB_ACTIONS: "true" };
+    const r = spawnSync(process.execPath, [join(root, "scripts", "weekly-data.ts")], { cwd: root, encoding: "utf8", env });
+    expect(r.status, r.stderr).toBe(0);
+    return r.stdout;
+  };
+  return { root, gh, start };
+}
+
+/** This function gives a small report with the cells that the site needs. */
+function reportOf(): unknown {
+  const gain = { mean: 0.1, lo: 0.05, hi: 0.2, open: false };
+  const cell = {
+    rule: "all",
+    cap: 1.25,
+    best: { pair: "a+b", misses: 0, score: 0.5 },
+    oracle: { score: 0.4, gain, wins: 1 },
+    portfolios: [{ k: 1, share: gain }],
+    ranking: [{ rank: 1, group: "g", members: ["a+b"], misses: 0, score: 0.5 }],
+    baselines: [],
+    compare: [],
+  };
+  return { records: 2, pairs: 1, inputs: 2, cells: [cell], stress: { inputs: 1, cells: [cell] }, predictions: [] };
+}
+
+afterEach(() => {
+  for (const d of made.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+describe.skipIf(process.platform === "win32")("the script weekly-data.ts", () => {
+  it("writes the data file and the stamps of the newest weekly run, and does nothing at the second start", () => {
+    const { root, gh, start } = falseSite();
+    expect(start()).toMatch(/the site shows run 30 of 2026-12-14T20:42:34Z/);
+    const data = JSON.parse(readFileSync(join(root, "data", "joint", "30.json"), "utf8")) as Record<string, unknown>;
+    expect(data).toMatchObject({ run: "30", date: "2026-12-14", item: "weekly", cover: true, carry: { run: "10", date: "2026-11-22", kept: 5 }, versions: ENGINES });
+    expect(readStamps(readFileSync(join(root, "data", "stamps.json"), "utf8"))).toEqual(withRun(stamps, NEW, ENGINES));
+    expect(readFileSync(join(gh, "calls.txt"), "utf8")).toContain(`stamps.json?ref=${NEW.headSha}`);
+    expect(start()).toMatch(/no finished weekly run is newer than run 30/);
+  });
+
+  it.each(["list.json", "report.json", "carry.json", "stamps.json"])("keeps the committed data with a warning when it cannot read %s", (file) => {
+    const { root, gh, start } = falseSite();
+    rmSync(join(gh, file));
+    expect(start()).toMatch(/^::warning::The weekly run did not refresh the site.*HTTP 403/m);
+    expect(readStamps(readFileSync(join(root, "data", "stamps.json"), "utf8"))).toEqual(stamps);
+    expect(existsSync(join(root, "data", "joint", "30.json"))).toBe(false);
+  });
+
+  it("keeps the committed data when the report of the run is bad", () => {
+    const { root, gh, start } = falseSite();
+    writeFileSync(join(gh, "report.json"), "{}");
+    expect(start()).toMatch(/^::warning::.*no cell with the rule/m);
+    expect(readStamps(readFileSync(join(root, "data", "stamps.json"), "utf8"))).toEqual(stamps);
+    expect(existsSync(join(root, "data", "joint", "30.json"))).toBe(false);
+  });
+});

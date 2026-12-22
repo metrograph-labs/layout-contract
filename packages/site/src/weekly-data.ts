@@ -1,0 +1,89 @@
+/**
+ * The choice of the weekly run of the joint benchmark whose data the site shows, and the stamps of that run (L162).
+ * The script `scripts/weekly-data.ts` reads GitHub and writes the files. This file has no I/O.
+ */
+
+import type { DataStamps } from "@mark1russell7/site-pages";
+import type { JointData } from "./data.ts";
+import { ENGINE_SCOPE } from "./kpi.ts";
+
+/** The engines whose versions the site shows with a run. */
+const ENGINES = ["highways", "packing"] as const;
+
+/** The age in days at which the committed run is near the end of its CI artifacts. GitHub keeps them for 90 days. */
+export const SOURCE_DAYS = 60;
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** One finished run of the workflow, as `gh run list --json databaseId,createdAt,headSha,url` gives it. */
+export interface WeeklyRun {
+  readonly databaseId: number;
+  /** The start of the run. */
+  readonly createdAt: string;
+  /** The commit of the run. */
+  readonly headSha: string;
+  readonly url: string;
+}
+
+/** This function gives the newest run of the stamps: the run that the pages show, and the run that the next weekly run carries from. */
+export function stampedRun(stamps: DataStamps): DataStamps["pages"][number]["runs"][number] {
+  const newest = stamps.pages.flatMap((p) => p.runs).sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
+  if (newest === undefined) throw new RangeError("The stamps name no run.");
+  return newest;
+}
+
+/** This function gives the newest run that started after the run of the stamps, or `undefined` when the stamps have the newest run. */
+export function newerRun(runs: readonly WeeklyRun[], stamps: DataStamps): WeeklyRun | undefined {
+  const shown = stampedRun(stamps);
+  return [...runs]
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .find((r) => String(r.databaseId) !== shown.id && Date.parse(r.createdAt) > Date.parse(shown.date));
+}
+
+/** This function gives the versions of the engines of a run, from the field `to` of its `carry.json`. */
+export function enginesOf(carry: unknown): Record<string, string> {
+  const to = (carry as { readonly to?: Readonly<Record<string, unknown>> } | null)?.to;
+  return Object.fromEntries(
+    ENGINES.map((name) => {
+      const version = to?.[name];
+      if (typeof version !== "string") throw new RangeError(`The file carry.json has no version of ${name}.`);
+      return [name, version];
+    }),
+  );
+}
+
+/**
+ * This function gives the run that measured the oldest kept records of a weekly run, and its date.
+ * A weekly run carries from the run `source`. When the source kept records too, the records are as old as the run before it.
+ *
+ * @param source - The run of the stamps at the commit of the weekly run.
+ * @param data - The data file of the source, or `undefined` when the site has none.
+ */
+export function measuredRun(source: { readonly id: string; readonly date: string }, data: Pick<JointData, "carry"> | undefined): { readonly run: string; readonly date: string } {
+  if (data?.carry !== undefined && data.carry.kept > 0) return { run: data.carry.run, date: data.carry.date };
+  return { run: source.id, date: source.date.slice(0, 10) };
+}
+
+/**
+ * This function puts a run in the stamp of each page, in place of the run before it.
+ * It removes a run in flight that started before the new run, because the new run takes its place. It keeps the limit of each page.
+ */
+export function withRun(stamps: DataStamps, run: WeeklyRun, engines: Readonly<Record<string, string>>): DataStamps {
+  const stamp = { id: String(run.databaseId), url: run.url, date: run.createdAt, engines: Object.fromEntries(Object.entries(engines).map(([name, version]) => [`${ENGINE_SCOPE}${name}`, version])) };
+  return {
+    ...stamps,
+    pages: stamps.pages.map((page) => {
+      const { inFlight, ...rest } = page;
+      const open = inFlight !== undefined && Date.parse(inFlight.date) > Date.parse(run.createdAt);
+      return { ...rest, runs: [stamp], ...(open ? { inFlight } : {}) };
+    }),
+  };
+}
+
+/** This function tells that the committed run is old. The next weekly run reads the CI artifacts of that run, and GitHub removes them. */
+export function sourceWarning(stamps: DataStamps, now: Date): string | undefined {
+  const shown = stampedRun(stamps);
+  const days = Math.floor((now.getTime() - Date.parse(shown.date)) / DAY);
+  if (days < SOURCE_DAYS) return undefined;
+  return `The committed run ${shown.id} is ${days} days old. The weekly run carries from it, and GitHub removes its artifacts after 90 days. Run data:weekly and commit its files.`;
+}

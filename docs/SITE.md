@@ -25,7 +25,7 @@ The navigation of each page links to the sites of [highways](https://metrograph-
 - The repository has no `docs/ROADMAP.md`, so the input `roadmap` is empty. The Status page shows the open pull requests and the open issues.
 - After the deployment, the job `served` of `pages.yml` reads the 4 paths from the public site. A missing path fails the job.
 - The home page links to the Releases page and to the Status page. A local build does not have them.
-- The build reads only the files in `packages/site/data`. The build does not download a CI artifact.
+- The build reads only the files in `packages/site/data`. Before the build, the script `data:weekly` puts the newest weekly run of the joint benchmark in this folder. The section "The weekly run" tells how.
 - The sweep section is the one exception. The page reads the branch `sweep-data` when it opens. The section "The sweep maps" tells how.
 - The prose of the site is in `packages/site/content/*.md`. `pnpm lint:ste` examines it.
 
@@ -49,7 +49,7 @@ The measure `routers-on-compare` counts the routers with a row in the newest joi
 
 The measure `space-configs-<engine>` of `kpi.json` counts the configs of the stored space of an engine in `data/spaces/` (L148). It is the count `base` of `spaceSize` with 3 levels of each numeric param, so it has no meta option. The measure `space-configs-product` counts the pairs of the two spaces. Its time is the date of the older file. A new release of an engine changes the count only after `scripts/engine-spaces.ts` writes the new space.
 
-A run changes `data/stamps.json`. Set `inFlight` when a run starts on newer engines. Move the run to `runs` in the pull request of its data file. The `runs` of a page name only the newest joint run, because the figures of the page come from it. An older result shows its own date in the list of results. The build stops when the stamp does not agree with the newest joint run. The Pages workflow runs the freshness gate on this file at each build and each morning. The limits are 3 days of age, or a newer run in flight, and 1 minor version behind npm at the start of the run. A run in flight for more than 3 days fails the gate, so a resume run takes its place in `inFlight`.
+A run changes `data/stamps.json`. Set `inFlight` when a run starts on newer engines. Move the run to `runs` in the pull request of its data file. The `runs` of a page name only the newest joint run, because the figures of the page come from it. An older result shows its own date in the list of results. The build stops when the stamp does not agree with the newest joint run. The Pages workflow runs the freshness gate on this file at each build and each morning. The limits are 14 days of age, and 1 minor version behind npm at the start of the run. A run in flight for more than 14 days fails the gate, also when it is complete. So move it to `runs`, or remove it.
 
 `src/data.ts` holds the formats and their checks:
 
@@ -59,11 +59,23 @@ A run changes `data/stamps.json`. Set `inFlight` when a run starts on newer engi
 
 ## How an item updates the site
 
+### The weekly run
+
+The Pages workflow and the site check start `pnpm --filter @layout-contract/site run data:weekly` before each build. The daily build also starts it, so a finished weekly run is on the site within a day, with no commit (L162).
+
+1. The script reads the list of the successful scheduled runs of `joint-bench.yml` on `main`. It takes the newest run that started after the run of `data/stamps.json`.
+2. It downloads the artifacts `joint-report` and `joint-carry-audit` of that run. The versions of the engines come from `carry.json`.
+3. It writes `data/joint/<run>.json` with `scripts/joint-data.mjs`, and puts the run in the stamp of each page. It removes a run in flight that started earlier.
+
+A failed read or a bad result gives a warning in the log, and the committed data stays. The freshness gate then judges the age of the committed data, so a site that does not refresh turns red after 14 days.
+
+The files are in the checkout of the build only. The next weekly run carries from the committed stamps, and GitHub keeps the artifacts of that run for 90 days. So start the script on your computer and commit its two files from time to time. The script gives a warning when the committed run is 60 days old. The option `--run <id>` takes a given weekly run.
+
 ### A new result of the joint benchmark
 
 The joint bench starts each Monday at 04:14 UTC (L160). The scheduled run is a carry run from the newest run of `data/stamps.json`, with the cover and a pair budget of 5. Give the input `weekly` to a manual run for the same run. The stamps of the measured pages have an age limit of 14 days, and the freshness gate reads this schedule against the limit.
 
-The records of a run are CI artifacts, and the repository does not keep them. Thus each result adds one compact file, made from the `report.json` of the run.
+The steps below are for a manual run. The records of a run are CI artifacts, and the repository does not keep them. Thus each result adds one compact file, made from the `report.json` of the run.
 
 1. Download the report of the run: `gh run download <run> -R metrograph-labs/layout-contract -n joint-report -D <dir>`. A later analysis of the records of `<run>` keeps its report as the artifact `joint-report-of-<run>` of the later run.
 2. Make the data file. Use an absolute path for the report:
