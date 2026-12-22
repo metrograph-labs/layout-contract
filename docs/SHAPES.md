@@ -61,8 +61,8 @@ Thus each input, record and hash of 0.2.12 stays the same.
 
 | Measure or rule | Kinds | Reason |
 |---|---|---|
-| `joint.fill` | `rect` | It reads the area `w` by `h` of each box. |
-| `joint.straight.length` | `rect` | Its unit `S` reads the area of each box. |
+| `joint.fill` | `rect`, `polygon` and `circle`, and an upper `bound` for `free` | It reads the exact area of each box (`boxArea`). A `free` box counts with `w` by `h`. |
+| `joint.straight.length` | `rect`, `polygon` and `circle`, and a lower `bound` for `free` | Its unit `S` reads the area of each box in the same way. |
 | `joint.aspectError`, `joint.spill` | each kind | They read the hull of the bounding boxes. |
 | `joint.straight.crossings` | each kind | It reads the centers of the bounding boxes. |
 | `joint.stability.mean`, `joint.stability.moved` | each kind | They read the positions and the width `W` of the bounding boxes. |
@@ -109,6 +109,25 @@ Thus each input, record and hash of 0.2.12 stays the same.
 - `inputShapeLevel(rule, kind, input)` gives the level for one input. It reads the field `limit` of the rule. `checkShapes` uses it, so at its default level it refuses an input that the limit names.
 - On a record of version 1, a count on a circle is by its bounding box. A count over 0 proves nothing, so no page reads it as a fault.
 - These tests compare squared distances with the tolerance of the rule. A rule with a tolerance does not need an exact sign, so they use no predicate of `@mark1russell7/predicates`.
+
+### The routes through a circle
+
+A router reads the bounding box of a circle, so its count of `route.no-pass-through` is an upper bound there. A joint record of an input with a circle also has `route.through.shape`, the count by the true circle. The first read is on seed 1 of the 4 circle rows of `joint-v3`, with 60 routes on each board.
+
+| Container and spacing | Router | By the circle | By the box | `joint.route.length` |
+|---|---|---|---|---|
+| Rectangle, `stress` | `corners` | 51 | 51 | 130 |
+| Rectangle, `stress` | `perimeter` | 36 | 36 | 602 |
+| Rectangle, `both` | `straight` | 45 | 51 | 167 |
+| Rectangle, `both` | `corners` | 3 | 3 | 329 |
+| Circle, `stress` | `straight` | 45 | 48 | 144 |
+| Circle, `stress` | `corners` | 37 | 38 | 184 |
+| Circle, `both` | `straight` | 45 | 49 | 172 |
+| Circle, `both` | `corners` | 7 | 7 | 286 |
+
+- The two counts are near each other. A router goes around the box, so a route that touches only a corner of the box is rare. The largest difference is 6 of 51, for `straight`.
+- The control is `perimeter`. In the cell `stress`, it gets the lowest count and loses the partner `joint.route.length`. In the cell `both`, its way out of the board crosses circles, so it does not win there.
+- These rows are 1 seed. They show the size of the difference, and they do not rank the routers.
 
 ### The rule on convex polygons (L161)
 

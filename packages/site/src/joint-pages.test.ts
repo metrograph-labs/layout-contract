@@ -1,5 +1,5 @@
 // The tests of the parts of the joint pages: the form, the input picker, the drawing and the jobs of the worker.
-import { checkConfig, configId, joinConfigs, splitConfig, type StrategyConfig } from "@mark1russell7/layout-contract";
+import { checkConfig, configId, joinConfigs, splitConfig, type LayoutRecord, type StrategyConfig } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
 import manifestText from "../../joint/corpus/joint-v2/corpus.json?raw";
 import { buildCatalog } from "./build-catalog.ts";
@@ -8,7 +8,7 @@ import { pairSvg } from "./draw.ts";
 import { configOfState, formHtml, parseValue, stateOfConfig } from "./form.ts";
 import { boxesOf, parsePicked, pickedText, pickerHtml, PRESETS, refOf, type Picked } from "./inputs.ts";
 import { inputOf, laneRuns, operate } from "./jobs.ts";
-import { crossingsText, VIEW_MEASURES, type RunJob, type WorkerMessage } from "./protocol.ts";
+import { crossingsText, pairView, throughText, VIEW_MEASURES, type RunJob, type WorkerMessage } from "./protocol.ts";
 
 const catalog = buildCatalog(manifestText, { packing: "test", highways: "test", contract: "test" });
 const facts = (engine: string) => ({ controls: catalog.controls.filter((c) => c.engine === engine), about: {} });
@@ -148,6 +148,19 @@ describe("the crossings of a pair", () => {
     expect(crossingsText({ "route.crossings": 0 })).toBe("0");
     expect(crossingsText({})).toBe("–");
     for (const id of ["route.crossings", "route.crossings.pairs", "route.overlap.peak"]) expect(VIEW_MEASURES).toContain(id);
+  });
+
+  it("shows the routes through a circle by its true shape, and marks the count by the box as no fault", () => {
+    const record = (shapes: Partial<LayoutRecord>): LayoutRecord => ({ strategy: "hole-degree+corners", ms: 1, deterministic: true, measures: { "route.through.shape": 2 }, hard: { "route.no-pass-through": 7 }, ...shapes }) as unknown as LayoutRecord;
+    const view = (r: LayoutRecord) => pairView({ record: r, pack: "hole-degree", router: "corners" });
+    const circle = view(record({ shapes: ["circle"] }));
+    expect(circle.breaks).toEqual({ "route.no-pass-through": 2 });
+    expect(throughText(circle)).toBe("2 (7 by box, not a fault)");
+    // A circle record with no count by the shape shows no fault.
+    expect(view(record({ shapes: ["circle"], measures: {} })).breaks).toEqual({});
+    const rect = view(record({ measures: {} }));
+    expect(rect.breaks).toEqual({ "route.no-pass-through": 7 });
+    expect(throughText(rect)).toBe("7");
   });
 
   it("states the key of the edges of the input", () => {

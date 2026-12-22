@@ -55,7 +55,7 @@ const plural = (count: number, one: string): string => `${count} ${one}${count =
 const nameOf = (map: EfficacyMap, id: string | null): string => (id === null ? "none" : (map.labels[id] ?? id));
 
 /** One row of an interval chart. */
-interface IntervalRow extends EfficacyInterval {
+export interface IntervalRow extends EfficacyInterval {
   readonly label: string;
   /** A row that stands out has the series color. Each other row is gray. */
   readonly strong: boolean;
@@ -68,7 +68,7 @@ interface IntervalRow extends EfficacyInterval {
 const NARROW_PX = 440;
 
 /** This function gives an interval chart as an inline SVG: one row for each interval, with a line at 0 and one axis. The scale holds each interval. */
-function intervalChart(rows: readonly IntervalRow[], label: string, width: number): string {
+export function intervalChart(rows: readonly IntervalRow[], label: string, width: number): string {
   const narrow = width < NARROW_PX;
   const rowHeight = narrow ? 34 : 20;
   const m = { top: 6, right: 40, bottom: 24, left: narrow ? 8 : 204 };
@@ -221,10 +221,13 @@ export function winsNote(map: EfficacyMap): string {
   return `<p class="week-note${best.length > 0 ? " rising" : ""}"><strong>${words(best, "best")}</strong>${advice} ${words(incumbent, "incumbent")}</p>`;
 }
 
-const details = (summary: string, head: string, rows: string): string =>
+/** This function gives a closed part of the page with one table. */
+export const details = (summary: string, head: string, rows: string): string =>
   `<details class="more"><summary>${esc(summary)}</summary><div class="scroll scroll-cue" tabindex="0" aria-label="${esc(summary)}"><table class="table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div></details>`;
-const th = (text: string, num = false): string => `<th${num ? ` class="num"` : ""}>${text}</th>`;
-const td = (html: string, num = false): string => `<td${num ? ` class="num"` : ""}>${html}</td>`;
+/** This function gives a head cell of a table. */
+export const th = (text: string, num = false): string => `<th${num ? ` class="num"` : ""}>${text}</th>`;
+/** This function gives a cell of a table. */
+export const td = (html: string, num = false): string => `<td${num ? ` class="num"` : ""}>${html}</td>`;
 
 function regionTable(map: EfficacyMap): string {
   const rows = (["best", "incumbent"] as const).flatMap((reference) =>
