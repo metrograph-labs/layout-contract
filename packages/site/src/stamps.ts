@@ -53,7 +53,7 @@ function pageFaults(page: DataStamps["pages"][number], run: Pick<JointData, "run
 
 /**
  * This function finds an engine that changed while a run is in flight. An empty result tells that the repository still has the engines of the run.
- * A raise of an engine during a run makes the data old before it lands, and a resume of the run cannot start from the main branch.
+ * A raise of an engine during a run makes the data old before it lands. A resume of the run then cannot start from the main branch.
  *
  * @param stamps - The content of `data/stamps.json`.
  * @param installed - The version of each engine that the joint benchmark uses, by its package name.

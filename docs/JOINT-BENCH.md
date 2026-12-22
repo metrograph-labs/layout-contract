@@ -78,7 +78,7 @@ A manual run with the input `resume-run` keeps the records of an earlier run and
 2. It writes the kept records as the artifact `joint-records-prior`, so the analysis and a later resume read them.
 3. The plan gives each input the cost of its missing pairs. Each pair costs its measured time against the plan (`pairFactors`), not the mean cost of a pair.
 
-The stamp (`runStamp`) holds the corpus, `BENCH_SPACE_VERSION` with the fingerprint of the joint space (`spaceStamp`), the versions of `packing`, `highways` and `layout-contract`, and the text of `runner.ts` and `cover.ts`. A change of any of these facts gives a new stamp, and no record of the old stamp joins. A release on `main` between two runs thus stops the resume. To keep a chain of runs, start each run from the same commit.
+The stamp (`runStamp`) holds the corpus and `BENCH_SPACE_VERSION` with the fingerprint of the joint space (`spaceStamp`). It also holds the versions of `packing`, `highways` and `layout-contract`, and the text of `runner.ts` and `cover.ts`. A change of any of these facts gives a new stamp, and no record of the old stamp joins. A release on `main` between two runs thus stops the resume. To keep a chain of runs, start each run from the same commit.
 
 The lane pairs, the iteration pairs and the confirmation do not take a resume, because each of them reads the routes of other pairs.
 

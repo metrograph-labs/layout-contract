@@ -345,7 +345,8 @@ export function splitFolds(split: unknown, corpus: SplitCorpus, name: string, wh
 
 /**
  * This function gives the folds that hold out one seed each, in the order of the seeds. Each fold trains on the other seeds.
- * It throws a `RangeError` for a seed that is not a whole number and for fewer than 2 different seeds, because `checkSplit` refuses a fold with no train seed.
+ * It throws a `RangeError` for a seed that is not a whole number, and for fewer than 2 different seeds.
+ * `checkSplit` refuses a fold with no train seed.
  */
 export function leaveOneSeedOut(seeds: readonly number[]): SplitFold[] {
   const sorted = [...new Set(seeds)].sort((a, b) => a - b);
