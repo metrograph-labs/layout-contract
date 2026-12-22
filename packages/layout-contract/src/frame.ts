@@ -97,6 +97,7 @@ function presenceAt(mode: Presence, up: boolean, from: number, t: number): numbe
 /**
  * This function gives the frame at the time `t` of the change from `from` to `to`. The time is a number from 0 to 1.
  * A box in the two frames moves on a straight line, and its size and presence change on a straight line. It keeps the turn of `from` before the time 1.
+ * Its state is the state of `from`, but a state `stay` or a state `leave` of `from` gives the state of `to` when `to` does not have `leave`. Thus a box that left and comes back is not lost by `outputOf`.
  *
  * A box only in `to` enters at its place in `to`. A box only in `from` leaves at its place in `from`. `options` sets how their presence changes.
  * At the time 1, the result has the boxes of `to`. At the time 0, the result has the boxes of `from` and the entering boxes.
@@ -120,7 +121,8 @@ export function frameAt(from: LayoutFrame, to: LayoutFrame, t: number, options: 
       boxes.push({ ...q, presence: presenceAt(enter, true, 0, t), state: "enter" });
       continue;
     }
-    const state: FrameState = p.state === "stay" ? q.state : p.state;
+    // A box that left in the start frame and is in the end frame is in the end layout, so it takes the state of `to`.
+    const state: FrameState = p.state === "stay" || (p.state === "leave" && q.state !== "leave") ? q.state : p.state;
     const presence = p.state === "enter" ? presenceAt(enter, true, p.presence, t) : p.state === "leave" && q.state === "leave" ? presenceAt(leave, false, p.presence, t) : lerp(p.presence, q.presence);
     boxes.push(withTurn({ id: q.id, x: lerp(p.x, q.x), y: lerp(p.y, q.y), w: lerp(p.w, q.w), h: lerp(p.h, q.h), presence, state }, p.turn));
   }
@@ -147,10 +149,55 @@ export function frameMove(a: LayoutFrame, b: LayoutFrame): number {
   return sum;
 }
 
+/** The boxes that two frames do not share, and the shared boxes that have another size or turn. Each list has ids, in the order of the second frame, then the first. */
+export interface FrameDifference {
+  /** The boxes of the first frame that the second frame does not have. */
+  readonly lost: readonly string[];
+  /** The boxes of the second frame that the first frame does not have. */
+  readonly added: readonly string[];
+  /** The boxes in the two frames with another width or height. */
+  readonly resized: readonly string[];
+  /** The boxes in the two frames with another turn. A box with no turn has the turn 0. */
+  readonly turned: readonly string[];
+}
+
+/**
+ * This function compares the layouts of two frames: which boxes one frame loses or adds, and which boxes change their size or their turn.
+ * A box with the state `leave` is in no layout, so it is out of the compare. The tolerance of a size is `1e-9 × (1 + |value|)`. The position is the part of `frameMove`.
+ */
+export function frameDifference(a: LayoutFrame, b: LayoutFrame): FrameDifference {
+  const before = byId(a, "first");
+  const after = byId(b, "second");
+  const inLayout = (box: FrameBox): boolean => box.state !== "leave";
+  const near = (p: number, q: number): boolean => Math.abs(p - q) <= 1e-9 * (1 + Math.max(Math.abs(p), Math.abs(q)));
+  const lost: string[] = [];
+  const added: string[] = [];
+  const resized: string[] = [];
+  const turned: string[] = [];
+  for (const q of b.boxes) {
+    if (!inLayout(q)) continue;
+    const p = before.get(q.id);
+    if (p === undefined || !inLayout(p)) added.push(q.id);
+    else {
+      if (!near(p.w, q.w) || !near(p.h, q.h)) resized.push(q.id);
+      if ((p.turn ?? 0) !== (q.turn ?? 0)) turned.push(q.id);
+    }
+  }
+  for (const p of a.boxes) {
+    const q = after.get(p.id);
+    if (inLayout(p) && (q === undefined || !inLayout(q))) lost.push(p.id);
+  }
+  return { lost, added, resized, turned };
+}
+
 /**
  * This function gives the move of an engine from a start frame: `frameMove(start, run(start))`.
  * The gate of a start: a start that is a fixed point of the engine gives 0.
+ * An engine that loses a box, adds a box, or changes a size or a turn does not keep the layout, so the move is `Infinity` (see `frameDifference`).
  */
 export function fixedPointMove(start: LayoutFrame, run: (start: LayoutFrame) => LayoutFrame): number {
-  return frameMove(start, run(start));
+  const result = run(start);
+  const { lost, added, resized, turned } = frameDifference(start, result);
+  if (lost.length + added.length + resized.length + turned.length > 0) return Infinity;
+  return frameMove(start, result);
 }

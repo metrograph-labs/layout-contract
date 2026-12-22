@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { FRAME_SCHEMA, type FrameAtOptions, frameAt, frameMove, frameOf, type FrameSource, fixedPointMove, type LayoutFrame, outputOf, type Presence } from "./index.ts";
+import { FRAME_SCHEMA, type FrameAtOptions, frameAt, frameDifference, frameMove, frameOf, type FrameSource, fixedPointMove, type LayoutFrame, outputOf, type Presence } from "./index.ts";
 
 // The laws of `docs/FRAMES.md`, as property tests over generated pairs of layouts.
 // Each pair has boxes in the two layouts, boxes that enter and boxes that leave.
@@ -166,7 +166,75 @@ describe("outputOf and frameOf", () => {
   });
 });
 
+describe("a box that left and comes back", () => {
+  const gone: LayoutFrame = { schema: FRAME_SCHEMA, boxes: [{ id: "a", x: 0, y: 0, w: 10, h: 10, presence: 0, state: "leave" }] };
+  const back: LayoutFrame = { schema: FRAME_SCHEMA, boxes: [{ id: "a", x: 20, y: 0, w: 10, h: 10, presence: 1, state: "stay" }] };
+  const entering: LayoutFrame = { schema: FRAME_SCHEMA, boxes: [{ id: "a", x: 20, y: 0, w: 10, h: 10, presence: 1, state: "enter" }] };
+
+  it("takes the state of the end frame, so outputOf keeps it", () => {
+    for (const t of [0, 0.25, 0.99]) {
+      expect(frameAt(gone, back, t).boxes[0]!.state).toBe("stay");
+      expect(outputOf(frameAt(gone, back, t)).map((p) => p.id)).toEqual(["a"]);
+      expect(frameAt(gone, entering, t).boxes[0]!.state).toBe("enter");
+    }
+  });
+
+  it("stays a leaving box when the end frame leaves it too", () => {
+    const leaving = { ...gone, boxes: [{ ...gone.boxes[0]!, x: 5 }] };
+    expect(frameAt(gone, leaving, 0.5).boxes[0]!.state).toBe("leave");
+    expect(outputOf(frameAt(gone, leaving, 0.5))).toEqual([]);
+  });
+});
+
+describe("frameDifference", () => {
+  const start = frameOf([
+    { id: "a", x: 0, y: 0, w: 10, h: 10 },
+    { id: "b", x: 20, y: 0, w: 10, h: 5, turn: 90 },
+  ]);
+
+  it("names the lost, the added, the resized and the turned boxes", () => {
+    expect(frameDifference(start, start)).toEqual({ lost: [], added: [], resized: [], turned: [] });
+    const other = frameOf([
+      { id: "a", x: 3, y: 4, w: 11, h: 10 },
+      { id: "c", x: 0, y: 0, w: 1, h: 1 },
+    ]);
+    expect(frameDifference(start, other)).toEqual({ lost: ["b"], added: ["c"], resized: ["a"], turned: [] });
+    const turned = frameOf([
+      { id: "a", x: 0, y: 0, w: 10, h: 10, turn: 90 },
+      { id: "b", x: 20, y: 0, w: 10, h: 5, turn: 90 },
+    ]);
+    expect(frameDifference(start, turned).turned).toEqual(["a"]);
+  });
+
+  it("reads a turn of 0 and no turn as the same, and a position change as no difference", () => {
+    const moved = frameOf([
+      { id: "a", x: 99, y: 99, w: 10, h: 10, turn: 0 },
+      { id: "b", x: 0, y: 0, w: 10, h: 5, turn: 90 },
+    ]);
+    expect(frameDifference(start, moved)).toEqual({ lost: [], added: [], resized: [], turned: [] });
+  });
+
+  it("leaves out the boxes with the state leave", () => {
+    const withLeaving: LayoutFrame = { ...start, boxes: [...start.boxes, { id: "z", x: 0, y: 0, w: 1, h: 1, presence: 0, state: "leave" }] };
+    expect(frameDifference(withLeaving, start)).toEqual({ lost: [], added: [], resized: [], turned: [] });
+    expect(frameDifference(start, withLeaving)).toEqual({ lost: [], added: [], resized: [], turned: [] });
+  });
+});
+
 describe("fixedPointMove", () => {
+  it("is Infinity for an engine that loses each box, changes each size or changes each turn", () => {
+    const start = frameOf([
+      { id: "a", x: 0, y: 0, w: 10, h: 10 },
+      { id: "b", x: 20, y: 0, w: 10, h: 5 },
+    ]);
+    expect(fixedPointMove(start, () => frameOf([]))).toBe(Infinity);
+    expect(fixedPointMove(start, (f) => ({ ...f, boxes: f.boxes.map((b) => ({ ...b, w: b.w * 2 })) }))).toBe(Infinity);
+    expect(fixedPointMove(start, (f) => ({ ...f, boxes: f.boxes.map((b) => ({ ...b, turn: 90 as const })) }))).toBe(Infinity);
+    expect(fixedPointMove(start, (f) => ({ ...f, boxes: [...f.boxes, { id: "c", x: 0, y: 0, w: 1, h: 1, presence: 1, state: "stay" as const }] }))).toBe(Infinity);
+    expect(fixedPointMove(start, (f) => f)).toBe(0);
+  });
+
+
   it("gives 0 for a start that the engine does not change, and the move for a start that it changes", () => {
     fc.assert(
       fc.property(pair, fc.integer({ min: 1, max: 9 }), ([a], dx) => {

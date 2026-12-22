@@ -21,6 +21,7 @@ interface FrameBox {
 - A box with the state `stay` is in the start layout and in the end layout.
 - A box with the state `enter` is only in the end layout.
 - A box with the state `leave` is only in the start layout.
+- In `frameAt`, a box with the state `leave` in the start frame and another state in the end frame takes the state of the end frame. Thus `outputOf` keeps a box that comes back.
 - Each function gives a `RangeError` for a frame with one of these errors:
   - an id two times
   - a value that is not finite
@@ -35,7 +36,8 @@ interface FrameBox {
 | `outputOf(frame)` | The placements (`id`, `x`, `y`, `turn`) of the boxes with the state `stay` or `enter`. An engine reads them as the start of a layout. |
 | `frameAt(from, to, t, options)` | The frame at the time `t` from 0 to 1 of the change from `from` to `to` |
 | `frameMove(a, b)` | The sum of the distances of the box centers from `a` to `b`, over the ids in the two frames |
-| `fixedPointMove(start, run)` | `frameMove(start, run(start))`: the move of an engine from a start frame |
+| `frameDifference(a, b)` | The boxes that one frame loses or adds, and the boxes with another size or turn. A box with the state `leave` is in no layout, so it is out of the compare. |
+| `fixedPointMove(start, run)` | `frameMove(start, run(start))`: the move of an engine from a start frame. It is `Infinity` when the engine loses a box, adds a box, or changes a size or a turn. |
 
 ## The frame at a time
 
@@ -70,7 +72,7 @@ The tolerance of a compare of numbers is `1e-9 × (1 + |value|)`.
 
 ## The gate of a start frame
 
-An engine that takes a start frame does not move a layout that is a fixed point of the engine. Thus `fixedPointMove(start, run)` is 0 for that start. The packing engine examines this gate on each strategy that reads a start. The test of `fixedPointMove` also examines the flip: an engine that moves each box gives a move above 0.
+An engine that takes a start frame does not move a layout that is a fixed point of the engine. Thus `fixedPointMove(start, run)` is 0 for that start. The packing engine examines this gate on each strategy that reads a start. The test of `fixedPointMove` also examines the flips: an engine that moves each box gives a move above 0, and an engine that loses each box, changes each size or changes each turn gives `Infinity`. A distance alone gives 0 for these three engines.
 
 ## Its place beside the stability measures
 
