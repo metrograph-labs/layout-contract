@@ -1,6 +1,6 @@
 # Geometry in 3D
 
-The module `geometry3` gives the 3D records of the contract: a point, a box, a rotation and a rigid transform. A viewer of a room or of a rack uses them to put boxes in space. The records are plain data, and each function is pure.
+The module `geometry3` of `@mark1russell7/layout-geometry` gives the 3D records of the contract: a point, a box, a rotation and a rigid transform. A viewer of a room or of a rack uses them to put boxes in space. The records are plain data, and each function is pure.
 
 ## The axes
 

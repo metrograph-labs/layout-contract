@@ -1,4 +1,4 @@
-import { SIDES, type Side } from "./geometry.ts";
+import { SIDES, type Side } from "@mark1russell7/layout-geometry";
 import type { LayoutBox, LayoutEdge, LayoutGenerator, LayoutInput, Port } from "./input.ts";
 import { randomInt, stepRandom } from "./random.ts";
 

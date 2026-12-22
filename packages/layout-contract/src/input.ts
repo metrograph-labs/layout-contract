@@ -1,4 +1,4 @@
-import type { Margin, Point, Region, Side } from "./geometry.ts";
+import type { Margin, Point, Region, Side } from "@mark1russell7/layout-geometry";
 import type { ShapeKind } from "./shapes.ts";
 
 /**

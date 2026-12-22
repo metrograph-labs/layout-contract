@@ -1,6 +1,4 @@
-export * from "./geometry.ts";
-export * from "./geometry3.ts";
-export * from "./curves.ts";
+export * from "@mark1russell7/layout-geometry";
 export * from "./shapes.ts";
 export * from "./tolerance.ts";
 export * from "./input.ts";
@@ -16,7 +14,6 @@ export * from "./measures.ts";
 export * from "./balance.ts";
 export * from "./cell.ts";
 export * from "./frame.ts";
-export * from "./path.ts";
 export * from "./grid-walk.ts";
 export * from "./picture.ts";
 export * from "./nest.ts";

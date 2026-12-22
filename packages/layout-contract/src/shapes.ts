@@ -1,6 +1,6 @@
 // The shape kinds of the items (`docs/SHAPES.md`): the declared set, the kind of a box and the check of the measures and rules on a run.
 import type { ClaimBreak } from "./corpus.ts";
-import { regionArea, type Region } from "./geometry.ts";
+import { regionArea, type Region } from "@mark1russell7/layout-geometry";
 import type { LayoutBox, LayoutInput } from "./input.ts";
 
 /**

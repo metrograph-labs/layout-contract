@@ -1,7 +1,7 @@
 // The check of an input file. A file of another program can have a value of each type in each field, so no check throws.
 import { isRecord } from "@mark1russell7/optional/read";
 import { anchorProblems } from "./anchor.ts";
-import { SIDES } from "./geometry.ts";
+import { SIDES } from "@mark1russell7/layout-geometry";
 import type { LayoutBox, LayoutInput, PairGap, Port } from "./input.ts";
 import { numberProblems, regionProblems } from "./output-check.ts";
 import { resizeProblems } from "./resize.ts";
