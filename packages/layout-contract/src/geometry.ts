@@ -639,6 +639,80 @@ export function pointRegionDistance(p: Point, region: Region): number {
 }
 
 /**
+ * This function gives the shortest distance from `p` to the border of a region, with a minus sign when `p` is in the region.
+ * Thus a circle at `p` with the radius `r` overlaps the region when the value is less than `r`.
+ * That circle is inside the region when the value is `-r` or less.
+ *
+ * - A hole of a polygon is not in the region, so its border counts too. A polygon with no corner gives `Infinity`.
+ * - The distance to an ellipse is the shortest distance, found by a bisection to the last bit. `pointRegionDistance` gives a faster bound.
+ * - A rectangle or an ellipse with no width or no height has no inside. The value is the distance to that segment or point.
+ */
+export function signedRegionDistance(p: Point, region: Region): number {
+  switch (region.kind) {
+    case "rect": {
+      const out = pointRegionDistance(p, region);
+      if (out > 0) return out;
+      const depth = Math.min(p.x - region.x, region.x + region.w - p.x, p.y - region.y, region.y + region.h - p.y);
+      return depth === 0 ? 0 : -depth;
+    }
+    case "circle":
+      return Math.hypot(p.x - region.cx, p.y - region.cy) - region.r;
+    case "ellipse": {
+      if (!(region.rx > 0) || !(region.ry > 0)) return pointRegionDistance(p, region);
+      const x = Math.abs(p.x - region.cx);
+      const y = Math.abs(p.y - region.cy);
+      const far = region.rx >= region.ry ? ellipseBorderDistance(region.rx, region.ry, x, y) : ellipseBorderDistance(region.ry, region.rx, y, x);
+      const inside = Math.hypot(x / region.rx, y / region.ry) < 1;
+      return inside && far > 0 ? -far : far;
+    }
+    case "polygon": {
+      const rings = region.holes === undefined ? [region.points] : [region.points, ...region.holes];
+      let best = Infinity;
+      for (const ring of rings) {
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const [ax, ay] = ring[j]!;
+          const [bx, by] = ring[i]!;
+          best = Math.min(best, pointSegmentDistance(p, { x: ax, y: ay }, { x: bx, y: by }));
+        }
+      }
+      return best > 0 && pointInRings(p.x, p.y, rings) ? -best : best;
+    }
+  }
+}
+
+/**
+ * This function gives the shortest distance from a point to the border of an ellipse around the origin. The point is in the first quadrant, and `a` is `b` or more.
+ * The nearest point of the border is on the normal through the point. Its place comes from the one root of a function that only falls, so a bisection finds it.
+ * The method is of D. Eberly, "Distance from a Point to an Ellipse, an Ellipsoid, or a Hyperellipsoid" (Geometric Tools).
+ */
+function ellipseBorderDistance(a: number, b: number, x: number, y: number): number {
+  if (y === 0) {
+    // Near the center, the nearest point is not on the long axis.
+    const share = (a * x) / (a * a - b * b);
+    return a > b && share < 1 ? Math.hypot(a * share - x, b * Math.sqrt(1 - share * share)) : Math.abs(x - a);
+  }
+  if (x === 0) return Math.abs(y - b);
+  const u = x / a;
+  const v = y / b;
+  const g = u * u + v * v - 1;
+  if (g === 0) return 0;
+  const ratio = (a / b) * (a / b);
+  let low = v - 1;
+  let high = g < 0 ? 0 : Math.hypot(ratio * u, v) - 1;
+  let s = (low + high) / 2;
+  while (s !== low && s !== high) {
+    const p = (ratio * u) / (s + ratio);
+    const q = v / (s + 1);
+    const side = p * p + q * q - 1;
+    if (side === 0) break;
+    if (side > 0) low = s;
+    else high = s;
+    s = (low + high) / 2;
+  }
+  return Math.hypot((ratio * x) / (s + ratio) - x, y / (s + 1) - y);
+}
+
+/**
  * This function gives the shortest distance between a rectangle and a polyline. The rectangle is its area, so a polyline that touches it or goes through it gives 0.
  * A polyline of one point is that point, and an empty polyline gives `Infinity`. The test of a crossing uses exact signs, so it has no tolerance.
  */
