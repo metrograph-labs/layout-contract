@@ -6,7 +6,9 @@ import {
   catalogOptions,
   type CatalogEntry,
   checkCatalog,
+  decodeOptions,
   decodeOptionValue,
+  encodeOptions,
   encodeOptionValue,
   NODE_POSITIONS_DIMENSION,
   OUTPUT_CLASS_MIN_INPUTS,
@@ -594,6 +596,23 @@ describe("the check against the engine", () => {
     expect(checkCatalog({ engine: "e", strategies: [{ ...shelf, options: { f: { type: "function", describe: "x" } } }] }, [{ ...registry[0]!, defaults: {} }]).faults[0]).toContain("neither");
   });
 
+  it("compares the parse of the file with the source, so a change that JSON makes is a fault", () => {
+    const run = (e: CatalogEntry): readonly string[] => checkCatalog({ engine: "e", strategies: [e] }, [registry[0]!]).faults;
+    expect(run(shelf)).toEqual([]);
+    expect(run({ ...shelf, extra: 1 } as CatalogEntry)[0]).toBe("A round trip through JSON changes the catalog at strategies[0] (the fields).");
+    expect(run({ ...shelf, limits: { nodes: { max: 10000, describe: "Over the limit, the engine refuses the input.", min: undefined } } as never })[0]).toContain("strategies[0].limits.nodes");
+    expect(run({ ...shelf, options: { ...shelf.options, bag: { type: "object", describe: "x", default: new Map() } as AnyOption } })[0]).toContain("strategies[0].options.bag.default");
+    const minus = { ...shelf.options["gap"]!, special: [-0, Infinity] } as AnyOption;
+    expect(run({ ...shelf, options: { ...shelf.options, gap: minus } })[0]).toContain("strategies[0].options.gap.special[0]");
+    expect(run({ ...shelf, options: { ...shelf.options, gap: { ...shelf.options["gap"]!, describe: "A gap." } } })).toEqual([]);
+  });
+
+  it("takes the form of a member and of a number that is not finite as the same value", () => {
+    const entry: CatalogEntry = { ...wrap, key: "hold", id: "hold", options: { member: { type: "strategy", describe: "x", inlineOptions: true, default: { strategy: "shelf", options: { gap: Infinity } } } } };
+    const s: StrategyCatalogSource = { engine: "e", strategies: [entry, shelf] };
+    expect(checkCatalog(s, [{ key: "hold", defaults: { member: { strategy: "shelf", options: { gap: Infinity } } }, optIn: true }, registry[0]!]).faults).toEqual([]);
+  });
+
   it("runs each deterministic entry two times", () => {
     let i = 0;
     const flaky = { ...registry[0]!, run: () => String(i++) };
@@ -764,5 +783,130 @@ describe("OptionSchema", () => {
     // @ts-expect-error A union of strings has only the enum declaration.
     const wrong: OptionSchema<{ fit: "a" | "b" }> = { fit: { type: "strategy", describe: "The fit." } };
     expect([plain.member.type, named.fit.type, wrong.fit.type]).toEqual(["strategy", "enum", "strategy"]);
+  });
+});
+
+describe("the JSON form of the options inside a member", () => {
+  const deep = { strategy: "aspect-fit", options: { strategy: "shelf", options: { gap: "Infinity" }, members: [{ strategy: "shelf", options: { gap: "-Infinity" } }] } };
+  const hold: CatalogEntry = {
+    ...wrap,
+    key: "hold",
+    id: "hold",
+    options: {
+      member: { type: "strategy", describe: "The member.", inlineOptions: true, default: { strategy: "shelf", options: { gap: Infinity } } },
+      outer: { type: "list", describe: "The members.", of: { type: "strategy", inlineOptions: true }, default: [] },
+    },
+  };
+  const wrapIn: CatalogEntry = { ...wrap, options: { ...wrap.options, members: { type: "list", describe: "The members.", of: { type: "strategy", inlineOptions: true }, default: [] } } };
+  const entries = [hold, shelf, wrapIn];
+
+  it("decodes and encodes the options of a member, and of a member inside a member", () => {
+    const live = { gap: Infinity, fit: "best" };
+    expect(decodeOptions(entries, shelf, { gap: "Infinity", fit: "best" })).toEqual(live);
+    const options = { member: { strategy: "aspect-fit", options: { members: [{ strategy: "shelf", options: { gap: "-Infinity" } }] } } };
+    const decoded = decodeOptions([{ ...hold, options: { member: hold.options["member"]! } }, wrapIn, shelf], { ...hold, options: { member: hold.options["member"]! } }, options);
+    expect(decoded).toEqual({ member: { strategy: "aspect-fit", options: { members: [{ strategy: "shelf", options: { gap: -Infinity } }] } } });
+    expect(encodeOptions(entries, wrapIn, decodeOptions(entries, wrapIn, deep.options) as Record<string, unknown>)).toEqual(deep.options);
+  });
+
+  it("decodes the object of an optionsKey option by the entry that its sibling names", () => {
+    const decoded = decodeOptions(entries, wrapIn, { strategy: "shelf", options: { gap: "Infinity", other: "Infinity" } });
+    expect(decoded).toEqual({ strategy: "shelf", options: { gap: Infinity, other: "Infinity" } });
+    expect(decodeOptions(entries, wrapIn, { options: { gap: "Infinity" } })).toEqual({ options: { gap: Infinity } });
+    expect(encodeOptions(entries, wrapIn, { strategy: "shelf", options: { gap: Infinity } })).toEqual({ strategy: "shelf", options: { gap: "Infinity" } });
+  });
+
+  it("keeps an option with no declaration, and a member with no chosen entry", () => {
+    expect(decodeOptions(entries, shelf, { unknown: "Infinity" })).toEqual({ unknown: "Infinity" });
+    const gone = { strategy: "gone", options: { gap: "Infinity" } };
+    expect(decodeOptions(entries, hold, { member: gone })).toEqual({ member: gone });
+    expect(decodeOptions(entries, shelf, JSON.parse('{"__proto__": 1, "gap": "Infinity"}') as Record<string, unknown>)).toHaveProperty("gap", Infinity);
+  });
+
+  it("gives the decode of a member to decodeOptionValue when it has the entries", () => {
+    const member = { strategy: "shelf", options: { gap: "Infinity" } };
+    const declaration = hold.options["member"]!;
+    expect(decodeOptionValue(member, declaration)).toEqual(member);
+    expect(decodeOptionValue(member, declaration, entries)).toEqual({ strategy: "shelf", options: { gap: Infinity } });
+    expect(encodeOptionValue({ strategy: "shelf", options: { gap: Infinity } }, declaration, entries)).toEqual(member);
+  });
+
+  it("writes a live member that holds Infinity, and compares it with the live default", () => {
+    const s: StrategyCatalogSource = { engine: "packing", strategies: [hold, shelf, wrapIn] };
+    const text = writeStrategyCatalog(s, "1.0.0");
+    expect(text).toContain('"gap": "Infinity"');
+    const live = (value: unknown): readonly string[] => checkCatalog(s, [{ key: "hold", defaults: { member: value }, optIn: true }, registry[0]!, { key: "aspect-fit", defaults: {}, optIn: true }]).faults;
+    expect(live({ strategy: "shelf", options: { gap: Infinity } })).toEqual([]);
+    expect(live({ strategy: "shelf", options: { gap: "Infinity" } })).toEqual([]);
+    expect(live({ strategy: "shelf", options: { gap: 5 } })[0]).toContain("differs from the live default");
+  });
+
+  it("gives the JSON form of a live member in catalogOptions, with the entries", () => {
+    const schema: Record<string, AnyOption> = { member: { type: "strategy", describe: "x", inlineOptions: true } };
+    const live = { strategy: "shelf", options: { gap: Infinity } };
+    expect(catalogOptions({ member: live }, schema)["member"]?.default).toEqual(live);
+    expect(catalogOptions({ member: live }, schema, { strategies: entries })["member"]?.default).toEqual({ strategy: "shelf", options: { gap: "Infinity" } });
+  });
+
+  it("examines a route that fixes a member by the JSON form of its options", () => {
+    const space: StrategySpace = {
+      schema: STRATEGY_SPACE_SCHEMA,
+      engine: "packing",
+      stages: [{ name: "pack", options: [{ id: "held", label: "Held", params: [] }] }],
+    } as unknown as StrategySpace;
+    const s: StrategyCatalogSource = { engine: "packing", strategies: [hold, shelf] };
+    const live: readonly RegistryEntry[] = [{ key: "hold", defaults: { member: { strategy: "shelf", options: { gap: Infinity } } }, optIn: true }, registry[0]!];
+    const run = (fixed: Record<string, unknown>): readonly string[] =>
+      checkCatalog(s, live, { spaces: [space], paramRoutes: { "pack/held": { strategy: "hold", fixed } } }).faults;
+    expect(run({ member: { strategy: "shelf", options: { gap: "Infinity" } } })).toEqual([]);
+    expect(run({ member: { strategy: "shelf", options: { gap: 99 } } })[0]).toContain("out of the range");
+    expect(run({ member: { strategy: "none" } })[0]).toContain("is not a strategy");
+  });
+});
+
+describe("the strategy references inside a member", () => {
+  const inner: CatalogEntry = { ...wrap, key: "inner", id: "inner", options: { strategy: { type: "strategy", describe: "x", kinds: ["single"], inlineOptions: true, default: "shelf" } } };
+  const write = (member: unknown, extra: Record<string, AnyOption> = {}): (() => string) => () =>
+    writeStrategyCatalog(
+      { engine: "packing", strategies: [{ ...wrap, key: "outer", id: "outer", options: { member: { type: "strategy", describe: "x", inlineOptions: true, default: member } as AnyOption, ...extra } }, inner, shelf] },
+      "1.0.0",
+    );
+
+  it("examines a reference at each depth of a member", () => {
+    expect(write({ strategy: "inner", options: { strategy: { strategy: "shelf", options: { fit: "best" } } } })).not.toThrow();
+    expect(write({ strategy: "inner", options: { strategy: "none" } })).toThrow(/"none" is not a strategy that the option takes/);
+    expect(write({ strategy: "inner", options: { strategy: { strategy: "shelf", options: { fit: "worst" } } } })).toThrow(/takes first, best/);
+    expect(write({ strategy: "inner", options: { strategy: { strategy: "shelf", options: { other: 1 } } } })).toThrow(/no such option/);
+    expect(write({ strategy: "inner", options: { strategy: { strategy: "aspect-fit" } } })).toThrow(/is not a strategy that the option takes/);
+  });
+
+  it("examines the reference of an option that a member holds against the kinds of that option", () => {
+    // The option "strategy" of "inner" takes only single strategies, so a composite is refused at the second depth.
+    const composite: CatalogEntry = { ...shelf, key: "comp", id: "comp", kind: "composite", options: {} };
+    const s: StrategyCatalogSource = {
+      engine: "packing",
+      strategies: [{ ...wrap, key: "outer", id: "outer", options: { member: { type: "strategy", describe: "x", inlineOptions: true, default: { strategy: "inner", options: { strategy: "comp" } } } } }, inner, composite],
+    };
+    expect(() => writeStrategyCatalog(s, "1.0.0")).toThrow(/"comp" is not a strategy that the option takes/);
+  });
+
+  it("examines the object of an optionsKey option against the chosen entry", () => {
+    const withObject = (options: unknown): StrategyCatalogSource => ({
+      engine: "packing",
+      strategies: [{ ...wrap, options: { ...wrap.options, options: { type: "object", describe: "x", default: options } } }, shelf],
+    });
+    expect(() => writeStrategyCatalog(withObject({ fit: "best" }), "1.0.0")).not.toThrow();
+    expect(() => writeStrategyCatalog(withObject({ fit: "worst" }), "1.0.0")).toThrow(/takes first, best/);
+    expect(() => writeStrategyCatalog(withObject({ other: 1 }), "1.0.0")).toThrow(/no such option/);
+    expect(() => writeStrategyCatalog(withObject({ gap: "Infinity" }), "1.0.0")).not.toThrow();
+  });
+
+  it("examines the optionsKey object of a member against the entry that the member sets", () => {
+    const bad = { strategy: "aspect-fit", options: { strategy: "shelf", options: { fit: "worst" } } };
+    const s: StrategyCatalogSource = {
+      engine: "packing",
+      strategies: [{ ...wrap, key: "outer", id: "outer", options: { member: { type: "strategy", describe: "x", inlineOptions: true, default: bad } } }, wrap, shelf],
+    };
+    expect(() => writeStrategyCatalog(s, "1.0.0")).toThrow(/takes first, best/);
   });
 });
