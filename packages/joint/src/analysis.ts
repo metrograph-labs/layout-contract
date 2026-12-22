@@ -15,6 +15,7 @@ import type { ShardEndCheck } from "./shard-run.ts";
 import type { CrossingsReport, CrossingsRow } from "./crossings-claim.ts";
 import { CAPS, ITER_STOPS, PAIR_SEPARATOR, pairId, ROUTERS } from "./runner.ts";
 import { isIterPack, isLanePack, laneParts } from "./lanes.ts";
+import { isSkeletonPack } from "./skeleton.ts";
 import { EXCESS_SPEC as EXCESS, HEADLINE, lexicographic, PICK_LEVELS, pickValues } from "./pick.ts";
 
 export { HEADLINE, hardOf, PICK_LEVELS } from "./pick.ts";
@@ -560,6 +561,18 @@ export interface LaneRow {
   readonly margin: number;
   /** The rounds of an iteration pair of L11. It is absent for the other lane pairs. */
   readonly iterate?: IterSide;
+  /** The corridors of a skeleton pair. It is absent for the other lane pairs. */
+  readonly skeleton?: SkeletonSide;
+}
+
+/** The means of the skeletons over the inputs of a row of `LaneRow`. */
+export interface SkeletonSide {
+  /** The mean count of the corridors (`skeleton.corridors`). */
+  readonly corridors: number;
+  /** The count of the inputs with no corridor. The two packs of such an input are the same. */
+  readonly none: number;
+  /** The mean part of the route length inside the corridors (`skeleton.use`). */
+  readonly use: number;
 }
 
 /** The means of the rounds of an iteration pair over the inputs of a row of `LaneRow`. */
@@ -592,6 +605,12 @@ function iterSide(list: readonly LayoutRecord[]): IterSide {
     widened: mean(list.map((r) => r.measures["iter.widened"] ?? 0)),
     narrowed: mean(list.map((r) => r.measures["iter.narrowed"] ?? 0)),
   };
+}
+
+/** This function gives the corridors of a skeleton pair over a list of records. */
+function skeletonSide(list: readonly LayoutRecord[]): SkeletonSide {
+  const corridors = list.map((r) => r.measures["skeleton.corridors"] ?? 0);
+  return { corridors: mean(corridors), none: corridors.filter((n) => n === 0).length, use: mean(list.map((r) => r.measures["skeleton.use"] ?? 0)) };
 }
 
 /** This function gives the means of one pair over a list of records. */
@@ -651,6 +670,7 @@ export function laneRows(records: readonly LayoutRecord[], inputs: readonly Anal
         short: mean(lane.map((r) => r.measures["lanes.short"] ?? 0)),
         margin: mean(lane.map((r) => r.measures["lanes.margin"] ?? 0)),
         ...(isIterPack(packOf(pair)) ? { iterate: iterSide(lane) } : {}),
+        ...(isSkeletonPack(packOf(pair)) ? { skeleton: skeletonSide(lane) } : {}),
       });
     }
   }
@@ -1907,6 +1927,19 @@ export function reportMarkdown(report: Report, options: MarkdownOptions = {}): s
         const stops = Object.entries(t.stops).map(([k, v]) => `${k} ${v}`).join(", ") || "-";
         lines.push(`| ${r.pair} | ${r.scope} | ${r.inputs} | ${f3(t.rounds)} | ${f3(t.best)} | ${t.gained} | ${stops} | ${f3(t.widened)} | ${f3(t.narrowed)} |`);
       }
+    }
+    const skeletons = report.lanes.filter((r) => r.skeleton !== undefined);
+    if (skeletons.length > 0) {
+      lines.push(
+        "",
+        "### The corridors of the skeleton pairs",
+        "",
+        "Corridors: the mean count of the corridors. None: the inputs with no corridor. Use: the mean part of the route length inside the corridors.",
+        "",
+        "| Skeleton pair | Scope | Inputs | Corridors | None | Use |",
+        "|---|---|---|---|---|---|",
+      );
+      for (const r of skeletons) lines.push(`| ${r.pair} | ${r.scope} | ${r.inputs} | ${f3(r.skeleton!.corridors)} | ${r.skeleton!.none} | ${f3(r.skeleton!.use)} |`);
     }
   }
   if (report.stress !== undefined) {

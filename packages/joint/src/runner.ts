@@ -80,6 +80,7 @@ import {
   type LaneOptions,
 } from "./lanes.ts";
 import { compareRecords } from "./pick.ts";
+import { corridorObstacles, corridorUse, growOf, leastMargin, skeletonOf, type SkeletonEntry } from "./skeleton.ts";
 
 /** One pack entry: a strategy of `packing` with options over its defaults. The id names the entry in the records. */
 export interface PackEntry {
@@ -331,6 +332,11 @@ export interface RunOptions {
   readonly iterate?: readonly IterEntry[];
   /** The least space between two facing sides of an iteration pair. The default is `ITER_FLOOR_SPACE`. */
   readonly iterFloor?: number;
+  /**
+   * The skeleton pairs (`skeletonEntries`). The default is none, so the default plan does not change.
+   * Each skeleton pair gives one more record after the records of the iteration pairs.
+   */
+  readonly skeletons?: readonly SkeletonEntry[];
   /**
    * With `true`, the runner frees the routes of each router that no lane pair and no iteration pair reads. It frees them after the first pair that yields them.
    * The runner keeps their measures and joint values, so the records do not change. A later pair with the same pack output then has no `result`.
@@ -585,7 +591,7 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
   const iterating = (options.iterate?.length ?? 0) > 0;
   const free = options.freeRoutes ?? false;
   // The lane pairs and the iteration pairs read the routes of their routers, so the runner keeps them.
-  const keep = new Set([...(options.lanes ?? []).map((l) => l.router), ...(options.iterate ?? []).map((i) => i.router)]);
+  const keep = new Set([...(options.lanes ?? []).map((l) => l.router), ...(options.iterate ?? []).map((i) => i.router), ...(options.skeletons ?? []).map((s) => s.router)]);
   const jointOf = new WeakMap<RouteRun, JointValues>();
 
   const factsOf = (entry: PackEntry, router: string, id: string = entry.id, extra: Readonly<Record<string, unknown>> = {}) => ({
@@ -928,6 +934,58 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
       result: best.route.result,
     };
   }
+
+  // The skeleton pairs. The sketch reads the base pack and no route, so a skeleton pair has 2 packs and 1 route.
+  for (const pair of options.skeletons ?? []) {
+    const entry = packs.find((p) => p.id === pair.pack) ?? PACK_ENTRIES.find((p) => p.id === pair.pack);
+    if (entry === undefined) throw new RangeError(`There is no pack entry "${pair.pack}" for the skeleton pair "${pair.id}".`);
+    const extra = { skeleton: { base: pairId(pair.pack, pair.router), ...runLane } };
+    const base = packRuns.get(pair.pack) ?? packOnce(entry, inputFor(entry), cell, seed, now, packInput);
+    packRuns.set(pair.pack, base);
+    if (!base.ok) {
+      yield { record: skippedRecord(entry, pair.router, base.reason, pair.id, extra) };
+      continue;
+    }
+    const start = groupOf(base, entry.id);
+    let t0 = now();
+    const placed = start.graph.nodes.filter((n) => inputIds.has(n.id));
+    const side = gap + leastMargin(input.boxes);
+    const skeleton = skeletonOf(placed, start.packed.input.edges ?? [], { ...runLane, side, grow: growOf(input.container) });
+    let sketchMs = now() - t0;
+    const own = inputFor(entry);
+    // The score reads `packInput`, so the corridors are not a part of the measures and of the hard rules.
+    const around = skeleton.rects.length === 0 ? own : { ...own, obstacles: [...(own.obstacles ?? []), ...corridorObstacles(skeleton)] };
+    const run = packOnce(entry, around, cell, seed, now, packInput);
+    if (!run.ok) {
+      yield { record: skippedRecord(entry, pair.router, run.reason, pair.id, extra) };
+      continue;
+    }
+    const g = groupOf(run, pair.id);
+    const route = routeOf(g, pair.router);
+    if (!route.ok) {
+      yield { record: skippedRecord(entry, pair.router, route.reason, pair.id, extra), packed: g.packed, pack: run.output };
+      continue;
+    }
+    t0 = now();
+    const use = corridorUse(skeleton, route.result.routes, side);
+    const lanes = sideLanes(g.graph, route.result.routes, inputIds, runLane);
+    sketchMs += now() - t0;
+    // The routes of the base pair are only for the measure of its layout. Their time does not count.
+    const baseRoutes = plainOf(start, pair.router);
+    const more = {
+      "skeleton.columns": skeleton.columns,
+      "skeleton.rows": skeleton.rows,
+      "skeleton.corridors": skeleton.corridors,
+      "skeleton.load.max": skeleton.pieces.reduce((n, p) => Math.max(n, p.load), 0),
+      "skeleton.use": use,
+      ...(baseRoutes.ok ? { "lanes.short.base": shortSides(sideLanes(start.graph, baseRoutes.routes, inputIds, runLane), runLane) } : {}),
+      "lanes.short": shortSides(lanes, runLane),
+      "lanes.max": maxLanes(lanes),
+      "time.lanes.ms": sketchMs,
+    };
+    const deterministic = base.deterministic && run.deterministic && route.deterministic;
+    yield { record: recordOf(entry, pair.router, run, g, route, base.ms + run.ms, base.ms + run.ms + route.ms, deterministic, pair.id, extra, more), packed: g.packed, pack: run.output, result: route.result };
+  }
 }
 
 /**
@@ -940,6 +998,7 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
  * - The measures hold `pack.*`, `route.*`, `joint.*`, the cap counts `route.cap.<cap>`, `route.mixed` and `joint.overflow.edges`.
  * - The measures `time.*` hold the time of the steps after the pack, in milliseconds. `docs/JOINT-BENCH.md` ("The runner") tells each step.
  * - With `lanes`, each lane pair gives one more record. Its pack part is the id of the lane entry, and `docs/JOINT-BENCH.md` ("The lane pairs") tells its passes.
+ * - With `skeletons`, each skeleton pair gives one more record (`docs/JOINT-BENCH.md`, "The route-first skeleton").
  * - A router entry with options or with an id that is not its router name also writes `routerStrategy` and `routerOptions` in `options`.
  */
 export function runInput(input: LayoutInput, cell: Readonly<Record<string, unknown>> | undefined, options: RunOptions = {}): LayoutRecord[] {

@@ -176,7 +176,6 @@ if (pairBudget !== undefined && (confirming || args.lanes === "on" || args.itera
 // The supervisor of a shard with a budget starts this script again with --child on, so one process runs each pair until a pair passes its budget.
 const supervised = args.child === "on";
 if (confirming && (args.lanes !== undefined || args.iterate !== undefined)) throw new RangeError("The option --confirm replaces --lanes and --iterate.");
-const lanes = confirming ? confirmLanes() : args.lanes === "on" ? laneEntries() : [];
 // The iteration pairs of L11 run only with `--iterate on`, for the same reason.
 if (args.iterate !== undefined && args.iterate !== "on" && args.iterate !== "off") throw new RangeError(`The option --iterate is on or off, not "${args.iterate}".`);
 const iterate = confirming ? confirmIterate() : args.iterate === "on" ? iterEntries() : [];
@@ -184,12 +183,16 @@ const iterate = confirming ? confirmIterate() : args.iterate === "on" ? iterEntr
 if (args.cover !== undefined && args.cover !== "on" && args.cover !== "off") throw new RangeError(`The option --cover is on or off, not "${args.cover}".`);
 if (confirming && args.cover === "on") throw new RangeError("The option --confirm replaces the option --cover.");
 // `--pairs <id,id>` runs only these pairs of the cover and the baseline pair (L98). It replaces `--cover`, `--lanes` and `--iterate`.
+// The list can also name lane pairs and skeleton pairs. Their base pairs then run too (`chosenOptions`).
 if (args.pairs !== undefined && (confirming || args.cover !== undefined || args.lanes !== undefined || args.iterate !== undefined)) {
   throw new RangeError("The option --pairs replaces --cover, --lanes and --iterate, and --confirm replaces --pairs.");
 }
 const cover = args.pairs !== undefined ? chosenOptions(args.pairs.split(",").map((id) => id.trim()).filter((id) => id !== "")) : args.cover === "on" ? coverOptions() : {};
+const lanes = confirming ? confirmLanes() : args.lanes === "on" ? laneEntries() : (cover.lanes ?? []);
+const skeletons = cover.skeletons ?? [];
+if (pairBudget !== undefined && lanes.length + skeletons.length > 0) throw new RangeError("The option --pair-budget holds the plain pairs only, so --pairs has no lane pair and no skeleton pair with it.");
 // A resume needs one list of the pairs of each input, so the lane pairs, the iteration pairs and `--confirm` do not take `--prior`.
-if (args.prior !== undefined && (confirming || lanes.length > 0 || iterate.length > 0)) throw new RangeError("The option --prior does not go with --confirm, --lanes or --iterate.");
+if (args.prior !== undefined && (confirming || lanes.length > 0 || iterate.length > 0 || skeletons.length > 0)) throw new RangeError("The option --prior does not go with --confirm, --lanes, --iterate or a skeleton pair.");
 const expectedPairs = confirming ? CONFIRM_PLAIN_PAIRS : (cover.pairs ?? PACK_ENTRIES.flatMap((entry) => ROUTERS.map((router) => pairId(entry.id, router))));
 
 /** This function gives the installed version of the package `@mark1russell7/<name>`. */
@@ -247,7 +250,8 @@ function shardPlan() {
   }
   // The lane passes use the lane term of the cost model. The rounds of the iteration pairs have no fit yet, so they cost `LANE_PASS_COST` pairs.
   const pairs = expectedPairs.length + iterPlanPairs(iterate);
-  const passes = lanePasses(lanes);
+  // A skeleton pair has 1 more pack and 1 route, so it costs one lane pass.
+  const passes = lanePasses(lanes) + skeletons.length;
   const prior = priorLines(rows);
   // The margins of the pair set of this plan, or of the set with the largest overlap (L143). The note says which set the plan uses.
   const pick = pickMarginSet(MARGIN_SETS, set, expectedPairs);
@@ -457,7 +461,7 @@ if (command === "check") {
   const mb = (bytes) => Math.round(bytes / 2 ** 20);
   const stamp = benchStamp();
   // The end file has the line "started" before the first pair, so a shard that a step limit stops is not silent. A child writes no line.
-  const perInput = expectedPairs.length + lanes.length + iterate.length;
+  const perInput = expectedPairs.length + lanes.length + iterate.length + skeletons.length;
   const planned = rows.reduce((sum, { entry }) => {
     const left = expectedPairs.filter((pair) => !done.has(doneKey(entry.id, pair))).length;
     return left === 0 ? sum : sum + left + (perInput - expectedPairs.length);
@@ -481,7 +485,7 @@ if (command === "check") {
   const count = runShard({
     rows: rows.map((row) => ({ id: row.entry.id, inputHash: row.input.hash ?? "", row })),
     pairs: expectedPairs,
-    extra: lanes.length + iterate.length,
+    extra: lanes.length + iterate.length + skeletons.length,
     done: finished,
     stamp,
     deadlineMs: deadlineMinutes * 60000,

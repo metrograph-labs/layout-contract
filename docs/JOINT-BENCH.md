@@ -2146,7 +2146,7 @@ A skeleton pair has a base pack entry and a router. Its id is `lanes-skeleton.<p
 
 1. The runner packs the input with the base pack entry. The sketch reads this pack only to know which boxes are near each other.
 2. A coarse grid divides the rectangle of the placed boxes into equal cells. A cell is at least 2 times as wide and as high as the largest box with its margins and its gap. Each direction has at most 6 cells.
-3. The sketch routes each edge on the lines between the cells. A sketch route starts at a line of the cell of the source, and it ends at a line of the cell of the target. An edge inside one cell has no sketch route.
+3. The sketch routes each edge on the lines between the cells. A sketch route starts at a line of the cell of the source, and it ends at a line of the cell of the target. An edge inside one cell has no sketch route. The longest edge goes first. A piece that has a sketch route costs half of its length, so the routes share pieces.
 4. A piece of a line is the part between two crossings of lines. A piece with 2 sketch routes or more becomes a corridor. Its width is the need of its lanes (`laneNeed`), less the gap and the margins that the packer adds on its two sides.
 5. The corridors become obstacles of the pack input. In a direction where the container can grow, each corridor moves the lines after it, so a cell keeps its size.
 6. The runner packs the input again around the corridors, and it routes the new pack with the real router. The router does not see the corridors.
@@ -2154,9 +2154,24 @@ A skeleton pair has a base pack entry and a router. Its id is `lanes-skeleton.<p
 
 A skeleton pair packs 2 times and routes 1 time. A lane pair with 1 pass packs 2 times and routes 2 times.
 
+### The run and the measures of the skeleton pairs
+
+The default plan has no skeleton pair. The option `--pairs` of `bench.mjs` and the input `pairs` of `joint-bench.yml` name the pairs, and they add the base pairs.
+
+A record of a skeleton pair has these measures:
+
+- `skeleton.columns` and `skeleton.rows`: the size of the coarse grid
+- `skeleton.corridors`: the count of the corridors
+- `skeleton.load.max`: the largest count of sketch routes on one piece
+- `skeleton.use`: the part of the length of the real routes in the corridors
+
+The report compares each skeleton pair with its base pair in the tables of the lane pairs. The table "The corridors of the skeleton pairs" has the corridors and their use.
+
 ### The prediction for the skeleton pairs
 
 This prediction comes before the build of the skeleton pairs and before their run. The entries stay the same after the run.
+
+During the build, a small run on seed 1 showed that a board of 10 boxes often has a grid of 1 cell. Such a board has no corridor. The confidences did not change after that run. Only the text of K8 changed. It tells which space counts as a corridor.
 
 The run has `joint-v2` (303 inputs) and 14 pairs. The floor of each input comes from these 14 pairs:
 
@@ -2175,7 +2190,7 @@ The headline cell and the stress cell are the cells of the lane pairs: the rule 
 | K5 | 0.85 | In the stress cell, each skeleton pair has a broken record of `no-pass-through` on 65 inputs or more, of 81. |
 | K6 | 0.65 | In the stress cell, each skeleton pair has fewer breaks of `no-pass-through` than its base pair. |
 | K7 | 0.2 | In the headline cell, one skeleton pair or more has a gain over its base pair with an interval above 0. |
-| K8 | 0.5 | In the headline cell, the mean of `skeleton.use` of the 3 skeleton pairs of `corners` is 0.2 or more. It is the part of the route length inside the corridors. |
+| K8 | 0.5 | In the headline cell, the mean of `skeleton.use` of the 3 skeleton pairs of `corners` is 0.2 or more. It is the part of the route length in the free space of the corridors, with the gap and the margins on their two sides. |
 | K9 | 0.75 | In the headline cell, the mean `joint.ms` of each skeleton pair is less than 2.5 times that of its base pair. |
 
 The reasons for the confidences:

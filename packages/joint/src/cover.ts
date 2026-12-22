@@ -1,7 +1,9 @@
 // The cover of the bench: each strategy of `packing` and each router of `highways` gets pairs, with far fewer pairs than the full cross product (`docs/JOINT-BENCH.md`, "The cover of the catalogs").
 import { allStrategies } from "@mark1russell7/packing";
 import { BASELINE } from "./analysis.ts";
+import { laneEntries } from "./lanes.ts";
 import { OPEN_ROUTERS, PACK_ENTRIES, pairId, ROUTERS, type PackEntry, type RunOptions } from "./runner.ts";
+import { skeletonEntries } from "./skeleton.ts";
 
 /** The routers that each new pack entry meets: the routers of the headline pairs. */
 export const COVER_ROUTERS: readonly string[] = Object.freeze(["corners", "portfolio"]);
@@ -78,13 +80,25 @@ export function coverOptions(): Pick<RunOptions, "packs" | "routers" | "pairs"> 
 
 /**
  * This function gives the options of `pairRuns` for a run of chosen pairs of the cover. A new strategy thus does not need a whole cover run.
- * The baseline pair always runs, because the analysis compares each pair with it. An id that is not a pair of the cover stops the run.
+ * The baseline pair always runs, because the analysis compares each pair with it. An id that is not a pair of the bench stops the run.
+ * The list can also have lane pairs and skeleton pairs. The base pair of each one also runs, because the analysis compares the two.
  */
-export function chosenOptions(ids: readonly string[]): Pick<RunOptions, "packs" | "routers" | "pairs"> {
+export function chosenOptions(ids: readonly string[]): Pick<RunOptions, "packs" | "routers" | "pairs" | "lanes" | "skeletons"> {
   const cover = coverOptions();
   const known = new Set(cover.pairs);
-  const unknown = ids.filter((id) => !known.has(id));
-  if (unknown.length > 0) throw new RangeError(`These ids are not pairs of the cover: ${unknown.join(", ")}.`);
+  const chosen = new Set(ids);
+  const named = <T extends { readonly id: string; readonly router: string }>(entries: readonly T[]): T[] => entries.filter((e) => chosen.has(pairId(e.id, e.router)));
+  const lanes = named(laneEntries());
+  const skeletons = named(skeletonEntries());
+  const joint = new Set([...lanes, ...skeletons].map((e) => pairId(e.id, e.router)));
+  const unknown = ids.filter((id) => !known.has(id) && !joint.has(id));
+  if (unknown.length > 0) throw new RangeError(`These ids are not pairs of the cover, lane pairs or skeleton pairs: ${unknown.join(", ")}.`);
   if (ids.length === 0) throw new RangeError("Name at least one pair of the cover.");
-  return { ...cover, pairs: [...new Set([BASELINE, ...ids])] };
+  const bases = [...lanes, ...skeletons].map((e) => pairId(e.pack, e.router));
+  return {
+    ...cover,
+    pairs: [...new Set([BASELINE, ...bases, ...ids.filter((id) => !joint.has(id))])],
+    ...(lanes.length === 0 ? {} : { lanes }),
+    ...(skeletons.length === 0 ? {} : { skeletons }),
+  };
 }
