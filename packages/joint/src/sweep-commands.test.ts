@@ -7,8 +7,12 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, r
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { CARRY_PROBE_SCHEMA, packKey } from "./carry.ts";
 import { CONFIG_COST, CONFIG_COST_ID } from "./config-cost.ts";
+import { jointCorpus, SET_V2 } from "./corpus.ts";
 import type { EpochStep } from "./epoch-step.ts";
+import { PACK_ENTRIES, runInput } from "./runner.ts";
+import { PRIOR_PAIRS_FILE } from "./shard-run.ts";
 
 const root = join(import.meta.dirname, "..");
 const dir = mkdtempSync(join(tmpdir(), "sweep-commands-"));
@@ -192,5 +196,66 @@ describe("the command of the bench script that the probe of a carry starts", () 
     // The probe job of `joint-bench.yml` gives this output to `pnpm add` (L147).
     const out = start("bench.mjs", ["carry-engines", "--commit", "HEAD"]).trim();
     expect(out).toMatch(/^@mark1russell7\/packing@\d+\.\d+\.\d+ @mark1russell7\/highways@\d+\.\d+\.\d+$|^@mark1russell7\/highways@\d+\.\d+\.\d+ @mark1russell7\/packing@\d+\.\d+\.\d+$/);
+  });
+});
+
+describe("the commands of the bench script that resume and carry a run", () => {
+  // One small input of the corpus, with the record of one pair, as an earlier run wrote it.
+  const id = "joint-v2/edge-cases.empty.e-medium.random.none.free.sp-both/s2";
+  const corpus = jointCorpus(SET_V2);
+  const at = corpus.manifest.inputs.findIndex((e) => e.id === id);
+  const input = corpus.inputs[at]!;
+  const record = runInput(input, corpus.manifest.inputs[at]!.cell, { packs: [PACK_ENTRIES.find((p) => p.id === "rows")!], routers: ["straight"] })[0]!;
+  const pairLine = (stamp: string): string => `${JSON.stringify({ stamp, input: record.input, inputHash: input.hash, strategy: record.strategy, wallMs: 5 })}\n`;
+  const earlier = (name: string, stamp: string): string => {
+    const records = join(dir, name, "earlier");
+    mkdirSync(records, { recursive: true });
+    writeFileSync(join(records, "pairs-0.ndjson"), pairLine(stamp));
+    writeFileSync(join(records, "records-0.jsonl"), `${JSON.stringify(record)}\n`);
+    return records;
+  };
+
+  it("resume keeps the pair of the stamp of this code, and leaves out a pair of another stamp", { timeout: 120_000 }, () => {
+    const records = earlier("resume", "0000000000000000");
+    const left = join(dir, "resume", "left");
+    const out = start("bench.mjs", ["resume", "--records", records, "--out", left]);
+    expect(out).toMatch(/^Stamp [0-9a-f]{16}: 0 of \d+ pairs kept\. Left out: 1 of another stamp,/);
+    expect(readFileSync(join(left, PRIOR_PAIRS_FILE), "utf8")).toBe("");
+    // The line has the printed stamp now, so the pair stays.
+    const stamp = /^Stamp ([0-9a-f]{16})/.exec(out)![1]!;
+    const same = earlier("resume2", stamp);
+    const kept = join(dir, "resume2", "kept");
+    expect(start("bench.mjs", ["resume", "--records", same, "--out", kept])).toMatch(/: 1 of \d+ pairs kept\. Left out: 0 of another stamp, 0 of another input or pair, 0 cut lines, 0 with no record\./);
+    expect(readFileSync(join(kept, "prior-0.jsonl"), "utf8")).toBe(`${JSON.stringify(record)}\n`);
+    expect(JSON.parse(readFileSync(join(kept, PRIOR_PAIRS_FILE), "utf8")) as { stamp: string }).toMatchObject({ stamp, input: record.input, strategy: record.strategy });
+    // A resume without --out stops with an error.
+    expect(() => start("bench.mjs", ["resume", "--records", same])).toThrow();
+  });
+
+  it("carry keeps the records over two engine versions, and carry-audit passes on equal records and fails on another record", { timeout: 120_000 }, () => {
+    const records = earlier("carry", "1111111111111111");
+    const probe = (v: string): string => {
+      const file = join(dir, "carry", `probe-${v}.json`);
+      const engines = { packing: v, highways: v, "layout-contract": v };
+      writeFileSync(file, JSON.stringify({ schema: CARRY_PROBE_SCHEMA, corpus: SET_V2, engines, packs: { [packKey("rows", record.input)]: "p" }, routers: { straight: "r" } }));
+      return file;
+    };
+    const out = join(dir, "carry", "out");
+    const printed = start("bench.mjs", ["carry", "--records", records, "--from", probe("1.0.0"), "--to", probe("1.0.1"), "--from-commit", "HEAD", "--run", "7", "--out", out]);
+    expect(printed).toContain("Carry from stamp 1111111111111111 to ");
+    expect(printed).toContain("1 records, 1 carried (1 of them in the audit");
+    const summary = JSON.parse(readFileSync(join(out, "carry.json"), "utf8")) as { records: number; audit: number; kept: number };
+    expect([summary.records, summary.audit, summary.kept]).toEqual([1, 1, 0]);
+    expect(readFileSync(join(out, PRIOR_PAIRS_FILE), "utf8")).toBe("");
+
+    // The run measured the audit pair again. The same record passes: the audit form leaves out the carry and the times.
+    const measured = join(dir, "carry", "measured");
+    mkdirSync(measured, { recursive: true });
+    writeFileSync(join(measured, "records-0.jsonl"), `${JSON.stringify(record)}\n`);
+    const report = join(dir, "carry", "audit.json");
+    expect(start("bench.mjs", ["carry-audit", "--audit", join(out, "carry-audit.jsonl"), "--records", measured, "--out", report])).toContain("1 pairs, 0 with another record, 0 not measured");
+    expect(JSON.parse(readFileSync(report, "utf8")) as { pairs: number }).toMatchObject({ pairs: 1 });
+    writeFileSync(join(measured, "records-0.jsonl"), `${JSON.stringify({ ...record, hard: { ...record.hard, "pack.overlap": 5 } })}\n`);
+    expect(() => start("bench.mjs", ["carry-audit", "--audit", join(out, "carry-audit.jsonl"), "--records", measured])).toThrow();
   });
 });
