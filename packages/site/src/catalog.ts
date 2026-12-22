@@ -65,8 +65,6 @@ export interface Control {
   readonly type?: string;
   /** One line that tells the option. */
   readonly describe: string;
-  /** The value `true` tells that the site made the range, because the engine declares no range. */
-  readonly derived: boolean;
   /** The values of the names of an `enum` param, when a name is not the value itself. For example, the table `pack` of `select` is an object. */
   readonly values?: Readonly<Record<string, unknown>>;
 }

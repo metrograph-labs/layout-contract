@@ -119,7 +119,7 @@ export function formHtml(space: StrategySpace, stage: string, state: FormState, 
     const id = `${prefix}${option.id}.${p.name}`;
     const withMode = option.params.some((q) => q.name === `${p.name}.mode`);
     const label = withMode ? `${key}: the number` : key;
-    const tags = [control?.derived ? `<span class="tag" title="The engine declares no range, so the site made this range.">site range</span>` : "", `<span class="range">${esc(rangeText(p))}</span>`].join(" ");
+    const tags = `<span class="range">${esc(rangeText(p))}</span>`;
     const describe = modeKey(p) === undefined && withMode ? "" : (control?.describe ?? "");
     rows.push(
       `<div class="field"${on ? "" : " hidden"} data-row="${esc(p.name)}"><label class="field-name" for="${esc(id)}"><code>${esc(label)}</code></label>${paramHtml(p, values[p.name]!, id, label)}<span class="field-help">${esc(describe)} ${tags}</span></div>`,

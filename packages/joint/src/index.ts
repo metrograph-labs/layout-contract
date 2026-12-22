@@ -23,6 +23,7 @@ export * from "./shard-stop.ts";
 export * from "./split.ts";
 export * from "./option-floor.ts";
 export * from "./sweep.ts";
+export * from "./strategy-catalog.ts";
 export * from "./confirm.ts";
 export * from "./promote.ts";
 export * from "./no-read.ts";

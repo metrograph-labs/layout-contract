@@ -21,6 +21,20 @@ After a change of the corpus, write the manifest again and commit it:
 pnpm --filter @layout-contract/joint corpus
 ```
 
+## The strategy catalog
+
+`strategy-catalog.json` gives the joint strategies as data, in the format of `docs/STRATEGY-CATALOG.md`. It has three steps:
+
+- `pack` has each pack entry of `PACK_ENTRIES`, with the facts of its strategy from the catalog of `packing`.
+- `route` has each router of `ROUTERS`.
+- `pair` has `plain`, `lanes` and `iter`. Their options `pack` and `router` name an entry of the other two steps.
+
+`catalogPairRun(id, options)` gives the lane entry or the iteration entry that the runner takes. After a change of an entry or an engine, write the file again and commit it:
+
+```sh
+pnpm --filter @layout-contract/joint catalog
+```
+
 ## The joint benchmark
 
 The package also holds the joint runner and its analysis. `docs/JOINT-BENCH.md` of this repository tells the rules.
