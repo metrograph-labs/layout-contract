@@ -7,11 +7,12 @@ import { npmPublishTimes } from "@mark1russell7/site-pages";
 import { siteKpi } from "@mark1russell7/site-pages/vite";
 import { defineConfig, type Plugin } from "vite";
 import { buildCatalog } from "./src/build-catalog.ts";
-import { keyedRouterNames } from "./src/engines.ts";
+import { keyedRouterNames, registryIds } from "./src/engines.ts";
 import { checkDataFile, type JointData, latestFull } from "./src/data.ts";
 import { weekShown } from "./src/coverage.ts";
 import { countSources, ENGINE_SCOPE, enginesOnNpm, failedReadStops, type NpmRead, siteKpiInput, type SpaceFile, spaceConfigMeasures, startRead, type SweepRead } from "./src/kpi.ts";
 import { withEngineLinks } from "./src/links.ts";
+import { compareCounts } from "./src/run-counts.ts";
 import { readStamps, stampFaults, startOfRun, withDataStamp } from "./src/stamps.ts";
 import { loadSweep } from "./src/sweep.ts";
 
@@ -205,6 +206,22 @@ function coverageSources(): Plugin {
   };
 }
 
+/** The id of the virtual module of the counts of the compare page. */
+const COMPARE_COUNTS = "virtual:compare-counts";
+
+/** This plugin gives the counts of the compare page as the module `virtual:compare-counts`. It uses the names that `kpi-sources.json` lists, so the page and the measures agree. */
+function runCounts(): Plugin {
+  return {
+    name: "layout-contract-site:compare-counts",
+    resolveId: (id) => (id === COMPARE_COUNTS ? `\0${COMPARE_COUNTS}` : null),
+    load(id) {
+      if (id !== `\0${COMPARE_COUNTS}`) return null;
+      const names = { packing: registryIds().packing, highways: keyedRouterNames() };
+      return `export default ${JSON.stringify(compareCounts(jointFiles(), sourcesOfTheCounts(), { names, versions: { ...engineVersions() } }))};`;
+    },
+  };
+}
+
 /**
  * This plugin gives the catalog of the joint pages as the module `virtual:joint-catalog`.
  * It reads the registries of the engines and makes each input of `joint-v2` at build time. A new strategy or option shows up after the next build.
@@ -238,5 +255,5 @@ export default defineConfig({
   define: {
     __BUILD__: JSON.stringify({ sha: (env["GITHUB_SHA"] ?? "local").slice(0, 7), date: new Date().toISOString().slice(0, 10) }),
   },
-  plugins: [checkData(), jointCatalog(), coverageSources(), engineSites(), npmEngines(), sweepCoverage(), dataStamps(), siteKpi(kpiInput, env)],
+  plugins: [checkData(), jointCatalog(), coverageSources(), runCounts(), engineSites(), npmEngines(), sweepCoverage(), dataStamps(), siteKpi(kpiInput, env)],
 });
