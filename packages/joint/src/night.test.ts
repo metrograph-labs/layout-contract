@@ -56,6 +56,24 @@ describe("a night of the sweep on small inputs", () => {
     expect(Object.keys(again.configs)).toEqual(Object.keys(night.configs));
   });
 
+  it("keeps the time of each value, and no time for a skip or for a config that the race stops", () => {
+    const state = emptyState("test", "test", INPUTS);
+    const night = planRound1(state, INPUTS, OPTIONS);
+    const ids = Object.keys(night.configs);
+    const [, , incumbent] = baselineIds();
+    const records = night.plan.units.flatMap((u) => u.configs.map((c) => ({ ...record(c, u.input, 0.1 + (0.8 * ids.indexOf(c)) / ids.length), ms: 5.26 })));
+    const at = records.findIndex((r) => r.strategy === incumbent);
+    records[at] = { ...records[at]!, skipped: "a test skip" } as unknown as (typeof records)[number];
+    applyRecords(state, records, INPUTS, OPTIONS.date);
+    const skipped = state.inputs.indexOf(records[at]!.input);
+    expect(state.values[incumbent!]![skipped]).toBe(0);
+    expect(state.times?.[incumbent!]).toEqual(state.inputs.map((_, i) => (i === skipped ? null : 5.3)));
+    // The race stops some configs. The state then has the times of the same configs as the values.
+    raceNight(state, INPUTS, { date: OPTIONS.date });
+    expect(Object.keys(state.values).length).toBeLessThan(ids.length);
+    expect(Object.keys(state.times!).sort()).toEqual(Object.keys(state.values).sort());
+  });
+
   it("applies the records, races the configs and plans round 2", () => {
     const state = emptyState("test", "test", INPUTS);
     const night = planRound1(state, INPUTS, OPTIONS);

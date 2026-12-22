@@ -1,157 +1,60 @@
-import { candidateOfRecord, JOINT_MEASURES, MEASURE_REGISTRY, OBJECTIVE_SCHEMA, rankByObjective, type LayoutInput } from "@mark1russell7/layout-contract";
-import fc from "fast-check";
+import type { LayoutInput } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
-import { PACK_ENTRIES, pairRuns } from "./runner.ts";
-import { changeInput, pairStability, STABILITY_CHANGES, STABILITY_RESIZE, stabilityMeasures, type StabilityOutput } from "./stability.ts";
+import { jointCorpus, SET_V2 } from "./corpus.ts";
+import { JOINT_SPACE } from "./space.ts";
+import { changePair, jointStability, stabilityOfInput, type JointLayout } from "./stability.ts";
+import { INCUMBENT } from "./sweep.ts";
 
-const SEED = 661;
-const input: LayoutInput = {
-  schema: "layout-input/1",
-  id: "test/five/s3",
-  seed: 3,
-  hash: "0123456789abcdef",
-  container: { fixed: "width", w: 90 },
-  gap: 4,
-  boxes: ["a", "b", "c", "d", "e"].map((id, i) => ({ id, w: 20 + 4 * i, h: 10 + 3 * i })),
-  edges: [
-    { id: "e0", source: "a", target: "b" },
-    { id: "e1", source: "b", target: "c" },
-    { id: "e2", source: "a", target: "e" },
-  ],
-};
-const entry = (id: string) => PACK_ENTRIES.find((p) => p.id === id)!;
+const box = (id: string, x: number, y: number) => ({ id, w: 10, h: 10, x, y });
+const input = (boxes: LayoutInput["boxes"], container: LayoutInput["container"] = { w: 100, fixed: "width" }): LayoutInput => ({ schema: "layout-input/1", id: "t/a", container, boxes, edges: [{ id: "e", source: "a", target: "b" }] });
+const layout = (boxes: LayoutInput["boxes"], points: { x: number; y: number }[], container?: LayoutInput["container"]): JointLayout => ({ input: input(boxes, container), routes: [{ edge: "e", points }] });
 
-describe("changeInput", () => {
-  it("changes one box, and names the base and the change", () => {
-    for (const change of STABILITY_CHANGES) {
-      const next = changeInput(input, change)!;
-      expect(next).toMatchObject({ id: `${input.id}~${change}`, base: input.id, change });
-      expect(next.hash).toBeUndefined();
-      expect(changeInput(input, change)).toEqual(next);
-    }
-    const added = changeInput(input, "add")!;
-    expect(added.boxes.slice(0, 5)).toEqual(input.boxes);
-    expect(added.edges).toHaveLength(4);
-    expect(added.edges![3]!.target).toBe(added.boxes[5]!.id);
-    const sized = changeInput(input, "resize")!.boxes.filter((b, i) => b.w !== input.boxes[i]!.w);
-    expect(sized).toHaveLength(1);
-    expect(sized[0]!.w).toBe(input.boxes.find((b) => b.id === sized[0]!.id)!.w * STABILITY_RESIZE);
+describe("the joint stability measures", () => {
+  const line = [{ x: 10, y: 5 }, { x: 50, y: 5 }];
+  const base = layout([box("a", 0, 0), box("b", 50, 0)], line);
+
+  it("gives 0 for the same layout, and does not count a box that only the variant has", () => {
+    expect(jointStability(base, { ...base, input: input([...base.input.boxes, box("c", 0, 50)]) })).toEqual({ mean: 0, moved: 0, stays: 3 });
   });
 
-  it("removes the edges and the pair gaps of the removed box", () => {
-    for (let seed = 0; seed < 12; seed++) {
-      const next = changeInput({ ...input, pairGaps: [{ a: "a", b: "b", gap: 9 }, { a: "c", b: "d", gap: 7 }] }, "remove", seed)!;
-      const ids = new Set(next.boxes.map((b) => b.id));
-      expect(ids.size).toBe(4);
-      for (const e of next.edges!) expect(ids.has(e.source) && ids.has(e.target)).toBe(true);
-      for (const g of next.pairGaps!) expect(ids.has(g.a) && ids.has(g.b)).toBe(true);
-    }
+  it("gives the mean move of the boxes and the routes in container widths", () => {
+    // The box b moves 30 and the end of the route moves 30. The box a stays. The width is 100.
+    const variant = layout([box("a", 0, 0), box("b", 50, 30)], [{ x: 10, y: 5 }, { x: 50, y: 35 }]);
+    const read = jointStability(base, variant)!;
+    expect(read.mean).toBeCloseTo((0 + 0.3 + 0.3) / 3, 12);
+    expect(read.moved).toBeCloseTo(2 / 3, 12);
+    // With no fixed width, the unit is the hull of the boxes of the base: 60.
+    expect(jointStability(layout(base.input.boxes, line, { h: 100, fixed: "height" }), variant)!.mean).toBeCloseTo((0.5 + 0.5) / 3, 12);
   });
 
-  it("gives no variant for an input without a free box", () => {
-    expect(changeInput({ ...input, boxes: input.boxes.map((b) => ({ ...b, locked: true, x: 0, y: 0 })) }, "resize")).toBeUndefined();
-    expect(changeInput({ ...input, boxes: input.boxes.slice(0, 1), edges: [] }, "remove")).toBeUndefined();
-  });
-
-  it("does not use the id of a box of the input for the new box", () => {
-    const next = changeInput({ ...input, boxes: [...input.boxes, { id: "stability-box", w: 9, h: 9 }] }, "add")!;
-    expect(new Set(next.boxes.map((b) => b.id)).size).toBe(7);
+  it("sees a route that reverses as a move, and gives nothing when nothing stays", () => {
+    const back = layout(base.input.boxes, [...line].reverse());
+    expect(jointStability(base, back)!.mean).toBeCloseTo(0.4 / 3, 12);
+    expect(jointStability(base, { input: input([box("z", 0, 0)]), routes: [] })).toBeUndefined();
   });
 });
 
-describe("stabilityMeasures", () => {
-  const base: StabilityOutput = {
-    boxes: [
-      { id: "a", x: 0, y: 0, w: 10, h: 10 },
-      { id: "b", x: 50, y: 0, w: 10, h: 10 },
-    ],
-    routes: [{ edge: "e", points: [{ x: 10, y: 5 }, { x: 50, y: 5 }] }],
-  };
+describe("a change pair", () => {
+  const { inputs } = jointCorpus(SET_V2, { seeds: [1] });
+  const small = inputs.filter((i) => i.boxes.length <= 20 && (i.edges?.length ?? 0) > 0)[0]!;
 
-  it("gives the mean move in widths, and the share of the moves above the threshold", () => {
-    const changed: StabilityOutput = {
-      boxes: [
-        { id: "a", x: 0, y: 0, w: 10, h: 10 },
-        { id: "b", x: 80, y: 40, w: 10, h: 10 },
-        { id: "new", x: 0, y: 80, w: 10, h: 10 },
-      ],
-      routes: [{ edge: "e", points: [{ x: 10, y: 5 }, { x: 80, y: 45 }] }],
-    };
-    // The moves are 0, 50 and 50 units, and the width is 100.
-    const m = stabilityMeasures(base, changed, 100);
-    expect(m["joint.stability.mean"]).toBeCloseTo(1 / 3, 12);
-    expect(m["joint.stability.moved"]).toBeCloseTo(2 / 3, 12);
+  it("removes one box with no children, with its edges, by a seeded draw", () => {
+    const pair = changePair(small)!;
+    expect(pair).toEqual(changePair(small));
+    expect(pair.base.boxes).toEqual(small.boxes.filter((b) => b.id !== pair.box));
+    expect(small.boxes.some((b) => b.parent === pair.box)).toBe(false);
+    expect(pair.base.edges).toEqual(small.edges!.filter((e) => e.source !== pair.box && e.target !== pair.box));
+    expect(pair.variant).toMatchObject({ base: pair.base.id, change: "add", id: small.id });
+    expect(pair.base.hash).not.toBe(small.hash);
+    expect(changePair({ ...small, boxes: small.boxes.slice(0, 1) })).toBeUndefined();
   });
 
-  it("counts a reversed route as moved, though its points are the same", () => {
-    const m = stabilityMeasures(base, { ...base, routes: [{ edge: "e", points: [...base.routes[0]!.points].reverse() }] }, 100);
-    expect(m["joint.stability.mean"]).toBeCloseTo(0.4 / 3, 12);
-  });
-
-  it("does not count a move at the threshold, and gives 0 when nothing stays", () => {
-    const moved = { boxes: [{ ...base.boxes[0]!, x: 1 }], routes: [] };
-    expect(stabilityMeasures(base, moved, 100)).toEqual({ "joint.stability.mean": 0.01, "joint.stability.moved": 0 });
-    expect(stabilityMeasures(base, { boxes: [], routes: [] }, 100)).toEqual({ "joint.stability.mean": 0, "joint.stability.moved": 0 });
-    expect(() => stabilityMeasures(base, base, 0)).toThrow(RangeError);
-  });
-
-  it("is 0 for the same output, symmetric, and free of the scale of the board", () => {
-    const at = fc.record({ x: fc.integer({ min: 0, max: 300 }), y: fc.integer({ min: 0, max: 300 }) });
-    const output = fc.array(fc.tuple(at, at, at), { minLength: 1, maxLength: 6 }).map((rows): StabilityOutput => ({
-      boxes: rows.map(([p], i) => ({ id: `b${i}`, ...p, w: 10, h: 10 })),
-      routes: rows.map(([, p, q], i) => ({ edge: `e${i}`, points: [p, q] })),
-    }));
-    const scaled = (o: StabilityOutput): StabilityOutput => ({
-      boxes: o.boxes.map((b) => ({ ...b, x: b.x! * 4, y: b.y! * 4 })),
-      routes: o.routes.map((r) => ({ edge: r.edge, points: r.points.map((p) => ({ x: p.x * 4, y: p.y * 4 })) })),
-    });
-    fc.assert(
-      fc.property(output, output, (a, b) => {
-        const m = stabilityMeasures(a, b, 300);
-        expect(stabilityMeasures(a, a, 300)["joint.stability.mean"]).toBe(0);
-        expect(stabilityMeasures(b, a, 300)["joint.stability.mean"]).toBeCloseTo(m["joint.stability.mean"], 9);
-        expect(stabilityMeasures(scaled(a), scaled(b), 1200)["joint.stability.mean"]).toBeCloseTo(m["joint.stability.mean"], 9);
-        expect(m["joint.stability.moved"]).toBeLessThanOrEqual(1);
-      }),
-      { seed: SEED, numRuns: 100 },
-    );
-  });
-});
-
-describe("pairStability", () => {
-  it("runs the two stages on the base and on each change", () => {
-    const s = pairStability(input, undefined, entry("rows"), "corners");
-    expect(Object.keys(s.byChange)).toEqual([...STABILITY_CHANGES]);
-    expect(s.skipped).toEqual({});
-    // The strategy rows keeps the input order, so a new last box moves no box that stays.
-    expect(s.byChange.resize!["joint.stability.mean"]).toBeGreaterThan(0);
-    expect(s.measures["joint.stability.mean"]).toBeCloseTo(STABILITY_CHANGES.reduce((x, c) => x + s.byChange[c]!["joint.stability.mean"], 0) / 3, 12);
-    expect(pairStability(input, undefined, entry("rows"), "corners")).toEqual(s);
-  });
-
-  it("gives the reason of a change that has no value", () => {
-    const one: LayoutInput = { ...input, boxes: input.boxes.slice(0, 1), edges: [] };
-    const s = pairStability(one, undefined, entry("rows"), "straight", { changes: ["remove"] });
-    expect(s.measures).toEqual({});
-    expect(s.skipped.remove).toContain("no free box");
-  });
-
-  it("gives values that an objective can rank with the other measures", () => {
-    const packs = [entry("rows"), entry("maxrects-bssf")];
-    const candidates = packs.map((p) => {
-      const record = [...pairRuns(input, undefined, { packs: [p], routers: ["corners"] })][0]!.record;
-      const c = candidateOfRecord(record);
-      return { ...c, measures: { ...c.measures, ...pairStability(input, undefined, p, "corners").measures } };
-    });
-    const objective = { schema: OBJECTIVE_SCHEMA, id: "stable", tiers: [{ terms: [{ measure: "joint.stability.mean" }] }] } as const;
-    const ranks = rankByObjective(candidates, objective, MEASURE_REGISTRY);
-    const [best, last] = ranks.map((r) => candidates[r.index]!.measures["joint.stability.mean"]!);
-    expect(ranks.every((r) => r.missing.length === 0)).toBe(true);
-    expect(best!).toBeLessThanOrEqual(last!);
-  });
-
-  it("computes each stability measure of the contract", () => {
-    const ids = JOINT_MEASURES.map((m) => m.id).filter((id) => id.startsWith("joint.stability."));
-    expect(Object.keys(stabilityMeasures({ boxes: [], routes: [] }, { boxes: [], routes: [] }, 1)).sort()).toEqual([...ids].sort());
+  it("gives the stability of a config of the space, and the same values again", () => {
+    const configs = [JOINT_SPACE.named![INCUMBENT]!];
+    const [read] = stabilityOfInput(small, configs, { corpus: SET_V2 });
+    expect(read!.stays).toBeGreaterThan(small.boxes.length - 2);
+    expect(read!.mean).toBeGreaterThanOrEqual(0);
+    expect(read!.moved).toBeLessThanOrEqual(1);
+    expect(stabilityOfInput(small, configs, { corpus: SET_V2 })).toEqual([read]);
   });
 });

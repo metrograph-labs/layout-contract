@@ -10,6 +10,7 @@ import spaceText from "../content/space.md?raw";
 import sweepText from "../content/sweep.md?raw";
 import { initBuild, initTheme } from "./chrome.ts";
 import { checkJoint, checkNews, checkSpaceFile, type JointData, type NewsData, type SpaceFile } from "./data.ts";
+import { renderEfficacy } from "./efficacy.ts";
 import { checkExactReference, exactReferenceHtml, type ExactReferenceData } from "./exact-reference.ts";
 import { renderJoint } from "./joint.ts";
 import { renderNews } from "./news.ts";
@@ -50,7 +51,8 @@ renderSpace(
   contract.version,
 );
 renderNews(byId("news"), good<NewsData>(newsFiles, checkNews)[0]?.[1]);
-void renderSweep(byId("coverage"), (url, init) => fetch(url, init));
+const epochs = renderSweep(byId("coverage"), (url, init) => fetch(url, init));
+void renderEfficacy(byId("efficacy"), (url, init) => fetch(url, init), epochs);
 
 if (problems.length > 0) {
   const box = byId("problems");

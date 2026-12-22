@@ -32,8 +32,9 @@ describe("MEASURE_REGISTRY", () => {
     for (const e of MEASURE_REGISTRY) expect(e.noise).toBe(e.id === "joint.ms" ? "timed" : "exact");
   });
 
-  it("has no planned measure, because the joint bench computes each of them", () => {
-    expect(MEASURE_REGISTRY.filter((e) => e.planned !== undefined).map((e) => e.id)).toEqual([]);
+  it("has no planned measure, and gives the cost of the two stability measures, because the stability read of the joint bench computes them", () => {
+    expect(MEASURE_REGISTRY.filter((e) => e.planned !== undefined)).toEqual([]);
+    for (const id of ["joint.stability.mean", "joint.stability.moved"]) expect(MEASURE_REGISTRY.find((e) => e.id === id)?.cost).toBe("n + p^2");
   });
 
   it("gives a reason for each rule none", () => {
