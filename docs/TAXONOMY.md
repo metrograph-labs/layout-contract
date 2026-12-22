@@ -10,7 +10,7 @@ This note counts the types of the input and of the output, and it defines each o
 ## Summary
 
 - The contract has 22 types: 3 for the nodes, 2 for the edges, 5 for the constraints, 5 for the document and 7 for the output.
-- An input can state 18 constraints. `packHard` counts a break of 11 of them, 5 are wishes with a cost, and nothing counts a break of 2.
+- An input can state 18 constraints. `packHard` counts a break of 11 of them. 5 are wishes with a cost, and nothing counts a break of 2.
 - 22 rules hold for the values of an input. `checkInput` examines 14 of them, `boxTree` examines 2, and nothing examines 6.
 - 8 facts of an input have no dimension in the cell and none in the shared table of the corpus. The section [The gaps](#the-gaps) lists them.
 - 7 terms of the literature have no field in the contract.
