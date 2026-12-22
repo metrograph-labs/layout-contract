@@ -85,8 +85,8 @@ This order holds after L101 and L147. Each step gives the reason for its place.
 3. L66, size M: an objective spec with compactness first, in tiers, and a term for stability. The first consumer wants compactness first and a stable layout.
 4. L50: refinement after the pack, a physical step. Its bench jobs go to CI beside L66.
 5. L36: efficacy maps on the records after the catch-up. It unblocks L16 and L67.
-6. L12, then L14: terms of the L66 objective in the packer. The packer code goes to `packing`.
-7. L15: one joint search with the L66 objective.
+6. L12, then L14: done on 2026-12-22 as terms of the optimizer (`docs/CO-OPTIMIZATION.md`). They halve the route length, and no arm wins by the pick rule. The code goes to `packing` when an arm wins.
+7. L15: done on 2026-12-22 (`docs/CO-OPTIMIZATION.md`). The search wins on 55 of 60 reads. Next: a sequential arm with the same count of tries.
 8. L62, then L68: the physical layout step, then one optimizer with energy terms. L62 is its first slice.
 
 L67 is later: it needs the models of L36, the spec of L66 and a new page of the site. L34 keeps the part of the contract that it has. The stages of each engine are the work of `packing` and `highways`.
@@ -112,9 +112,9 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 
 | ID | Status | Priority | Title |
 | --- | --- | --- | --- |
-| L12 | blocked by the order after L101 | P1 | Routing-aware placement costs |
-| L14 | blocked by the order after L101 | P1 | Port-aware placement |
-| L15 | blocked by the order after L101 | P1 | Joint search |
+| L12 | done | P1 | Routing-aware placement costs |
+| L14 | done | P1 | Port-aware placement |
+| L15 | done | P1 | Joint search |
 | L16 | done 12-22 | P1 | A learned selector over the pair (`docs/SELECTOR.md`): 0.028 over the best single config on held-out specs, 0.208 over the sequential baseline. The sweep reads it again each night |
 | L25 | later | P3 | A cooperative time budget for portfolio() members |
 | L38 | later | P2 | A select rule learned on the joint records |
@@ -129,9 +129,9 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L75 | done 12-22 | P2 | Objectives under an interaction (`docs/OBJECTIVE.md`): the state `highlight`, and the rank of each neat leader in it on the compare page |
 | L76 | in progress | P2 | The orbit of a node (`docs/OBJECTIVE-FAMILIES.md`): the box field `orbit`, its two measures and its cost in an objective are in the contract. Next: `packing` and `highways` read the field |
 | L80 | in progress | P3 | Site forms for packSpace of packing and routeSpace of highways, then drop PACK_EXTRAS |
-| L87 | later | P3 | Move the boxes and the bend points in one pass |
+| L87 | done | P3 | Move the boxes and the bend points in one pass |
 | L88 | in progress | P3 | Compact the layout after the route |
-| L89 | later | P3 | A route demand map in the cost of the packer |
+| L89 | done | P3 | A route demand map in the cost of the packer |
 | L90 | later | P3 | Search the objective against real routes |
 | L91 | later | P3 | Align linked boxes so that the edges are straight |
 | L92 | later | P3 | A learned route proxy for the placer |
