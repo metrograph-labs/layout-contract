@@ -1,7 +1,8 @@
-import type { LayoutInput } from "@mark1russell7/layout-contract";
+import type { LayoutInput, PackOutput } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
 import { BASE_ARM, CO_ARMS, CO_BASES, CO_MEASURES, coMiss, coResults, type CoRow, coRows, placeForPorts } from "./co-arms.ts";
-import { PORTS_TERM } from "./co-terms.ts";
+import { ALIGN_TERM, PORTS_TERM } from "./co-terms.ts";
+import { OVERLAP_TERM } from "./energy.ts";
 import { jointCorpus } from "./corpus.ts";
 import { packEntry, packInputOf, runInput } from "./runner.ts";
 import { energyOfPack } from "./turn-pass.ts";
@@ -32,6 +33,18 @@ describe("the co-optimization arms", () => {
     const rows = INPUTS.flatMap((i) => coRows(i, CO_BASES[0]!, CO_ARMS.filter((a) => a.id === "wire"), 1000));
     const [result] = coResults(rows);
     expect(result!.ratios["joint.route.length"]!.ratio).toBeLessThan(1);
+  });
+
+  it("make the edges of a grid of chains straight, with no new overlap", () => {
+    // Four chains of four boxes with different heights. The packer sorts the boxes by their size, so the chains are not in rows.
+    const boxes = Array.from({ length: 16 }, (_, i) => ({ id: `b${i}`, w: 20 + 5 * (i % 3), h: 14 + 6 * (i % 4), margin: 6 }));
+    const input: LayoutInput = { schema: "layout-input/1", id: "chains", seed: 1, container: { fixed: "size", w: 260, h: 260 }, boxes, edges: boxes.flatMap((_, i) => (i % 4 === 3 ? [] : [{ id: `e${i}`, source: `b${i}`, target: `b${i + 1}` }])) };
+    const base = CO_BASES[0]!;
+    const start = packEntry(base.pack, packInputOf(input), 1);
+    const { output } = CO_ARMS.find((a) => a.id === "align")!.run({ input, start, pack: base.pack, router: base.router, steps: 4000, routed: undefined as never }) as { output: PackOutput };
+    expect(energyOfPack(input, start, ALIGN_TERM)).toBeGreaterThan(0.1);
+    expect(energyOfPack(input, output, ALIGN_TERM)).toBeLessThan(0.25 * energyOfPack(input, start, ALIGN_TERM));
+    expect(energyOfPack(input, output, OVERLAP_TERM)).toBe(0);
   });
 
   it("turn a box to its edge when the box can turn", () => {

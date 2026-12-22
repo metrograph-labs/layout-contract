@@ -133,7 +133,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L88 | in progress | P3 | Compact the layout after the route |
 | L89 | later | P3 | A route demand map in the cost of the packer |
 | L90 | later | P3 | Search the objective against real routes |
-| L91 | later | P3 | Align linked boxes so that the edges are straight |
+| L91 | code done 12-22 | P3 | Align linked boxes so that the edges are straight: the term, the move and the arm `align` (`docs/CO-OPTIMIZATION.md`, "The alignment") |
 | L92 | later | P3 | A learned route proxy for the placer |
 | L121 | later | P3 | The local `permutation` of the strategy space uses `Random.shuffle` of `@mark1russell7/rigor-generators`, after a byte-equal read. |
 | L106 | later | P2 | One name for routes through a shape: `route.through` takes the true shape when the measure of the router is on npm, and the extra key stops |

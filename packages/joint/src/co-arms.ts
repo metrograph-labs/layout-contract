@@ -4,7 +4,7 @@ import { EPS, type LayoutInput, type PackOutput } from "@mark1russell7/layout-co
 import { inputGraph } from "@mark1russell7/highways";
 import { bootstrap, holm, mean, signTest } from "@mark1russell7/rigor-statistics";
 import { type LayoutFacts, layoutFacts } from "./compact-run.ts";
-import { DEMAND_TERM, PORTS_TERM, WIRE_TERM } from "./co-terms.ts";
+import { ALIGN_MOVE, ALIGN_TERM, DEMAND_TERM, PORTS_TERM, WIRE_TERM } from "./co-terms.ts";
 import { CROSSINGS_TERM, OVERLAP_TERM, type WeightedTerm } from "./energy.ts";
 import { LOCAL_MOVES, optimizePack, optimizerMiss, repackMove } from "./optimizer.ts";
 import { searchJoint } from "./joint-search.ts";
@@ -101,6 +101,9 @@ export const PORTS_ENERGY: readonly WeightedTerm[] = Object.freeze([
 /** The energy of the arm `demand`: the energy of `wire`, and the demand map. The weight of the map is small, because its value is larger than the value of `wire`. */
 export const DEMAND_ENERGY: readonly WeightedTerm[] = Object.freeze([...WIRE_ENERGY, { term: DEMAND_TERM, weight: 0.1 }]);
 
+/** The energy of the arm `align`: the energy of `wire`, and the alignment of the linked boxes. */
+export const ALIGN_ENERGY: readonly WeightedTerm[] = Object.freeze([...WIRE_ENERGY, { term: ALIGN_TERM, weight: 3 }]);
+
 /**
  * This function places the boxes of a packer for their ports. It turns the boxes, moves them with the energy of the ports, and turns them again at their new places.
  * An input without a turnable box gets only the moves.
@@ -165,6 +168,11 @@ export const CO_ARMS: readonly CoArm[] = Object.freeze([
     id: "demand",
     does: "It is the arm `wire` with a route demand map, so the edges and the boxes stay out of the areas with much wire.",
     run: ({ input, start, steps }) => ({ output: optimizePack(input, start, { terms: DEMAND_ENERGY, moves: LOCAL_MOVES, steps }).output }),
+  },
+  {
+    id: "align",
+    does: "It is the arm `wire` with the alignment of the linked boxes, so an edge can be one straight line.",
+    run: ({ input, start, steps }) => ({ output: optimizePack(input, start, { terms: ALIGN_ENERGY, moves: [...LOCAL_MOVES, ALIGN_MOVE], steps }).output }),
   },
   {
     id: "search",

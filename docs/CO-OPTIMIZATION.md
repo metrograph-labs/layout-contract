@@ -42,6 +42,15 @@ The arm `demand` adds the term `demand` to the energy of `wire`. Each edge gives
 - Two edges with one area pay for the shared area. An edge over a box that is not one of its ends pays for the wire that must go around it.
 - The value is a sum over pairs of edges and pairs of an edge and a box. So it needs no grid, and a move reads only the pairs of its boxes.
 
+### The alignment
+
+The arm `align` adds the term `align` to the energy of `wire`, and a move with the same name. An edge can be one straight line when its two boxes have a common part along one axis.
+
+- The value of a link is the least distance that one box must move for a straight edge, in length units. It is at most 1. The value of a layout is the mean over the edges.
+- The common part does not count the quarter of a side at each corner. A port with a place must be on the line, and its side must look at the other box.
+- The move takes one end of an edge that is not straight, and moves it by that distance along one axis. The optimizer refuses a try with a new overlap.
+- The term does not read the boxes between the two ends. The terms `crossings` and `demand` do that.
+
 ### The joint search
 
 `searchJoint` has the router in the loop. A try chooses the packer of the start, the moves with their weights, and the router. Then it routes the boxes and scores the drawn layout with the joint measures.
@@ -126,12 +135,15 @@ Each prediction was in this file before the first run of its arm.
 | L1 | 0.7 | On `rows+portfolio`, the route length ratio of `pull` is 0.95 or less. |
 | L2 | 0.55 | On `maxrects-cp+corners`, `pull` wins on more inputs by the pick rule than it loses. |
 | L3 | 0.6 | On the two bases, the route length ratio of `pull` is higher than the ratio of `wire`, because `pull` changes no order. |
+| A1 | 0.6 | On the two bases, `align` has a lower `route.turn.mean` ratio than `wire`. |
+| A2 | 0.4 | On the two bases, the `route.turn.mean` ratio of `align` is 0.95 or less. |
+| A3 | 0.65 | On the two bases, `align` has a higher route length ratio than `wire`. |
 | Y1 | 0.75 | On `maxrects-cp+corners`, the route length ratio of `physics-stress` is 0.85 or less. |
 | Y2 | 0.5 | On `maxrects-cp+corners`, `physics-stress` has a lower route length ratio than `wire`. |
 | Y3 | 0.35 | On `maxrects-cp+corners`, each of the six methods has a lower gap CV than its base on 80 % of the inputs. |
 | Y4 | 0.6 | `physics-room` has a lower crossings ratio than `physics-stress` on the two bases. |
 | Y5 | 0.45 | With the warm start of `stress`, the median move is under half of the median move with the cold start. |
 
-The author of the predictions L and Y saw some values before the predictions: the straight lengths on one packer, and the routes of one small input. The claims Y3 and Y5 are older than the code.
+The author of the predictions L, A and Y saw the energy terms of the 40 inputs first, and the routes of one small input. The claims Y3 and Y5 are older than the code.
 
 The author of the predictions of `refine` saw the route lengths of 26 small layouts before the predictions.
