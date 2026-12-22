@@ -78,6 +78,12 @@ describe("balanceOf", () => {
     expect(b.sideRange).toBeCloseTo(0, 12);
   });
 
+  it("divides the squares of the gaps by their count, because the gaps are the whole population", () => {
+    // The gaps are 0, 0 and 90, with the mean 30. The divisor 3 gives the ratio √2, and the divisor 2 of a sample gives √3.
+    const boxes = [{ x: 0, y: 0, w: 10, h: 10 }, { x: 0, y: 10, w: 1, h: 1 }, { x: 100, y: 0, w: 10, h: 10 }];
+    expect(balanceOf(boxes, container).gapCv).toBeCloseTo(Math.SQRT2, 14);
+  });
+
   it("shows the skew of a pack in the bottom-left corner", () => {
     const center = balanceOf(grid(4, 10, 12, 26, 26), container);
     const corner = balanceOf(grid(4, 10, 12, 0, 52), container);
