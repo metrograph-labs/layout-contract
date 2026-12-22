@@ -31,6 +31,8 @@ The package also holds the nightly sweep over the joint strategy space: the spac
 - `analyze()` gives the report: the pack ranking, the best pair, the oracle and the greedy portfolios of each cell.
 - The workflow `joint-bench.yml` runs the benchmark in CI. Do not run it on a local computer, because it measures times.
 
+`compactLayout()` moves the boxes and the routes of a routed layout together, and `compactRun()` gives the record of a pair with this compaction. The script `scripts/compact.ts` runs them on a corpus.
+
 The script `scripts/bench.mjs` has the commands `check`, `smoke`, `plan`, `run` and `analyze`. The option `--corpus` selects the corpus, with the default `joint-v2`:
 
 ```sh

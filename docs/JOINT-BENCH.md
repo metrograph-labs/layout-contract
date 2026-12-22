@@ -238,6 +238,45 @@ The plan gives each lane pass the time of the lane term of the cost model. The 1
 
 The run `40757153151` of L13 took 31.5 real minutes in its most costly shard. The plan before the lane term gave this shard 25.0 minutes.
 
+## The compaction after the route
+
+`compactLayout` of `packages/joint/src/compact.ts` moves the boxes and the route segments of a routed layout together, so the layout takes less room. `compactLeft` and `compactUp` of `packing` move the boxes only.
+
+- A pass changes one coordinate of each part. The passes along `x` and along `y` alternate until no part moves.
+- Each segment keeps its direction signs, and each route keeps its count of points. The angle of a diagonal segment can change.
+- Each part of a route stays on its side of each box and of each other route. So no pair of routes gets or loses a crossing.
+- Two boxes keep their margins and the gap. A route keeps 5 units to a box (`LANE_CLEARANCE`) and 4 units to another route (`LANE_SPACE`). A distance that is already below its limit does not decrease.
+- The hull of the boxes does not grow. In the room that remains, a pass takes the positions with the shortest routes.
+- A locked box and an obstacle do not move.
+
+A pass is a system of order rules between the parts. The rules hold before the pass, so a solution always exists. The function finds the least position of each part by a shortest path.
+
+`compactRun` gives the record of a pair with the compaction, with the id `compact.<pair>`. It measures the new layout with the measures and the hard rules of the runner. A layout with more breaks of a hard rule is refused, and the record then has the layout of the pair. The records of the bench do not change, because the plan has no such pair.
+
+The function does not take a container with a shape, a box in another box, or a layout with more than 2,000 parts. The record is then a skip with its reason.
+
+This is the result on the inputs of `joint-v2` with 60 boxes or fewer. The values are the ratio of the new layout to the layout of its pair.
+
+```sh
+cd packages/joint
+node scripts/compact.ts
+```
+
+| Pair | Inputs | Inputs with a move | Refused | `pack.area`: median, least | `joint.route.length`: median, least |
+| --- | --- | --- | --- | --- | --- |
+| `rows+corners` | 51 | 3 | 0 | 1.000, 1.000 | 1.000, 0.854 |
+| `lanes-max.rows.corners+corners` | 51 | 32 | 0 | 0.991, 0.753 | 0.992, 0.854 |
+| `lanes-max.rows.portfolio+portfolio` | 51 | 34 | 0 | 0.979, 0.791 | 0.980, 0.799 |
+| `lanes-max.maxrects-cp.corners+corners` | 51 | 32 | 0 | 0.984, 0.810 | 0.991, 0.958 |
+| `lanes-max.maxrects-cp.portfolio+portfolio` | 51 | 35 | 0 | 0.967, 0.755 | 0.980, 0.918 |
+| `lanes-max.select.corners+corners` | 51 | 30 | 0 | 0.992, 0.875 | 0.991, 0.854 |
+| `lanes-max.select.portfolio+portfolio` | 51 | 34 | 0 | 0.979, 0.786 | 0.976, 0.764 |
+
+- A plain pack has little free room between its boxes, so the compaction finds almost nothing there.
+- A lane pair with one gap for all boxes gives room to channels that have no route. The compaction takes this room back.
+- The count of the crossings of route pairs is the same in each layout.
+- The skips are 273 pairs on 39 inputs, each with a container with a shape. The table makes no claim about these inputs, or about inputs with more than 60 boxes.
+
 ## The iteration pairs
 
 The iteration pairs are the joint strategy of L11: place, route, and place again. A lane pair of L13 sets the gaps one time, from the routes of the base pair. An iteration pair measures the corridors of each new layout from its real routes, and changes the gaps again. It stops when a round gives no gain. The default run has no iteration pairs. The option `--iterate on` of `pnpm bench run` and `pnpm bench plan` adds them, and the input `iterate` of `joint-bench.yml` gives that option.

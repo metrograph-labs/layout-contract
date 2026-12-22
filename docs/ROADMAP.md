@@ -96,7 +96,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L76 | later | P2 | The orbit of a node: a soft keep-out margin |
 | L80 | later | P3 | Site forms for packSpace of packing and routeSpace of highways, then drop PACK_EXTRAS |
 | L87 | later | P3 | Move the boxes and the bend points in one pass |
-| L88 | later | P3 | Compact the layout after the route |
+| L88 | in progress | P3 | Compact the layout after the route |
 | L89 | later | P3 | A route demand map in the cost of the packer |
 | L90 | later | P3 | Search the objective against real routes |
 | L91 | later | P3 | Align linked boxes so that the edges are straight |
