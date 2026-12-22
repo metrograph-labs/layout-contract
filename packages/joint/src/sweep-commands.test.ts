@@ -76,6 +76,8 @@ describe("the commands of the sweep script", () => {
     expect((JSON.parse(readFileSync(join(dir, "2026-01-01", "night", "plan.json"), "utf8")) as { scale: number }).scale).toBe(CONFIG_COST.scale);
     // The fixture has 3 inputs, so no config has each headline value. The page tells the reason, and the night goes on.
     expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/^Efficacy maps: no map of this night\. efficacyMap: 0 configs /m);
+    expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/^Atlas: no atlas of this night\. jointAtlas: 0 configs /m);
+    expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/^Selector: no read of this night\. readSelector: 0 configs /m);
     const index1 = JSON.parse(readFileSync(join(tree, "index.json"), "utf8")) as { latest: string };
     const state1 = JSON.parse(readFileSync(join(tree, "epochs", index1.latest, "state.json"), "utf8")) as { nights: { shards: { costModel?: string }[] }[] };
     expect(state1.nights[0]!.shards.map((s) => s.costModel)).toEqual([CONFIG_COST_ID, CONFIG_COST_ID]);
@@ -125,6 +127,21 @@ describe("the commands of the sweep script", () => {
     expect(step).toMatchObject({ from: old, dropped: { space: 0, input: 0, hash: 0, config: 0 } });
     expect(step.pairs).toBeGreaterThan(0);
     expect(step.metrics["joint.fill"]).toMatchObject({ median: 1, q10: 1, q90: 1 });
+
+    // The first night of a new epoch opens the carry of the old epoch, and its race closes it. The fixture runs 3 inputs, so the arm has too few reads.
+    const at = (name: string): string => join(dir, "carry", name);
+    start("sweep.mjs", ["plan", "--data", data, "--out", at("night"), "--date", "2026-01-03", ...LIMITS]);
+    const planned = JSON.parse(readFileSync(at("night/state.json"), "utf8")) as { epoch: string; carry: { from: string; open: { audit: unknown[] } } };
+    expect(planned.epoch).toBe(index.latest);
+    expect(planned.carry.from).toBe(old);
+    expect(planned.carry.open.audit.length).toBeGreaterThan(0);
+    expect((JSON.parse(readFileSync(at("night/carry-state.json"), "utf8")) as { epoch: string; summary: unknown[] }).epoch).toBe(old);
+    trim("carry/night");
+    start("sweep.mjs", ["run", "--plan", at("night"), "--shard", "0", "--out", at("records1"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
+    start("sweep.mjs", ["race", "--night", at("night"), "--records", at("records1"), "--out", at("night2"), ...LIMITS]);
+    const raced = JSON.parse(readFileSync(at("night2/state.json"), "utf8")) as { carry: unknown; nights: { carry: { from: string; status: string; baseline: { pairs: number; moved: number }; audit: { moved: number } } }[] };
+    expect(raced.nights[0]!.carry).toMatchObject({ from: old, status: "no read", baseline: { pairs: 9, moved: 0 }, audit: { moved: 0 } });
+    expect(raced.carry).not.toHaveProperty("open");
   });
 });
 

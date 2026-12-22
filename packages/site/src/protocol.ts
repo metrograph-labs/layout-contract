@@ -1,5 +1,6 @@
 // The messages between the joint pages and their worker, and the view of one pair. The worker packs and routes, and the page draws.
 import type { IterEntry, LaneEntry } from "@layout-contract/joint/browser";
+import { passThroughOf } from "@layout-contract/joint/pass-through";
 import type { LayoutRecord, StageChoice } from "@mark1russell7/layout-contract";
 import type { PackChoice, RouterChoice } from "./catalog.ts";
 
@@ -47,8 +48,10 @@ export interface PairView {
   readonly ms: number;
   /** The measures of the pair that the page shows, by their ids. */
   readonly measures: Readonly<Record<string, number>>;
-  /** The hard breaks of the pair with a count above 0, by their rules. */
+  /** The hard breaks of the pair with a count above 0, by their rules. On an input with a circle, `route.no-pass-through` counts by the true shape. */
   readonly breaks: Readonly<Record<string, number>>;
+  /** The count of the routes through a bounding box, only on an input with a circle. It is not a fault. */
+  readonly throughByBox?: number;
   /** The size of the packed area. */
   readonly w: number;
   readonly h: number;
@@ -105,6 +108,12 @@ export interface PairParts {
   readonly routes?: readonly { readonly points: readonly { readonly x: number; readonly y: number }[] }[];
 }
 
+/** This function gives the text of the routes through a box. On an input with a circle, the count by the box stays beside it, with its meaning. */
+export function throughText(view: Pick<PairView, "breaks" | "throughByBox">): string {
+  const count = String(view.breaks["route.no-pass-through"] ?? 0);
+  return view.throughByBox === undefined ? count : `${count} (${view.throughByBox} by box, not a fault)`;
+}
+
 /** This function gives the view of one pair from its record, its packed boxes and its routes. */
 export function pairView(p: PairParts): PairView {
   const r = p.record;
@@ -115,6 +124,11 @@ export function pairView(p: PairParts): PairView {
   }
   const breaks: Record<string, number> = {};
   for (const [rule, n] of Object.entries(r.hard)) if (typeof n === "number" && n > 0) breaks[rule] = n;
+  const through = passThroughOf(r);
+  if (through.byBox !== undefined) {
+    delete breaks["route.no-pass-through"];
+    if (through.faults !== undefined && through.faults > 0) breaks["route.no-pass-through"] = through.faults;
+  }
   const boxes: number[] = [];
   for (const b of p.boxes ?? []) if (typeof b.x === "number" && typeof b.y === "number") boxes.push(r1(b.x), r1(b.y), r1(b.w), r1(b.h));
   const routes = (p.routes ?? []).map((route) => route.points.flatMap((q) => [r1(q.x), r1(q.y)]));
@@ -126,6 +140,7 @@ export function pairView(p: PairParts): PairView {
     ms: r.ms,
     measures,
     breaks,
+    ...(through.byBox === undefined ? {} : { throughByBox: through.byBox }),
     w: r1(p.size?.w ?? 0),
     h: r1(p.size?.h ?? 0),
     boxes,

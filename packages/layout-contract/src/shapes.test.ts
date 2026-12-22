@@ -74,14 +74,17 @@ describe("checkShapes", () => {
     expect(checkShapes(input([rect]), [...JOINT_MEASURES, ...PACK_HARD_RULES])).toEqual([]);
   });
 
-  it("refuses the 2 area measures and the 2 bounding rules on a polygon", () => {
+  it("accepts the area measures on a polygon, and refuses the 2 bounding rules", () => {
     const breaks = checkShapes(input([rect, tri]), [...JOINT_MEASURES, ...PACK_HARD_RULES]);
-    expect(breaks.map((b) => b.detail.split(" ")[0])).toEqual(["joint.fill", "joint.straight.length", "no-overlap", "in-container"]);
-    expect(breaks[0]).toEqual({
+    expect(breaks.map((b) => b.detail.split(" ")[0])).toEqual(["no-overlap", "in-container"]);
+    const free = checkShapes(input([rect, ellipse]), JOINT_MEASURES);
+    expect(free.map((b) => b.detail.split(" ")[0])).toEqual(["joint.fill", "joint.straight.length"]);
+    expect(free[0]).toEqual({
       claim: "shape",
-      detail: "joint.fill supports only the shape kinds rect, but the input t has polygon boxes: p",
+      detail: "joint.fill supports only the shape kinds rect, polygon, circle, but the input t has free boxes: e. The value of joint.fill is only an upper bound for free",
       inputs: ["t"],
     });
+    expect(free[1]!.detail).toMatch(/only a lower bound for free$/);
   });
 
   it("reads a spec without shapes as rect only, and shortens a long list of boxes", () => {
@@ -158,7 +161,7 @@ describe("the safe level of a rule (L57)", () => {
       "in-container supports only the shape kinds rect, circle, but the input t has polygon boxes: p. The count of in-container on polygon is only safe",
     ]);
     expect(checkShapes(input([rect, tri, circle, ellipse]), PACK_HARD_RULES, { level: "safe" })).toEqual([]);
-    const measures = checkShapes(input([tri]), [...JOINT_MEASURES, ...PACK_HARD_RULES], { level: "safe" });
+    const measures = checkShapes(input([ellipse]), [...JOINT_MEASURES, ...PACK_HARD_RULES], { level: "safe" });
     expect(measures.map((b) => b.detail.split(" ")[0])).toEqual(["joint.fill", "joint.straight.length"]);
   });
 
@@ -191,9 +194,10 @@ describe("the bound of a measure (0.2.17)", () => {
     expect(SHAPE_KIND_IDS.map((k) => shapeLevel(noOverlap, k))).toEqual(SHAPE_KIND_IDS.map((k) => ruleLevel(noOverlap, k)));
     expect(SHAPE_KIND_IDS.map((k) => shapeLevel({ bound: { shapes: ["circle"], side: "lower" } }, k))).toEqual(["exact", "none", "bound", "none"]);
     for (const m of JOINT_MEASURES) {
-      expect(m.bound).toBeUndefined();
-      expect(SHAPE_KIND_IDS.map((k) => shapeLevel(m, k))).toEqual(SHAPE_KIND_IDS.map((k) => ruleLevel(m, k)));
+      const area = m.id === "joint.fill" || m.id === "joint.straight.length";
+      expect(SHAPE_KIND_IDS.map((k) => shapeLevel(m, k)), m.id).toEqual(["exact", "exact", "exact", area ? "bound" : "exact"]);
     }
+    expect(JOINT_MEASURES.flatMap((m) => (m.bound === undefined ? [] : [[m.id, m.bound.side]]))).toEqual([["joint.fill", "upper"], ["joint.straight.length", "lower"]]);
   });
 
   it("refuses a bound kind by default and with the level safe, and accepts it only with the level bound", () => {
@@ -211,7 +215,7 @@ describe("the bound of a measure (0.2.17)", () => {
     expect(ids("safe")).toEqual(["pack.shapeFill"]);
     expect(checkShapes(input([ellipse]), [shapeFill], { level: "safe" })[0]!.detail).toMatch(/only an upper bound for free$/);
     expect(ids("bound")).toEqual([]);
-    expect(checkShapes(input([tri]), [...JOINT_MEASURES, ...PACK_HARD_RULES], { level: "bound" }).map((b) => b.detail.split(" ")[0])).toEqual(["joint.fill", "joint.straight.length"]);
+    expect(checkShapes(input([tri, circle, ellipse]), [...JOINT_MEASURES, ...PACK_HARD_RULES], { level: "bound" })).toEqual([]);
   });
 
   it("refuses a kind in two lists, an unknown kind, a repeated kind and a bad side", () => {

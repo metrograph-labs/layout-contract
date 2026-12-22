@@ -6,6 +6,7 @@ import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DataStamps } from "@mark1russell7/site-pages";
 import { afterEach, describe, expect, it } from "vitest";
+import { SHAPE_TITLE } from "./shape-run.ts";
 import { readStamps } from "./stamps.ts";
 import { enginesOf, measuredRun, newerRun, SOURCE_DAYS, sourceWarning, type WeeklyRun, withRun } from "./weekly-data.ts";
 
@@ -77,7 +78,8 @@ const home = process.env.FALSE_GH;
 appendFileSync(join(home, "calls.txt"), args.join(" ") + "\\n");
 const of = (flag) => args[args.indexOf(flag) + 1];
 const names = { "joint-report": "report.json", "joint-carry-audit": "carry.json" };
-const file = join(home, args[1] === "list" ? "list.json" : args[1] === "download" ? names[of("-n")] : "stamps.json");
+const lists = { schedule: "list.json", workflow_dispatch: "shapes.json" };
+const file = join(home, args[1] === "list" ? lists[of("--event")] : args[1] === "download" ? names[of("-n")] : args.some((a) => a.includes("pnpm-lock.yaml")) ? "lock.yaml" : "stamps.json");
 if (!existsSync(file)) { console.error("HTTP 403: Resource not accessible by integration"); process.exit(1); }
 if (args[1] === "download") { mkdirSync(of("-D"), { recursive: true }); copyFileSync(file, join(of("-D"), basename(file))); }
 else process.stdout.write(readFileSync(file));
@@ -102,6 +104,7 @@ function falseSite(): { readonly root: string; readonly gh: string; readonly sta
   writeFileSync(join(root, "data", "stamps.json"), text);
   writeFileSync(join(gh, "stamps.json"), text);
   writeFileSync(join(gh, "list.json"), JSON.stringify([NEW]));
+  writeFileSync(join(gh, "shapes.json"), "[]");
   writeFileSync(join(gh, "carry.json"), JSON.stringify({ to: ENGINES, kept: 5 }));
   writeFileSync(join(gh, "report.json"), JSON.stringify(reportOf()));
   const start = (): string => {
@@ -150,6 +153,33 @@ describe.skipIf(process.platform === "win32")("the script weekly-data.ts", () =>
     expect(start()).toMatch(/^::warning::The weekly run did not refresh the site.*HTTP 403/m);
     expect(readStamps(readFileSync(join(root, "data", "stamps.json"), "utf8"))).toEqual(stamps);
     expect(existsSync(join(root, "data", "joint", "30.json"))).toBe(false);
+  });
+
+  /** This function puts a full run that skipped a packer on the false site, and a finished shape run of the given engines on the false GitHub. */
+  function withShapes(root: string, gh: string, packing: string): void {
+    const view = { inputs: 10, ranking: [{ rank: 1, group: "holes+corners", members: ["holes+corners", "holes+portfolio"], misses: 10, score: 0 }], byPacker: [{ id: "holes" }], byRouter: [] };
+    writeFileSync(join(root, "data", "joint", "10.json"), JSON.stringify({ run: "10", date: "2026-11-22", corpus: "joint-v2", cover: true, versions: ENGINES, headline: view, stress: view }));
+    writeFileSync(join(gh, "list.json"), "[]");
+    writeFileSync(join(gh, "shapes.json"), JSON.stringify([{ ...weekly(40, "2026-12-15T08:00:00Z"), displayTitle: SHAPE_TITLE }]));
+    writeFileSync(join(gh, "lock.yaml"), ["importers:", "", "  packages/joint:", "    dependencies:", "      '@mark1russell7/highways':", "        version: 0.20.0", "      '@mark1russell7/packing':", `        version: ${packing}`, ""].join("\n"));
+  }
+
+  it("writes the data file of a shape run while a packer waits for a result, and leaves the stamps", () => {
+    const { root, gh, start } = falseSite();
+    withShapes(root, gh, "0.20.0");
+    expect(start()).toMatch(/the site has the shape run 40 of 2026-12-15T08:00:00Z/);
+    expect(JSON.parse(readFileSync(join(root, "data", "joint", "40.json"), "utf8"))).toMatchObject({ run: "40", date: "2026-12-15", item: "shapes", corpus: "joint-v3", short: true, versions: ENGINES });
+    expect(readStamps(readFileSync(join(root, "data", "stamps.json"), "utf8"))).toEqual(stamps);
+    expect(start()).toMatch(/no shape run is new/);
+  });
+
+  it("writes no file for a shape run of other engines, or when it cannot read the lock file", () => {
+    const { root, gh, start } = falseSite();
+    withShapes(root, gh, "0.21.0");
+    expect(start()).toMatch(/the run 40 gives no data, because the shape run has packing 0\.21\.0/);
+    rmSync(join(gh, "lock.yaml"));
+    expect(start()).toMatch(/^::warning::The shape run did not refresh the site.*HTTP 403/m);
+    expect(existsSync(join(root, "data", "joint", "40.json"))).toBe(false);
   });
 
   it("keeps the committed data when the report of the run is bad", () => {

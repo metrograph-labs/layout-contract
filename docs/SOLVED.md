@@ -27,3 +27,7 @@ A region record of an atlas has the optional field `solved` (`SolvedField`). A r
 ```
 
 `checkSolvedProof(value)` gives the faults of the field from JSON. It examines the numbers again: the distance to the bound, or the weeks between the two dates. The field has the date of the newest read, so a reader can tell that a proof is old.
+
+## The regions of the joint sweep
+
+`docs/ATLAS.md` tells how the atlas of the joint space uses the rule. A region is one value of one input feature. The distance is 0.005 of the score of the sweep, the count of weeks is 4, and the largest gap is 7 days. Each night adds one read.

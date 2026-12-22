@@ -54,7 +54,7 @@ A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until th
 | L132 | in progress | P1 | A short run of chosen rows on each engine release, at most one a day. The page reads short runs, and a rule starts them. Next: the workflow that starts the rule |
 | L96 | in progress | P2 | Two named tables of the family `recorded` in `rigor-generators`, with source, license and date, as joint inputs (`joint-v4`) and size choices of the site. Left: a run of `joint-v4`, then the site drops the label "no bench result" |
 | L98 | done | P2 | Bench: run only chosen rows of the cover |
-| L94 | in progress | P1 | Circle items in the joint bench: one shared family and an exact hard rule in the contract (0.4.0), then the joint corpus. Part 1: the array `shapes` of `joint-v3` gives inputs to `hole-degree`, `circle-quasi-physical` and `exact-strip`. Part 2: a cover run of `joint-v3` removes the 3 cover exceptions. Routes read the box until highways routes around the true shape |
+| L94 | in progress | P1 | Circle items in the joint bench: one shared family and an exact hard rule in the contract (0.4.0), then the joint corpus. Part 1: the array `shapes` of `joint-v3` gives inputs to `hole-degree`, `circle-quasi-physical` and `exact-strip`. Part 2: the list of cover exceptions is empty, `joint.fill` reads the area of the true shape, and `route.through.shape` counts the routes through the true circle. Next: a run of `joint-v3` with the circle rows. Routes go around the box until highways routes around the true shape |
 | L158 | in progress | P1 | A packer can give a box another size: `resize` bounds on a box, `w` and `h` on a placement, and the optional hard rule `size-kept` (0.9.6) |
 | L108 | done | P2 | The news of the site holds no typed version. The release page is the one list of versions |
 | L109 | later (parked to 11-11) | P2 | The point where two segments cross has its home in the contract, beside `segmentsCross`, and gives a point exactly when that function is true |
@@ -85,8 +85,8 @@ This order holds after L101 and L147. Each step gives the reason for its place.
 3. L66, size M: an objective spec with compactness first, in tiers, and a term for stability. The first consumer wants compactness first and a stable layout.
 4. L50: refinement after the pack, a physical step. Its bench jobs go to CI beside L66.
 5. L36: efficacy maps on the records after the catch-up. It unblocks L16 and L67.
-6. L12, then L14: terms of the L66 objective in the packer. The packer code goes to `packing`.
-7. L15: one joint search with the L66 objective.
+6. L12, then L14: done on 2026-12-22 as terms of the optimizer (`docs/CO-OPTIMIZATION.md`). They halve the route length, and no arm wins by the pick rule. The code goes to `packing` when an arm wins.
+7. L15: done on 2026-12-22 (`docs/CO-OPTIMIZATION.md`). The search wins on 55 of 60 reads. Next: a sequential arm with the same count of tries.
 8. L62, then L68: the physical layout step, then one optimizer with energy terms. L62 is its first slice.
 
 L67 is later: it needs the models of L36, the spec of L66 and a new page of the site. L34 keeps the part of the contract that it has. The stages of each engine are the work of `packing` and `highways`.
@@ -99,7 +99,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | --- | --- | --- | --- |
 | L36 | blocked by the order after L101 | P1 | Efficacy maps |
 | L40 | later (parked to 11-11) | P2 | Confirm the first joint default |
-| L44 | later (parked to 11-11) | P2 | The atlas of the joint space |
+| L44 | done 12-22 | P2 | The atlas of the joint space (`docs/ATLAS.md`): one file for each epoch, with the theory, the response and the regions, and its part of the site |
 | L61 | later (parked to 11-11) | P2 | Promotion test of the 9 night-1 configs against the default lanes-sides |
 | L62 | code done 12-22 | P1 | Node layout by physics as a joint step: six methods, a warm start and their arms (`docs/CO-OPTIMIZATION.md`, "The placement by physics"). Next: the pairs of the bench, with a new epoch |
 | L72 | done 12-22 | P2 | Neat is a family of objectives, not one (`docs/OBJECTIVE-FAMILIES.md`): three definitions as data, and their leaders on the compare page |
@@ -112,15 +112,15 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 
 | ID | Status | Priority | Title |
 | --- | --- | --- | --- |
-| L12 | blocked by the order after L101 | P1 | Routing-aware placement costs |
-| L14 | blocked by the order after L101 | P1 | Port-aware placement |
-| L15 | blocked by the order after L101 | P1 | Joint search |
-| L16 | blocked by L36 | P1 | A learned selector over the pair |
+| L12 | done | P1 | Routing-aware placement costs |
+| L14 | done | P1 | Port-aware placement |
+| L15 | done | P1 | Joint search |
+| L16 | done 12-22 | P1 | A learned selector over the pair (`docs/SELECTOR.md`): 0.028 over the best single config on held-out specs, 0.208 over the sequential baseline. The sweep reads it again each night |
 | L25 | later | P3 | A cooperative time budget for portfolio() members |
 | L38 | later | P2 | A select rule learned on the joint records |
 | L48 | in progress (the run of the 14 pairs is open) | P2 | Route-first skeleton |
 | L50 | code done 12-22 | P1 | Force-directed refinement after pack: the arm `pull` (`docs/CO-OPTIMIZATION.md`, "The pull after the pack"). Next: the pairs of the bench, with a new epoch |
-| L53 | blocked by the full cover run | P1 | Mark solved regions in the atlas |
+| L53 | done 12-22 | P1 | Mark solved regions in the atlas (`docs/ATLAS.md`): a proof by a bound of the score, or by 4 weeks of one leader. No region is solved yet |
 | L67 | later | P2 | Any objective, answered post hoc by the atlas |
 | L68 | in progress | P2 | One optimizer with pluggable energy terms (`docs/OPTIMIZER.md`): 7 terms, 4 moves and the named strategies as its starts. Next: its pairs in the bench, with a new epoch |
 | L146 | in progress | P2 | `layoutText` gives the visual order of each line from the UAX #9 levels of `@mark1russell7/typeset` |
@@ -129,9 +129,9 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L75 | done 12-22 | P2 | Objectives under an interaction (`docs/OBJECTIVE.md`): the state `highlight`, and the rank of each neat leader in it on the compare page |
 | L76 | in progress | P2 | The orbit of a node (`docs/OBJECTIVE-FAMILIES.md`): the box field `orbit`, its two measures and its cost in an objective are in the contract. Next: `packing` and `highways` read the field |
 | L80 | in progress | P3 | Site forms for packSpace of packing and routeSpace of highways, then drop PACK_EXTRAS |
-| L87 | later | P3 | Move the boxes and the bend points in one pass |
+| L87 | done | P3 | Move the boxes and the bend points in one pass |
 | L88 | in progress | P3 | Compact the layout after the route |
-| L89 | later | P3 | A route demand map in the cost of the packer |
+| L89 | done | P3 | A route demand map in the cost of the packer |
 | L90 | code done 12-22 | P3 | Search the objective against real routes: `searchPlacerObjective`, five folds of families and the arm `objective` (`docs/CO-OPTIMIZATION.md`, "The learned weights") |
 | L91 | code done 12-22 | P3 | Align linked boxes so that the edges are straight: the term, the move and the arm `align` (`docs/CO-OPTIMIZATION.md`, "The alignment") |
 | L92 | code done 12-22 | P3 | A learned route proxy for the placer: `fitRouteProxy` and the arm `proxy` (`docs/CO-OPTIMIZATION.md`, "The learned weights"). The held-out R² is 0.93, and the term `wire` alone has 0.80 |

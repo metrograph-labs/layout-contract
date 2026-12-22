@@ -149,7 +149,7 @@ function qualityOf(rows: readonly Centered[], predicted: readonly number[]): Pro
   return { r2: total === 0 ? 0 : 1 - error / total, rank: ranks.length === 0 ? 0 : mean(ranks) };
 }
 
-const recordOf = (weights: readonly number[]): PlacerWeights => Object.fromEntries(PLACER_TERMS.map((t, i) => [t.id, Number(weights[i]!.toPrecision(6))]));
+const namedWeights = (weights: readonly number[]): PlacerWeights => Object.fromEntries(PLACER_TERMS.map((t, i) => [t.id, Number(weights[i]!.toPrecision(6))]));
 
 /**
  * This function fits the route cost of a placement as a weighted sum of the terms. So the proxy is an energy, and the optimizer reads only the parts of the moved boxes.
@@ -171,7 +171,7 @@ export function fitRouteProxy(samples: readonly PlacerSample[], options: { reado
   });
   const best = tries.reduce((a, b) => (b.quality.r2 > a.quality.r2 ? b : a));
   return {
-    model: { folds: folds.map((families, f) => ({ families, weights: recordOf(best.weights[f]!) })), all: recordOf(fitWeights(rows, best.lambda, terms)) },
+    model: { folds: folds.map((families, f) => ({ families, weights: namedWeights(best.weights[f]!) })), all: namedWeights(fitWeights(rows, best.lambda, terms)) },
     lambda: best.lambda,
     samples: rows.length,
     inputs: new Set(rows.map((r) => r.input)).size,

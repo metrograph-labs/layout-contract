@@ -129,46 +129,80 @@ node scripts/physics-stability.ts --out data/physics-stability.json
 
 Each prediction was in this file before the first run of its arm.
 
-| Id | Confidence | Claim |
-| --- | --- | --- |
-| W1 | 0.65 | On `rows+portfolio`, the arm `wire` has a route length ratio of 0.90 or less. |
-| W2 | 0.55 | On `maxrects-cp+corners`, the ratio of `wire` is from 0.80 to 0.97. |
-| W3 | 0.4 | On `maxrects-cp+corners`, `wire-order` has a lower route length ratio than `wire`. |
-| W4 | 0.35 | On `rows+portfolio`, `wire` wins by the pick rule with a corrected p below 0.05. |
-| W5 | 0.45 | No arm of the two has more hard breaks than its base, summed over the inputs. |
-| P1 | 0.6 | On the two bases, `ports` has a lower route length ratio than `wire`. |
-| P2 | 0.4 | On `maxrects-cp+corners`, the route length ratio of `ports-turn` is lower than the ratio of `ports` by 0.02 or more. |
-| P3 | 0.35 | On the two bases, `ports` has a lower crossings ratio than `wire`. |
-| D1 | 0.5 | On `rows+portfolio`, `demand` has a lower crossings ratio than `wire`. |
-| D2 | 0.55 | On the two bases, `demand` has a higher route length ratio than `wire`. |
-| D3 | 0.4 | On the two bases, `demand` has fewer hard breaks than `wire`, because the edges above the cap are the edges with a way around boxes. |
-| S1 | 0.75 | On the two bases, `search` wins by the pick rule with a corrected p below 0.05. It cannot lose, so this is a claim about the count of the wins. |
-| S2 | 0.5 | On `maxrects-cp+corners`, `search` is better on 60 % or more of the inputs. |
-| S3 | 0.5 | On `rows+portfolio`, the fill ratio of `search` is 1.02 or more. |
-| S4 | 0.55 | `search-routers` is better on more inputs than `search`, summed over the two bases. |
-| S5 | 0.45 | On `rows+portfolio`, the route length ratio of `search` is higher than the ratio of `wire`, because the fill comes before the routes in the pick rule. |
-| R1 | 0.6 | On `rows+portfolio`, the route length ratio of `refine` is from 0.85 to 0.97. |
-| R2 | 0.65 | On `maxrects-cp+corners`, the ratio of `refine` is higher than on `rows+portfolio`, because the boxes have less room. |
-| R3 | 0.7 | On the two bases, the crossings ratio of `refine` is from 0.99 to 1.00. |
-| R4 | 0.7 | `refine` is equal to its base by the pick rule on half of the inputs or more, because no level of the rule reads the route length. |
-| L1 | 0.7 | On `rows+portfolio`, the route length ratio of `pull` is 0.95 or less. |
-| L2 | 0.55 | On `maxrects-cp+corners`, `pull` wins on more inputs by the pick rule than it loses. |
-| L3 | 0.6 | On the two bases, the route length ratio of `pull` is higher than the ratio of `wire`, because `pull` changes no order. |
-| A1 | 0.6 | On the two bases, `align` has a lower `route.turn.mean` ratio than `wire`. |
-| A2 | 0.4 | On the two bases, the `route.turn.mean` ratio of `align` is 0.95 or less. |
-| A3 | 0.65 | On the two bases, `align` has a higher route length ratio than `wire`. |
-| M1 | 0.75 | The held-out R² of the proxy is higher than the R² of `wire` alone. |
-| M2 | 0.5 | On the two bases, `proxy` has a lower route length ratio than `wire`. |
-| M3 | 0.55 | On the two bases, `proxy` has a lower crossings ratio than `wire`. |
-| O1 | 0.5 | On `maxrects-cp+corners`, `objective` has a lower route length ratio than `wire`. |
-| O2 | 0.4 | On the two bases, `objective` has a lower route length ratio than `proxy`. |
-| O3 | 0.6 | The search gives an objective with three terms or fewer on all the families. |
-| Y1 | 0.75 | On `maxrects-cp+corners`, the route length ratio of `physics-stress` is 0.85 or less. |
-| Y2 | 0.5 | On `maxrects-cp+corners`, `physics-stress` has a lower route length ratio than `wire`. |
-| Y3 | 0.35 | On `maxrects-cp+corners`, each of the six methods has a lower gap CV than its base on 80 % of the inputs. |
-| Y4 | 0.6 | `physics-room` has a lower crossings ratio than `physics-stress` on the two bases. |
-| Y5 | 0.45 | With the warm start of `stress`, the median move is under half of the median move with the cold start. |
+| Id | Confidence | Claim | Result |
+| --- | --- | --- | --- |
+| W1 | 0.65 | On `rows+portfolio`, the arm `wire` has a route length ratio of 0.90 or less. | yes, 0.56 |
+| W2 | 0.55 | On `maxrects-cp+corners`, the ratio of `wire` is from 0.80 to 0.97. | no, 0.50: the gain is larger than the claim |
+| W3 | 0.4 | On `maxrects-cp+corners`, `wire-order` has a lower route length ratio than `wire`. | no, 0.60 and 0.50 |
+| W4 | 0.35 | On `rows+portfolio`, `wire` wins by the pick rule with a corrected p below 0.05. | no, the corrected p is 1 |
+| W5 | 0.45 | No arm of the two has more hard breaks than its base, summed over the inputs. | no, on `maxrects-cp+corners` from 247 to 262 and to 301 |
+| P1 | 0.6 | On the two bases, `ports` has a lower route length ratio than `wire`. | yes, 0.53 and 0.56, 0.47 and 0.50 |
+| P2 | 0.4 | On `maxrects-cp+corners`, the route length ratio of `ports-turn` is lower than the ratio of `ports` by 0.02 or more. | no, the difference is 0.002 |
+| P3 | 0.35 | On the two bases, `ports` has a lower crossings ratio than `wire`. | no, not on `maxrects-cp+corners` |
+| D1 | 0.5 | On `rows+portfolio`, `demand` has a lower crossings ratio than `wire`. | yes, 0.480 and 0.497 |
+| D2 | 0.55 | On the two bases, `demand` has a higher route length ratio than `wire`. | no, it is lower on the two bases |
+| D3 | 0.4 | On the two bases, `demand` has fewer hard breaks than `wire`, because the edges above the cap are the edges with a way around boxes. | yes, 429 and 463, 252 and 262 |
+| S1 | 0.75 | On the two bases, `search` wins by the pick rule with a corrected p below 0.05. It cannot lose, so this is a claim about the count of the wins. | yes |
+| S2 | 0.5 | On `maxrects-cp+corners`, `search` is better on 60 % or more of the inputs. | yes, 29 of 30 |
+| S3 | 0.5 | On `rows+portfolio`, the fill ratio of `search` is 1.02 or more. | no, 0.95 |
+| S4 | 0.55 | `search-routers` is better on more inputs than `search`, summed over the two bases. | yes, 56 and 55 inputs |
+| S5 | 0.45 | On `rows+portfolio`, the route length ratio of `search` is higher than the ratio of `wire`, because the fill comes before the routes in the pick rule. | yes, 0.59 and 0.56 |
+| R1 | 0.6 | On `rows+portfolio`, the route length ratio of `refine` is from 0.85 to 0.97. | yes, 0.968 |
+| R2 | 0.65 | On `maxrects-cp+corners`, the ratio of `refine` is higher than on `rows+portfolio`, because the boxes have less room. | yes, 0.980 and 0.968 |
+| R3 | 0.7 | On the two bases, the crossings ratio of `refine` is from 0.99 to 1.00. | yes, 1.00 |
+| R4 | 0.7 | `refine` is equal to its base by the pick rule on half of the inputs or more, because no level of the rule reads the route length. | yes, 22 and 21 of 30 |
+| L1 | 0.7 | On `rows+portfolio`, the route length ratio of `pull` is 0.95 or less. | not read yet |
+| L2 | 0.55 | On `maxrects-cp+corners`, `pull` wins on more inputs by the pick rule than it loses. | not read yet |
+| L3 | 0.6 | On the two bases, the route length ratio of `pull` is higher than the ratio of `wire`, because `pull` changes no order. | not read yet |
+| A1 | 0.6 | On the two bases, `align` has a lower `route.turn.mean` ratio than `wire`. | not read yet |
+| A2 | 0.4 | On the two bases, the `route.turn.mean` ratio of `align` is 0.95 or less. | not read yet |
+| A3 | 0.65 | On the two bases, `align` has a higher route length ratio than `wire`. | not read yet |
+| M1 | 0.75 | The held-out R² of the proxy is higher than the R² of `wire` alone. | not read yet |
+| M2 | 0.5 | On the two bases, `proxy` has a lower route length ratio than `wire`. | not read yet |
+| M3 | 0.55 | On the two bases, `proxy` has a lower crossings ratio than `wire`. | not read yet |
+| O1 | 0.5 | On `maxrects-cp+corners`, `objective` has a lower route length ratio than `wire`. | not read yet |
+| O2 | 0.4 | On the two bases, `objective` has a lower route length ratio than `proxy`. | not read yet |
+| O3 | 0.6 | The search gives an objective with three terms or fewer on all the families. | not read yet |
+| Y1 | 0.75 | On `maxrects-cp+corners`, the route length ratio of `physics-stress` is 0.85 or less. | not read yet |
+| Y2 | 0.5 | On `maxrects-cp+corners`, `physics-stress` has a lower route length ratio than `wire`. | not read yet |
+| Y3 | 0.35 | On `maxrects-cp+corners`, each of the six methods has a lower gap CV than its base on 80 % of the inputs. | not read yet |
+| Y4 | 0.6 | `physics-room` has a lower crossings ratio than `physics-stress` on the two bases. | not read yet |
+| Y5 | 0.45 | With the warm start of `stress`, the median move is under half of the median move with the cold start. | not read yet |
 
 The author of the predictions M and O saw a short training on 11 small inputs first. The author of the predictions L, A and Y saw the energy terms of the 40 inputs first, and the routes of one small input. The claims Y3 and Y5 are older than the code.
 
 The author of the predictions of `refine` saw the route lengths of 26 small layouts before the predictions.
+
+The result is yes for 12 of the 20 claims. The sum of the confidences is 10.6.
+
+## The result
+
+The data is `packages/joint/data/co-arms.json`. It has 30 inputs with one seed each, and 4,000 steps for each arm with local moves. The engines are `packing` 0.20.0 and `highways` 0.20.0.
+
+| Base | Arm | Better, worse, equal | p, corrected | Hard breaks: base, arm | Fill ratio | Route length ratio | Crossings ratio |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `rows+portfolio` | `wire` | 16, 9, 5 | 1 | 516, 463 | 0.92 [0.86, 0.97] | 0.56 [0.45, 0.69] | 0.50 [0.36, 0.67] |
+| `rows+portfolio` | `wire-order` | 9, 6, 15 | 1 | 516, 472 | 0.94 [0.84, 1.04] | 0.68 [0.55, 0.82] | 0.64 [0.51, 0.81] |
+| `rows+portfolio` | `ports` | 15, 10, 5 | 1 | 516, 466 | 0.92 [0.86, 0.98] | 0.53 [0.42, 0.66] | 0.49 [0.34, 0.66] |
+| `rows+portfolio` | `ports-turn` | 15, 11, 4 | 1 | 516, 475 | 0.91 [0.85, 0.97] | 0.52 [0.40, 0.65] | 0.49 [0.34, 0.68] |
+| `rows+portfolio` | `demand` | 16, 10, 4 | 1 | 516, 429 | 0.93 [0.88, 0.97] | 0.52 [0.40, 0.67] | 0.48 [0.35, 0.64] |
+| `rows+portfolio` | `search` | 26, 0, 4 | below 0.0001 | 516, 258 | 0.94 [0.86, 1.03] | 0.59 [0.41, 0.84] | 0.54 [0.38, 0.73] |
+| `rows+portfolio` | `search-routers` | 27, 0, 3 | below 0.0001 | 516, 69 | 1.00 [0.93, 1.05] | 0.74 [0.58, 0.97] | 0.64 [0.46, 0.87] |
+| `rows+portfolio` | `refine` | 4, 4, 22 | 1 | 516, 517 | 1.01 [1.00, 1.02] | 0.97 [0.93, 1.00] | 1.00 [1.00, 1.00] |
+| `maxrects-cp+corners` | `wire` | 18, 7, 5 | 0.52 | 247, 262 | 0.97 [0.91, 1.02] | 0.50 [0.39, 0.62] | 0.48 [0.37, 0.60] |
+| `maxrects-cp+corners` | `wire-order` | 13, 8, 9 | 1 | 247, 301 | 1.04 [0.95, 1.13] | 0.60 [0.49, 0.72] | 0.61 [0.50, 0.74] |
+| `maxrects-cp+corners` | `ports` | 17, 9, 4 | 1 | 247, 240 | 0.97 [0.90, 1.02] | 0.47 [0.36, 0.59] | 0.49 [0.39, 0.61] |
+| `maxrects-cp+corners` | `ports-turn` | 16, 11, 3 | 1 | 247, 240 | 0.95 [0.88, 1.00] | 0.46 [0.35, 0.59] | 0.50 [0.39, 0.63] |
+| `maxrects-cp+corners` | `demand` | 18, 9, 3 | 1 | 247, 252 | 0.95 [0.90, 0.99] | 0.48 [0.36, 0.61] | 0.45 [0.34, 0.58] |
+| `maxrects-cp+corners` | `search` | 29, 0, 1 | below 0.0001 | 247, 67 | 1.26 [1.12, 1.44] | 0.57 [0.39, 0.80] | 0.54 [0.38, 0.72] |
+| `maxrects-cp+corners` | `search-routers` | 29, 0, 1 | below 0.0001 | 247, 62 | 1.26 [1.12, 1.43] | 0.70 [0.53, 0.92] | 0.70 [0.52, 0.94] |
+| `maxrects-cp+corners` | `refine` | 6, 3, 21 | 1 | 247, 248 | 1.01 [1.00, 1.02] | 0.98 [0.95, 1.00] | 1.00 [1.00, 1.00] |
+
+- **The terms of the routes give shorter routes, but no win by the pick rule.** The arms `wire`, `ports` and `demand` make the routes approximately half as long, with half of the crossings. The fill goes down 3 to 8 %. The pick rule reads the hard breaks and the fill before the crossings, and it does not read the route length.
+- **The joint search wins on almost each input.** On `maxrects-cp+corners`, the fill is 26 % higher, and the routes are 43 % shorter. The hard breaks go from 247 to 67. A try stays only when the pick rule calls it better, so the search cannot lose.
+- **The joint search uses 40 packs and 40 routes for each input, and its base uses one of each.** This read has no sequential arm with the same count of tries. So it does not tell how much of the gain comes from the tries alone.
+- **The choice of the router helps one base.** On `rows+portfolio`, the hard breaks are 69 with the choice and 258 without it. On `maxrects-cp+corners`, the two arms are almost equal, and the routes are longer with the choice.
+- **A turn of a box adds little to the ports.** The two arms with ports have almost the same ratios.
+- **The refinement gives 2 to 3 % shorter routes with the same crossings.** Most layouts are too dense for a large move. In 4 results, one edge more is above the cap of the stretch. The cap compares the route length with the direct distance, and that distance gets shorter too.
+
+A default does not change from this read. The read has one seed and 30 families, and the arms are not pairs of the bench.
