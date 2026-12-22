@@ -1,11 +1,11 @@
 // The two joint stability measures on change pairs (`docs/JOINT-MEASURES.md`).
 // A change pair is a base input and its variant with one box more. The config packs and routes the two inputs, and the measures read the moves of all that stays.
-import { frechet } from "@mark1russell7/highways";
-import type { LayoutInput, StrategyConfig } from "@mark1russell7/layout-contract";
+import { JOINT_MOVED_MIN, type LayoutInput, type StrategyConfig } from "@mark1russell7/layout-contract";
 import { deriveSeed, random } from "@mark1russell7/rigor-generators";
 import { mean } from "@mark1russell7/rigor-statistics";
 import { hashOf } from "./corpus.ts";
 import { placementFacts, type JointRoute } from "./joint-measures.ts";
+import { stabilityMoves } from "./pair-stability.ts";
 import { pairRuns, type PairRun, type RunOptions } from "./runner.ts";
 import { configRun } from "./space.ts";
 
@@ -21,9 +21,6 @@ export interface JointStability {
   readonly moved: number;
   readonly stays: number;
 }
-
-/** The value of `joint.stability.movedMin`: the smallest move of a moved box or edge, in the unit `W`. */
-export const MOVED_MIN = 0.01;
 
 /** A change pair: the base input, and its variant with one box more. */
 export interface ChangePair {
@@ -63,20 +60,9 @@ export function jointStability(base: JointLayout, variant: JointLayout): JointSt
   const { container, boxes } = base.input;
   const width = (container?.fixed === "width" || container?.fixed === "size" ? container.w : undefined) ?? placementFacts(boxes, []).bounds?.w ?? 0;
   if (!(width > 0)) return undefined;
-  const places = new Map(boxes.map((b) => [b.id, b]));
-  const paths = new Map(base.routes.map((r) => [r.edge, r.points]));
-  const moves = [
-    ...variant.input.boxes.flatMap((b) => {
-      const old = places.get(b.id);
-      return old?.x === undefined || old.y === undefined || b.x === undefined || b.y === undefined ? [] : [Math.hypot(b.x - old.x, b.y - old.y)];
-    }),
-    ...variant.routes.flatMap((r) => {
-      const old = paths.get(r.edge);
-      return old === undefined || old.length === 0 || r.points.length === 0 ? [] : [frechet(old, r.points)];
-    }),
-  ].map((m) => m / width);
+  const moves = stabilityMoves({ boxes, routes: base.routes }, { boxes: variant.input.boxes, routes: variant.routes }).map((m) => m / width);
   if (moves.length === 0) return undefined;
-  return { mean: mean(moves), moved: moves.filter((m) => m > MOVED_MIN).length / moves.length, stays: moves.length };
+  return { mean: mean(moves), moved: moves.filter((m) => m > JOINT_MOVED_MIN).length / moves.length, stays: moves.length };
 }
 
 /** This function gives the layout of a run, or `undefined` for a skipped pair. */

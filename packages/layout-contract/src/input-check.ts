@@ -40,7 +40,7 @@ function entriesOf(list: unknown, name: string, entry: string, problems: string[
  * A value of a wrong type gives a problem, not a throw.
  *
  * - **The boxes.** Each box has a string id of its own and a positive finite size. A position is finite, and a locked box has one.
- *   A margin is one number or four sides, each of 0 or more. A shape is a region (`regionProblems`), and it agrees with `shapeKind`. A `resize` is good (`resizeProblems`).
+ *   A margin and an orbit are one number or four sides, each of 0 or more. A shape is a region (`regionProblems`), and it agrees with `shapeKind`. A `resize` is good (`resizeProblems`).
  * - **The ports.** Each port has a string id. A `side` is one of `SIDES`, and a fixed port is on the border of its box.
  *   A port with `along` and no `side`, with `x` or `y`, or with a value outside [0, 1] is a problem.
  * - **The container.** `fixed` is `size`, `width`, `height` or `none`. Each fixed side of a container without a shape has a value. The sizes are over 0, and the inset is 0 or more.
@@ -65,7 +65,7 @@ export function checkInput(input: LayoutInput): readonly string[] {
     const sized = numberProblems(box, ["w", "h"], "positive", at).length === 0;
     if (!sized) problems.push(`${at}: the size is not positive and finite`);
     if (box["locked"] === true && (box["x"] === undefined || box["y"] === undefined)) problems.push(`${at}: a locked box has no position`);
-    problems.push(...numberProblems(box, given(box, ["x", "y"]), "finite", at), ...marginProblems(box["margin"], at));
+    problems.push(...numberProblems(box, given(box, ["x", "y"]), "finite", at), ...marginProblems(box["margin"], at), ...marginProblems(box["orbit"], at, "orbit"));
     const shape = box["shape"] === undefined ? [] : regionProblems(box["shape"], at);
     const kind = shape.length > 0 ? undefined : shapeKindProblem(box as unknown as LayoutBox);
     problems.push(...shape, ...(kind === undefined ? [] : [kind]));
@@ -94,11 +94,11 @@ export function checkInput(input: LayoutInput): readonly string[] {
   return problems;
 }
 
-/** This function gives the problems of a margin: one number of 0 or more, or a record with such a number for each side. */
-function marginProblems(margin: unknown, at: string): string[] {
+/** This function gives the problems of a margin or an orbit. A good value is one number of 0 or more, or a record with such a number for each side. */
+function marginProblems(margin: unknown, at: string, field: "margin" | "orbit" = "margin"): string[] {
   if (margin === undefined) return [];
-  if (isRecord(margin)) return numberProblems(margin, SIDES, "zero", `${at} margin`);
-  return numberProblems({ margin }, ["margin"], "zero", at);
+  if (isRecord(margin)) return numberProblems(margin, SIDES, "zero", `${at} ${field}`);
+  return numberProblems({ [field]: margin }, [field], "zero", at);
 }
 
 /** This function gives the problems of the side and the point of a port. A port can have only `x` or only `y`. */

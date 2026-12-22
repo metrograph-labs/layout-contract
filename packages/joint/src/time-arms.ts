@@ -5,7 +5,8 @@ import { pooledVerdict, type JobRecords, type TimeOutcome, type TimeVerdict } fr
 import type { FreshOptions, FreshRecord, FreshRun, FreshSkip } from "@mark1russell7/rigor-bench/fresh";
 import { BASELINE } from "./analysis.ts";
 import { iterEntries, laneEntries } from "./lanes.ts";
-import { PACK_ENTRIES, PAIR_SEPARATOR, pairId, ROUTERS, type RunOptions } from "./runner.ts";
+import { pairId, partsOfPair } from "./pair-id.ts";
+import { PACK_ENTRIES, ROUTERS, type RunOptions } from "./runner.ts";
 
 /** The settings of the time arms of a bench. Each value is a named setting, and the result writes each value that it uses. */
 export interface TimeSettings {
@@ -119,10 +120,10 @@ export function timeRunOptions(pair: string): RunOptions {
   if (lane !== undefined) return { packs: [], routers: [], pairs: [pair], lanes: [lane] };
   const iter = iterEntries().find((i) => pairId(i.id, i.router) === pair);
   if (iter !== undefined) return { packs: [], routers: [], pairs: [pair], iterate: [iter] };
-  const cut = pair.lastIndexOf(PAIR_SEPARATOR);
-  const pack = PACK_ENTRIES.find((p) => p.id === pair.slice(0, cut));
-  const router = pair.slice(cut + 1);
-  if (cut < 0 || pack === undefined || !ROUTERS.includes(router)) throw new RangeError(`The entry "${pair}" is not a pair of the joint bench, a lane pair or an iteration pair.`);
+  const parts = partsOfPair(pair);
+  const pack = PACK_ENTRIES.find((p) => p.id === parts.pack);
+  const { router } = parts;
+  if (pack === undefined || !ROUTERS.includes(router)) throw new RangeError(`The entry "${pair}" is not a pair of the joint bench, a lane pair or an iteration pair.`);
   return { packs: [pack], routers: [router], pairs: [pair] };
 }
 

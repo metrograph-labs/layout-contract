@@ -1,12 +1,14 @@
 // The tests of the counts of the compare page.
 import { readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { coverEntries, PACK_ENTRIES } from "@layout-contract/joint/browser";
 import { describe, expect, it } from "vitest";
+import { PACK_NEEDS } from "./catalog.ts";
 import { compareCountsHtml } from "./compare-counts.ts";
 import type { JointData } from "./data.ts";
 import { keyedRouterNames, registryIds } from "./engines.ts";
 import { countSources } from "./kpi.ts";
-import { compareCounts, type PinnedEngines } from "./run-counts.ts";
+import { compareCounts, coverageFaults, type PinnedEngines } from "./run-counts.ts";
 
 const run = (more: Partial<JointData> & { packers: readonly string[]; routers: readonly string[] }): JointData =>
   ({ run: "42", date: "2026-11-22", corpus: "joint-v2", cover: true, pairs: 1690, versions: { packing: "0.19.0", highways: "0.19.3" }, headline: { inputs: 0, ranking: [] }, stress: { inputs: 0, ranking: [], byPacker: more.packers.map((id) => ({ id })), byRouter: more.routers.map((id) => ({ id })) }, ...more }) as unknown as JointData;
@@ -49,6 +51,34 @@ describe("compareCounts", () => {
       expect(e.measured + e.excluded.length).toBe(e.of);
       expect(e.measured).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("coverageFaults", () => {
+  it("names each strategy with no result, and accepts a named exception", () => {
+    const all = compareCounts([run({ packers: ["rows"], routers: ["corners", "steiner"] })], countSources([run({ packers: ["rows"], routers: ["corners", "steiner"] })], { about: { packing: { rows: "", shelf: "", beam: "" }, highways: {} } }, entries, pinned.names.highways), { ...pinned, versions: { packing: "0.19.0", highways: "0.19.3" } })!;
+    expect(coverageFaults(all, { shelf: "a", beam: "b" })).toEqual(["trunks of highways 0.19.3 has no result, and no exception names it"]);
+    expect(coverageFaults(all, { shelf: "a", beam: "b", trunks: "c" })).toEqual([]);
+    expect(coverageFaults(all, { shelf: "a", beam: "b", trunks: "c", rows: "d" })).toEqual(["the exception rows has a result, or no engine has it"]);
+  });
+
+  it("gives no fault for an engine whose run has another version", () => {
+    expect(coverageFaults(counts([run({ packers: ["rows", "shelf", "beam"], routers: [] })])!, { gone: "a" })).toEqual([]);
+  });
+
+  it("finds no fault in the stored runs, with the packers that need a special input as the only exceptions", () => {
+    const dir = new URL("../data/joint/", import.meta.url);
+    const files = readdirSync(dir).filter((n) => n.endsWith(".json")).map((n) => JSON.parse(readFileSync(new URL(n, dir), "utf8")) as JointData);
+    const names = { packing: registryIds().packing, highways: keyedRouterNames() };
+    const about = { packing: Object.fromEntries(names.packing.map((n) => [n, ""])), highways: {} };
+    const require = createRequire(import.meta.url);
+    const version = (name: string): string => (require(`@mark1russell7/${name}/package.json`) as { version: string }).version;
+    const versions = { packing: version("packing"), highways: version("highways") };
+    const read = (list: readonly JointData[]) => compareCounts(list, countSources(list, { about }, [...PACK_ENTRIES, ...coverEntries()], names.highways), { names, versions })!;
+    expect(coverageFaults(read(files), PACK_NEEDS)).toEqual([]);
+    // The same runs without the rows of one keyed router do not land.
+    const cut = files.map((f) => ({ ...f, stress: { ...f.stress, byRouter: f.stress.byRouter.filter((r) => r.id !== "corridors+stretch") } }));
+    if (read(files).engines[1]!.used === versions.highways) expect(coverageFaults(read(cut), PACK_NEEDS)).toEqual([`corridors+stretch of highways ${versions.highways} has no result, and no exception names it`]);
   });
 });
 

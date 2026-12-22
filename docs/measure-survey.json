@@ -75,6 +75,84 @@
           "direction": "lower",
           "min": 0,
           "max": null
+        },
+        {
+          "id": "structure.bundle.purity",
+          "unit": "share",
+          "direction": "higher",
+          "family": "structure",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "id": "structure.groups.silhouette",
+          "unit": "no unit",
+          "direction": "higher",
+          "family": "structure",
+          "min": -1,
+          "max": 1
+        },
+        {
+          "id": "structure.neighbors.kept",
+          "unit": "share",
+          "direction": "higher",
+          "family": "structure",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "id": "structure.node.angle",
+          "unit": "share",
+          "direction": "higher",
+          "family": "structure",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "id": "structure.node.crossings",
+          "unit": "count",
+          "direction": "lower",
+          "family": "structure",
+          "min": 0,
+          "max": null,
+          "states": [
+            "highlight"
+          ]
+        },
+        {
+          "id": "structure.node.ink",
+          "unit": "layout units",
+          "direction": "lower",
+          "family": "structure",
+          "min": 0,
+          "max": null
+        },
+        {
+          "id": "structure.node.shared",
+          "unit": "share",
+          "direction": "lower",
+          "family": "structure",
+          "min": 0,
+          "max": 1,
+          "states": [
+            "highlight"
+          ]
+        },
+        {
+          "id": "structure.orbit.boxes",
+          "unit": "share",
+          "direction": "lower",
+          "family": "structure",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "id": "structure.orbit.lines",
+          "unit": "share",
+          "direction": "lower",
+          "family": "structure",
+          "min": 0,
+          "max": 1
         }
       ]
     },

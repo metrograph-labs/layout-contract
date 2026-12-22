@@ -13,6 +13,7 @@ import {
 } from "@mark1russell7/layout-contract";
 import { deriveSeed } from "@mark1russell7/rigor-generators";
 import { configFactor } from "./config-cost.ts";
+import { wrapperFactor } from "./wrapper-factor.ts";
 import { iterPlanPairs } from "./lanes.ts";
 import { stratumTarget, type StratumTarget } from "./option-floor.ts";
 import { HEADLINE, PICK_LEVELS, pickValues } from "./pick.ts";
@@ -241,10 +242,11 @@ export function sampleConfigs(options: SampleConfigsOptions, space: StrategySpac
  * This function gives the planned cost of one config on one input in milliseconds. It is one pair and the lane passes, times the margin of the spec.
  * An iteration config also has the cost of its chain: `iterPlanPairs`, 3 pairs for each round.
  * The cost factor of the pack entry and the router of the run (`configFactor`) multiplies the cost.
+ * A sampled wrapper has no cost factor of its own, so `wrapperFactor` multiplies the cost too.
  */
-export function jobCost(run: Pick<ConfigRun, "passes"> & Partial<Pick<ConfigRun, "iter" | "pack" | "router">>, input: Pick<SweepInput, "spec" | "boxes" | "edges">): number {
+export function jobCost(run: Pick<ConfigRun, "passes"> & Partial<Pick<ConfigRun, "iter" | "pack" | "router" | "packEntry">>, input: Pick<SweepInput, "spec" | "boxes" | "edges">): number {
   const pairs = 1 + (run.iter === undefined ? 0 : iterPlanPairs([run.iter]));
-  return plannedCost(input.spec, input.boxes, input.edges, pairs, run.passes) * configFactor(run);
+  return plannedCost(input.spec, input.boxes, input.edges, pairs, run.passes) * configFactor(run) * wrapperFactor(run.packEntry?.config);
 }
 
 /**
