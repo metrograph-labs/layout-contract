@@ -431,6 +431,27 @@ export function efficacyMap(source: EfficacySource, options: EfficacyOptions = {
   };
 }
 
+/** The maps of one night. `map` is absent when the state cannot give them, and `line` then has the reason. */
+export interface NightEfficacy {
+  readonly map?: EfficacyMap;
+  /** The line of the page of the night. */
+  readonly line: string;
+}
+
+/**
+ * This function makes the maps of a night and the line of its page. An error of `efficacyMap` does not stop the night: the line has its message, and the epoch keeps its last map.
+ */
+export function nightEfficacy(source: EfficacySource, options: EfficacyOptions = {}): NightEfficacy {
+  try {
+    const map = efficacyMap(source, options);
+    const wins = (reference: EfficacyReference): number => map.regions.reduce((s, r) => s + r.versus.filter((v) => v.reference === reference && v.verdict === "win").length, 0);
+    const stable = source.stability?.epoch === map.epoch ? `The stability read has ${Object.keys(source.stability.configs).length} configs on ${source.stability.inputs.length} change pairs.` : "There is no stability read of this epoch.";
+    return { map, line: `Efficacy maps: ${map.configs} configs on ${map.specs} specs, ${map.tests} tests. Wins over the best single config: ${wins("best")}, over the incumbent: ${wins("incumbent")}. ${stable}` };
+  } catch (error) {
+    return { line: `Efficacy maps: no map of this night. ${error instanceof Error ? error.message : String(error)}` };
+  }
+}
+
 const d4 = (x: number): string => x.toFixed(4);
 const ci = (v: EfficacyInterval, f: (x: number) => string = d4): string => `${f(v.estimate)} [${f(v.low)}, ${f(v.high)}]`;
 const table = (head: readonly string[], rows: readonly (readonly string[])[]): string[] => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${r.join(" | ")} |`)];

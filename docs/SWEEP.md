@@ -325,7 +325,8 @@ The limits of the bound:
 
 ```text
 index.json                         the epochs, with the latest epoch, its nights, the missing jobs of its last night and its status counts
-epochs/<epoch>/state.json          the configs, their status and the values of each input
+epochs/<epoch>/state.json          the configs, their status, and the values and the times of each input
+epochs/<epoch>/efficacy.json       the efficacy maps after the last night with a map
 epochs/<epoch>/summary.json        the cumulative summary as a table
 epochs/<epoch>/nights/<date>.json  the facts of each night: the rounds, the race, the shards and the drift
 epochs/<epoch>/surrogate-trend.jsonl  the trend of the coverage surrogate: one record of each night
@@ -682,6 +683,62 @@ These claims are from before the first run, on the epoch `joint-v2_packing-0.20.
 | 6. The front of the score and the time has 12 configs or fewer. | 70 % |
 | 7. The incumbent is not on that front. | 60 % |
 | 8. A config with a better mean score has a larger move after a change: the rank correlation of the two is above 0. | 60 % |
+
+### The first result
+
+The first maps read the epoch of the prediction, after the night of 2026-12-21: 147 configs on 222 headline inputs of 74 specs. 16 more configs miss an input, so they are not in the maps. The family has 59 tests, and 26 regions have no read.
+
+**No region is a win over the best single config.** That config is `tabu-maxrects-bl-k16+corners sides p1 c2 s4 k9`, with the mean score 0.4159. A selector on these features thus has no proven gain over one config.
+
+**Four regions are a win over the incumbent:**
+
+| Region | Specs | Config | Gain and corrected interval | Held-out gain | Corrected p |
+|---|---|---|---|---|---|
+| `ports = sides` | 23 | `tabu-maxrects-bl-k16+corners sides p1 c2 s4 k9` | 0.172 [0.028, 0.317] | 0.127 | 0.016 |
+| `sizes = bimodal` | 14 | `genetic-maxrects-bl-k16+corners max p1 c4 s6 k2` | 0.226 [0.088, 0.363] | 0.226 | 0.042 |
+| `sizes = heavyTail` | 15 | `select+corners` | 0.226 [0.066, 0.387] | 0.226 | 0.003 |
+| `spacing = both` | 26 | `tabu-maxrects-bl-k16+corners sides p1 c2 s4 k9` | 0.139 [0.015, 0.263] | 0.110 | 0.006 |
+
+Two more regions gain over the incumbent, but their folds do not agree on one config: `kind = rect-grid` and `obstacleMove = fixed`. Over all inputs, the best single config gains 0.087 [-0.026, 0.200] over the incumbent. This is a tie.
+
+The front of the score and the time has 6 configs. `select+corners` has 94 % of the best mean score in 15 % of its time (128 ms against 844 ms).
+
+The score of the prediction:
+
+| Claim | Result |
+|---|---|
+| 1. No win over the best single config. | True: 0. |
+| 2. At most 3 wins over the best single config. | True: 0. |
+| 3. At least 5 wins over the incumbent. | False: 4. |
+| 4. The median held-out R² of the score fits is 0.3 or more. | True: 0.33, over 12 configs. |
+| 5. The count or the edge density has the largest spread of effects. | True: the count, 0.168. The board kind is second, 0.134. |
+| 6. The front has 12 configs or fewer. | True: 6. |
+| 7. The incumbent is not on the front. | True. |
+| 8. A better mean score goes with a larger move. | Not decided. See below. |
+
+Claim 8 did not name its configs, and that is a fault of the claim. The rank correlation is 0.37 over the 13 configs of the stability read, and those configs are not a random sample. Over all 147 configs, on the 21 change pairs with 10 boxes or fewer, it is 0.00. So there is no sign of a relation.
+
+### The limits of the maps
+
+- **The features overlap.** `obstacles = none` and `obstacleMove = -` are the same specs, and they count as two regions. This makes Holm more careful, and not less careful. The rule keeps them, because a change of the family after the result is not honest.
+- **A region is one value of one feature.** The maps do not read a pair of features. 26 regions of one feature have too few specs, and a pair has fewer.
+- **The time is the milliseconds of the CI runners.** The summary has one sum for each board kind, so the bootstrap of a front does not draw the time. The state keeps the time of each input in the field `times`, from the first night after this change. The fits of the time start when each config of the report has its times.
+- **The fits of the stability explain almost nothing.** Their held-out R² is between -0.005 and 0.069. So the features do not tell which inputs move much.
+
+### The stability read
+
+`scripts/stability.ts` makes the read, and `packages/joint/data/stability.json` keeps it. The read has the 58 headline inputs of seed 1 with 100 boxes or fewer. Each input gives one change pair: the input without one box, and the input. The configs are those of the report and of the front of all inputs. The two measures are `joint.stability.mean` and `joint.stability.moved` of the measure registry.
+
+The read took 215 s on one core. By this rate, all 147 configs on the same inputs take approximately 40 minutes, so the read has the short list. A read counts only for its own epoch. In a new epoch, the maps have no stability until a person makes the read again:
+
+```sh
+node scripts/efficacy.ts <state.json> <summary.json> corpus/joint-v2/corpus.json <out>
+node scripts/stability.ts <state.json> data/stability.json --configs=<out>/efficacy.json
+```
+
+### The maps of each night
+
+The command `summarize` makes the maps after each night, in approximately 8 s. It writes them to `epochs/<epoch>/efficacy.json` on the branch `sweep-data`, and the page of the night has one line about them. When the state cannot give a map, the line has the reason. The night does not stop, and the file of the last map stays. On the first nights of an epoch, no config has each value, so there is no map.
 
 ## The cost model
 

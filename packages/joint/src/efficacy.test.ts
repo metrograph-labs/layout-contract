@@ -2,7 +2,7 @@ import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import type { JointManifest } from "./corpus.ts";
 import { readEfficacyMap, type EfficacyMap } from "./efficacy-file.ts";
-import { efficacyMap, efficacyMarkdown, effectSpreads, verdictOf, type EfficacyOptions, type EfficacySource } from "./efficacy.ts";
+import { efficacyMap, efficacyMarkdown, effectSpreads, nightEfficacy, verdictOf, type EfficacyOptions, type EfficacySource } from "./efficacy.ts";
 import type { SweepState } from "./night.ts";
 import { JOINT_SPACE } from "./space.ts";
 import type { StabilityRead } from "./stability-file.ts";
@@ -101,6 +101,24 @@ describe("the win regions", () => {
     expect(efficacyMap(source, FAST)).toEqual(first);
     source.state.values["inc"]![0] = null;
     expect(() => efficacyMap(source, FAST)).toThrow(RangeError);
+  });
+});
+
+describe("the maps of a night", () => {
+  it("give the map and a line with the wins, and the stability scope", () => {
+    const source = sourceOf({ inc: () => 0.4, wide: () => 0.5 });
+    const night = nightEfficacy(source, FAST);
+    expect(night.map).toEqual(efficacyMap(source, FAST));
+    expect(night.line).toMatch(/^Efficacy maps: 2 configs on 72 specs, 13 tests\. Wins over the best single config: 0, over the incumbent: \d+\./);
+    expect(night.line).toContain("There is no stability read of this epoch.");
+  });
+
+  it("give no map and the reason when no config has each value, so the night goes on", () => {
+    const source = sourceOf({ inc: () => 0.4, wide: () => 0.5 });
+    for (const values of Object.values(source.state.values)) values[0] = null;
+    const night = nightEfficacy(source, FAST);
+    expect(night.map).toBeUndefined();
+    expect(night.line).toBe("Efficacy maps: no map of this night. efficacyMap: 0 configs have a value on each headline input. The maps need 2 or more.");
   });
 });
 

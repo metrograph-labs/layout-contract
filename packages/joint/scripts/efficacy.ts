@@ -1,4 +1,4 @@
-// The efficacy maps of an epoch (`docs/SWEEP.md`, "Efficacy maps", roadmap item L36).
+// The efficacy maps of an epoch (`docs/SWEEP.md`, "Efficacy maps").
 //
 //   node scripts/efficacy.ts <state.json> <summary.json> <corpus.json> <out dir> [stability.json]
 //
