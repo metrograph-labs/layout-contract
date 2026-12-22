@@ -62,6 +62,41 @@ The arm `refine` starts after the route. `refineLayout` moves the boxes and the 
 - A dense layout has no room for a move, so the pass then gives the layout of the pair.
 - The pass does not take a container with a shape, a box in another box, or a layout above the limit of the compaction.
 
+### The pull after the pack
+
+The arm `pull` packs with the packer of its base. Then it moves each box along its free space toward the boxes that it links to. It is the strategy `relax` of `packing` with the option `pull` and no spread.
+
+- A move makes no new overlap, and the frame of the packer stays. So the fill of the containers with a fixed frame does not change.
+- The arm has no search and no random draw. It costs one pack and at most 16 rounds.
+- The strategy needs a fixed side. So a container with two free sides gets the width of the packed layout.
+
+### The placement by physics
+
+`physicsLayout` in `packages/joint/src/physics.ts` places the boxes by the edges, and not only by the free space. A method gives a target for the center of each box. The arm `physics-<method>` uses one method:
+
+| Method | What it does |
+| --- | --- |
+| `stress` | The distance of two boxes follows the count of the steps between them (Gansner, Koren and North 2004). |
+| `constrained` | It is `stress`, and each sweep also pushes the overlaps apart (after Dwyer, Koren and Marriott 2006). |
+| `kamada-kawai` | The box with the largest spring force moves first (Kamada and Kawai 1989). |
+| `spring-electrical` | Each edge pulls, and each pair of boxes pushes (Fruchterman and Reingold 1991). |
+| `forceatlas2` | The push of a box grows with the count of its edges (Jacomy and others 2014). |
+| `multilevel` | It lays out a small graph of groups first, and then the groups open again (Walshaw 2003). |
+
+- The start is spectral: the two largest directions of the graph distances. It reads no random number, so the same input gives the same layout.
+- The targets go into the frame of the packer. An axis that is too long gets a smaller scale.
+- Then the strategy `force` of `packing` pushes the overlaps apart. Most frames of a packer have no room for that. The boxes of the packed layout then move toward their targets with `optimizePack`.
+- The trace stage `physics` has the measure `physics.force`. It is 1 when `force` removed the overlaps, and 0 when the moves did it.
+- The option `room` makes each free side of the frame longer. The arm `physics-room` is `stress` with the room 1.25.
+- The option `from` takes an earlier layout. This is the warm start for an input that changes a little.
+
+`physicsStability` compares the two starts. The input gets one box more, and the value is the move of the boxes that stay, after the best alignment (`procrustesOf`):
+
+```sh
+cd packages/joint
+node scripts/physics-stability.ts --out data/physics-stability.json
+```
+
 ## The predictions
 
 Each prediction was in this file before the first run of its arm.
@@ -88,5 +123,15 @@ Each prediction was in this file before the first run of its arm.
 | R2 | 0.65 | On `maxrects-cp+corners`, the ratio of `refine` is higher than on `rows+portfolio`, because the boxes have less room. |
 | R3 | 0.7 | On the two bases, the crossings ratio of `refine` is from 0.99 to 1.00. |
 | R4 | 0.7 | `refine` is equal to its base by the pick rule on half of the inputs or more, because no level of the rule reads the route length. |
+| L1 | 0.7 | On `rows+portfolio`, the route length ratio of `pull` is 0.95 or less. |
+| L2 | 0.55 | On `maxrects-cp+corners`, `pull` wins on more inputs by the pick rule than it loses. |
+| L3 | 0.6 | On the two bases, the route length ratio of `pull` is higher than the ratio of `wire`, because `pull` changes no order. |
+| Y1 | 0.75 | On `maxrects-cp+corners`, the route length ratio of `physics-stress` is 0.85 or less. |
+| Y2 | 0.5 | On `maxrects-cp+corners`, `physics-stress` has a lower route length ratio than `wire`. |
+| Y3 | 0.35 | On `maxrects-cp+corners`, each of the six methods has a lower gap CV than its base on 80 % of the inputs. |
+| Y4 | 0.6 | `physics-room` has a lower crossings ratio than `physics-stress` on the two bases. |
+| Y5 | 0.45 | With the warm start of `stress`, the median move is under half of the median move with the cold start. |
+
+The author of the predictions L and Y saw some values before the predictions: the straight lengths on one packer, and the routes of one small input. The claims Y3 and Y5 are older than the code.
 
 The author of the predictions of `refine` saw the route lengths of 26 small layouts before the predictions.

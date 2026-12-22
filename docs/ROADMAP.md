@@ -101,7 +101,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L40 | later (parked to 11-11) | P2 | Confirm the first joint default |
 | L44 | later (parked to 11-11) | P2 | The atlas of the joint space |
 | L61 | later (parked to 11-11) | P2 | Promotion test of the 9 night-1 configs against the default lanes-sides |
-| L62 | blocked by L52 and L61 | P1 | Node layout by physics as a joint step |
+| L62 | code done 12-22 | P1 | Node layout by physics as a joint step: six methods, a warm start and their arms (`docs/CO-OPTIMIZATION.md`, "The placement by physics"). Next: the pairs of the bench, with a new epoch |
 | L72 | done 12-22 | P2 | Neat is a family of objectives, not one (`docs/OBJECTIVE-FAMILIES.md`): three definitions as data, and their leaders on the compare page |
 | L73 | done 12-22 | P2 | Clarity of structure: 3 macro and 4 micro measures in the registry, the objective `clarity`, and a choice on the compare page |
 | L127 | done | P1 | The page says that the data is current at the start of a run, and what it does not know |
@@ -119,7 +119,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L25 | later | P3 | A cooperative time budget for portfolio() members |
 | L38 | later | P2 | A select rule learned on the joint records |
 | L48 | in progress (the run of the 14 pairs is open) | P2 | Route-first skeleton |
-| L50 | blocked by the order after L101 | P1 | Force-directed refinement after pack |
+| L50 | code done 12-22 | P1 | Force-directed refinement after pack: the arm `pull` (`docs/CO-OPTIMIZATION.md`, "The pull after the pack"). Next: the pairs of the bench, with a new epoch |
 | L53 | blocked by the full cover run | P1 | Mark solved regions in the atlas |
 | L67 | later | P2 | Any objective, answered post hoc by the atlas |
 | L68 | in progress | P2 | One optimizer with pluggable energy terms (`docs/OPTIMIZER.md`): 7 terms, 4 moves and the named strategies as its starts. Next: its pairs in the bench, with a new epoch |

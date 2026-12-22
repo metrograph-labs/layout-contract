@@ -117,7 +117,7 @@ function sharedArea(a: LayoutBox, ax: number, ay: number, b: LayoutBox, bx: numb
 }
 
 /** This function gives the count of steps from each box to each other box in the graph. A box that is not reached has -1. */
-function graphDistances(problem: EnergyProblem): Int32Array[] {
+export function graphDistances(problem: Pick<EnergyProblem, "boxes" | "links" | "incident">): Int32Array[] {
   const { boxes, links, incident } = problem;
   return boxes.map((_, start) => {
     const at = new Int32Array(boxes.length).fill(-1);
