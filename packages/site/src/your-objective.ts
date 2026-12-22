@@ -119,7 +119,7 @@ export function regionTable(file: VectorFile, answers: readonly RegionAnswer[], 
     const leader = a.config === undefined ? "no pair has a layout for each input" : `<a href="${esc(playHref(file.inputs[a.inputs[0]!]!.id, a.config))}"><code>${esc(a.config)}</code></a>${a.equal.length > 0 ? ` <span class="tag">${a.equal.length + 1} equal</span>` : ""}${otherLeader(a, all) ? ` <span class="tag other">another leader</span>` : ""}`;
     return `<tr${name === "" ? "" : ' class="group"'}><th scope="row">${name}</th><td><code>${esc(a.value)}</code></td><td>${leader}</td><td class="num">${a.firsts} of ${a.inputs.length}</td><td>${a.next === undefined ? "" : `<code>${esc(a.next)}</code>`}</td></tr>`;
   });
-  return `<div class="scroll"><table class="table regions"><thead><tr><th>Feature</th><th>Value</th><th>Best pair</th><th class="num">First on</th><th>Next pair</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  return `<div class="scroll scroll-cue" tabindex="0" aria-label="The best pair for each region"><table class="table regions"><thead><tr><th>Feature</th><th>Value</th><th>Best pair</th><th class="num">First on</th><th>Next pair</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
 }
 
 /** This function gives the words of the answer for all inputs. They count the inputs where the config is first, and the regions with another leader. */

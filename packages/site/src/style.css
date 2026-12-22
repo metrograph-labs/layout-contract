@@ -135,6 +135,7 @@ button { cursor: pointer; }
 .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 /* The class scroll-cue of site-pages shows a shade at each edge that has more columns. The cue is the background of the box, so the table has none. */
 .scroll.scroll-cue { --scroll-cue-bg: var(--surface); }
+.code.scroll-cue { --scroll-cue-bg: var(--surface-2); }
 .scroll-cue .table { background: none; }
 
 /* The segmented control */
