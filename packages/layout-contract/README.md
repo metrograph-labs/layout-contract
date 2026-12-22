@@ -40,14 +40,14 @@ The package has one runtime dependency: `@mark1russell7/rigor-generators`, the h
 | The turn | `turnBox`, `turnPort`, `turnMargin`, `turnRegion`, `turnResize`, `turnSide`, `turnPoint` |
 | The resize | `Resize`, `SizeBounds`, `sizeBoundsOf`, `sizeFits`, `resizeBox`, `resizeProblems`, `shapeFits`, `countResizeBreaks` |
 | The tolerances | `EPS`, `EPS_STEPS`, `RECORD_EPS`, `RECORD_SCALE`, `Tolerance`, `DEFAULT_TOLERANCE` |
-| The hard rules | `HARD_RULE_VERSION`, `shapesOverlap`, `circleOverlaps`, `circlesOutside`, `placedCircle`, `PlacedCircle`, `placedConvex`, `segmentThroughShape`, `countLinksThroughShapes`, `ShapeLink`, `countOverlaps`, `countObstacleHits`, `regionHitsRect`, `rectInRegion`, `countOutside`, `ContainerTest`, `countPortsOffBorder`, `packHard`, `PackHard`, `PACK_HARD_RULES`, `countResizeBreaks`, `placedRect`, `checkInput` |
+| The hard rules | `HARD_RULE_VERSION`, `shapesOverlap`, `circleOverlaps`, `circlesOutside`, `placedCircle`, `PlacedCircle`, `placedConvex`, `segmentThroughShape`, `countLinksThroughShapes`, `ShapeLink`, `countOverlaps`, `countObstacleHits`, `regionHitsRect`, `rectInRegion`, `countOutside`, `ContainerTest`, `countPortsOffBorder`, `packHard`, `PackHard`, `PACK_HARD_RULES`, `countResizeBreaks`, `placedRect`, `checkInput`, `outputProblems`, `regionProblems` |
 
 ## The rules
 
 - **The turn.** A turn is 90 degrees clockwise, with the y axis down. A point (`px`, `py`) of a box of height `h` goes to (`h - py`, `px`). Each side moves one step clockwise. The router gets the turned box and ports, and does not read `turn`.
 - **The resize.** A box with `resize` can get another size from the packer, in its bounds. A bound that the resize does not set is the size of the box. The placement gives the size after the turn in `w` and `h`, and `applyPack` gives the box that size. A port with `x` or `y` moves with the scale, and a port with `along` keeps its place. Only a `rect` box without a shape can have a resize (`checkInput`).
 - **The shape of a placement.** A box with `resize.reshape` can get a shape from the packer, for example the polygon cell of a Voronoi treemap. `Placement.shape` is relative to the origin of the placed box, as `LayoutBox.shape`, and stays inside its size. `applyPack` gives the box that shape.
-- **The rule `size-kept`.** It counts each placement with a size outside the bounds of its box, or with a shape that does not fit (`shapeFits`). `packHard` gives it only for an input with a resize or an output with a size. Thus the counts of the other inputs do not change.
+- **The rule `size-kept`.** It counts each placement with a size outside the bounds of its box, or with a shape that does not fit (`shapeFits`). `packHard` gives it only for an input with a resize, an output with a size, or a turn of a box without `turnable`. Thus the counts of the other inputs do not change.
 - **The margin.** A margin is a ring around a box. No other box and no route enters it. A route from a port of the box crosses the ring at a right angle.
 - **The gap.** The gap is the free space between two boxes with their margins. Routes use it. Two boxes are `mA + gap + mB` apart.
 - **The pair gaps.** `pairGaps` gives a minimum distance to some pairs of boxes: `{ a, b, gap, lanes? }`. For its pair, the `gap` of an entry replaces `mA + gap + mB`.
@@ -66,9 +66,18 @@ The package has one runtime dependency: `@mark1russell7/rigor-generators`, the h
   - An input without `along` keeps its hash.
 - **The shapes in `no-overlap`.** Two circles count by the distance of their centers. A convex polygon without a margin, beside a rectangle or another convex polygon, counts by the separating axis theorem. Each other pair counts by its bounding boxes.
 - **The hard rules of a pack.** `no-overlap` counts the pairs of boxes and the pairs of a box and an obstacle. A pair of `pairGaps` uses its gap in place of the margins. A locked box without a placement, or with a move of more than `RECORD_EPS`, breaks `locked-kept`. `checkInput` refuses a locked box without a position. Another box without a placement and not in `overflow` breaks `complete`.
+- **The check of an input.** `checkInput(input)` gives the problems of the whole file, and an empty list tells that the file is good. It does not throw, also for a value of a wrong type.
+  - Each number is finite and in its range: the positions, the sizes, the margins, the inset, the gap, the ports and the regions.
+  - `fixed` of a container is one of its four values, and each fixed side has a value or a shape.
+  - A port has one of the four sides, and each port that an edge names is on its box. The id of each box and of each obstacle is unique.
+  - The hard rules read a good input. An engine thus starts `checkInput` before it packs a file from another program.
+- **The check of an output.** `outputProblems(input, output)` gives the problems of the values of an output, as `checkInput` does for an input. It does not throw.
+  - Each `x`, `y`, `w` and `h` is a finite number. The turn is 0 or 90, and a shape is a region (`regionProblems`). Each id is in the input.
+  - `packHard` does not place a box at a bad value, for example at an `x` of NaN. That box breaks `complete`, and a locked box breaks `locked-kept`. Thus a bad value cannot hide the overlap of two other boxes.
+  - `packHard` counts against the input. A fixed side of the container and the place of an obstacle without `move` come from the input. A turn of a box without `turnable` breaks `size-kept`.
 - **The container rule.** `in-container` counts each box that goes out of the container made smaller by `inset`. The box counts with its margin. A circle in a circle container counts by distance, also when the size is free. A convex polygon without a margin in a convex container counts by its corners.
 - **The exact container.** Since 0.4.0, a box of a shaped container with the size `fixed` must stay inside the shape. A cut corner, a notch and a hole count. A container with a free side keeps the bounding test. Give `{ exactContainer: false }` to `packHard` or `countOutside` for the bounding test on each shape.
-- **The version of the rules.** `HARD_RULE_VERSION` is 3. A record states the version in `hardRule`, and `hardRuleOf` gives 1 for a record without the field. On version 1, a count on a circle is an upper bound. Before version 3, a count on a convex polygon is an upper bound.
+- **The version of the rules.** `HARD_RULE_VERSION` is 4. A record states the version in `hardRule`, and `hardRuleOf` gives 1 for a record without the field. On version 1, a count on a circle is an upper bound. Before version 3, a count on a convex polygon is an upper bound. Before version 4, a count of 0 on an output with a problem of `outputProblems` proves nothing.
 - **The shape kinds.** An item is a `rect`, a `polygon`, a `circle` or a `free` shape. Each measure and rule declares its kinds. `checkShapes` refuses the other kinds. `docs/SHAPES.md` tells the rules.
   - `regionArea(region)` gives the exact area of a region. `boxArea(box)` gives the exact area of a box, or `undefined` for a `free` box. A box with an ellipse shape is `free`.
   - `ShapeSupport.safe` lists the kinds with a safe count: an upper bound that does not miss a break. `ruleLevel(rule, kind)` gives `exact`, `safe` or `none`.

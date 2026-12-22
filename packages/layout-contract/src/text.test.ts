@@ -1,4 +1,5 @@
 import { mulberry32 } from "@mark1russell7/rigor-generators";
+import fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { canvasAdvance, createMeasurer, fontKey, graphemesOf, layoutText, TEXT_MEASURES, TEXT_UNITS, textMeasures, type AdvanceFn } from "./text.ts";
 
@@ -101,6 +102,40 @@ describe("layoutText", () => {
     expect(l.lines[1]!.includes(" …")).toBe(false);
     expect(l.widths[1]).toBeLessThanOrEqual(100);
     expect(l.truncated).toBe(true);
+  });
+
+  it("cuts a long word at maxLines with a small count of measured texts", () => {
+    let calls = 0;
+    const measurer = createMeasurer((text, font) => {
+      calls++;
+      return fake(text, font);
+    });
+    const l = layoutText(`x ${"a".repeat(5000)} y`, base({ measurer, wrapWidth: 50, maxLines: 2 }));
+    // The ellipsis is 7.3 px wide, so five letters fit beside it in 50 px.
+    expect(l.lines).toEqual(["x", "aaaaa…"]);
+    // The search halves the count of the clusters, so it does not measure each prefix of the word.
+    expect(calls).toBeLessThan(40);
+  });
+
+  it("keeps the longest prefix that fits, as a loop that drops one cluster at a time does", () => {
+    const word = fc.array(fc.constantFrom("a", "W", "é", "\u{1F44D}\u{1F3FD}", "-", "x.y", "漢"), { minLength: 1, maxLength: 30 }).map((parts) => parts.join(""));
+    fc.assert(
+      fc.property(fc.array(word, { minLength: 2, maxLength: 6 }), fc.integer({ min: 5, max: 160 }), fc.integer({ min: 1, max: 3 }), (words, wrapWidth, maxLines) => {
+        const text = words.join(" ");
+        const cut = layoutText(text, base({ wrapWidth, maxLines }));
+        const whole = layoutText(text, base({ wrapWidth }));
+        fc.pre(whole.lineCount > maxLines);
+        // The reference measures each prefix as one line, with no search.
+        const units = (line: string): number => Math.round((layoutText(line, base()).widths[0] ?? 0) * TEXT_UNITS);
+        const tail = Math.round(fake("…", FONT) * TEXT_UNITS);
+        const clusters = graphemesOf(whole.lines[maxLines - 1]!);
+        while (clusters.length > 0 && units(clusters.join("")) + tail > Math.round(wrapWidth * TEXT_UNITS)) clusters.pop();
+        const kept = clusters.join("").trimEnd();
+        expect(cut.lines[maxLines - 1]).toBe(`${kept}…`);
+        expect(Math.round(cut.widths[maxLines - 1]! * TEXT_UNITS)).toBe(units(kept) + tail);
+      }),
+      { seed: 20261222, numRuns: 300 },
+    );
   });
 
   it("gives the same lines with the cache and without it (T1), and each line width is the sum of its parts", () => {

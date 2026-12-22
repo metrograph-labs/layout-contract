@@ -1,3 +1,4 @@
+import { isRecord } from "@mark1russell7/optional/read";
 import {
   boundsOf,
   convexCorners,
@@ -13,10 +14,11 @@ import {
   type Region,
   type Ring,
 } from "./geometry.ts";
-import type { LayoutBox, LayoutContainer, LayoutInput, Obstacle, PairGap, Port } from "./input.ts";
+import type { LayoutBox, LayoutContainer, LayoutInput, Obstacle, PairGap } from "./input.ts";
 import { applyPack, type PackOutput } from "./output.ts";
-import { resizeProblems, shapeFits, sizeFits } from "./resize.ts";
-import { SHAPE_KIND_IDS, shapeKindProblem, type ShapeSupport } from "./shapes.ts";
+import { isPlace, isPoint, regionProblems } from "./output-check.ts";
+import { shapeFits, sizeFits } from "./resize.ts";
+import { SHAPE_KIND_IDS, type ShapeSupport } from "./shapes.ts";
 import { DEFAULT_TOLERANCE, EPS, RECORD_EPS } from "./tolerance.ts";
 import { turnBox } from "./turn.ts";
 
@@ -35,8 +37,12 @@ export function placedRect(box: LayoutBox): Rect | undefined {
  * - Version 2 counts two circles, and a circle in a circle container, by the distance of the centers. The other pairs stay on the bounding box.
  * - Version 3 counts a pair with a convex polygon by the separating axis theorem. The other box is a rectangle or a convex polygon, and neither box has a margin.
  *   A convex polygon without a margin in a convex container counts by its corners. The counts of the other inputs do not change.
+ * - Version 4 counts an output with a value that is not of the format. A box with a bad placement does not hide the breaks of the other boxes.
+ *   It counts against the input. An output cannot change a fixed side of the container or move an obstacle without `move`.
+ *   A turn of a box without `turnable` counts in `size-kept`.
+ *   The counts of an output without a problem of `outputProblems` do not change.
  */
-export const HARD_RULE_VERSION = 3;
+export const HARD_RULE_VERSION = 4;
 
 /** A circle at its place on the board: its center and its radius, without a margin. */
 export interface PlacedCircle {
@@ -434,8 +440,8 @@ export interface PackHard {
   readonly "locked-kept": number;
   readonly complete: number;
   /**
-   * The count of the placements whose size or shape does not fit their box (`countResizeBreaks`).
-   * `packHard` gives it only when a box of the input has `resize` or a placement has `w`, `h` or `shape`. Thus the counts of the other inputs do not change.
+   * The count of the placements whose size, shape or turn does not fit their box (`countResizeBreaks`).
+   * `packHard` gives it only when a box has `resize`, a placement has `w`, `h` or `shape`, or a placement turns a box without `turnable`. Thus the counts of the other files do not change.
    */
   readonly "size-kept"?: number;
 }
@@ -623,21 +629,26 @@ export function countObstacleHits(
 /**
  * This function counts the placements with a size outside the bounds of their box (`sizeFits`), or with a shape that does not fit (`shapeFits`).
  * The bounds are in the axes of the placed box: a turned box has the turned bounds. A placement without `w` or `h` keeps that size of the box.
- * A placement with a shape on a box without `resize.reshape` counts. A placement counts one time, also when its size and its shape both break.
+ * A placement with a shape on a box without `resize.reshape` counts, and a shape that is not a region counts. A placement counts one time, also when its size and its shape both break.
+ * A placement with `turn: 90` on a box without `turnable` counts, because the box keeps its size.
  * A placement of an id that is not in the input does not count.
  */
 export function countResizeBreaks(input: LayoutInput, output: PackOutput): number {
   const was = new Map(input.boxes.map((b) => [b.id, b]));
   let count = 0;
   for (const p of output.placements) {
-    if (p.w === undefined && p.h === undefined && p.shape === undefined) continue;
     const box = was.get(p.id);
     if (box === undefined) continue;
+    if (p.turn === 90 && box.turnable !== true) {
+      count++;
+      continue;
+    }
+    if (p.w === undefined && p.h === undefined && p.shape === undefined) continue;
     const placed = p.turn === 90 ? turnBox(box) : box;
     const w = p.w ?? placed.w;
     const h = p.h ?? placed.h;
     const sized = (p.w === undefined && p.h === undefined) || sizeFits(placed, w, h);
-    if (!sized || (p.shape !== undefined && !shapeFits(placed, p.shape, w, h))) count++;
+    if (!sized || (p.shape !== undefined && !(regionProblems(p.shape, "").length === 0 && shapeFits(placed, p.shape, w, h)))) count++;
   }
   return count;
 }
@@ -650,13 +661,26 @@ export function countResizeBreaks(input: LayoutInput, output: PackOutput): numbe
  * A locked box without a placement, or with a move of more than `RECORD_EPS`, breaks `locked-kept`.
  * A locked box without a position in the input is a bad input, not a break. `checkInput` finds it.
  * Another box without a placement that is not in `overflow` breaks `complete`.
- * `size-kept` is in the result only when a box has `resize` or a placement has `w`, `h` or `shape` (`countResizeBreaks`).
+ * `countResizeBreaks` gives `size-kept`. The result has it only for a box with `resize`, a placement with `w`, `h` or `shape`, or a turn of a box without `turnable`.
+ *
+ * The counts read the input, not the claims of the output:
+ * - A fixed side of the container comes from the input. Only a free side comes from `size`.
+ * - An obstacle without `move` stays at its place, also when it is in `moved`.
+ *
+ * A placement with a value that is not of the format, for example an `x` of NaN, is not a place (`outputProblems`):
+ * - Its box breaks `complete`, also when the box is in `overflow` or has a second placement. The other rules do not read the box.
+ * - A locked box breaks `locked-kept` in its place. The other rules read the box at its position of the input.
+ * - An obstacle with a bad move stays at its place. A `size` with a value that is not finite is one break of `in-container`.
  *
  * `options` goes to `countOutside` for `in-container`.
  */
 export function packHard(input: LayoutInput, output: PackOutput, tolerance: number = DEFAULT_TOLERANCE.overlap, options: ContainerTest = {}): PackHard {
-  const after = applyPack(input, output);
-  const placed = new Set(output.placements.map((p) => p.id));
+  const given: PackOutput = { ...output, placements: output.placements.filter(isRecord) };
+  const bad = new Set(given.placements.filter((p) => !isPlace(p)).map((p) => p.id));
+  const placements = given.placements.filter((p) => !bad.has(p.id));
+  const movable = new Set((input.obstacles ?? []).filter((o) => o.move !== undefined).map((o) => o.id));
+  const after = applyPack(input, { ...output, placements, moved: output.moved.filter((m) => isPoint(m) && movable.has(m.id)) });
+  const placed = new Set(placements.map((p) => p.id));
   const out = new Set(output.overflow);
   const was = new Map(input.boxes.map((b) => [b.id, b]));
   let lockedMoved = 0;
@@ -671,86 +695,29 @@ export function packHard(input: LayoutInput, output: PackOutput, tolerance: numb
       kept.push(box);
     } else if (placed.has(box.id)) {
       kept.push(box);
-    } else if (!out.has(box.id)) {
+    } else if (bad.has(box.id) || !out.has(box.id)) {
       incomplete++;
     }
   }
   return {
     "no-overlap": countOverlaps(kept, tolerance, input.pairGaps) + countObstacleHits(kept, after.obstacles, tolerance),
-    "in-container": countOutside({ ...after, boxes: kept }, tolerance, options),
+    "in-container": countOutside({ ...after, container: containerOf(input, output), boxes: kept }, tolerance, options) + (Number.isFinite(output.size.w) && Number.isFinite(output.size.h) ? 0 : 1),
     "locked-kept": lockedMoved,
     complete: incomplete,
-    ...(resizes(input, output) ? { "size-kept": countResizeBreaks(input, output) } : {}),
+    ...(resizes(input, given) ? { "size-kept": countResizeBreaks(input, given) } : {}),
   };
 }
 
-/** This function tells if a box of the input has `resize` or a placement of the output has `w`, `h` or `shape`. */
+/** This function gives the container for `in-container`: each fixed side of the input, and each free side of the output. A fixed side without a value comes from the output. */
+function containerOf(input: LayoutInput, output: PackOutput): LayoutContainer {
+  const c = input.container ?? { fixed: "none" };
+  const { w, h } = output.size;
+  return { ...c, w: c.fixed === "size" || c.fixed === "width" ? (c.w ?? w) : w, h: c.fixed === "size" || c.fixed === "height" ? (c.h ?? h) : h };
+}
+
+/** This function tells if a box has `resize`, a placement has `w`, `h` or `shape`, or a placement turns a box without `turnable`. */
 function resizes(input: LayoutInput, output: PackOutput): boolean {
-  return input.boxes.some((b) => b.resize !== undefined) || output.placements.some((p) => p.w !== undefined || p.h !== undefined || p.shape !== undefined);
-}
-
-/**
- * This function gives the problems of an input file. An empty list tells that the file is good.
- * A problem is a bad input, not a break of a hard rule. Thus an engine refuses the input.
- * In `pairGaps`, an unknown box, a pair of one box, a repeated pair in either order, a bad `gap` and bad `lanes` are problems.
- * A port with `along` and no `side`, with `x` or `y`, or with a value outside [0, 1] is a problem.
- *
- * A bad `resize` is a problem (`resizeProblems`).
- */
-export function checkInput(input: LayoutInput): readonly string[] {
-  const problems: string[] = [];
-  const ids = new Set<string>();
-  for (const box of input.boxes) {
-    if (ids.has(box.id)) problems.push(`box ${box.id}: the id is not unique`);
-    ids.add(box.id);
-    if (!(box.w > 0 && box.h > 0 && Number.isFinite(box.w) && Number.isFinite(box.h))) problems.push(`box ${box.id}: the size is not positive and finite`);
-    if (box.locked === true && (box.x === undefined || box.y === undefined)) problems.push(`box ${box.id}: a locked box has no position`);
-    const shape = shapeKindProblem(box);
-    if (shape !== undefined) problems.push(shape);
-    for (const port of box.ports ?? []) problems.push(...alongProblems(box.id, port));
-    problems.push(...resizeProblems(box));
-  }
-  if (countPortsOffBorder(input.boxes) > 0) problems.push("a fixed port is not on the border of its box");
-  for (const edge of input.edges ?? []) {
-    if (!ids.has(edge.source) || !ids.has(edge.target)) problems.push(`edge ${edge.id}: a box of the edge is not in the input`);
-  }
-  problems.push(...pairGapProblems(input.pairGaps, ids));
-  return problems;
-}
-
-/** This function gives the problems of the `along` of a port: no side, a value outside [0, 1], or `x` or `y` with it. A port without `along` has no problem. */
-function alongProblems(boxId: string, port: Port): string[] {
-  if (port.along === undefined) return [];
-  const at = `box ${boxId} port ${port.id}`;
-  const problems: string[] = [];
-  if (port.side === undefined) problems.push(`${at}: a port with along has no side`);
-  if (typeof port.along !== "number" || !Number.isFinite(port.along) || port.along < 0 || port.along > 1)
-    problems.push(`${at}: the along value ${String(port.along)} is not a finite number from 0 to 1`);
-  if (port.x !== undefined || port.y !== undefined) problems.push(`${at}: a port with along also has x or y`);
-  return problems;
-}
-
-/** This function gives the problems of the `pairGaps` of an input. `ids` has the ids of the boxes. */
-function pairGapProblems(pairGaps: LayoutInput["pairGaps"], ids: ReadonlySet<string>): string[] {
-  if (pairGaps === undefined) return [];
-  if (!Array.isArray(pairGaps)) return ["pairGaps: the value is not a list"];
-  const problems: string[] = [];
-  const seen = new Map<string, number>();
-  pairGaps.forEach((p: PairGap, i) => {
-    const at = `pair gap ${i} (${String(p?.a)}, ${String(p?.b)})`;
-    if (typeof p !== "object" || p === null || typeof p.a !== "string" || typeof p.b !== "string") {
-      problems.push(`pair gap ${i}: the entry has no string ids a and b`);
-      return;
-    }
-    for (const id of [p.a, p.b]) if (!ids.has(id)) problems.push(`${at}: the box ${id} is not in the input`);
-    if (p.a === p.b) problems.push(`${at}: the two ids are the same box`);
-    if (typeof p.gap !== "number" || !Number.isFinite(p.gap) || p.gap < 0) problems.push(`${at}: the gap ${String(p.gap)} is not a finite number of 0 or more`);
-    if (p.lanes !== undefined && (typeof p.lanes !== "number" || !Number.isInteger(p.lanes) || p.lanes < 0))
-      problems.push(`${at}: the lanes value ${String(p.lanes)} is not a whole number of 0 or more`);
-    const key = JSON.stringify(p.a < p.b ? [p.a, p.b] : [p.b, p.a]);
-    const first = seen.get(key);
-    if (first !== undefined) problems.push(`${at}: the pair is also pair gap ${first}`);
-    else seen.set(key, i);
-  });
-  return problems;
+  if (input.boxes.some((b) => b.resize !== undefined) || output.placements.some((p) => p.w !== undefined || p.h !== undefined || p.shape !== undefined)) return true;
+  const rigid = new Set(input.boxes.filter((b) => b.turnable !== true).map((b) => b.id));
+  return output.placements.some((p) => p.turn === 90 && rigid.has(p.id));
 }

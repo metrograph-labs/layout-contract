@@ -120,6 +120,13 @@ describe("jointData", () => {
     expect(d.stress.inputs).toBe(2);
   });
 
+  it("keeps a prediction with no read apart from a prediction that missed", () => {
+    const predictions = [{ id: "P2", held: false, detail: "x" }, { id: "P3", held: false, noRead: true, detail: "y" }];
+    const d = jointData({ ...report, predictions }, facts);
+    expect(checkJoint(d)).toEqual([]);
+    expect(d.predictions).toEqual(predictions);
+  });
+
   it("throws when the report has no headline cell", () => {
     expect(() => jointData({ ...report, cells: [cell("collection", 1.5, 1)] }, facts)).toThrow(/no cell/);
   });

@@ -275,7 +275,7 @@ export interface ShardTimes {
   readonly held: boolean;
 }
 
-/** A greedy portfolio of one size against the baseline, on the held-out seeds. Each input is in the test seed of one fold. */
+/** A greedy portfolio of one size against the baseline, on the held-out inputs of the folds. With no fold, `gain.n` is 0 and the values are no read. */
 export interface BaselinePortfolio {
   readonly k: number;
   /** The count of the held-out inputs where the picks of the portfolio miss the floor. */
@@ -374,7 +374,7 @@ export interface OverflowSplit {
   readonly overflow: SplitPart;
 }
 
-/** One fold of a greedy portfolio. */
+/** One fold of a greedy portfolio. A fold with no training input or no held-out input is not in the report. */
 export interface Fold {
   /** The first held-out seed of the fold. */
   readonly test: number;
@@ -388,7 +388,7 @@ export interface Fold {
 /** A greedy portfolio of one size. */
 export interface PortfolioReport {
   readonly k: number;
-  /** The share of the oracle gain on the pooled held-out seeds. */
+  /** The share of the oracle gain on the pooled held-out seeds. With no fold, `n` is 0 and the mean is NaN. */
   readonly share: Interval;
   readonly folds: readonly Fold[];
 }
@@ -438,6 +438,8 @@ export interface QuietCheck {
 export interface PredictionCheck {
   readonly id: string;
   readonly held: boolean;
+  /** The value is `true` when the report has no value for the prediction. Then `held` is `false` and is no result. */
+  readonly noRead?: true;
   readonly detail: string;
 }
 
@@ -693,7 +695,10 @@ export interface RecordIndex {
   readonly pack: ReadonlyMap<string, ReadonlyMap<string, LayoutRecord>>;
 }
 
-/** This function makes the index of the records. A skipped record is not in the index. */
+/**
+ * This function makes the index of the records. A skipped record is not in the index.
+ * A second record of one input and pair throws a `RangeError`, as in `verdict` of the contract. Without this rule, the name of a file decides which record a table reads.
+ */
 export function indexRecords(records: readonly LayoutRecord[]): RecordIndex {
   const pairs = new Set<string>();
   const at = new Map<string, Map<string, LayoutRecord>>();
@@ -702,6 +707,7 @@ export function indexRecords(records: readonly LayoutRecord[]): RecordIndex {
     pairs.add(r.strategy);
     if (r.skipped !== undefined) continue;
     const byPair = at.get(r.input) ?? new Map<string, LayoutRecord>();
+    if (byPair.has(r.strategy)) throw new RangeError(`There are 2 records or more of the pair ${r.strategy} on the input ${r.input}. A set of records has one record of each pair on each input.`);
     byPair.set(r.strategy, r);
     at.set(r.input, byPair);
     const byPack = pack.get(r.input) ?? new Map<string, LayoutRecord>();
@@ -907,7 +913,8 @@ function cellReport(
     const many = fold.heldOut.length > 1 ? { heldOut: [...fold.heldOut] } : {};
     const train = inputs.filter((i) => trainSeeds.has(i.seed)).map((i) => i.id);
     const held = inputs.filter((i) => heldSeeds.has(i.seed)).map((i) => i.id);
-    if (held.length === 0) continue;
+    // With no training input, each candidate ties and the order of the groups picks the members. Such a fold is no measure, so it does not count.
+    if (held.length === 0 || train.length === 0) continue;
     const members = greedy(cell, train, reps, maxK);
     const base = picksOf(cell, held, members.slice(0, 1));
     for (const k of options.sizes) {
@@ -926,9 +933,9 @@ function cellReport(
   const portfolios: PortfolioReport[] = options.sizes.map((k) => ({ k, share: bootstrap(pooled.get(k)!, options.resamples, options.seed), folds: folds.get(k)! }));
 
   const baselines = (options.baselines ?? []).map((baseline): BaselineReport => {
-    const over = (pick: (input: string) => string | undefined): Interval =>
+    const over = (pick: (input: string) => string | undefined, on: readonly string[] = ids): Interval =>
       bootstrap(
-        ids.map((i) => ({ cluster: spec.get(i)!, value: scoreOf(cell, i, pick(i)) - scoreOf(cell, i, baseline) })),
+        on.map((i) => ({ cluster: spec.get(i)!, value: scoreOf(cell, i, pick(i)) - scoreOf(cell, i, baseline) })),
         options.resamples,
         options.seed,
       );
@@ -939,7 +946,8 @@ function cellReport(
       oracle: over((i) => cell.oracle.get(i)),
       portfolios: options.sizes.map((k) => {
         const picks = heldPicks.get(k)!;
-        return { k, ...setValues(cell, picks), gain: over((i) => picks.get(i)) };
+        // Only the inputs of a fold have a pick.
+        return { k, ...setValues(cell, picks), gain: over((i) => picks.get(i), ids.filter((i) => picks.has(i))) };
       }),
     };
   });
@@ -1241,6 +1249,15 @@ function most(values: readonly boolean[]): boolean {
   return values.filter(Boolean).length * 2 > values.length;
 }
 
+/**
+ * This function gives the verdict of a prediction on the shares of the portfolios. Without a finite value in a cell, the prediction has no read.
+ * `values` has the value of each cell.
+ */
+function shareCheck(id: string, values: readonly number[], holds: (value: number) => boolean, detail: (count: number) => string): PredictionCheck {
+  if (!values.some(Number.isFinite)) return { id, held: false, noRead: true, detail: "No cell has a share: no fold has a training input and a held-out input, or the oracle has no gain." };
+  return { id, held: most(values.map(holds)), detail: detail(values.filter(holds).length) };
+}
+
 /** This function gives the verdict of each prediction of `docs/JOINT-BENCH.md` from a report. */
 export function checkPredictions(report: Omit<Report, "predictions">): PredictionCheck[] {
   const sizes = Object.entries(report.overflow.byContainerSize);
@@ -1251,8 +1268,6 @@ export function checkPredictions(report: Omit<Report, "predictions">): Predictio
   const beats = cells.filter((c) => c.oracle.gain.lo > 0).length;
   const tenOpen = cells.filter((c) => c.oracle.byCount["10"]?.open ?? true).length;
   const share = (c: CellReport, k: number): number => c.portfolios.find((p) => p.k === k)?.share.mean ?? Number.NaN;
-  const k3 = cells.filter((c) => share(c, 3) >= 0.7).length;
-  const k8 = cells.filter((c) => share(c, 8) - share(c, 3) < 0.1).length;
   const outsideCells = cells.filter((c) => c.bestPackOutside).length;
   const quietOk = report.quiet.length > 0 && report.quiet.every((q) => q.records > 0 && q.skipped === 0 && q.routes === 0);
   return [
@@ -1263,8 +1278,8 @@ export function checkPredictions(report: Omit<Report, "predictions">): Predictio
     },
     { id: "P2", held: most(cells.map((c) => c.oracle.gain.lo > 0)), detail: `The oracle gain is above 0 in ${beats} of ${cells.length} cells.` },
     { id: "P2b", held: most(cells.map((c) => c.oracle.byCount["10"]?.open ?? true)), detail: `The gain of count 10 is open in ${tenOpen} of ${cells.length} cells.` },
-    { id: "P3", held: most(cells.map((c) => share(c, 3) >= 0.7)), detail: `k = 3 gets at least 70% of the oracle gain in ${k3} of ${cells.length} cells.` },
-    { id: "P3b", held: most(cells.map((c) => share(c, 8) - share(c, 3) < 0.1)), detail: `k = 8 adds less than 10% in ${k8} of ${cells.length} cells.` },
+    shareCheck("P3", cells.map((c) => share(c, 3)), (v) => v >= 0.7, (n) => `k = 3 gets at least 70% of the oracle gain in ${n} of ${cells.length} cells.`),
+    shareCheck("P3b", cells.map((c) => share(c, 8) - share(c, 3)), (v) => v < 0.1, (n) => `k = 8 adds less than 10% in ${n} of ${cells.length} cells.`),
     { id: "P4", held: outsideCells > 0, detail: `The best pair does not use the best pack entry in ${outsideCells} of ${cells.length} cells.` },
     { id: "P5", held: quietOk, detail: report.quiet.map((q) => `${q.id}: ${q.records} records, ${q.skipped} skipped, ${q.routes} routes`).join(". ") },
   ];
@@ -1336,7 +1351,6 @@ export function checkPredictionsV2(report: Omit<Report, "predictions">): Predict
   for (const t of clean) for (const [k, v] of Object.entries(t.causes)) causes[k] = (causes[k] ?? 0) + v;
   const below = cells.filter((c) => c.oracle.gain.mean < V1_GAIN).length;
   const above = cells.filter((c) => c.oracle.gain.lo > 0).length;
-  const k3 = cells.filter((c) => share(c, 3) >= 0.6).length;
   const fill = report.fillBySpacing;
   const loose = cells.find((c) => c.rule === "all" && c.cap === Math.max(...cells.map((x) => x.cap)));
   const changed = loose === undefined ? 0 : cells.filter((c) => c !== loose && (c.best.pair !== loose.best.pair || Math.abs(c.oracle.score - loose.oracle.score) > 0.005)).length;
@@ -1362,11 +1376,7 @@ export function checkPredictionsV2(report: Omit<Report, "predictions">): Predict
       held: head !== undefined && !head.best.members.includes(V1_BEST),
       detail: head === undefined ? "There is no headline cell." : `The best pair of the cell ${HEADLINE.rule} ${HEADLINE.cap} is ${head.best.pair}.`,
     },
-    {
-      id: "Q5",
-      held: k3 * 2 > cells.length,
-      detail: `k = 3 gets at least 60% of the oracle gain in ${k3} of ${cells.length} cells.`,
-    },
+    shareCheck("Q5", cells.map((c) => share(c, 3)), (v) => v >= 0.6, (n) => `k = 3 gets at least 60% of the oracle gain in ${n} of ${cells.length} cells.`),
     {
       id: "Q6",
       held: fill["margin"] !== undefined && fill["gap"] !== undefined && fill["margin"] < fill["gap"],
@@ -1539,9 +1549,10 @@ function f3(v: number | undefined): string {
   return v === undefined || !Number.isFinite(v) ? "-" : v.toFixed(3);
 }
 
-/** This function writes an interval as `mean [lo, hi]`, with the word `open` when it holds 0. */
+/** This function writes an interval as `mean [lo, hi]`, with the word `open` when it holds 0. An interval of no values is `no read`. */
 function interval(i: Interval | undefined): string {
   if (i === undefined) return "-";
+  if (i.n === 0) return "no read";
   return `${f3(i.mean)} [${f3(i.lo)}, ${f3(i.hi)}]${i.open ? " open" : ""}`;
 }
 
@@ -1576,7 +1587,7 @@ function baselineLines(report: Report): string[] {
       if (b === undefined) continue;
       const k = ks.map((n) => {
         const p = b.portfolios.find((x) => x.k === n);
-        return p === undefined ? "- | -" : `${p.misses} | ${interval(p.gain)}`;
+        return p === undefined ? "- | -" : `${p.gain.n === 0 ? "-" : p.misses} | ${interval(p.gain)}`;
       });
       lines.push(`| ${name} | ${c.rule} | ${c.cap} | ${b.misses} | ${f3(b.score)} | ${c.best.pair} | ${interval(b.best)} | ${interval(b.oracle)} | ${k.join(" | ")} |`);
     }
@@ -1761,7 +1772,7 @@ export function reportMarkdown(report: Report, options: MarkdownOptions = {}): s
     lines.push("");
   }
   lines.push("### The predictions", "", "| Id | Held | Facts |", "|---|---|---|");
-  for (const p of report.predictions) lines.push(`| ${p.id} | ${p.held ? "yes" : "no"} | ${p.detail} |`);
+  for (const p of report.predictions) lines.push(`| ${p.id} | ${p.noRead ? "no read" : p.held ? "yes" : "no"} | ${p.detail} |`);
   lines.push("", "### The cells", "", "| Rule | Cap | Best pair | Misses | Score | Oracle | Gain | Oracle wins | k = 3 share | k = 8 share |", "|---|---|---|---|---|---|---|---|---|---|");
   for (const c of report.cells) {
     const k = (n: number): string => interval(c.portfolios.find((p) => p.k === n)?.share);

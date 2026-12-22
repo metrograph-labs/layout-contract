@@ -430,6 +430,7 @@ outputGridClass: build/index.d.ts#outputGridClass
 outputGroups: build/index.d.ts#outputGroups
 outputHash: build/index.d.ts#outputHash
 outputOf: build/index.d.ts#outputOf
+outputProblems: build/index.d.ts#outputProblems
 overlapOf: build/measures.chunk.d.ts#overlapOf
 overlapOf3: build/index.d.ts#overlapOf3
 ownerDimension: build/index.d.ts#ownerDimension
@@ -475,6 +476,7 @@ rectInRegion: build/index.d.ts#rectInRegion
 regionArea: build/measures.chunk.d.ts#regionArea
 regionHitsRect: build/index.d.ts#regionHitsRect
 regionPerimeter: build/measures.chunk.d.ts#regionPerimeter
+regionProblems: build/index.d.ts#regionProblems
 resizeBox: build/index.d.ts#resizeBox
 resizeProblems: build/index.d.ts#resizeProblems
 resolveDimensions: build/index.d.ts#resolveDimensions
@@ -963,7 +965,7 @@ export interface GridSearch {
 }
 
 ### build/index.d.ts#HARD_RULE_VERSION
-export declare const HARD_RULE_VERSION = 3;
+export declare const HARD_RULE_VERSION = 4;
 
 ### build/index.d.ts#HILBERT_CURVE
 export declare const HILBERT_CURVE: CurveSpec;
@@ -2024,6 +2026,9 @@ export declare function outputHash(value: unknown, options?: HashOptions): strin
 ### build/index.d.ts#outputOf
 export declare function outputOf(frame: LayoutFrame): Placement[];
 
+### build/index.d.ts#outputProblems
+export declare function outputProblems(input: LayoutInput, output: PackOutput): readonly string[];
+
 ### build/index.d.ts#overlapOf3
 export declare function overlapOf3(a: Box3, b: Box3): Point3;
 
@@ -2103,6 +2108,9 @@ export declare function rectInRegion(region: Region, rect: Rect): boolean;
 
 ### build/index.d.ts#regionHitsRect
 export declare function regionHitsRect(region: Region, rect: Rect): boolean;
+
+### build/index.d.ts#regionProblems
+export declare function regionProblems(region: unknown, at: string): readonly string[];
 
 ### build/index.d.ts#resizeBox
 export declare function resizeBox(box: LayoutBox, w: number, h: number): LayoutBox;

@@ -355,10 +355,10 @@ A skipped gate is green only after a pass on the same commit. When the last nigh
 - The groups of `JOINT_GROUPS` are the router, the lane mode (`none` without lanes) and the pack entry.
 - The response of a config is its mean score over the inputs where each config has a value. The race drops a config before it has each input, so only the shared inputs count. Thus the race gives no bias.
 - The index is the bias-corrected correlation ratio (`eps2`). A group with many levels gets a part of the noise in `eta2`, and `eps2` removes that part.
-- A bootstrap over the shared inputs gives the intervals, and the interval of the difference of each pair of groups.
+- A bootstrap over the shared inputs gives the intervals, and the interval of the difference of each pair of groups. It is `bootstrap` of `@mark1russell7/rigor-statistics`, with its linear quantile rule.
 - The configs are a sample of the space, not a full design. A group that the sample confounds with another group shares its index. The total indices need the design of Saltelli.
 
-The first night (L52) gives these values. The sample has 124 configs on 101 shared inputs, with 2000 draws.
+The first night (L52) gives these values. The sample has 124 configs on 101 shared inputs, with 2000 draws. An earlier bootstrap with another stream of draws gave these intervals, so a new table of the same state can differ in the last digit.
 
 | Group | Levels | `eps2` | 95% interval |
 |---|---|---|---|

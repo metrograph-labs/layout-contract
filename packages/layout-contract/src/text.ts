@@ -174,6 +174,31 @@ export function graphemesOf(text: string): string[] {
   return [...graphemes(text)];
 }
 
+/** The count of the clusters that the cut drops one at a time, before it doubles the drop. */
+const SINGLE_DROPS = 4;
+
+/**
+ * This function gives the count of clusters to drop from the end of a line, so that `fits(kept)` is true. `count` is the count of the clusters of the line.
+ * It drops one cluster at a time for the first `SINGLE_DROPS` tests, because most cuts drop few clusters.
+ * Then it doubles the drop until the line fits, and it halves the range between the last two drops. Thus a long word needs few tests.
+ * With no kept cluster, it does not test the line.
+ */
+function clustersToDrop(count: number, fits: (kept: number) => boolean): number {
+  let misses = -1;
+  let drop = 0;
+  while (drop < count && !fits(count - drop)) {
+    misses = drop;
+    drop = Math.min(count, drop < SINGLE_DROPS ? drop + 1 : 2 * drop);
+  }
+  // The line does not fit after a drop of `misses` clusters, and it fits after a drop of `drop` clusters.
+  while (drop - misses > 1) {
+    const middle = Math.floor((misses + drop) / 2);
+    if (fits(count - middle)) drop = middle;
+    else misses = middle;
+  }
+  return drop;
+}
+
 /** This function gives the count of the gaps of one space between the words: one after each spaced word but the last. */
 function spacesOf(words: readonly Word[]): number {
   let count = 0;
@@ -453,8 +478,9 @@ export function layoutText(text: string, options: TextLayoutOptions): TextLayout
   const bound = sizing === "bound" ? unit : undefined;
   const space = advanceOf(" ", font, measurer, bound);
   const width = (w: Word): number => w.parts.reduce((s, p) => s + advanceOf(p, font, measurer, bound), 0);
+  // The memo of `wordsOf` is for labels. The cut measures parts of a line, so it does not write them to the memo.
   const lineUnits = (line: string): number => {
-    const ws = wordsOf(line);
+    const ws = splitWords(line);
     return ws.reduce((s, w) => s + width(w), 0) + space * spacesOf(ws);
   };
   const widths = words.map(width);
@@ -529,9 +555,12 @@ export function layoutText(text: string, options: TextLayoutOptions): TextLayout
     lines.length = Math.max(1, maxLines);
     const last = lines[lines.length - 1]!;
     const tail = measurer.advance(ellipsis, font);
-    const clusters = graphemesOf(last.text);
-    while (clusters.length > 0 && lineUnits(clusters.join("")) + tail > limit) clusters.pop();
-    const kept = clusters.join("").replace(/\s+$/u, "");
+    // The end offset of each count of clusters in the text of the line.
+    const ends = [0];
+    for (const cluster of graphemesOf(last.text)) ends.push(ends[ends.length - 1]! + cluster.length);
+    const count = ends.length - 1;
+    const drop = clustersToDrop(count, (n) => lineUnits(last.text.slice(0, ends[n]!)) + tail <= limit);
+    const kept = last.text.slice(0, ends[count - drop]!).replace(/\s+$/u, "");
     last.text = kept + ellipsis;
     last.units = lineUnits(kept) + tail;
     truncated = true;

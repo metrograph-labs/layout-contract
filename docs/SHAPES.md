@@ -112,7 +112,7 @@ Thus each input, record and hash of 0.2.12 stays the same.
 
 ### The rule on convex polygons (L161)
 
-`HARD_RULE_VERSION` is 3 since L161 part 3. A convex polygon without a margin counts exactly. The cells of a Voronoi treemap are convex polygons, so their counts are exact.
+Version 3 of the rules (L161 part 3) has this test. A convex polygon without a margin counts exactly. The cells of a Voronoi treemap are convex polygons, so their counts are exact.
 
 | Pair | Test | Level |
 |---|---|---|
@@ -125,6 +125,21 @@ Thus each input, record and hash of 0.2.12 stays the same.
 - For two rectangles, the separating axis theorem gives the test of the bounding boxes. Thus a pair without a polygon keeps its count.
 - An obstacle, a pair of `pairGaps` and a route keep the bounding box.
 - The kind `polygon` stays `safe` in `PACK_HARD_RULES`. The rule cannot tell a convex polygon from a concave one by its kind.
+
+### The rule on bad outputs (0.13.0)
+
+`HARD_RULE_VERSION` is 4. The rules count an output with a bad value, and the counts of a good output do not change.
+
+| Value of the output | Count |
+|---|---|
+| A placement with an `x`, a `y`, a `w`, an `h`, a turn or a shape that is not of the format | One break of `complete`, also when the box is in `overflow`. For a locked box, one break of `locked-kept` |
+| A move of an obstacle to a place that is not a point | The obstacle stays at its place of the input |
+| A `size` with a side that is not finite | One break of `in-container` |
+| A `size` with another value for a fixed side of the container | `in-container` reads the side of the input |
+| A move of an obstacle without `move` | The obstacle stays at its place of the input |
+| A turn of a box without `turnable` | One break of `size-kept` |
+
+`outputProblems` names each such value. On a record of version 3 or less, a count of 0 on such an output proves nothing.
 
 ### The bound of a measure (0.2.17)
 

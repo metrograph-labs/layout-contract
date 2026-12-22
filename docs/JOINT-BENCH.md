@@ -78,7 +78,7 @@ A manual run with the input `resume-run` keeps the records of an earlier run and
 2. It writes the kept records as the artifact `joint-records-prior`, so the analysis and a later resume read them.
 3. The plan gives each input the cost of its missing pairs. Each pair costs its measured time against the plan (`pairFactors`), not the mean cost of a pair.
 
-The stamp (`runStamp`) holds the corpus, `BENCH_SPACE_VERSION`, the versions of `packing`, `highways` and `layout-contract`, and the text of `runner.ts` and `cover.ts`. A change of any of these facts gives a new stamp, and no record of the old stamp joins. A release on `main` between two runs thus stops the resume. To keep a chain of runs, start each run from the same commit.
+The stamp (`runStamp`) holds the corpus, `BENCH_SPACE_VERSION`, the versions of `packing` and `highways`, and the source text of three parts (`stampSources`). These parts are the measure code, `cover.ts` and the contract. The measure code is `runner.ts` with its local imports, the same files that a carry compares. The contract is each file of `packages/layout-contract/src` that is not a test. A change of any of these facts gives a new stamp, and no record of the old stamp joins. A release on `main` between two runs thus stops the resume. To keep a chain of runs, start each run from the same commit.
 
 The lane pairs, the iteration pairs and the confirmation do not take a resume, because each of them reads the routes of other pairs.
 
@@ -349,6 +349,7 @@ The analysis counts the inputs from the records, not from the manifest. The func
 - The line "Inputs" of the report gives the count of the inputs with records, and the count of the manifest: the specs times the seeds.
 - The section "The missing inputs" lists each missing input.
 - `pnpm bench analyze` writes the report, and then fails on a missing input.
+- Each pair has one record on each input. A second record that is not skipped stops the analysis with an error (`indexRecords`).
 - The option `--allow-missing <file>` gives a list of input ids. The check does not fail on a missing input of the list.
 
 ### The headline on a subset
@@ -498,7 +499,8 @@ A split file of `corpus-split/1` is beside each manifest, in `packages/joint/cor
 - The split `default` of `joint-v1` and of `joint-v2` has 3 folds. Each fold holds out one seed and trains on the other 2 seeds.
 - The job `check` reads the split file with `loadSplit`. A missing file, a wrong corpus hash or a bad fold stops the run.
 - `pnpm bench analyze` gives the folds of the split `default` to `analyze`. These folds are the folds of leave-one-seed-out, so the report does not change.
-- On the slice `pr`, a fold without held-out inputs gives no row. A training seed without inputs adds no input.
+- A fold without held-out inputs gives no row, and a fold without training inputs gives no row. A training seed without inputs adds no input.
+- The slice `pr` has one seed, so it has no portfolio. The report shows `no read` for its shares and for the predictions P3, P3b and Q5.
 - The pinned corpus hashes are `277ffd12181e74ef` for `joint-v1`, `1d0909caec40631e` for `joint-v2` and `9b9557161f2eaab9` for `joint-v3`. A change of an input needs a new split file.
 
 ## The Time row
@@ -2063,7 +2065,7 @@ The pass rule has 5 parts, and it was fixed before the first run. A config passe
 4. The test reads each guard.
 5. The gain of the score is larger than the A/A spread of the score.
 
-The A/A spread compares the incumbent with itself. Only the seed changes between the two sides, and each difference is paired on its spec. The spread is the largest absolute mean difference over the 10 pairs of seeds. A gain under that spread is not a claim, because the incumbent moves that far with no change of config.
+The A/A spread compares the incumbent with itself. Only the seed changes between the two sides, and each difference is paired on its spec. The spread is the largest absolute mean difference over the 10 pairs of seeds. A gain under that spread is not a claim, because the incumbent moves that far with no change of config. With fewer than 10 pairs the spread is no read, and no config passes. An input with another seed stops the report with an error.
 
 The score is only the fill of the inputs that reach the floor. So the report also gives each config in the units of a reader, against the incumbent and the A/A spread of each measure. Those units are fill in points, crossings, overlaps and hard breaks, each as a mean for each layout.
 

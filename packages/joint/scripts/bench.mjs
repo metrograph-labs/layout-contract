@@ -124,6 +124,7 @@ import {
   PRIOR_PAIRS_FILE,
   runShard,
   runStamp,
+  stampSources,
   auditCompare,
   auditSample,
   carryPlan,
@@ -196,13 +197,14 @@ function engineVersions() {
 
 /**
  * This function gives the stamp of this code on this corpus. Records join only with records of the same stamp.
- * It holds the corpus, the version of the space, the versions of the engines and the contract, and the text of the runner and the cover.
+ * It holds the corpus, the version of the space, the versions of the engines, and the source of the measure code, the cover and the contract (`stampSources`).
  * The hash of each input is a second check, in `priorLines` and in the command resume.
  */
 function benchStamp() {
   const version = installedVersion;
-  const text = (file) => readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
-  return runStamp({ corpus: set, space: BENCH_SPACE_VERSION, packing: version("packing"), highways: version("highways"), contract: version("layout-contract"), runner: text("runner.ts"), cover: text("cover.ts"), ...(pairBudget === undefined ? {} : { pairBudget: pairBudget.text }) });
+  const folder = (path) => ({ files: () => readdirSync(new URL(path, import.meta.url)), read: (file) => readFileSync(new URL(path + file, import.meta.url), "utf8") });
+  const sources = stampSources(folder("../src/"), folder("../node_modules/@mark1russell7/layout-contract/src/"));
+  return runStamp({ corpus: set, space: BENCH_SPACE_VERSION, packing: version("packing"), highways: version("highways"), ...sources, ...(pairBudget === undefined ? {} : { pairBudget: pairBudget.text }) });
 }
 
 /** This function gives the lines of a pair file that join this run: the lines of its stamp, for a pair of this run, on an input with the same hash. */

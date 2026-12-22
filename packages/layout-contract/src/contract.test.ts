@@ -17,11 +17,14 @@ import {
   toPackInput,
   turnBox,
   turnMargin,
+  turnPoint,
   turnPort,
   turnRegion,
   type LayoutBox,
   type LayoutInput,
+  type PackOutput,
   type Port,
+  type Region,
 } from "./index.ts";
 
 const input = (boxes: LayoutBox[], extra: Partial<LayoutInput> = {}): LayoutInput => ({
@@ -73,6 +76,36 @@ describe("turn", () => {
 
   it("turns a rectangle shape inside the turned box", () => {
     expect(turnRegion({ kind: "rect", x: 0, y: 0, w: 40, h: 4 }, 10)).toEqual({ kind: "rect", x: 6, y: 0, w: 4, h: 40 });
+  });
+
+  it("moves a point (px, py) of a box of height h to (h - py, px)", () => {
+    expect(turnPoint(3, 1, 10)).toEqual([9, 3]);
+    // The corners of a box of 40 by 10: top-left to top-right, and so on, clockwise.
+    expect([turnPoint(0, 0, 10), turnPoint(40, 0, 10), turnPoint(40, 10, 10), turnPoint(0, 10, 10)]).toEqual([[10, 0], [10, 40], [0, 40], [0, 0]]);
+  });
+
+  // Each region is in a box of 40 by 10 and has no symmetry, so a wrong value of one field gives another result.
+  it.each<[string, Region, Region]>([
+    ["a rect", { kind: "rect", x: 30, y: 1, w: 8, h: 4 }, { kind: "rect", x: 5, y: 30, w: 4, h: 8 }],
+    ["a circle", { kind: "circle", cx: 30, cy: 4, r: 3 }, { kind: "circle", cx: 6, cy: 30, r: 3 }],
+    ["an ellipse", { kind: "ellipse", cx: 15, cy: 4, rx: 12, ry: 3 }, { kind: "ellipse", cx: 6, cy: 15, rx: 3, ry: 12 }],
+    [
+      "a polygon with a hole",
+      { kind: "polygon", points: [[0, 0], [40, 0], [0, 10]], holes: [[[2, 1], [6, 1], [2, 3]]] },
+      { kind: "polygon", points: [[10, 0], [10, 40], [0, 0]], holes: [[[9, 2], [9, 6], [7, 2]]] },
+    ],
+  ])("turns %s inside the turned box", (_name, region, turned) => {
+    expect(turnRegion(region, 10)).toEqual(turned);
+  });
+
+  it("gives the hard rules the turned shape of a box", () => {
+    const shape: Region = { kind: "polygon", points: [[0, 0], [40, 0], [0, 10]] };
+    const file = input([{ id: "a", w: 40, h: 10, turnable: true, shape }, { id: "b", w: 4, h: 8 }], { container: { w: 10, h: 40, fixed: "size" } });
+    const output = (x: number, y: number): PackOutput => ({ placements: [{ id: "a", x: 0, y: 0, turn: 90 }, { id: "b", x, y }], overflow: [], size: { w: 10, h: 40 }, moved: [] });
+    expect(applyPack(file, output(0, 32)).boxes[0]).toMatchObject({ w: 10, h: 40, shape: { kind: "polygon", points: [[10, 0], [10, 40], [0, 0]] } });
+    // The turned triangle leaves the bottom left corner free. A mirror image fills that corner and leaves the bottom right corner free.
+    expect(packHard(file, output(0, 32))).toMatchObject({ "no-overlap": 0, "in-container": 0 });
+    expect(packHard(file, output(6, 32))).toMatchObject({ "no-overlap": 1, "in-container": 0 });
   });
 });
 

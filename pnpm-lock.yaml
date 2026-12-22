@@ -270,6 +270,9 @@ importers:
       '@mark1russell7/collections':
         specifier: ^0.12.0
         version: 0.12.5
+      '@mark1russell7/optional':
+        specifier: ^1.6.0
+        version: 1.6.0
       '@mark1russell7/predicates':
         specifier: ^0.1.1
         version: 0.1.6
@@ -704,10 +707,6 @@ packages:
 
   '@mark1russell7/layout-contract@0.2.21':
     resolution: {integrity: sha512-Mls2V7uo5zGS6o5apBCJAKN3T4oZ3A2yuxUJUBzICDzIWT+YiIP+yOcBfVpjf22cPG5GMr+/abC7UJ4u4bXTlA==}
-    engines: {node: '>=22.12'}
-
-  '@mark1russell7/optional@1.5.1':
-    resolution: {integrity: sha512-UoxSaeYsIr1sf6KHFwdNZiweD9scysg0Gip5UD01qwcPjtQz+9q6sUahY0UESVJCljrhTQJTOQFT449VWVrXDQ==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/optional@1.6.0':
@@ -2120,7 +2119,7 @@ snapshots:
   '@mark1russell7/collections@0.12.4':
     dependencies:
       '@mark1russell7/algebra': 0.9.13
-      '@mark1russell7/optional': 1.5.1
+      '@mark1russell7/optional': 1.6.0
       '@mark1russell7/rigor-statistics': 0.2.44
     transitivePeerDependencies:
       - zod
@@ -2128,7 +2127,7 @@ snapshots:
   '@mark1russell7/collections@0.12.5':
     dependencies:
       '@mark1russell7/algebra': 0.9.13
-      '@mark1russell7/optional': 1.5.1
+      '@mark1russell7/optional': 1.6.0
       '@mark1russell7/rigor-statistics': 0.2.44
     transitivePeerDependencies:
       - zod
@@ -2165,8 +2164,6 @@ snapshots:
       - zod
 
   '@mark1russell7/layout-contract@0.2.21': {}
-
-  '@mark1russell7/optional@1.5.1': {}
 
   '@mark1russell7/optional@1.6.0': {}
 

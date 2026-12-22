@@ -12,6 +12,9 @@ import { baselineIds, INCUMBENT, SWEEP_LEVEL, SWEEP_TIE, type SweepInput, type S
 /** The seeds of the promotion test. The seeds 1 to 3 chose the configs, and the confirmation of L40 holds the seeds 4 to 6. */
 export const PROMOTE_SEEDS: readonly number[] = Object.freeze([7, 8, 9, 10, 11]);
 
+/** The pairs of seeds that the A/A spread needs. With fewer pairs the spread is too small, so it is no read and no config passes. */
+export const PROMOTE_AA_PAIRS: number = (PROMOTE_SEEDS.length * (PROMOTE_SEEDS.length - 1)) / 2;
+
 /** One config of night 1: its id in the state of the sweep, its mean gain of that night, and its stages. */
 export interface NightConfig {
   readonly id: string;
@@ -116,14 +119,14 @@ export interface PromoteRow {
   readonly unreadGuards: readonly string[];
   /** The changes in the units of a reader of a layout. */
   readonly units: readonly PromoteUnit[];
-  /** True when the gain of the score is larger than the A/A spread of the score. */
+  /** True when the A/A spread has each pair of seeds and the gain of the score is larger than that spread. */
   readonly overAa: boolean;
   readonly passed: boolean;
 }
 
 /** The spread of the incumbent against itself. No config changes between the two sides, and only the seed changes. */
 export interface PromoteAa {
-  /** The count of the pairs of seeds. */
+  /** The count of the pairs of seeds with a difference of the score. The rule needs `PROMOTE_AA_PAIRS` of them. */
   readonly pairs: number;
   /** The largest absolute mean difference of the score over the pairs of seeds. */
   readonly score: number;
@@ -134,6 +137,7 @@ export interface PromoteAa {
 /** The result of the promotion test. */
 export interface PromoteReport {
   readonly schema: "joint-promotion/1";
+  /** The seeds of the headline inputs, in rising order. */
   readonly seeds: readonly number[];
   readonly tie: number;
   readonly level: number;
@@ -148,19 +152,18 @@ export interface PromoteReport {
 
 /** This function gives the mean gain of `b` over `a` on the inputs of each seed. A seed with no pair of values gives no gain. */
 function seedGainsOf(cell: CellValues, inputs: readonly AnalysisInput[], a: string, b: string): number[] {
-  const seeds = [...new Set(inputs.map((i) => i.seed))].sort((x, y) => x - y);
-  return seeds.flatMap((seed) => {
+  return seedsOf(inputs).flatMap((seed) => {
     const both = inputs.filter((i) => i.seed === seed && cell.values.get(i.id)?.has(a) === true && cell.values.get(i.id)?.has(b) === true);
     return both.length === 0 ? [] : [mean(both.map((i) => scoreOf(cell, i.id, b) - scoreOf(cell, i.id, a)))];
   });
 }
 
-/**
- * This function gives the A/A spread of a value of the incumbent: the largest absolute mean difference between two seeds.
- * Each difference is paired on its spec. A pair of seeds with no spec in common gives no difference.
- */
-export function aaSpread(inputs: readonly AnalysisInput[], valueOf: (input: AnalysisInput) => number | undefined): number {
-  const seeds = [...new Set(inputs.map((i) => i.seed))].sort((x, y) => x - y);
+/** This function gives the seeds of the inputs, in rising order. */
+const seedsOf = (inputs: readonly AnalysisInput[]): number[] => [...new Set(inputs.map((i) => i.seed))].sort((x, y) => x - y);
+
+/** This function gives the A/A spread of a value, and the count of the pairs of seeds with a difference. */
+function aaRead(inputs: readonly AnalysisInput[], valueOf: (input: AnalysisInput) => number | undefined): { readonly spread: number; readonly pairs: number } {
+  const seeds = seedsOf(inputs);
   const bySpec = new Map<string, Map<number, number>>();
   for (const input of inputs) {
     const value = valueOf(input);
@@ -170,6 +173,7 @@ export function aaSpread(inputs: readonly AnalysisInput[], valueOf: (input: Anal
     bySpec.set(input.spec, at);
   }
   let spread = 0;
+  let pairs = 0;
   for (const [i, a] of seeds.entries()) {
     for (const b of seeds.slice(i + 1)) {
       const diffs = [...bySpec.values()].flatMap((at) => {
@@ -177,10 +181,20 @@ export function aaSpread(inputs: readonly AnalysisInput[], valueOf: (input: Anal
         const y = at.get(b);
         return x === undefined || y === undefined ? [] : [x - y];
       });
-      if (diffs.length > 0) spread = Math.max(spread, Math.abs(mean(diffs)));
+      if (diffs.length === 0) continue;
+      pairs += 1;
+      spread = Math.max(spread, Math.abs(mean(diffs)));
     }
   }
-  return spread;
+  return { spread, pairs };
+}
+
+/**
+ * This function gives the A/A spread of a value of the incumbent: the largest absolute mean difference between two seeds.
+ * Each difference is paired on its spec. A pair of seeds with no spec in common gives no difference.
+ */
+export function aaSpread(inputs: readonly AnalysisInput[], valueOf: (input: AnalysisInput) => number | undefined): number {
+  return aaRead(inputs, valueOf).spread;
 }
 
 /** This function gives the record of each input of a config. */
@@ -228,7 +242,9 @@ function cellOfScope(records: readonly LayoutRecord[], inputs: readonly Analysis
  * - Each headline input has a value of the config and of the incumbent.
  * - Its score is better than the score of the incumbent, with the Holm correction over the configs.
  * - No guard is worse against the incumbent, and each guard has values.
- * - Its gain is larger than the A/A spread of the score.
+ * - Its gain is larger than the A/A spread of the score, and that spread has `PROMOTE_AA_PAIRS` pairs of seeds.
+ *
+ * It throws a `RangeError` when an input has a seed outside `PROMOTE_SEEDS`, because another seed is not a fresh trial.
  */
 export function promoteConfigs(
   records: readonly LayoutRecord[],
@@ -236,6 +252,8 @@ export function promoteConfigs(
   rows: readonly NightConfig[] = NIGHT_CONFIGS,
   incumbent: string = incumbentId(),
 ): PromoteReport {
+  const other = seedsOf(inputs).filter((seed) => !PROMOTE_SEEDS.includes(seed));
+  if (other.length > 0) throw new RangeError(`The promotion test reads only the seeds ${PROMOTE_SEEDS.join(", ")}. These inputs have the seeds ${other.join(", ")}.`);
   const headline = inputs.filter((i) => i.stress !== true);
   const stress = inputs.filter((i) => i.stress === true);
   const ids = new Set(headline.map((i) => i.id));
@@ -248,10 +266,10 @@ export function promoteConfigs(
   const compares = compareRead(cell, headline, pairs);
   const stressCompares = compareRead(stressCell, stress, pairs);
   const base = recordsOf(headlineRecords, incumbent);
-  const seedCount = new Set(headline.map((i) => i.seed)).size;
+  const score = aaRead(headline, (i) => (cell.values.get(i.id)?.has(incumbent) === true ? scoreOf(cell, i.id, incumbent) : undefined));
   const aa: PromoteAa = {
-    pairs: (seedCount * (seedCount - 1)) / 2,
-    score: aaSpread(headline, (i) => (cell.values.get(i.id)?.has(incumbent) === true ? scoreOf(cell, i.id, incumbent) : undefined)),
+    pairs: score.pairs,
+    score: score.spread,
     units: Object.fromEntries(
       USER_UNITS.map((unit) => {
         const read = (i: AnalysisInput): number | undefined => {
@@ -269,7 +287,7 @@ export function promoteConfigs(
     const worse = worseGuards(headlineRecords, incumbent, row.id);
     const unreadGuards = CONFIRM_GUARDS.filter((g) => !guardRead(headlineRecords, g, incumbent, row.id)).map((g) => g.id);
     const config = nightConfig(row);
-    const overAa = compare !== null && compare.mean > aa.score;
+    const overAa = compare !== null && aa.pairs >= PROMOTE_AA_PAIRS && compare.mean > aa.score;
     return {
       config: row.id,
       label: configLabel(config),
@@ -290,7 +308,7 @@ export function promoteConfigs(
   });
   return {
     schema: "joint-promotion/1",
-    seeds: PROMOTE_SEEDS,
+    seeds: seedsOf(headline),
     tie: SWEEP_TIE,
     level: SWEEP_LEVEL,
     incumbent,
@@ -325,7 +343,7 @@ export function promoteMarkdown(report: PromoteReport): string {
         `| \`${r.label}\` | ${signed(r.nightGain)} | ${r.compare === null ? "n/a" : signed(r.compare.mean)} | ${r.compare === null ? "n/a" : `[${signed(r.compare.lo)}, ${signed(r.compare.hi)}]`} | ${signed(r.seedMean)} | ${r.seedSd.toFixed(3)} | ${r.compare === null ? "n/a" : r.compare.adjusted.toFixed(4)} | ${r.worseGuards.length} | ${r.incomplete} | ${r.passed ? "yes" : "no"} |`,
     ),
     "",
-    `The A/A spread of the score is ${report.aa.score.toFixed(3)}, the largest difference of the incumbent with itself over ${report.aa.pairs} pairs of seeds. A gain under that spread is not a claim. The A/A pair of \`time-arms.yml\` gives the floor of the times.`,
+    `The A/A spread of the score is ${report.aa.score.toFixed(3)}, the largest difference of the incumbent with itself over ${report.aa.pairs} of ${PROMOTE_AA_PAIRS} pairs of seeds.${report.aa.pairs < PROMOTE_AA_PAIRS ? " That is no read, so no config passes." : ""} A gain under that spread is not a claim. The A/A pair of \`time-arms.yml\` gives the floor of the times.`,
     "",
     "## The gains in the units of a reader",
     "",

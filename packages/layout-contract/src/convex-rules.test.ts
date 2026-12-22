@@ -8,7 +8,9 @@ import {
   overlapOf,
   packHard,
   placedConvex,
+  randomInt,
   shapesOverlap,
+  stepRandom,
   type LayoutBox,
   type LayoutInput,
   type PackOutput,
@@ -179,7 +181,117 @@ describe("the polygon cells of a pack output", () => {
 
   it("counts a cell that moves into its neighbours and out of the container", () => {
     const hard = packHard(input, output(20));
-    expect(hard["no-overlap"]).toBeGreaterThan(0);
+    // The cell c0 moves along its side with the container, away from c3 and into c1. The line y = 50 stays between c0 and c2.
+    expect(hard["no-overlap"]).toBe(1);
     expect(hard["in-container"]).toBe(1);
+  });
+});
+
+// The tolerance of the rules is 0.001. These cases have a break on each side of it.
+describe("the tolerance on a slanted side", () => {
+  /** The two orders of a pair give one count. */
+  const both = (a: LayoutBox, b: LayoutBox): readonly number[] => [countOverlaps([a, b]), countOverlaps([b, a]), Number(shapesOverlap(a, b)), Number(shapesOverlap(b, a))];
+
+  it.each([
+    [0.0005, 0],
+    [0.01, 1],
+  ])("gives an overlap of %s of two triangles the count %s", (d, count) => {
+    // The move is `d` along the normal of the common side.
+    const step = -d / Math.SQRT2;
+    const moved = poly("b", step, step, upper);
+    expect(convexOverlap(placedConvex(poly("a", 0, 0, lower))!, placedConvex(moved)!)).toBeCloseTo(d, 9);
+    expect(both(poly("a", 0, 0, lower), moved)).toEqual([count, count, count, count]);
+  });
+
+  it.each([
+    [0.0005, 0],
+    [0.01, 1],
+  ])("gives a corner %s out of a slanted side of the container the count %s", (d, count) => {
+    const half: Ring = [[0, 0], [50, 0], [0, 50]];
+    const at = 25 + d / Math.SQRT2;
+    const container = { fixed: "size", w: 100, h: 100, shape: { kind: "polygon", points: lower } } as const;
+    expect(countOutside({ schema: "layout-input/1", id: "t", container, boxes: [poly("a", at, at, half)] })).toBe(count);
+  });
+
+  it("does not count a rectangle and a triangle that only the slanted side of the triangle puts apart", () => {
+    const triangle = poly("t", 6, 6, [[10, 0], [10, 10], [0, 10]]);
+    const r: LayoutBox = { id: "r", x: 0, y: 0, w: 10, h: 10 };
+    expect(both(r, triangle)).toEqual([0, 0, 0, 0]);
+    // The nearest corners are 2 / sqrt(2) apart. A move of 1.1 on each axis closes that distance.
+    expect(both(r, { ...triangle, x: 4.9, y: 4.9 })).toEqual([1, 1, 1, 1]);
+  });
+});
+
+describe("a rectangle cut into convex cells by random lines", () => {
+  type Point = readonly [number, number];
+  /** A cut: the points p with `nx * x + ny * y = c`. */
+  interface Line {
+    readonly nx: number;
+    readonly ny: number;
+    readonly c: number;
+  }
+  const side = (l: Line, p: Point): number => l.nx * p[0] + l.ny * p[1] - l.c;
+
+  /** The part of a convex ring on the side `sign` of a line. */
+  const clip = (ring: Ring, l: Line, sign: 1 | -1): Point[] => ring.flatMap((p, i) => {
+    const q = ring[(i + 1) % ring.length]!;
+    const s = sign * side(l, p);
+    const t = sign * side(l, q);
+    const cut = s * t < 0 ? [[p[0] + ((q[0] - p[0]) * s) / (s - t), p[1] + ((q[1] - p[1]) * s) / (s - t)] as const] : [];
+    return s >= 0 ? [p, ...cut] : cut;
+  });
+
+  /** The least width of a ring over the normals of its sides. A thin cell can overlap by less than its move. */
+  const width = (ring: Ring): number => convexOverlap(ring, ring);
+
+  /** This function cuts the square of 100 with 4 lines. A line does not cut a cell when a part is less than 4 wide. `pairs` has the two parts of each cell of the last line. */
+  const cells = (seed: number): { readonly rings: Ring[]; readonly pairs: readonly (readonly [Ring, Ring, Line])[] } => {
+    const r = stepRandom(seed, "cuts");
+    let rings: Ring[] = [[[0, 0], [100, 0], [100, 100], [0, 100]]];
+    let pairs: (readonly [Ring, Ring, Line])[] = [];
+    for (let k = 0; k < 4; k++) {
+      const angle = (randomInt(r, 1, 359) * Math.PI) / 180;
+      const [nx, ny] = [Math.cos(angle), Math.sin(angle)];
+      const line = { nx, ny, c: nx * randomInt(r, 20, 80) + ny * randomInt(r, 20, 80) };
+      pairs = [];
+      rings = rings.flatMap((ring) => {
+        const parts = [clip(ring, line, 1), clip(ring, line, -1)] as const;
+        if (parts.some((part) => part.length < 3 || width(part) < 4)) return [ring];
+        pairs.push([...parts, line]);
+        return [...parts];
+      });
+    }
+    return { rings, pairs };
+  };
+
+  /** A box with the bounds of a ring, moved by (`dx`, `dy`). */
+  const cell = (id: string, ring: Ring, dx = 0, dy = 0): LayoutBox => {
+    const x = Math.min(...ring.map((p) => p[0]));
+    const y = Math.min(...ring.map((p) => p[1]));
+    return poly(id, x + dx, y + dy, ring.map(([px, py]) => [px - x, py - y] as const));
+  };
+
+  it("counts 0 for the cells in each order, and counts a cell that moves over the tolerance", () => {
+    let bounds = 0;
+    let moves = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const { rings, pairs } = cells(seed);
+      const boxes = rings.map((ring, i) => cell(`c${i}`, ring));
+      expect(countOverlaps(boxes), `seed ${seed}`).toBe(0);
+      expect(countOverlaps([...boxes].reverse()), `seed ${seed}, reversed`).toBe(0);
+      bounds += countOverlaps(boxes.map(({ shape: _shape, ...box }) => box));
+      for (const [front, back, l] of pairs) {
+        // The part in front of the line moves by `d` against the normal of the common side, into the other part.
+        for (const [d, hit] of [[0.0005, false], [0.01, true], [1, true]] as const) {
+          const a = cell("a", front, -d * l.nx, -d * l.ny);
+          const b = cell("b", back);
+          expect([shapesOverlap(a, b), shapesOverlap(b, a)], `seed ${seed}, move ${d}`).toEqual([hit, hit]);
+          moves++;
+        }
+      }
+    }
+    // The boards are not trivial: the bounds of the cells overlap, and there are moves to test.
+    expect(bounds).toBeGreaterThan(100);
+    expect(moves).toBeGreaterThan(100);
   });
 });
