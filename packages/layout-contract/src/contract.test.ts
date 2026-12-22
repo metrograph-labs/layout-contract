@@ -129,6 +129,23 @@ describe("rules", () => {
     expect(countObstacleHits([{ id: "a", w: 10, h: 10, x: 0, y: 0 }], [{ id: "o", region: { kind: "rect", x: 9.9995, y: 0, w: 5, h: 5 } }])).toBe(0);
   });
 
+  it("counts the margin of a box beside an obstacle", () => {
+    const obstacle = { id: "o", region: { kind: "rect" as const, x: 12, y: 0, w: 5, h: 10 } };
+    const at = (margin: number | undefined) => [{ id: "a", w: 10, h: 10, x: 0, y: 0, ...(margin === undefined ? {} : { margin }) }];
+    // The box ends at x = 10 and the obstacle starts at x = 12: they do not meet without a margin.
+    expect(countObstacleHits(at(undefined), [obstacle])).toBe(0);
+    expect(countObstacleHits(at(1), [obstacle])).toBe(0);
+    // A margin of 2 touches the obstacle, and a margin of 5 reaches into it.
+    expect(countObstacleHits(at(2), [obstacle])).toBe(0);
+    expect(countObstacleHits(at(5), [obstacle])).toBe(1);
+    expect(countObstacleHits([{ id: "a", w: 10, h: 10, x: 0, y: 0, margin: { top: 0, right: 5, bottom: 0, left: 0 } }], [obstacle])).toBe(1);
+    // A margin on the side that the obstacle does not face has no effect.
+    expect(countObstacleHits([{ id: "a", w: 10, h: 10, x: 0, y: 0, margin: { top: 5, right: 0, bottom: 5, left: 5 } }], [obstacle])).toBe(0);
+    // The rule `no-overlap` counts the hit of the margin.
+    const packed = input(at(5), { obstacles: [obstacle] });
+    expect(packHard(packed, { placements: [{ id: "a", x: 0, y: 0 }], overflow: [], size: { w: 100, h: 100 }, moved: [] })["no-overlap"]).toBe(1);
+  });
+
   it("gives grow a rectangle with each side of the margin", () => {
     expect(grow({ x: 10, y: 10, w: 5, h: 5 }, { top: 1, right: 2, bottom: 3, left: 4 })).toEqual({ x: 6, y: 9, w: 11, h: 9 });
   });
@@ -137,10 +154,17 @@ describe("rules", () => {
 describe("locked boxes and bad inputs", () => {
   const out = { overflow: [], size: { w: 100, h: 100 }, moved: [] };
 
-  it("uses RECORD_EPS for the move of a locked box, not the overlap tolerance", () => {
-    const i = input([{ id: "pin", w: 10, h: 10, x: 50, y: 50, locked: true }]);
-    expect(packHard(i, { ...out, placements: [{ id: "pin", x: 50.01, y: 50 }] }, 0.1)["locked-kept"]).toBe(1);
-    expect(packHard(i, { ...out, placements: [{ id: "pin", x: 50.0005, y: 50 }] }, 0.1)["locked-kept"]).toBe(0);
+  it("uses RECORD_EPS for the move of a locked box, not the overlap tolerance, on each axis", () => {
+    // The x and the y of the box differ, so a read of the wrong axis finds no move.
+    const i = input([{ id: "pin", w: 10, h: 10, x: 30, y: 60, locked: true }]);
+    const kept = (x: number, y: number): number => packHard(i, { ...out, placements: [{ id: "pin", x, y }] }, 0.1)["locked-kept"];
+    expect(kept(30.01, 60)).toBe(1);
+    expect(kept(30, 60.01)).toBe(1);
+    expect(kept(30.0005, 60)).toBe(0);
+    expect(kept(30, 60.0005)).toBe(0);
+    expect(kept(30, 60)).toBe(0);
+    // The place with the x and the y swapped is a move on both axes.
+    expect(kept(60, 30)).toBe(1);
   });
 
   it("gives one break for a locked box without a placement", () => {

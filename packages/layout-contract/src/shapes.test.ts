@@ -101,6 +101,11 @@ describe("the area of a region and of a box (L57)", () => {
     expect(regionArea({ kind: "polygon", points: [[0, 0], [4, 0], [4, 1], [1, 1], [1, 4], [0, 4]] })).toBe(7);
     const holed = { kind: "polygon", points: [[0, 0], [10, 0], [10, 10], [0, 10]], holes: [[[2, 2], [2, 4], [4, 4], [4, 2]]] } as const;
     expect(regionArea(holed)).toBe(96);
+    // The hole in the other direction (the direction of the outer ring) has the same area, and so has a reversed outer ring.
+    const same = { ...holed, holes: [[[2, 2], [4, 2], [4, 4], [2, 4]]] } as const;
+    expect(regionArea(same)).toBe(96);
+    expect(regionArea({ ...same, points: [...same.points].reverse() })).toBe(96);
+    expect(regionArea({ ...holed, points: [...holed.points].reverse() })).toBe(96);
     expect(regionArea({ kind: "polygon", points: [[0, 0], [1, 1]] })).toBe(0);
   });
 
