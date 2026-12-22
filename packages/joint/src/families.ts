@@ -20,7 +20,8 @@ import {
 } from "@mark1russell7/layout-contract";
 import { graphInput, HIGHWAYS_FAMILIES, type HighwaysFamily } from "@mark1russell7/highways";
 import { generator, type CorpusGenerator } from "@mark1russell7/packing";
-import { NO_OPEN_SIZE, OPEN_SIZE_NAMES, OPEN_SIZES_STEP_VERSION, openSizesStep, RECORDED_SIZE_NAMES } from "./open-sizes.ts";
+import { recordedSpec } from "@mark1russell7/rigor-generators";
+import { NO_OPEN_SIZE, OPEN_SIZE_NAMES, OPEN_SIZES, OPEN_SIZES_STEP_VERSION, openSizesStep, RECORDED_SIZE_NAMES, RECORDED_SIZE_TABLES } from "./open-sizes.ts";
 import { spacingStep, SPACING_STEP_VERSION, type Spacing } from "./spacing.ts";
 
 /** The names of the generators of `packing` that the joint corpus uses. Only the small strip of `joint-v3` uses `perfect-cut` (L94). */
@@ -96,6 +97,7 @@ export const OPEN_SIZES_STEP: CorpusStep = Object.freeze({
       default: NO_OPEN_SIZE,
       meaning: "The open point of the areas of the boxes, or `none` for the sizes of the generator.",
       engines: Object.freeze(["joint"]),
+      distributions: Object.freeze({ ...OPEN_SIZES, ...Object.fromEntries(RECORDED_SIZE_NAMES.map((name) => [name, recordedSpec(RECORDED_SIZE_TABLES[name]!)])) }),
     }) as CorpusDimension,
   ],
   seeding: "random of rigor-generators from the text open-sizes/<point>/<seed>.",

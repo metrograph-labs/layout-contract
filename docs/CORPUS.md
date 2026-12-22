@@ -112,6 +112,7 @@ The values of `shape` are `SHAPE_KIND_IDS` of `shapes.ts` (`L46`).
 | `rng` | The random factory. The default is `DEFAULT_RNG`, the `mulberry32` of `random.ts`. |
 | `rngSeed` | The function that gives the seed of the stream from the input seed and the full dimensions. The default gives the input seed. |
 | `familyBy` | The dimensions of the family key after the kind of the cell. A dimension with `when` is not permitted. The default is no dimension. |
+| `sizes` | The distribution of each size that the family draws: a list of `SizeDraw`. It is a statement about the generator. |
 | `hash` | The hash of an output after the registry removes the fields of `invalidates`. The default is `documentHash`. |
 | `generate` | The function `generate(seed, dims, context)` that gives the input or the board. |
 
@@ -142,6 +143,21 @@ A `CorpusStep` changes an input after its base family, with the same seed. `comp
 - The composed family is `libm-dependent` when the base or a step is `libm-dependent`.
 - `EDGES_STEP` is the step `edges` of `edgeStep`. Its family part is `e-<edgeDensity>.<edgeShape>.<groups>.<ports>`. The value `random` of `hubBy` adds `.hub-random`. The step is `libm-dependent`, because the shape `hubs` uses `**`.
 - `EDGE_KEY_STEP` is the step `edge-key` of `edgeKeyStep`. It comes directly after `EDGES_STEP`, and it changes only `data.collection`. Its family part is `key-<edgeKey>`. The step is `exact`.
+
+## The distribution axis of the sizes
+
+Real sizes have heavy tails, and a uniform range has none. So each family states the distribution of its sizes, and one step gives a family other distributions.
+
+- A family that draws a size states it in `sizes`. A `SizeDraw` has the size (`width`, `height` or `radius`), its `min`, its `max` and a `DistributionSpec` of `@mark1russell7/rigor-generators`. `UNIFORM_DRAW` is the uniform distribution, as `beta(1, 1)`.
+- A dimension whose values name distributions states them in `distributions`: one `DistributionSpec` for each name. The dimension is an `enum`, and each key is one of its values.
+- `SIZE_SPREAD_STEP` is the step `size-spread`. Put it before `EDGES_STEP`. Its family part is `sz-<sizeSpread>.asp-<aspectSpread>`.
+- The dimension `sizeSpread` has the names of `SIZE_SPREADS`: two lognormal points, a Pareto point, a Zipf point, a beta point and a mixture. The total area of the boxes stays the same.
+- The dimension `aspectSpread` has the names of `ASPECT_SPREADS`: the width over the height of each box. The area of each box stays the same.
+- The value `none` of both dimensions keeps each box. `RECT_SCATTERED` and `CIRCLE_SCATTERED` have no new dimension, so their inputs keep their bytes.
+- A side stays in 60 % of the same side of the container. A circle stays a circle. A box with another shape causes a `RangeError`.
+- The step is `libm-dependent`, because its distributions use `Math.exp`, `Math.log` or `Math.pow`.
+
+The step `open-sizes` of `joint-v3` uses the same table and the same function `spreadBoxes`, with its own random streams. Its inputs do not change.
 
 ## The manifest of a corpus
 
@@ -208,6 +224,7 @@ Each cell tells the family that reads the dimension in each engine. "Own" tells 
 | `hubBy` | none | none | `EDGES_STEP` |
 | `spacing` | none | none | `SPACING_STEP` of `joint-v2` |
 | `openSize` | none | none | `OPEN_SIZES_STEP` of `joint-v3` |
+| `sizeSpread`, `aspectSpread` | none at this time | none at this time | `SIZE_SPREAD_STEP`, not in a set at this time |
 | `margin` | none: a knob of the site | none | through `spacing` |
 | `gap` | none: a knob of the site | own: `gap` of `hub-chain`, with a different meaning | through `spacing` |
 
