@@ -1,0 +1,462 @@
+{
+  "schema": "joint-theory/1",
+  "strategies": [
+    {
+      "part": "pack",
+      "id": "rows",
+      "method": "The rows of this family search the width of the rows.",
+      "cost": {
+        "text": "One run of the rows for each width that the search reads.",
+        "basis": "engine"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "rows-graph-bfs",
+      "method": "The strategy `rows` with the boxes in the breadth-first order of the edges.",
+      "cost": {
+        "text": "The cost of `rows`, and `O(n + m)` for the order of `n` boxes and `m` edges.",
+        "basis": "method"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "skyline",
+      "method": "Jylänki 2010: Skyline",
+      "cost": {
+        "text": "`O(n^2)` for `n` boxes.",
+        "basis": "method"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "shelf",
+      "method": "The default shelf of the engine",
+      "cost": {
+        "text": "`O(n^2)` at most for `n` boxes.",
+        "basis": "method"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "shelf-next",
+      "method": "Coffman, Garey, Johnson and Tarjan 1980: next fit by decreasing height",
+      "url": "https://doi.org/10.1137/0209062",
+      "cost": {
+        "text": "`O(n log n)` for the sort, then `O(n)`.",
+        "basis": "method"
+      },
+      "guarantee": {
+        "text": "On a strip with no gap, the height is at most 2 times the least height plus the tallest box.",
+        "basis": "method"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "shelf-first",
+      "method": "Coffman, Garey, Johnson and Tarjan 1980: first fit by decreasing height",
+      "url": "https://doi.org/10.1137/0209062",
+      "cost": {
+        "text": "`O(n log n)` with a tree of the shelves.",
+        "basis": "method"
+      },
+      "guarantee": {
+        "text": "On a strip with no gap, the height is at most 1.7 times the least height plus the tallest box.",
+        "basis": "method"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "shelf-best",
+      "method": "Best fit by decreasing height",
+      "cost": {
+        "text": "`O(n log n)` with a tree of the shelves.",
+        "basis": "method"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "shelf-first-input",
+      "method": "First fit on shelves in the order of the input",
+      "cost": {
+        "text": "`O(n^2)` at most for `n` boxes.",
+        "basis": "method"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "maxrects-bssf",
+      "method": "Jylänki 2010: MaxRects with the rule of the best short side",
+      "cost": {
+        "text": "`O(n f^2)` for `n` boxes and at most `f` free rectangles.",
+        "basis": "method"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "maxrects-blsf",
+      "method": "Jylänki 2010: MaxRects with the rule of the best long side",
+      "cost": {
+        "text": "`O(n f^2)` for `n` boxes and at most `f` free rectangles.",
+        "basis": "method"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "maxrects-baf",
+      "method": "Jylänki 2010: MaxRects with the rule of the best area",
+      "cost": {
+        "text": "`O(n f^2)` for `n` boxes and at most `f` free rectangles.",
+        "basis": "method"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "maxrects-bl",
+      "method": "Jylänki 2010: MaxRects with the rule bottom left",
+      "cost": {
+        "text": "`O(n f^2)` for `n` boxes and at most `f` free rectangles.",
+        "basis": "method"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "maxrects-cp",
+      "method": "Jylänki 2010: MaxRects with the rule of the contact point",
+      "cost": {
+        "text": "`O(n f^2)` for `n` boxes and at most `f` free rectangles.",
+        "basis": "method"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "maxrects-bl-graph-bfs",
+      "method": "Jylänki 2010: MaxRects with the rule bottom left, in the breadth-first order of the edges",
+      "cost": {
+        "text": "The cost of `maxrects-bl`, and `O(n + m)` for the order.",
+        "basis": "method"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "select",
+      "method": "A decision table over the features of the input",
+      "cost": {
+        "text": "One read of the features, then one run of the member.",
+        "basis": "engine"
+      },
+      "guarantee": {
+        "text": "The bound of the member that the table picks.",
+        "basis": "engine"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "pack",
+      "method": "A decision table over the features of the input: the default of the engine",
+      "cost": {
+        "text": "One read of the features, then one run of the member.",
+        "basis": "engine"
+      },
+      "guarantee": {
+        "text": "The bound of the member that the table picks.",
+        "basis": "engine"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "anneal-maxrects-bl-k16",
+      "method": "Simulated annealing over the order of the boxes",
+      "cost": {
+        "text": "16 runs of the member `maxrects-bl` or more.",
+        "basis": "engine"
+      },
+      "guarantee": {
+        "text": "The result is not worse than the first run of the member by the goal of the search.",
+        "basis": "engine"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "anneal-skyline-k16",
+      "method": "Simulated annealing over the order of the boxes",
+      "cost": {
+        "text": "16 runs of the member `skyline` or more.",
+        "basis": "engine"
+      },
+      "guarantee": {
+        "text": "The result is not worse than the first run of the member by the goal of the search.",
+        "basis": "engine"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "genetic-maxrects-bl-k16",
+      "method": "A genetic search over the order of the boxes",
+      "cost": {
+        "text": "16 runs of the member `maxrects-bl` or more.",
+        "basis": "engine"
+      },
+      "guarantee": {
+        "text": "The result is not worse than the first run of the member by the goal of the search.",
+        "basis": "engine"
+      }
+    },
+    {
+      "part": "pack",
+      "id": "tabu-maxrects-bl-k16",
+      "method": "A tabu search over the order of the boxes",
+      "cost": {
+        "text": "16 runs of the member `maxrects-bl` or more.",
+        "basis": "engine"
+      },
+      "guarantee": {
+        "text": "The result is not worse than the first run of the member by the goal of the search.",
+        "basis": "engine"
+      }
+    },
+    {
+      "part": "route",
+      "id": "straight",
+      "method": "One straight line for each edge",
+      "cost": {
+        "text": "`O(m)` for `m` edges.",
+        "basis": "method"
+      },
+      "guarantee": {
+        "text": "No route between the two plugs is shorter. It does not go around a box.",
+        "basis": "method"
+      }
+    },
+    {
+      "part": "route",
+      "id": "plugs",
+      "method": "One curve for each edge between its plugs",
+      "cost": {
+        "text": "`O(m)` for `m` edges.",
+        "basis": "method"
+      },
+      "guarantee": {
+        "text": "It does not go around a box.",
+        "basis": "engine"
+      }
+    },
+    {
+      "part": "route",
+      "id": "corners",
+      "method": "A shortest path with A* in a graph of the box corners",
+      "cost": {
+        "text": "One search for each edge.",
+        "basis": "engine"
+      },
+      "guarantee": {
+        "text": "Each route is a shortest path in the corner graph of the router. The graph is sparse, so a shorter route can exist.",
+        "basis": "engine"
+      }
+    },
+    {
+      "part": "route",
+      "id": "corners-smooth",
+      "method": "The paths of `corners`, with round corners",
+      "cost": {
+        "text": "The cost of `corners`, and one pass over the points.",
+        "basis": "engine"
+      },
+      "guarantee": {
+        "text": "The paths of `corners`.",
+        "basis": "engine"
+      }
+    },
+    {
+      "part": "route",
+      "id": "trunks",
+      "method": "Groups of edges on one trunk, by a rule",
+      "cost": {
+        "text": "No read.",
+        "basis": "none"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "route",
+      "id": "shared",
+      "method": "Shared ways of the edges of one collection in the corner graph",
+      "cost": {
+        "text": "One search for each edge.",
+        "basis": "engine"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "route",
+      "id": "shared-all",
+      "method": "Shared ways of all edges in the corner graph",
+      "cost": {
+        "text": "One search for each edge.",
+        "basis": "engine"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "route",
+      "id": "sections",
+      "method": "A tree of sections with a hub in each one",
+      "cost": {
+        "text": "No read.",
+        "basis": "none"
+      },
+      "guarantee": {
+        "text": "The stretch of a route has a limit, an option of the router.",
+        "basis": "engine"
+      }
+    },
+    {
+      "part": "route",
+      "id": "sections-tree",
+      "method": "A tree of sections with a hub in each one",
+      "cost": {
+        "text": "No read.",
+        "basis": "none"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "route",
+      "id": "steiner",
+      "method": "The highway strategy `steiner` of the engine, and each edge follows it",
+      "cost": {
+        "text": "No read.",
+        "basis": "none"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "route",
+      "id": "gaps",
+      "method": "The highway strategy `gaps` of the engine, and each edge follows it",
+      "cost": {
+        "text": "No read.",
+        "basis": "none"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "route",
+      "id": "streets",
+      "method": "The highway strategy `streets` of the engine, and each edge follows it",
+      "cost": {
+        "text": "No read.",
+        "basis": "none"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "route",
+      "id": "search",
+      "method": "The highway strategy `search` of the engine, and each edge follows it",
+      "cost": {
+        "text": "No read.",
+        "basis": "none"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "route",
+      "id": "interchanges",
+      "method": "The highway strategy `interchanges` of the engine, and each edge follows it",
+      "cost": {
+        "text": "No read.",
+        "basis": "none"
+      },
+      "guarantee": {
+        "text": "No known bound.",
+        "basis": "none"
+      }
+    },
+    {
+      "part": "route",
+      "id": "portfolio",
+      "method": "Rice 1976: one router from its settings for each board",
+      "cost": {
+        "text": "No read.",
+        "basis": "none"
+      },
+      "guarantee": {
+        "text": "The result is a result of one of its settings.",
+        "basis": "engine"
+      }
+    }
+  ]
+}

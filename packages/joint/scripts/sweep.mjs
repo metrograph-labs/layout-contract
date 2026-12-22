@@ -59,6 +59,10 @@ import {
   oneRunPlan,
   readOneRunPlan,
   jobCost,
+  atlasPath,
+  atlasTheory,
+  earlierReads,
+  nightAtlas,
   nightEfficacy,
   noReferenceRecords,
   noteLost,
@@ -489,7 +493,7 @@ if (command === "plan") {
   const dir = args.night ?? "night2";
   const state = readJson(join(dir, "state.json"));
   const plan = readJson(join(dir, "plan.json"));
-  const { manifest, sweep } = corpusOf(state.corpus);
+  const { manifest, rows, sweep } = corpusOf(state.corpus);
   const kept = applyRound(state, sweep, args.records ?? "records", plan);
   const night = state.nights.find((n) => n.date === plan.date);
   noteMisses(state, night);
@@ -517,6 +521,9 @@ if (command === "plan") {
   // The efficacy maps of the epoch (`docs/SWEEP.md`, "Efficacy maps"). With no map, the file of an earlier night stays, and the page of the night has the reason.
   const efficacy = nightEfficacy({ state, summary, manifest, stability: readJson(join(import.meta.dirname, "..", "data", "stability.json")) });
   if (efficacy.map !== undefined) writeJson(join(epochDir, "efficacy.json"), efficacy.map, 0);
+  // The atlas of the epoch (`docs/ATLAS.md`). Its leaders of earlier nights come from the newest atlas, also of the epoch before this one. The first atlas starts from the file of the repository.
+  const atlas = nightAtlas({ state, manifest, inputs: rows.map((row) => row.input), theory: atlasTheory(), reads: earlierReads(data, [state.epoch, latest]) });
+  if (atlas.atlas !== undefined) writeJson(atlasPath(out, state.epoch), atlas.atlas, 0);
   const counts = statusCounts(state);
   const facts = nightFacts(state, night);
   writeJson(join(epochDir, "nights", `${plan.date}.json`), { ...night, counts, facts });
@@ -527,7 +534,7 @@ if (command === "plan") {
   index.latest = state.epoch;
   index.epochs[state.epoch] = { corpus: state.corpus, nights: rest.nights.length, last: plan.date, missing: night.missing, ...(night.sameTwice === undefined ? {} : { differ: night.sameTwice.differ }), configs: Object.keys(state.configs).length, counts, ...(step === undefined ? {} : { step }), cost: costIndexFacts(night, facts) };
   writeJson(indexFile, index);
-  writeFileSync(join(out, "night.md"), nightMarkdown(state, night, counts, facts, efficacy.line));
+  writeFileSync(join(out, "night.md"), nightMarkdown(state, night, counts, facts, `${efficacy.line}\n\n${atlas.line}`));
   console.log(readFileSync(join(out, "night.md"), "utf8"));
 } else {
   throw new RangeError(`The command is plan, run, race or summarize, not "${command}".`);
@@ -602,7 +609,7 @@ function costClaimLines(c, budget) {
 }
 
 /** This function gives the summary of a night in Markdown. */
-function nightMarkdown(state, night, counts, facts, efficacyLine) {
+function nightMarkdown(state, night, counts, facts, mapLines) {
   const lines = [`# Sweep of ${night.date}`, "", `Epoch \`${state.epoch}\`, seed ${night.seed}${night.run ? `, run ${night.run}` : ""}.`, ""];
   lines.push("| Round | Configs | New | Jobs | Units | Shards | Planned minutes | Longest planned shard |", "|---|---|---|---|---|---|---|---|");
   for (const [k, r] of [["1", night.round1], ["2", night.round2]]) if (r) lines.push(`| ${k} | ${r.configs} | ${r.sampled} | ${r.jobs} | ${r.units} | ${r.shards} | ${r.minutes.toFixed(1)} | ${r.longest.toFixed(1)} |`);
@@ -614,7 +621,7 @@ function nightMarkdown(state, night, counts, facts, efficacyLine) {
   for (const s of night.shards) if (s.censored !== undefined) lines.push(`Round ${s.round} shard ${s.shard} stopped in the unit \`${s.censored.unit}\` (${s.censored.reason}). The unit took at least ${(s.censored.atLeastMs / 60000).toFixed(1)} minutes, and ${s.censored.configs.length} configs have no record.`);
   lines.push(`Drift of the baseline arm: ${night.drift} inputs. Values: ${night.values}. ${lostLine(night)}`, "", LOST_METHOD_NOTE, "");
   lines.push(...epochEndLines(night), waitingLine(night), `Kept records that gave a value on this night: ${night.kept ?? 0}.`, "", ...waitAgeLines(state), "", ...censoredLines(state), "");
-  lines.push(efficacyLine, "");
+  lines.push(mapLines, "");
   if (night.sameTwice !== undefined) lines.push(sameTwiceLine(night.sameTwice), "");
   if (night.oneRunLimitMs !== undefined) lines.push(secondRunLine(night.sentinels ?? []) ?? `No sentinel pair passed the limit of ${night.oneRunLimitMs / 1000} s, so the night has no read of the second run.`, "");
   lines.push("| Baseline config | Headline misses of the reference floor | Inputs |", "|---|---|---|");

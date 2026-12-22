@@ -340,6 +340,7 @@ The limits of the bound:
 index.json                         the epochs, with the latest epoch, its nights, the missing jobs of its last night and its status counts
 epochs/<epoch>/state.json          the configs, their status, and the values and the times of each input
 epochs/<epoch>/efficacy.json       the efficacy maps after the last night with a map
+epochs/<epoch>/atlas.json          the atlas after the last night with an atlas (`docs/ATLAS.md`)
 epochs/<epoch>/summary.json        the cumulative summary as a table
 epochs/<epoch>/nights/<date>.json  the facts of each night: the rounds, the race, the shards and the drift
 epochs/<epoch>/surrogate-trend.jsonl  the trend of the coverage surrogate: one record of each night
@@ -754,6 +755,8 @@ node scripts/stability.ts <state.json> data/stability.json --configs=<out>/effic
 ### The maps of each night
 
 The command `summarize` makes the maps after each night, in approximately 8 s. It writes them to `epochs/<epoch>/efficacy.json` on the branch `sweep-data`, and the page of the night has one line about them. When the state cannot give a map, the line has the reason. The night does not stop, and the file of the last map stays. On the first nights of an epoch, no config has each value, so there is no map.
+
+The same command makes the atlas in less than 1 s. `docs/ATLAS.md` has its parts and its rule of a solved region.
 
 ## The cost model
 

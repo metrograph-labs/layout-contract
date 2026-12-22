@@ -99,7 +99,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | --- | --- | --- | --- |
 | L36 | blocked by the order after L101 | P1 | Efficacy maps |
 | L40 | later (parked to 11-11) | P2 | Confirm the first joint default |
-| L44 | later (parked to 11-11) | P2 | The atlas of the joint space |
+| L44 | done 12-22 | P2 | The atlas of the joint space (`docs/ATLAS.md`): one file for each epoch, with the theory, the response and the regions, and its part of the site |
 | L61 | later (parked to 11-11) | P2 | Promotion test of the 9 night-1 configs against the default lanes-sides |
 | L62 | blocked by L52 and L61 | P1 | Node layout by physics as a joint step |
 | L72 | done 12-22 | P2 | Neat is a family of objectives, not one (`docs/OBJECTIVE-FAMILIES.md`): three definitions as data, and their leaders on the compare page |
@@ -120,7 +120,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L38 | later | P2 | A select rule learned on the joint records |
 | L48 | in progress (the run of the 14 pairs is open) | P2 | Route-first skeleton |
 | L50 | blocked by the order after L101 | P1 | Force-directed refinement after pack |
-| L53 | blocked by the full cover run | P1 | Mark solved regions in the atlas |
+| L53 | done 12-22 | P1 | Mark solved regions in the atlas (`docs/ATLAS.md`): a proof by a bound of the score, or by 4 weeks of one leader. No region is solved yet |
 | L67 | later | P2 | Any objective, answered post hoc by the atlas |
 | L68 | in progress | P2 | One optimizer with pluggable energy terms (`docs/OPTIMIZER.md`): 7 terms, 4 moves and the named strategies as its starts. Next: its pairs in the bench, with a new epoch |
 | L146 | in progress | P2 | `layoutText` gives the visual order of each line from the UAX #9 levels of `@mark1russell7/typeset` |
