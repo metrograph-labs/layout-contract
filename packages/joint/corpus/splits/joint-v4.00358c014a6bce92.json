@@ -1,0 +1,12 @@
+{
+  "schema": "corpus-split/1",
+  "corpus": "joint-v4",
+  "corpusHash": "00358c014a6bce92",
+  "splits": {
+    "default": {"folds": [
+      {"train": [2, 3], "heldOut": [1]},
+      {"train": [1, 3], "heldOut": [2]},
+      {"train": [1, 2], "heldOut": [3]}
+    ]}
+  }
+}

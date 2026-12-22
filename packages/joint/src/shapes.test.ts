@@ -11,7 +11,7 @@ const circles = inputs.filter((i) => i.spec.generator === "circle-scattered");
 const strips = inputs.filter((i) => i.spec.generator === "perfect-cut");
 
 describe("the array shapes of joint-v3", () => {
-  it("is in joint-v3 only, after the fixed cases", () => {
+  it("is in joint-v3, not in an older corpus, after the fixed cases", () => {
     expect(jointSpecs(SET).some((s) => s.array === "shapes")).toBe(false);
     expect(jointSpecs(SET_V2).some((s) => s.array === "shapes")).toBe(false);
     const v3 = jointSpecs(SET_V3);
