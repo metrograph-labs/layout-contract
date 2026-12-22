@@ -1479,6 +1479,18 @@ Routers run in the process of the runner and do not yield, so only a hard stop e
 - A resume counts the overruns of the earlier run, so a stop does not change the rows. A group with 1 overrun before a stop reaches its limit at the next overrun.
 - A shard stops after the pair that runs at 330 minutes, and the step limit is 350 minutes. The plan thus refuses a budget that gives all the stages of one pair 20 minutes or more (L142). Then the step limit cannot stop a pair with no record.
 
+## The load of a shard
+
+Two runs of the same pairs differ by a factor of approximately 1.6, also for the router `straight`, which has no real work that varies. So a time limit moves with the load of the runner. The command `analyze` reads the load from the pair files (`src/shard-load.ts`).
+
+- The control is the time of the pairs with the router `straight`. The key is the pack entry and the count of the boxes. A shard with two inputs of one key gives the median.
+- The factor of a shard is the median ratio of its times to the median of each key over the shards (`controlFactor` of `rigor-bench`). A shard with less than 5 shared keys has no factor, and the file gives the reason.
+- `analyze` writes `shard-load.json` with the stamp of the run, and it adds the table to `report.md`. A run without pair files has no such file.
+- With `--pair-budget`, the file names each pair near the budget. A runner of the usual load can give that pair the other result, so its result is not a verdict.
+- An overrun is near the budget when the upper quartile of its shard is above 1. A finished pair is near the budget when its longest time on the usual load is the budget or more.
+- With `--load-base <dir>`, the file has the factor to an earlier run. The key is the hash of the input and the pack entry. Without enough shared keys, the file tells that the times do not compare.
+- The rule of 2 overruns also counts the pack stage of one pack entry on one input, so a slow pack entry stops too.
+
 ## The cover of the catalogs
 
 The hand lists of the bench missed strategies and routers. `packages/joint/src/cover.ts` derives the rest from the registries, so a new strategy or a new router joins without a change here.

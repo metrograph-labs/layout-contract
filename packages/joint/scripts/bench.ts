@@ -18,7 +18,7 @@
 //   margins --records <dir> --run <id> --commit <sha> --engines <name=version,...> [--logs <file>] [--corpus <set>]   prints the margin set of a run as JSON (L143)
 //   confirm --confirm on --records <dir> --out <dir>   writes the decision of L40: <dir>/confirm.json and <dir>/confirm.md
 //   analyze --records <dir> --out <dir> [--slice pr] [--corpus <set>] [--allow-missing <file>] [--subset <file>] [--baseline <pair[,pair]>]
-//           [--allow-partial on] [--compare <a:b[,a:b]>] [--exclude-pack <id[,id]>] [--oracle-without <id[,id]>] [--times <spec[,spec]>] [--jobs <file>] [--rank-top <n>]
+//           [--pair-budget <text>] [--load-base <dir>] [--allow-partial on] [--compare <a:b[,a:b]>] [--exclude-pack <id[,id]>] [--oracle-without <id[,id]>] [--times <spec[,spec]>] [--jobs <file>] [--rank-top <n>]
 //                                                                            writes <dir>/report.json and <dir>/report.md
 //   probe --inputs <id[,id]> --out <dir> [--corpus <set>]                  writes <dir>/records-probe.jsonl and <dir>/probe.jsonl (L77)
 //   families [--corpus <set>]                                               prints the JSON list of the probe groups: the tied largest inputs of each family (L81)
@@ -41,6 +41,7 @@
 // `--exclude-pack` removes the records of the pack entries before the analysis. `--oracle-without` gives a second oracle without their pairs. Its default is select.
 // When the records have the pack entry select, the report checks each of its records against the record of the member that its table picks.
 // `--times` gives the route times of the specs. The default is `DENSE_HUBS`. `--jobs` reads the output of `gh run view <id> --json jobs` and gives the shard times.
+// With the pair files of the shards, analyze also writes <dir>/shard-load.json: the load factor of each shard, the pairs near the budget of `--pair-budget`, and with `--load-base` the factor to an earlier run.
 // `--rank-top` is the count of the rows of the ranking of the output groups in report.md. The default is `RANK_TOP`. report.json holds each group.
 // The value `none` removes the default of `--baseline`, `--compare`, `--oracle-without` and `--times`.
 // `--lanes on` adds the lane pairs of L13 (`laneEntries`) to run and to plan. The default is off.
@@ -193,6 +194,7 @@ import {
   type ShardCount,
   type ShardPlan,
 } from "../src/index.ts";
+import { commonStamp, shardLoadFile, shardLoadMarkdown } from "../src/shard-load.ts";
 
 /** One input of the corpus and its entry in the manifest. */
 interface SliceRow {
@@ -259,7 +261,7 @@ const [command, ...rest] = process.argv.slice(2);
 /** The options of the commands of this script. A name outside the table, a name with no value and a number that is not a number stop the script. */
 const OPTIONS: CliOptions = {
   ...Object.fromEntries(
-    ["allow-missing", "allow-partial", "audit", "baseline", "body-end", "child", "commit", "compare", "confirm", "corpus", "cover", "engines", "exclude-pack", "expected", "from", "from-commit", "groups", "head", "inputs", "iterate", "jobs", "lanes", "limit-repeats", "limits", "logs", "modes", "one-run", "oracle-without", "out", "pair-budget", "pairs", "prior", "probes", "records", "response", "run", "seed", "slice", "subset", "times", "to", "trailer", "url"].map((name) => [name, {}]),
+    ["allow-missing", "allow-partial", "audit", "baseline", "body-end", "child", "commit", "compare", "confirm", "corpus", "cover", "engines", "exclude-pack", "expected", "from", "from-commit", "groups", "head", "inputs", "iterate", "jobs", "lanes", "limit-repeats", "load-base", "limits", "logs", "modes", "one-run", "oracle-without", "out", "pair-budget", "pairs", "prior", "probes", "records", "response", "run", "seed", "slice", "subset", "times", "to", "trailer", "url"].map((name) => [name, {}]),
   ),
   shards: { type: "integer", min: 1 },
   shard: { type: "integer", min: 0 },
@@ -734,9 +736,7 @@ if (command === "check") {
   let totals: InputTotal[];
   if (args["logs"] === undefined) {
     const all = files(/pairs-\d+\.ndjson$/).flatMap((name) => jsonLines<PairLine & { readonly stamp: string }>(name));
-    const counts = new Map<string, number>();
-    for (const line of all) counts.set(line.stamp, (counts.get(line.stamp) ?? 0) + 1);
-    const stamp = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+    const stamp = commonStamp(all);
     const lines = all.filter((line) => line.stamp === stamp);
     console.error(`${lines.length} lines of the stamp ${stamp}, ${all.length - lines.length} of other stamps.`);
     pairs = lines.map((line) => line.strategy);
@@ -1024,6 +1024,20 @@ if (command === "check") {
     });
     writeFileSync(join(out, "report-without-lanes.json"), JSON.stringify(old, null, 2) + "\n");
     writeFileSync(join(out, "report-without-lanes.md"), `Corpus: ${set}, without the lane pairs.\n\n` + reportMarkdown(old, { rankTop }));
+  }
+  // The pair files give the load of each shard. A run before the pair files has none, and its report stays the same.
+  const pairFiles = readdirSync(dir, { recursive: true }).map(String).filter((n) => /(^|[\\/])pairs-\d+\.ndjson$/.test(n)).sort();
+  const pairLines = (from: string, name: string): PairLine[] => readFileSync(join(from, name), "utf8").split("\n").filter((t) => t.trim() !== "").map((t) => JSON.parse(t) as PairLine);
+  const texts = pairFiles.map((name) => ({ shard: /pairs-(\d+)\.ndjson$/.exec(name)![1]!, lines: pairLines(dir, name) }));
+  const stamp = commonStamp(texts.flatMap((t) => t.lines));
+  if (stamp !== undefined) {
+    const shards = texts.map((t) => ({ shard: t.shard, lines: t.lines.filter((line) => line.stamp === stamp) }));
+    const baseDir = args["load-base"];
+    // The base is another run with another stamp, so each line keeps its own stamp.
+    const base = baseDir === undefined ? undefined : readdirSync(baseDir, { recursive: true }).map(String).filter(isPairFile).sort().flatMap((name) => pairLines(baseDir, name));
+    const load = shardLoadFile({ stamp, shards, boxes: new Map(slice.map(({ input, entry }) => [entry.id, input.boxes.length])), ...(pairBudget === undefined ? {} : { budget: pairBudget }), ...(base === undefined ? {} : { base }) });
+    writeFileSync(join(out, "shard-load.json"), JSON.stringify(load, null, 2) + "\n");
+    appendFileSync(join(out, "report.md"), `\n${shardLoadMarkdown(load)}`);
   }
   console.log(markdown);
   // The record of the explorer goes beside the report. The report does not need it, so a run with too few specs keeps its report.
