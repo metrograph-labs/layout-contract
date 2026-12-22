@@ -19,3 +19,8 @@ export * from "./record-count.ts";
 export * from "./same-twice.ts";
 export * from "./space.ts";
 export * from "./efficacy-file.ts";
+export * from "./engine-space.ts";
+export * from "./pair-stability.ts";
+export * from "./energy.ts";
+export * from "./optimizer.ts";
+export * from "./reader-measures.ts";

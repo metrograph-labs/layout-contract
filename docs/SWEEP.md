@@ -69,11 +69,20 @@ The counts of version `bench-3`:
 
 ### The switch to the engine spaces
 
-The parts are local copies of the bench options. Both engines publish their spaces at this time, but the sweep does not read them. Later, the joint space becomes `productSpace(packSpace, routeSpace)` with the lane part.
+The parts are local copies of the bench options. Both engines publish their spaces at this time, but the sweep does not read them. Later, the joint space becomes the product of `packSpace`, `routeSpace` and the lane part.
 
-1. Replace `benchPackSpace()` and `benchRouteSpace()` with the spaces of `packing` and `highways`.
-2. Write a `JointAdapter` that gives the pack entry and the router of a config of these spaces.
-3. Change `BENCH_SPACE_VERSION`. The new version starts a new epoch of the data.
+1. Done: `engineJointSpace()` of `engine-space.ts` gives the joint space of the two engine spaces.
+2. Done: `engineAdapter()` gives the pack entry and the router of a config of this space.
+3. Set `JOINT_SPACE` to this space, and set the default adapter of `configRun` to `engineAdapter()`.
+4. Change `BENCH_SPACE_VERSION` and the pinned fingerprint. The new version starts a new epoch of the data.
+
+The epoch of the switch gives no value for the gain of the space, because the space changed. The steps 3 and 4 need a run in CI.
+
+- The space has 7,641 pack points, 1,016,275,071,962 route points and 166 lane options, with 3 levels for each number. The product is approximately 1.3e18.
+- 298 of the 336 named configs of `JOINT_SPACE` have a point. A test gives each of them the same pair id, lane options and rounds in the two spaces. Thus the old records stay valid for them.
+- The other 38 configs have the router `portfolio`. It is a selector, and it is not a point of `routeSpace`. `configsWithNoPoint()` gives their names.
+- A config with no name in the bench gets the id `cfg-<config id>`. Its run holds its entries (`packEntry`, `routerEntry`), and `entriesOfRuns` gives them to the runner.
+- Draw a sample of the space with `draw: "walk"`. The default draw refuses the space, because its constraints remove most of the points.
 
 The runner has the pack side of step 2 (L148 step 7):
 
@@ -83,7 +92,11 @@ The runner has the pack side of step 2 (L148 step 7):
 - `packSpace` holds no cells. Thus an entry with a config has no cell check before the pack. A refusal of `packConfig` (`UnsupportedCell`, and `UnsupportedShape` with it) gives a skip.
 - A test gives the config of 7 registry entries the records of their entry on 4 inputs of `joint-v1`.
 
-The router side waits for `routerOfConfig` of `highways` 0.18.0. It gives the router of a config of `routeSpace` with the node limit of its strategy.
+The runner also has the router side of step 2:
+
+- `routeConfigEntry(config, id?)` gives a router entry with a canonical config of `routeSpace`. Its router is `CONFIG_ROUTER`, and it has no options.
+- `routerOf` routes an entry with a config with `routeConfig`. `routeConfig` does not examine the count of nodes. Thus the router has the node limit of the strategy of the stage `routing`.
+- The record of a pair holds `routerStrategy: "config"` and `routerOptions: { config }`.
 
 ### The fingerprint of the space
 

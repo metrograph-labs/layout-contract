@@ -42,6 +42,7 @@ import {
   CONFIG_COST_ID,
   configLabel,
   emptyState,
+  entriesOfRuns,
   epochStep,
   hashesOfState,
   INCUMBENT,
@@ -394,7 +395,7 @@ if (command === "plan") {
     // With freeRoutes, the runner frees each route after its record (L63). The records do not change.
     let written = 0;
     let skipped = 0;
-    for (const { record } of pairRuns(input, entry.cell, { env, corpus: plan.corpus, pairs, lanes, iterate, freeRoutes: true, ...slow, ...(commit === undefined ? {} : { commit }) })) {
+    for (const { record } of pairRuns(input, entry.cell, { env, corpus: plan.corpus, pairs, lanes, iterate, ...entriesOfRuns(runs.map((r) => r.run)), freeRoutes: true, ...slow, ...(commit === undefined ? {} : { commit }) })) {
       if (!byPair.has(record.strategy)) continue;
       appendFileSync(file, JSON.stringify({ ...record, strategy: byPair.get(record.strategy), options: { ...record.options, pair: record.strategy } }) + "\n");
       written++;

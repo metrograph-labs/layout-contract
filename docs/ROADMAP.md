@@ -8,6 +8,13 @@ The file `kpi.json` of the site gives each measure. This table gives the target 
 
 This plan is of 2026-11-06, and each of its dates is past. The current age limits and engine limits are in `docs/SITE.md`. The item L131 has the state of the targets.
 
+The state of 2026-12-22, with the run 49388024197 of 2026-12-14:
+
+- 90 of 90 keyed routers of `highways` 0.20.0 have a result. The live page read 85 until this date, because its cut of a pair id lost each router with a `+` in its id.
+- The gate of rung 2 is `coverageFaults` in `packages/site/src/run-counts.ts`. A test starts it on the stored runs.
+- `engines-current` is 2 of 2, because the run and npm have the version 0.20.0 of each engine.
+- The run is 8 days old. The limit of 14 days in `docs/SITE.md` replaces the 3 days of this table, because a full run starts each week.
+
 | Measure | 2026-11-06 | Rung 1 | Rung 2 | Rung 3 |
 | --- | --- | --- | --- | --- |
 | `routers-on-compare` of `routers-keyed` | 9 of 75 | 75 of 75 at `highways` 0.14.0, by 2026-11-07 12:00Z | A gate: the data of a run lands only with each keyed router on compare, or with an exception that names its roadmap item. With L129, by 2026-11-17 | Each keyed router of the pinned `highways` after the switch of 2026-11-17, by 2026-11-20 |
@@ -58,6 +65,7 @@ A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until th
 | L101 | in progress | P0 | Bench: a shard with a deadline, a record for each pair, and a resume of a run |
 | L147 | in progress | P1 | After an engine release, the joint bench measures again only the pairs whose engine output fingerprint changed. Part 3: the carry in `joint-bench.yml` (the input `carry`) |
 | L65 | in progress | P1 | One measure registry in layout-contract. Part 1: the entries of the joint measures with source, noise, normalization and cost, and the survey of the measures of the engines (`docs/MEASURE-REGISTRY.md`) |
+| L66 | done 12-22 | P1 | An objective spec with one evaluator (`docs/OBJECTIVE.md`): tiers, weights, targets and tolerances over the registry, and a tier form that no good term can pay for. The compare page ranks by a chosen objective. The joint bench computes the two stability measures (`packages/joint/src/stability.ts`) |
 | L148 | in progress | P1 | The strategy space as a package of its own (`@mark1russell7/strategy-space`): operators, combinators, the count of the grammar, screening and racing |
 | L159 | in progress | P1 | A catalog route for a stage option that is one value of another strategy (`{ strategy, fixed }`), so the check examines its params (0.9.7) |
 | L160 | in progress | P1 | The site data of the joint run of 2026-11-08 (42428038369, the cover), an age limit of 14 days for the measured pages, and a weekly carry run of the joint bench on a schedule (Monday 04:14 UTC, or the input `weekly`) |
@@ -66,7 +74,7 @@ A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until th
 | L162 | in progress | P2 | The data of a finished weekly run goes to the site without a person: before each build, the script `data:weekly` makes the data file and the stamps from the artifacts of the run |
 | L122 | in progress | P2 | A floor per option for a walk sample: the count per option beside uniform, a floor with its reason, and a test that pins the smallest count. Part 1 is in version 0.5.4. Parts 3a and 3b give the floors (`option-floor.ts`), the stratum of a sample and its replay. A night does not use the stratum on the joint space, because the coverage need already keeps each option near its uniform count |
 | L99 | later (parked to 11-11) | P2 | A night with no result shows: `night-check.yml`, a line on the site, retries on API reads, and no green skip after a failed gate |
-| L131 | in progress | P1 | Targets per rung for the routers on the compare view, the date of the run and the current engines. Rung 1: the site data of the cover run 41898523423 |
+| L131 | done 12-22 | P1 | Targets per rung for the routers on the compare view, the date of the run and the current engines. A test refuses stored runs where a strategy has no result and no named exception (`docs/SITE.md`) |
 
 ## Order after L101
 
@@ -94,9 +102,8 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L44 | later (parked to 11-11) | P2 | The atlas of the joint space |
 | L61 | later (parked to 11-11) | P2 | Promotion test of the 9 night-1 configs against the default lanes-sides |
 | L62 | blocked by L52 and L61 | P1 | Node layout by physics as a joint step |
-| L66 | blocked by L65 | P1 | An objective spec with one evaluator |
-| L72 | later (parked to 11-11) | P2 | Neat is a family of objectives, not one |
-| L73 | later (parked to 11-11) | P2 | Clarity of structure: macro and micro measures |
+| L72 | done 12-22 | P2 | Neat is a family of objectives, not one (`docs/OBJECTIVE-FAMILIES.md`): three definitions as data, and their leaders on the compare page |
+| L73 | done 12-22 | P2 | Clarity of structure: 3 macro and 4 micro measures in the registry, the objective `clarity`, and a choice on the compare page |
 | L127 | done | P1 | The page says that the data is current at the start of a run, and what it does not know |
 | L156 | next | P1 | Custom terms of the objective spec as Vex formulas over the measure record of one layout, after a bench of the cost of the evaluator (after L66, 11-18) |
 | L157 | next | P1 | A distribution axis for the shared layout families: a `DistributionSpec` for each size and aspect dimension, drawn with `sampler()` of `rigor-generators` (11-20) |
@@ -115,12 +122,12 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L50 | blocked by the order after L101 | P1 | Force-directed refinement after pack |
 | L53 | blocked by the full cover run | P1 | Mark solved regions in the atlas |
 | L67 | later | P2 | Any objective, answered post hoc by the atlas |
-| L68 | later | P2 | One optimizer with pluggable energy terms |
+| L68 | in progress | P2 | One optimizer with pluggable energy terms (`docs/OPTIMIZER.md`): 7 terms, 4 moves and the named strategies as its starts. Next: its pairs in the bench, with a new epoch |
 | L146 | in progress | P2 | `layoutText` gives the visual order of each line from the UAX #9 levels of `@mark1russell7/typeset` |
-| L69 | later | P1 | Learned preferences from pairwise choices |
+| L69 | done 12-22 | P1 | Learned preferences from pairwise choices (`docs/OBJECTIVE.md`, "Weights from choices"): the weights with intervals, the next question and the panel of the compare page |
 | L74 | later | P2 | Forces you compose from queries (ghost edges) |
-| L75 | later | P2 | Objectives under an interaction |
-| L76 | later | P2 | The orbit of a node: a soft keep-out margin |
+| L75 | done 12-22 | P2 | Objectives under an interaction (`docs/OBJECTIVE.md`): the state `highlight`, and the rank of each neat leader in it on the compare page |
+| L76 | in progress | P2 | The orbit of a node (`docs/OBJECTIVE-FAMILIES.md`): the box field `orbit`, its two measures and its cost in an objective are in the contract. Next: `packing` and `highways` read the field |
 | L80 | in progress | P3 | Site forms for packSpace of packing and routeSpace of highways, then drop PACK_EXTRAS |
 | L87 | later | P3 | Move the boxes and the bend points in one pass |
 | L88 | in progress | P3 | Compact the layout after the route |

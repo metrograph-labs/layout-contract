@@ -12,6 +12,7 @@ import {
   pairId,
   pairRuns,
   rankPairs,
+  readerMeasures,
   RECORDED_SIZE_NAMES,
   SET_V2,
   SET_V3,
@@ -97,7 +98,7 @@ export function operate(job: RunJob, post: (m: WorkerMessage) => void): void {
       ...(run.result === undefined ? {} : { routes: run.result.routes }),
     });
     const ranks = rankPairs(records).map((r) => ({ rank: r.rank, pair: r.pair, misses: r.misses, score: r.score, hard: r.hard }));
-    post({ type: "pair", job: job.job, done, total, view, ranks, record: run.record });
+    post({ type: "pair", job: job.job, done, total, view, ranks, record: { ...run.record, measures: { ...run.record.measures, ...readerMeasures(run) } } });
   }
   post({ type: "done", job: job.job, ms: performance.now() - t0 });
 }

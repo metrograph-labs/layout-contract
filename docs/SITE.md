@@ -59,7 +59,7 @@ The measure `engines-current` of `kpi.json` counts the engines of the newest run
 
 The measure `engines-current-at-start` counts the engines that were at most 1 minor version behind npm at the start of the newest run. Its time is the start of the run, and a later release does not change it. It reads only runs that started on 2026-11-17 or later. An earlier run gives no measure, and no other value takes its place. The page shows the same count beside the count of minor versions between each engine and npm at the build. It also says that it does not know if those versions change the result, because a count of versions is not a size of error.
 
-The measure `routers-on-compare` counts the routers with a row in the newest joint run. Each one is a router or highway entry of the registry of the pinned `highways`. A router in a list of the site with no row does not count, because a list is not a comparison. A row of a router outside the registry, for example a member form of the portfolio, does not count. The measure `routers-keyed` gives the count of these registry entries, so a reader sees the count beside its denominator. The other families of the registry are parts of a router, so neither measure counts them.
+The measure `routers-on-compare` counts the routers with a row in the newest joint run. Each one is a router or highway entry of the registry of the pinned `highways`. A router in a list of the site with no row does not count, because a list is not a comparison. A row of a router outside the registry, for example a member form of the portfolio, does not count. The measure `routers-keyed` gives the count of these registry entries, so a reader sees the count beside its denominator. The other families of the registry are parts of a router, so neither measure counts them. A test refuses the stored runs when a strategy of the pinned engines has no result and no named exception (`coverageFaults`). It compares only an engine whose run has the pinned version.
 
 The compare page shows the same counts below its routers, for the packers and the routers. It gives the count of pairs of the cover run, and each denominator from the registry of the pinned engine. It also gives the engine versions of the run and of the site. A strategy with no row in the run is in a list with its reason. `src/run-counts.ts` makes these counts at build time from the same names as `kpi-sources.json`.
 
@@ -208,6 +208,8 @@ A joint pair packs, routes, then packs again with more space for the lanes of th
 - `max` and `sides` are the lane pairs of L13. Their params are `passes`, `clearance`, `space` and `cap`.
 - `iter` is the iteration of L11, with the param `rounds`.
 - The option `none` of the playground sets no lane pass. It is not an option of the space, because the stage is optional.
+
+The control "Best by" of the compare page changes the objective of the order (`docs/OBJECTIVE.md`). The worker sends the record of each pair, so the page ranks the finished pairs again with no new run.
 
 The compare takes inputs of up to 100 boxes. The playground takes each input, and it shows a warning above 100 boxes.
 

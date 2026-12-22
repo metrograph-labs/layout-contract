@@ -1,6 +1,7 @@
 // The formats of the data files of the site (`docs/SITE.md`), and their checks.
 // The Vite config and the tests use the checks. Thus a bad data file stops the build.
 
+import { partsOfPair, type PairIdParts } from "@layout-contract/joint/pair-id";
 import { checkExactReference } from "./exact-reference.ts";
 
 /** The schema of a joint benchmark file in `data/joint/`. */
@@ -244,6 +245,21 @@ function checkParts(out: Problems, v: unknown, at: string): void {
   });
 }
 
+/**
+ * This function adds a problem for each part of a pair of the ranking that has no row. A row that is not a part of a pair is also a problem.
+ * A router with the pair separator in its id had no row before this check, because its pairs counted for another router.
+ */
+function checkPartRows(out: Problems, ranking: unknown, rows: unknown, side: keyof PairIdParts, at: string): void {
+  if (!Array.isArray(ranking) || !Array.isArray(rows)) return;
+  const members = ranking.flatMap((r: unknown) => (isObj(r) && Array.isArray(r["members"]) ? r["members"].map(String) : []));
+  const want = new Set(members.map((pair) => partsOfPair(pair)[side]));
+  const have = new Set(rows.flatMap((r: unknown) => (isObj(r) ? [String(r["id"])] : [])));
+  const lost = [...want].filter((id) => !have.has(id));
+  const extra = [...have].filter((id) => !want.has(id));
+  if (lost.length > 0) out.push(`${at} has no row of ${lost.join(", ")}`);
+  if (extra.length > 0) out.push(`${at} has a row of ${extra.join(", ")}, and no pair of the ranking has it`);
+}
+
 function checkView(out: Problems, v: unknown, at: string): void {
   if (!isObj(v)) return void out.push(`${at} is not an object`);
   need(out, v, "inputs", "number", at);
@@ -261,6 +277,8 @@ function checkView(out: Problems, v: unknown, at: string): void {
   });
   checkParts(out, v["byRouter"], `${at}.byRouter`);
   checkParts(out, v["byPacker"], `${at}.byPacker`);
+  checkPartRows(out, ranking, v["byRouter"], "router", `${at}.byRouter`);
+  checkPartRows(out, ranking, v["byPacker"], "pack", `${at}.byPacker`);
   const baselines = v["baselines"];
   if (!Array.isArray(baselines)) out.push(`${at}.baselines is not an array`);
   else baselines.forEach((b: unknown, i) => {
@@ -467,10 +485,10 @@ export function shownAge(files: readonly JointData[]): ShownAge | undefined {
 
 /** This function tells what a view has of one packer: no pair of it, only skipped pairs, or a result. */
 function packerInView(view: CellView, id: string): "none" | "skipped" | "ran" {
-  const rows = view.ranking.filter((row) => row.members.some((pair) => pair.split("+")[0] === id));
+  const rows = view.ranking.filter((row) => row.members.some((pair) => partsOfPair(pair).pack === id));
   const row = rows[0];
   if (row === undefined) return "none";
-  const routers = new Set(row.members.map((pair) => pair.split("+")[1]));
+  const routers = new Set(row.members.map((pair) => partsOfPair(pair).router));
   return rows.length === 1 && row.misses === view.inputs && row.score === 0 && routers.size > 1 ? "skipped" : "ran";
 }
 

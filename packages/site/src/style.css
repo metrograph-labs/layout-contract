@@ -178,7 +178,7 @@ button { cursor: pointer; }
 .table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .table tr.best td { background: var(--accent-soft); }
 /* The body breaks long words anywhere. A name in a table stays on one line, and the table scrolls. */
-.table code { overflow-wrap: normal; white-space: nowrap; }
+.table code, .table .chip { overflow-wrap: normal; white-space: nowrap; }
 .filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.9rem; color: var(--ink-2); }
 .filter button, .panel button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 12px; font-size: 0.85rem; }
 
@@ -261,6 +261,10 @@ button { cursor: pointer; }
 .pair-svg .area { fill: var(--surface); stroke: var(--line); stroke-width: 1; }
 .pair-svg .boxes { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; }
 .pair-svg .routes { fill: none; stroke: var(--route); stroke-width: 1.2; stroke-linejoin: round; opacity: 0.85; }
+.choose-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.choose-side { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-width: 0; }
+.choose-buttons { justify-content: center; margin: 10px 0 14px; }
+.choose-buttons button { min-height: 40px; padding: 6px 16px; }
 .picker-part { margin-top: 4px; }
 .fields { display: grid; gap: 10px; margin-top: 8px; }
 .grid-dims { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }

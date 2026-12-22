@@ -32,6 +32,8 @@ A joint run packs an input, and then routes the edges of the same input. The `jo
 - `joint.straight.crossings` is the count of the pairs of edges whose straight segments cross. A straight segment goes from the center of the source box to the center of the target box. The value comes from the placement alone. The router does not change it.
 - `joint.straight.length` is the sum of the Manhattan lengths of the straight segments, divided by `S` and by the count of the edges. A packer can calculate it during its search.
 - `joint.stability.mean` compares a base input and its variant after the two stages run again on each. It is the mean move of the boxes and the routes that stay. The width `W` of the base is its unit.
+- `pairStability` of the joint bench computes the two stability measures. It adds, removes and resizes one seeded box of the input, and gives the mean of the three changes.
+- The move of a box is the distance between its two top-left corners.
 - The move of a route is its discrete Fréchet distance to the old route, as in `route.stability.*` (Z10). Thus a route that reverses or makes a loop moves.
 - `W` is the width of the container when the width is fixed. In the other cells, `W` is the width of the bounding box of the boxes with their margins.
 - `joint.stability.moved` is the share of the boxes and the edges that stay and move more than `joint.stability.movedMin` times `W`. The value of `joint.stability.movedMin` is 0.01.

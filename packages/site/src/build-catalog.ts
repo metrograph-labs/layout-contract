@@ -1,7 +1,10 @@
 // The build makes the catalog of the joint pages with this file. The Vite config reads the files and gives their text to it.
 import { GRID_DIMENSIONS_V2, jointCorpus, jointSpecs, RECORDED_SIZE_NAMES, SET_V2 } from "@layout-contract/joint/browser";
+import survey from "../../../docs/measure-survey.json" with { type: "json" };
 import type { InputRow, JointCatalog, PackSkip } from "./catalog.ts";
 import { engineCatalog } from "./engines.ts";
+import { objectiveSurvey } from "./objectives.ts";
+import type { MeasureSurvey } from "@mark1russell7/layout-contract";
 
 /** The largest count of boxes of an input of the full compare. A pair on 1000 boxes takes approximately 2 seconds in Node. Thus 160 pairs take minutes. */
 export const COMPARE_MAX_BOXES = 100;
@@ -40,5 +43,5 @@ export function buildCatalog(manifestText: string, versions: EngineVersions, cov
   const { count: _count, ...grid } = GRID_DIMENSIONS_V2;
   const chips = [...catalog.benchPacks, ...catalog.extraPacks].map((p) => p.id);
   const packNoResult = measuredPacks === undefined ? [] : chips.filter((id) => !measuredPacks.includes(id));
-  return { ...catalog, packNoResult, packSkips, inputs, grid: { ...grid, sizes: [...(grid["sizes"] ?? []), ...RECORDED_SIZE_NAMES] }, compareMaxBoxes: COMPARE_MAX_BOXES };
+  return { ...catalog, packNoResult, packSkips, inputs, grid: { ...grid, sizes: [...(grid["sizes"] ?? []), ...RECORDED_SIZE_NAMES] }, compareMaxBoxes: COMPARE_MAX_BOXES, measures: objectiveSurvey(survey as MeasureSurvey) };
 }
