@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./browser": "./src/browser.ts",
     "./pair-id": "./src/pair-id.ts",
+    "./pass-through": "./src/pass-through.ts",
     "./strategy-catalog.json": "./strategy-catalog.json",
     "./package.json": "./package.json"
   },

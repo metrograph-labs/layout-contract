@@ -15,6 +15,7 @@ import type { ShardEndCheck } from "./shard-run.ts";
 import type { CrossingsReport, CrossingsRow } from "./crossings-claim.ts";
 import { sameTwice, sameTwiceLine, type SameTwice } from "./same-twice.ts";
 import { pairId, partsOfPair } from "./pair-id.ts";
+import { passThroughOf } from "./pass-through.ts";
 import { CAPS, ITER_STOPS, ROUTERS } from "./runner.ts";
 import { isIterPack, isLanePack, laneParts } from "./lanes.ts";
 import { isSkeletonPack } from "./skeleton.ts";
@@ -622,7 +623,7 @@ function skeletonSide(list: readonly LayoutRecord[]): SkeletonSide {
 /** This function gives the means of one pair over a list of records. */
 function laneSide(list: readonly LayoutRecord[]): LaneSide {
   const m = (key: string): number => mean(list.map((r) => r.measures[key] ?? 0));
-  const breaks = list.map((r) => r.hard["route.no-pass-through"] ?? 0);
+  const breaks = list.map((r) => passThroughOf(r).faults ?? 0);
   return {
     broken: breaks.filter((n) => n > 0).length,
     breaks: breaks.reduce((s, n) => s + n, 0),
@@ -1323,6 +1324,7 @@ function causeOf(record: LayoutRecord): string {
 
 /**
  * This function counts the breaks of `no-pass-through` for each value of spacing and each router. An input with no value has the value `none`.
+ * An input with a circle counts by the true shape. A circle record with only the count by the box does not count (`passThroughOf`).
  * The lane pairs do not count. The field `lanes` of the report holds their breaks.
  */
 export function throughCounts(records: readonly LayoutRecord[], inputs: readonly AnalysisInput[]): ThroughCount[] {
@@ -1334,8 +1336,9 @@ export function throughCounts(records: readonly LayoutRecord[], inputs: readonly
     const router = routerOfPair(r.strategy);
     const key = `${sp}\u0000${router}`;
     const c = out.get(key) ?? { spacing: sp, router, routed: 0, broken: 0, breaks: 0, causes: {} };
+    const n = passThroughOf(r).faults;
+    if (n === undefined) continue;
     c.routed += 1;
-    const n = r.hard["route.no-pass-through"] ?? 0;
     if (n > 0) {
       c.broken += 1;
       c.breaks += n;

@@ -12,7 +12,7 @@ import { BENCHMARK, choiceOf, DEFAULT_SPACING, neatLeaders, OBJECTIVE_CHOICES, o
 import type { LayoutRecord } from "@mark1russell7/layout-contract";
 import { boxesOf, parsePicked, pickedText, pickerHtml, PRESETS, readPicker, refOf, shortId, type Picked } from "./inputs.ts";
 import { catalog } from "./joint-catalog.ts";
-import { crossingsText, type PairView, type RankView, type RunJob, type WorkerMessage } from "./protocol.ts";
+import { crossingsText, throughText, type PairView, type RankView, type RunJob, type WorkerMessage } from "./protocol.ts";
 import "./style.css";
 import { byId, esc, f3, pct } from "./ui.ts";
 
@@ -316,7 +316,7 @@ function cardHtml(view: PairView): string {
       <dt>score</dt><dd class="pc-score">–</dd>
       <dt>hard count</dt><dd class="pc-hard">–</dd>
       <dt><code>joint.fill</code></dt><dd>${m["joint.fill"] === undefined ? "–" : f3(m["joint.fill"])}</dd>
-      <dt>pass-through</dt><dd class="${pass > 0 ? "bad" : ""}">${pass}</dd>
+      <dt>pass-through</dt><dd class="${pass > 0 ? "bad" : ""}">${throughText(view)}</dd>
       <dt>overflow</dt><dd>${m["pack.overflow"] ?? 0} boxes, ${m["joint.overflow.edges"] ?? 0} edges</dd>
       <dt>crossings</dt><dd>${crossingsText(m)}</dd>
       <dt>time</dt><dd>${Math.round(view.ms)} ms</dd>

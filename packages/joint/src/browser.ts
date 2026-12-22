@@ -6,6 +6,7 @@ export * from "./cover.ts";
 export * from "./spacing.ts";
 export * from "./check.ts";
 export * from "./joint-measures.ts";
+export * from "./pass-through.ts";
 export * from "./runner.ts";
 export * from "./lanes.ts";
 export * from "./skeleton.ts";
