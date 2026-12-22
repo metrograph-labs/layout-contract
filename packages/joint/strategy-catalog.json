@@ -1,0 +1,1384 @@
+{
+  "schema": "strategy-catalog/1",
+  "engine": "joint",
+  "version": "0.1.0",
+  "strategies": [
+    {
+      "key": "pack/anneal-maxrects-bl-k16",
+      "id": "anneal-maxrects-bl-k16",
+      "step": "pack",
+      "family": "order-search",
+      "kind": "composite",
+      "describe": "This strategy searches the orders of the items with simulated annealing. Its options are `member` maxrects-bl, `iterations` 16.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed",
+          "free"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline",
+          "incremental"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/anneal-skyline-k16",
+      "id": "anneal-skyline-k16",
+      "step": "pack",
+      "family": "order-search",
+      "kind": "composite",
+      "describe": "This strategy searches the orders of the items with simulated annealing. Its options are `member` skyline, `iterations` 16.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed",
+          "free"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline",
+          "incremental"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/genetic-maxrects-bl-k16",
+      "id": "genetic-maxrects-bl-k16",
+      "step": "pack",
+      "family": "order-search",
+      "kind": "composite",
+      "describe": "This strategy searches the orders of the items with a genetic algorithm. Its options are `member` maxrects-bl, `iterations` 16, `population` 4.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed",
+          "free"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline",
+          "incremental"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/maxrects-baf",
+      "id": "maxrects-baf",
+      "step": "pack",
+      "family": "maxrects",
+      "kind": "single",
+      "describe": "This strategy keeps each maximal free rectangle, and it puts each item in the best one. Its options are `rule` baf.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/maxrects-bl",
+      "id": "maxrects-bl",
+      "step": "pack",
+      "family": "maxrects",
+      "kind": "single",
+      "describe": "This strategy keeps each maximal free rectangle, and it puts each item in the best one. Its options are `rule` bl.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/maxrects-bl-graph-bfs",
+      "id": "maxrects-bl-graph-bfs",
+      "step": "pack",
+      "family": "maxrects",
+      "kind": "single",
+      "describe": "This strategy keeps each maximal free rectangle, and it puts each item in the best one. Its options are `rule` bl, `sortOrder` graph-bfs.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/maxrects-blsf",
+      "id": "maxrects-blsf",
+      "step": "pack",
+      "family": "maxrects",
+      "kind": "single",
+      "describe": "This strategy keeps each maximal free rectangle, and it puts each item in the best one. Its options are `rule` blsf.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/maxrects-bssf",
+      "id": "maxrects-bssf",
+      "step": "pack",
+      "family": "maxrects",
+      "kind": "single",
+      "describe": "This strategy keeps each maximal free rectangle, and it puts each item in the best one. Its options are `rule` bssf.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/maxrects-cp",
+      "id": "maxrects-cp",
+      "step": "pack",
+      "family": "maxrects",
+      "kind": "single",
+      "describe": "This strategy keeps each maximal free rectangle, and it puts each item in the best one. Its options are `rule` cp.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/pack",
+      "id": "pack",
+      "step": "pack",
+      "family": "select",
+      "kind": "composite",
+      "describe": "This strategy reads the input, and a decision table picks one member. Its options are `table` the choice of pack().",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft",
+          "hard"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/rows",
+      "id": "rows",
+      "step": "pack",
+      "family": "shelf",
+      "kind": "single",
+      "describe": "This strategy packs the items in rows, and it searches the width of the rows.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft",
+          "hard"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/rows-graph-bfs",
+      "id": "rows-graph-bfs",
+      "step": "pack",
+      "family": "shelf",
+      "kind": "single",
+      "describe": "This strategy packs the items in rows, and it searches the width of the rows. Its options are `sortOrder` graph-bfs.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft",
+          "hard"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/select",
+      "id": "select",
+      "step": "pack",
+      "family": "select",
+      "kind": "composite",
+      "describe": "This strategy reads the input, and a decision table picks one member.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft",
+          "hard"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/shelf",
+      "id": "shelf",
+      "step": "pack",
+      "family": "shelf",
+      "kind": "single",
+      "describe": "This strategy packs the items on shelves of the height of their tallest item.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft",
+          "hard"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/shelf-best",
+      "id": "shelf-best",
+      "step": "pack",
+      "family": "shelf",
+      "kind": "single",
+      "describe": "This strategy packs the items on shelves of the height of their tallest item. Its options are `fit` best, `sortOrder` height-desc.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft",
+          "hard"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/shelf-first",
+      "id": "shelf-first",
+      "step": "pack",
+      "family": "shelf",
+      "kind": "single",
+      "describe": "This strategy packs the items on shelves of the height of their tallest item. Its options are `fit` first, `sortOrder` height-desc.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft",
+          "hard"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/shelf-first-input",
+      "id": "shelf-first-input",
+      "step": "pack",
+      "family": "shelf",
+      "kind": "single",
+      "describe": "This strategy packs the items on shelves of the height of their tallest item. Its options are `fit` first, `sortOrder` input.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft",
+          "hard"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/shelf-next",
+      "id": "shelf-next",
+      "step": "pack",
+      "family": "shelf",
+      "kind": "single",
+      "describe": "This strategy packs the items on shelves of the height of their tallest item. Its options are `fit` next, `sortOrder` height-desc.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft",
+          "hard"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/skyline",
+      "id": "skyline",
+      "step": "pack",
+      "family": "skyline",
+      "kind": "single",
+      "describe": "This strategy keeps the top line of the packed items, and it puts each item on that line.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pack/tabu-maxrects-bl-k16",
+      "id": "tabu-maxrects-bl-k16",
+      "step": "pack",
+      "family": "order-search",
+      "kind": "composite",
+      "describe": "This strategy searches the orders of the items with a tabu list. Its options are `member` maxrects-bl, `iterations` 16, `neighbors` 4.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed",
+          "free"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline",
+          "incremental"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "pair/iter",
+      "id": "iter",
+      "step": "pair",
+      "family": "pair",
+      "kind": "composite",
+      "describe": "This strategy packs and routes in rounds. It widens the crowded sides and narrows the empty sides.",
+      "supports": {},
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {
+        "pack": {
+          "type": "strategy",
+          "describe": "The pack entry that places the boxes.",
+          "step": "pack",
+          "default": "pack/rows"
+        },
+        "router": {
+          "type": "strategy",
+          "describe": "The router that draws the edges.",
+          "step": "route",
+          "default": "route/corners"
+        },
+        "rounds": {
+          "type": "integer",
+          "describe": "The largest count of rounds. The rounds stop earlier when a round gives no gain.",
+          "min": 1,
+          "max": 3,
+          "step": 1,
+          "default": 3
+        }
+      }
+    },
+    {
+      "key": "pair/lanes",
+      "id": "lanes",
+      "step": "pair",
+      "family": "pair",
+      "kind": "composite",
+      "describe": "This strategy counts the lanes of a first route, then it packs again with space for them.",
+      "supports": {},
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {
+        "pack": {
+          "type": "strategy",
+          "describe": "The pack entry that places the boxes.",
+          "step": "pack",
+          "default": "pack/rows"
+        },
+        "router": {
+          "type": "strategy",
+          "describe": "The router that draws the edges.",
+          "step": "route",
+          "default": "route/corners"
+        },
+        "mode": {
+          "type": "enum",
+          "describe": "With `max`, all boxes get the largest lane need of the board. With `sides`, each side gets its own need.",
+          "values": [
+            "max",
+            "sides"
+          ],
+          "default": "sides"
+        },
+        "passes": {
+          "type": "integer",
+          "describe": "The count of the passes after the first pack. Each pass counts the lanes of the last layout.",
+          "min": 1,
+          "max": 3,
+          "step": 1,
+          "default": 1
+        },
+        "clearance": {
+          "type": "integer",
+          "describe": "The space between a box and the first lane, in units.",
+          "min": 2,
+          "max": 10,
+          "step": 1,
+          "default": 5
+        },
+        "space": {
+          "type": "integer",
+          "describe": "The space between two lanes, in units.",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "default": 4
+        },
+        "cap": {
+          "type": "integer",
+          "describe": "The largest count of lanes that a side gets space for.",
+          "min": 1,
+          "max": 16,
+          "step": 1,
+          "default": 8
+        }
+      }
+    },
+    {
+      "key": "pair/plain",
+      "id": "plain",
+      "step": "pair",
+      "family": "pair",
+      "kind": "composite",
+      "describe": "This strategy packs the boxes one time, then it routes the edges one time.",
+      "supports": {},
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {
+        "pack": {
+          "type": "strategy",
+          "describe": "The pack entry that places the boxes.",
+          "step": "pack",
+          "default": "pack/rows"
+        },
+        "router": {
+          "type": "strategy",
+          "describe": "The router that draws the edges.",
+          "step": "route",
+          "default": "route/corners"
+        }
+      }
+    },
+    {
+      "key": "route/corners",
+      "id": "corners",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "Each edge goes around the nodes on a shortest path (A*) through a sparse visibility graph of the box corners.",
+      "supports": {},
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The router refuses a graph with more nodes."
+        }
+      },
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "route/corners-smooth",
+      "id": "corners-smooth",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "The same paths as `corners`. A route in clear view follows the inflection rule, and the other routes get round corners.",
+      "supports": {},
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The router refuses a graph with more nodes."
+        }
+      },
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "route/gaps",
+      "id": "gaps",
+      "step": "route",
+      "family": "highway",
+      "kind": "single",
+      "describe": "Gap highways (HWY-057). The free middle lines of the gaps are streets, and a street that enough edges choose becomes a highway.",
+      "supports": {},
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The router refuses a graph with more nodes."
+        }
+      },
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "route/interchanges",
+      "id": "interchanges",
+      "step": "route",
+      "family": "highway",
+      "kind": "single",
+      "describe": "A network of highways with interchanges (HWY-060). Each edge rides up to a number of highways, with a cost for each change.",
+      "supports": {},
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The router refuses a graph with more nodes."
+        }
+      },
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "route/plugs",
+      "id": "plugs",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "Each edge leaves its plug along the normal of the side and follows the curve of the inflection rule. It does not go around the nodes.",
+      "supports": {},
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "route/portfolio",
+      "id": "portfolio",
+      "step": "route",
+      "family": "portfolio",
+      "kind": "composite",
+      "describe": "The portfolio router (PORTFOLIO-API). It runs `shared` and the fit of the size band, and gives the output with the most ink saved inside the rule and the cap.",
+      "supports": {},
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The router refuses a graph with more nodes."
+        }
+      },
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "route/search",
+      "id": "search",
+      "step": "route",
+      "family": "highway",
+      "kind": "single",
+      "describe": "A local search over the set of highways (HWY-059). The annealing adds, drops and moves highways, edges and points on a score of the bundle measures.",
+      "supports": {},
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The router refuses a graph with more nodes."
+        }
+      },
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "route/sections",
+      "id": "sections",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "A tree of sections, with a hub in each section. A long edge goes through the hubs, and a short edge goes directly.",
+      "supports": {},
+      "limits": {
+        "nodes": {
+          "max": 100000,
+          "describe": "The router refuses a graph with more nodes."
+        }
+      },
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "route/sections-tree",
+      "id": "sections-tree",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "The same as `sections`, but without the limit of the stretch.",
+      "supports": {},
+      "limits": {
+        "nodes": {
+          "max": 100000,
+          "describe": "The router refuses a graph with more nodes."
+        }
+      },
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "route/shared",
+      "id": "shared",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "The edges of one collection share their ways through the corner graph. A link that the group uses already costs half.",
+      "supports": {},
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The router refuses a graph with more nodes."
+        }
+      },
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "route/shared-all",
+      "id": "shared-all",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "The same as `shared`, but all edges share their ways.",
+      "supports": {},
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The router refuses a graph with more nodes."
+        }
+      },
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "route/steiner",
+      "id": "steiner",
+      "step": "route",
+      "family": "highway",
+      "kind": "single",
+      "describe": "Obstacle-avoiding rectilinear Steiner trees (HWY-036 with EDA-015). Each group of edges gets one tree, and the stretches that edges share become highways.",
+      "supports": {},
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The router refuses a graph with more nodes."
+        }
+      },
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "route/straight",
+      "id": "straight",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "The control. Each edge is one straight line between its plugs.",
+      "supports": {},
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "route/streets",
+      "id": "streets",
+      "step": "route",
+      "family": "highway",
+      "kind": "single",
+      "describe": "Orthogonal streets by a greedy set cover (HWY-058). Each step takes the street that its new edges ride the most per unit of its length.",
+      "supports": {},
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The router refuses a graph with more nodes."
+        }
+      },
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    },
+    {
+      "key": "route/trunks",
+      "id": "trunks",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "A rule puts edges in groups. The edges of a group leave one plug of one node on one trunk. At a split point, each edge goes on to its target.",
+      "supports": {},
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The router refuses a graph with more nodes."
+        }
+      },
+      "deterministic": true,
+      "optIn": false,
+      "options": {}
+    }
+  ]
+}

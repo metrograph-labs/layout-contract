@@ -8,10 +8,12 @@
   "exports": {
     ".": "./src/index.ts",
     "./browser": "./src/browser.ts",
+    "./strategy-catalog.json": "./strategy-catalog.json",
     "./package.json": "./package.json"
   },
   "scripts": {
     "corpus": "node scripts/write-corpus.mjs",
+    "catalog": "node scripts/write-catalog.ts",
     "bench": "node scripts/bench.mjs",
     "sensitivity": "node scripts/sensitivity.mjs",
     "test": "vitest run",
