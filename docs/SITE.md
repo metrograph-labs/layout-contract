@@ -81,7 +81,7 @@ The Pages workflow and the site check start `pnpm --filter @layout-contract/site
 
 1. The script reads the list of the successful scheduled runs of `joint-bench.yml` on `main`. It takes the newest run that started after the run of `data/stamps.json`.
 2. It downloads the artifacts `joint-report` and `joint-carry-audit` of that run. The versions of the engines come from `carry.json`.
-3. It writes `data/joint/<run>.json` with `scripts/joint-data.mjs`, and puts the run in the stamp of each page. It removes a run in flight that started earlier.
+3. It writes `data/joint/<run>.json` with `scripts/joint-data.ts`, and puts the run in the stamp of each page. It removes a run in flight that started earlier.
 
 A failed read or a bad result gives a warning in the log, and the committed data stays. The freshness gate then judges the age of the committed data, so a site that does not refresh turns red after 14 days.
 
@@ -131,7 +131,7 @@ The steps below are for a manual run. The records of a run are CI artifacts, and
 
 3. Commit `packages/site/data/joint/<run>.json`. The site shows the newest result first, and a list gives the other results. Give `--cover on` for a cover run. The site marks that result and tells that its floors do not compare with older runs. Give `--short on` for a short run of some chosen pairs (the workflow input `pairs`). The site marks it, and opens on the newest full run. A short run is not a cover run, so the script refuses both flags on one file. Until a cover run is in `data/joint/`, each covered entry has the tag "waiting for the first cover run". The next build removes the tag when that file lands.
 
-The option `--response <dir>/response.json` also writes `data/response/<run>.json`, the record of the response explorer. `bench.mjs analyze` puts `response.json` beside `report.json`. Keep only the newest file, because each file has approximately 5 MB.
+The option `--response <dir>/response.json` also writes `data/response/<run>.json`, the record of the response explorer. `bench.ts analyze` puts `response.json` beside `report.json`. Keep only the newest file, because each file has approximately 5 MB.
 
 A run that kept records of an earlier run (a carry, L147) gives three more options:
 
@@ -141,7 +141,7 @@ A run that kept records of an earlier run (a carry, L147) gives three more optio
 
 The script refuses one of these options without the other two. The page then shows the date of the measure run next to the date of the run, with the count of the kept records. A code bridge (rule B, `docs/JOINT-BENCH.md`) also shows its two commits and the size of its code audit. It also shows the 95 % upper bound of the rate of a difference. The age of the data reads the date of the run.
 
-The script `scripts/joint-data.mjs` keeps the headline cell (the rule `all` with the cap 1.25) and the same cell on the stress inputs. It also keeps the 6 cells of the headline inputs and the predictions of the run. The corpus is `joint-v2` by default. The option `--corpus` changes it.
+The script `scripts/joint-data.ts` keeps the headline cell (the rule `all` with the cap 1.25) and the same cell on the stress inputs. It also keeps the 6 cells of the headline inputs and the predictions of the run. The corpus is `joint-v2` by default. The option `--corpus` changes it.
 
 ### The strategy space of an engine
 

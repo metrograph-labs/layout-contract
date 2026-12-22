@@ -127,7 +127,7 @@ describe("the stamp of this repository", () => {
   });
 
   it("is in the script of the bench with no version of the contract", () => {
-    const script = readFileSync(join(root, "packages/joint/scripts/bench.mjs"), "utf8");
+    const script = readFileSync(join(root, "packages/joint/scripts/bench.ts"), "utf8");
     expect(script).not.toMatch(/contract: version\(/);
     expect(script).toMatch(/benchStamp\(fileURLToPath/);
   });

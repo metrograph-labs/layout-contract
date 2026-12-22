@@ -51,22 +51,22 @@ The package also holds the nightly sweep over the joint strategy space: the spac
 
 The script `scripts/staleness.ts` runs the 300 cases of `data/staleness-sample.json` again after a new minor version of an engine. It tells if the last full run still stands for these cases.
 
-The script `scripts/bench.mjs` has the commands `check`, `smoke`, `plan`, `run` and `analyze`. The option `--corpus` selects the corpus, with the default `joint-v2`:
+The script `scripts/bench.ts` has the commands `check`, `smoke`, `plan`, `run` and `analyze`. The option `--corpus` selects the corpus, with the default `joint-v2`:
 
 ```sh
-node scripts/bench.mjs check --corpus joint-v2
-node scripts/bench.mjs smoke --corpus joint-v2
-node scripts/bench.mjs plan --shards 64
-node scripts/bench.mjs run --shards 64 --shard 0 --out records
-node scripts/bench.mjs analyze --records records --out report --subset data/joint-v2-recorded.txt
+node scripts/bench.ts check --corpus joint-v2
+node scripts/bench.ts smoke --corpus joint-v2
+node scripts/bench.ts plan --shards 64
+node scripts/bench.ts run --shards 64 --shard 0 --out records
+node scripts/bench.ts analyze --records records --out report --subset data/joint-v2-recorded.txt
 ```
 
 `analyze` fails when an input of the manifest has no measured record. It also fails when an input has no record of a pair of the run, or when a shard has missing pairs. The option `--allow-missing <file>` lists the inputs that can have no records. The option `--allow-partial on` permits missing pairs.
 
-`plan` and `run` give the inputs to the shards by the cost model `data/cost-margins.json`. The script `scripts/fit-cost.mjs` writes this file from the logs of the shard jobs of a full run:
+`plan` and `run` give the inputs to the shards by the cost model `data/cost-margins.json`. The script `scripts/fit-cost.ts` writes this file from the logs of the shard jobs of a full run:
 
 ```sh
-node scripts/fit-cost.mjs --logs <dir> --run <run id> --commit <sha>
+node scripts/fit-cost.ts --logs <dir> --run <run id> --commit <sha>
 ```
 
 The script `scripts/time-arms.ts` gives the Time row of a candidate pair against the default pair (`docs/JOINT-BENCH.md`, "The Time row"). The workflow `time-arms.yml` starts it in CI:

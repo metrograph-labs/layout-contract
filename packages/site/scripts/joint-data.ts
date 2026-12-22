@@ -14,31 +14,38 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkJoint } from "../src/data.ts";
-import { jointData } from "../src/joint-data.ts";
-import { responseFile } from "../src/response-data.ts";
+import { jointData, type RunFacts } from "../src/joint-data.ts";
+import { responseFile, type ResponseFile } from "../src/response-data.ts";
 
 const args = process.argv.slice(2).filter((a) => a !== "--");
-const flags = new Map();
-const positional = [];
+const flags = new Map<string, string>();
+const positional: string[] = [];
 for (let i = 0; i < args.length; i++) {
-  if (args[i].startsWith("--")) flags.set(args[i].slice(2), args[++i]);
-  else positional.push(args[i]);
+  const arg = args[i]!;
+  const value = arg.startsWith("--") ? args[++i] : undefined;
+  if (!arg.startsWith("--")) positional.push(arg);
+  else if (value !== undefined) flags.set(arg.slice(2), value);
 }
 
-const fail = (message) => {
+function fail(message: string): never {
   console.error(`joint-data: ${message}`);
   process.exit(1);
-};
+}
 
 const [reportPath] = positional;
 if (reportPath === undefined) fail("give the path of a report.json.");
-for (const key of ["run", "date", "item", "versions"]) if (!flags.get(key)) fail(`give --${key}.`);
-if (!/^\d+$/.test(flags.get("run"))) fail("--run is not the id of a CI run.");
-if (!/^\d{4}-\d{2}-\d{2}$/.test(flags.get("date"))) fail("--date is not YYYY-MM-DD.");
+/** This function gives the value of an option that the script needs. An empty value stops the script too. */
+function needed(key: string): string {
+  const value = flags.get(key);
+  if (value === undefined || value === "") fail(`give --${key}.`);
+  return value;
+}
+const [run, date, item, pairs] = ["run", "date", "item", "versions"].map(needed) as [string, string, string, string];
+if (!/^\d+$/.test(run)) fail("--run is not the id of a CI run.");
+if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail("--date is not YYYY-MM-DD.");
 
 const versions = Object.fromEntries(
-  flags
-    .get("versions")
+  pairs
     .split(",")
     .map((pair) => {
       const [name, version] = pair.split("=");
@@ -51,20 +58,20 @@ const carryPath = flags.get("carry");
 const measuredRun = flags.get("measured-run");
 const measuredDate = flags.get("measured-date");
 if ((carryPath === undefined) !== (measuredRun === undefined) || (carryPath === undefined) !== (measuredDate === undefined)) fail("give --carry, --measured-run and --measured-date together.");
-let carry;
-if (carryPath !== undefined) {
+let carry: RunFacts["carry"];
+if (carryPath !== undefined && measuredRun !== undefined && measuredDate !== undefined) {
   if (!/^\d+$/.test(measuredRun)) fail("--measured-run is not the id of a CI run.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(measuredDate)) fail("--measured-date is not YYYY-MM-DD.");
-  const summary = JSON.parse(readFileSync(carryPath, "utf8"));
+  const summary = JSON.parse(readFileSync(carryPath, "utf8")) as { readonly kept: number; readonly code?: NonNullable<NonNullable<RunFacts["carry"]>["code"]> };
   if (!Number.isInteger(summary.kept)) fail(`${carryPath} has no count kept.`);
   carry = { run: measuredRun, date: measuredDate, kept: summary.kept, ...(summary.code === undefined ? {} : { code: { from: summary.code.from, to: summary.code.to, audit: summary.code.audit, upper: summary.code.upper } }) };
 }
 
-const report = JSON.parse(readFileSync(reportPath, "utf8"));
+const report = JSON.parse(readFileSync(reportPath, "utf8")) as Record<string, unknown>;
 const data = jointData(report, {
-  run: flags.get("run"),
-  date: flags.get("date"),
-  item: flags.get("item"),
+  run,
+  date,
+  item,
   corpus: flags.get("corpus") ?? "joint-v2",
   versions,
   ...(flags.get("cover") === "on" ? { cover: true } : {}),
@@ -76,12 +83,12 @@ if (problems.length > 0) fail(`the result is not good: ${problems.join("; ")}`);
 
 // The response file comes first. A bad file stops the script before it writes a result.
 const responsePath = flags.get("response");
-let response;
+let response: ResponseFile | undefined;
 if (responsePath !== undefined) {
   try {
     response = responseFile(JSON.parse(readFileSync(responsePath, "utf8")), { run: data.run, date: data.date, versions: data.versions });
   } catch (error) {
-    fail(`${responsePath}: ${error.message}`);
+    fail(`${responsePath}: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 

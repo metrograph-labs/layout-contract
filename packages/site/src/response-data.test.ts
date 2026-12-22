@@ -6,7 +6,7 @@ import { checkResponse, checkResponseFile, firstView, newestResponse, REPORT_SCH
 const pages = import.meta.glob<string>("../*.html", { eager: true, query: "?raw", import: "default" });
 const files = import.meta.glob<string>("../data/response/*.json", { eager: true, query: "?raw", import: "default" });
 
-/** This function gives the `response.json` of a small run: 6 specs with 2 packers, as `bench.mjs analyze` writes it. The first `skipped` records passed the time budget. */
+/** This function gives the `response.json` of a small run: 6 specs with 2 packers, as `bench.ts analyze` writes it. The first `skipped` records passed the time budget. */
 function report(skipped = 0): Record<string, unknown> {
   const inputs = [10, 100, 1000].flatMap((count) => ["rect", "circle"].map((containerShape) => ({ id: `c/${containerShape}.n${count}/s1`, hash: "h", cell: { count: String(count), containerShape } })));
   const rows = inputs.flatMap(({ id }) => ["rows", "shelf"].map((pack) => ({ strategy: `${pack}+plugs`, input: id, options: { pack, router: "plugs" }, measures: { "joint.fill": pack === "rows" ? 0.8 : 0.4 } }))).map((row, i) => (i < skipped ? { ...row, measures: {}, skipped: "over budget" } : row));

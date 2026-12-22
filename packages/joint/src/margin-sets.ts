@@ -204,5 +204,5 @@ export function parseMarginSets(text: string, fallback: SpecMargins): MarginSet[
   return sets;
 }
 
-/** The margin sets of the plan, from `data/margin-sets.json`. The command `bench.mjs margins` writes a set from the records of a run. */
+/** The margin sets of the plan, from `data/margin-sets.json`. The command `bench.ts margins` writes a set from the records of a run. */
 export const MARGIN_SETS: readonly MarginSet[] = parseMarginSets(readFileSync(new URL("../data/margin-sets.json", import.meta.url), "utf8"), COST_MODEL);

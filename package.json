@@ -49,9 +49,10 @@
       },
       "typed-scripts": {
         "ignore": [
-          "packages/*/scripts/*.mjs"
+          "packages/joint/scripts/bench.mjs",
+          "packages/joint/scripts/sweep.mjs"
         ],
-        "reason": "The bench scripts of packages/*/scripts move to TypeScript in roadmap item L82."
+        "reason": "Each file is one import of its TypeScript script, because the workflows name these paths. notes/typed-bench-scripts.workflow.patch moves the workflows, and then the two files go."
       }
     }
   }
