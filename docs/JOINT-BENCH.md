@@ -193,14 +193,14 @@ The 3 variants:
 
 | Variant | Margins | Passes | Why |
 |---|---|---|---|
-| `lanes-max` | Each box gets 1 margin for its 4 sides: the margin of its side with the largest need. | 1 | The simplest form: the margin of each item of `packing` as one number. |
+| `lanes-max` | Each placed box gets 1 margin for its 4 sides: the margin of the side of the board with the largest need. | 1 | The simplest form: the margin of each item of `packing` as one number. |
 | `lanes-sides` | Each side gets its own margin, turned with the box (`Sides` of `packing`). | 1 | The space goes only to the sides with lanes, so the fill drops less. |
 | `lanes-sides2` | The same as `lanes-sides`. | 2 | The second pack moves the boxes, and new neighbors make new channels. The second pass counts these channels. |
 
 The base pack entries are `rows`, `maxrects-cp` and `select`, and the routers are `corners` and `portfolio`. Thus `laneEntries()` gives 3 × 3 × 2 = 18 lane pairs.
 
 - `rows+portfolio` and `select+portfolio` are the 2 baselines. `maxrects-cp+corners` is the best pair of L32. Each of these pairs has 3 lane pairs.
-- A box with no lanes keeps its margin. When no side gets a larger margin, the lane pair has the output hash of its base pair.
+- A box with no lanes keeps its margin. A box in the overflow of the first pack has no place, so it has no lanes. When no side gets a larger margin, the lane pair has the output hash of its base pair.
 
 The records of a lane pair add these measures:
 
@@ -1386,6 +1386,16 @@ The table shows a part of the 18 rows. `report.json` has all of them, in `lanes`
 - With the router `portfolio`, the gaps help only `maxrects-cp`. On `rows` and `select` the misses go up by 2 to 7.
 - The cost of the gaps is fill. Each lane pair loses 0.05 to 0.11 of `joint.fill`.
 - `lanes-sides.maxrects-cp.corners+corners` is the new candidate for the first joint default. L40 confirms it on fresh seeds against `maxrects-cp+corners` and both baselines.
+
+### A fix of the margins of overflow boxes
+
+Until 2026-12-22, the mode `max` of `laneMargins` gave the margin of the board also to a box in the overflow of the first pack. The text of the function said that such a box keeps its margin.
+
+- The change reaches only an input whose first pack has an overflow. On `joint-v2`, that is 48 of the 303 inputs for `rows`, and 46 for `maxrects-cp` and for `select`.
+- Only the 6 pairs of `lanes-max` can change. On these inputs, the second pack gets smaller overflow boxes, so it can place more of them.
+- The records of the run above have the old margins. Do not compare a new record of a `lanes-max` pair with them.
+- The stamp holds the code of `lanes.ts`, so no old record joins a new run.
+- The claims G4, G7, G10 and G11 use `lanes-max`. The numbers above do not change, because no new run measured them.
 
 ### The scope of the result
 

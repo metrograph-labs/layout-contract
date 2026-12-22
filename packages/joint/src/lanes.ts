@@ -270,7 +270,7 @@ function marginOf(s: Sides): Margin | undefined {
  *
  * - The need of a side with `k` lanes is `laneNeed(k)`. The two boxes of a channel share it, with the gap: each side gets `(need - gap) / 2`.
  * - With `sides`, each side of each placed box gets its own margin. The margin turns with the box.
- * - With `max`, each side of each box gets the largest margin of all sides.
+ * - With `max`, each side of each placed box gets the largest margin of all sides.
  * - A box without a placement or without lanes keeps its margin.
  */
 export function laneMargins(
@@ -295,9 +295,10 @@ export function laneMargins(
     top = Math.max(top, own.top, own.right, own.bottom, own.left);
   }
   return boxes.map((box) => {
+    const own = wanted.get(box.id);
+    if (own === undefined) return box;
+    const want = mode === "max" ? { top, right: top, bottom: top, left: top } : own;
     const old = marginSides(box.margin);
-    const want = mode === "max" ? { top, right: top, bottom: top, left: top } : wanted.get(box.id);
-    if (want === undefined) return box;
     const next: Sides = { top: Math.max(old.top, want.top), right: Math.max(old.right, want.right), bottom: Math.max(old.bottom, want.bottom), left: Math.max(old.left, want.left) };
     const margin = marginOf(next);
     const { margin: _old, ...rest } = box;

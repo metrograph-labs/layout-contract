@@ -11,7 +11,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { CONFIRM_GUARDS } from "./confirm.ts";
 import { jointCorpus, SET_V2 } from "./corpus.ts";
 import { nightDue } from "./night-check.ts";
-import { incumbentId, NIGHT_CONFIGS } from "./promote.ts";
+import { incumbentId, NIGHT_CONFIGS, PROMOTE_SEEDS } from "./promote.ts";
 
 const root = join(import.meta.dirname, "..");
 const dir = mkdtempSync(join(tmpdir(), "gate-flip-"));
@@ -121,20 +121,22 @@ describe("each gate check of a measure can fail", () => {
     expectFlip(analyze("clean", records), { lost: [analyze("lost", records.filter((r) => r.input !== inputs[0])), "The record count check fails"], twice: [analyze("twice", [{ ...records[0]!, deterministic: false }, ...records.slice(1)]), "1 differ"] });
   });
 
-  it("the promotion test: a config with no full read", { timeout: 300_000 }, () => {
-    const seeds = [7, 8];
-    const night = join(dir, "promotion", "night");
-    put("promotion/night/plan.json", JSON.stringify({ corpus: SET_V2, seeds }));
-    const inputs = jointCorpus(SET_V2, { seeds }).manifest.inputs.map((e) => e.id);
+  it("the promotion test: a config with no full read, and an A/A spread with too few seeds", { timeout: 300_000 }, () => {
+    // The A/A spread needs each pair of the fresh seeds, so the clean copy has all of them.
+    const plan = (name: string, seeds: readonly number[]): string => dirname(put(`promotion/${name}/plan.json`, JSON.stringify({ corpus: SET_V2, seeds })));
+    const night = plan("night", PROMOTE_SEEDS);
+    const inputs = jointCorpus(SET_V2, { seeds: PROMOTE_SEEDS }).manifest.inputs.map((e) => e.id);
     const configs = [incumbentId(), ...NIGHT_CONFIGS.map((c) => c.id)];
     const records = inputs.flatMap((id) => configs.map((config) => record(config, id)));
-    const promote = (name: string, rows: readonly LayoutRecord[]): Started => {
+    const promote = (name: string, rows: readonly LayoutRecord[], of = night): Started => {
       put(`promotion/${name}/records.jsonl`, jsonl(rows));
-      return start("sweep.mjs", ["promote", "--plan", night, "--records", join(dir, "promotion", name), "--out", join(dir, "promotion", `${name}-out`), "--fail-on-no-read", "on"]);
+      return start("sweep.mjs", ["promote", "--plan", of, "--records", join(dir, "promotion", name), "--out", join(dir, "promotion", `${name}-out`), "--fail-on-no-read", "on"]);
     };
     const clean = promote("clean", records);
     const cut = records.filter((r) => r.strategy !== configs[1]);
-    expectFlip(clean, { lost: [promote("lost", cut), "decided nothing for 1 of 9 configs"] });
+    const two = PROMOTE_SEEDS.slice(0, 2);
+    const few = records.filter((r) => two.includes(r.seed));
+    expectFlip(clean, { lost: [promote("lost", cut), "decided nothing for 1 of 9 configs"], few: [promote("few", few, plan("short-night", two)), "decided nothing for 9 of 9 configs"] });
     // A config that does not pass is a result: each config has the values of the incumbent here, so no config passes and the clean copy stays green.
     expect(clean.text).toContain("0 of 9 configs pass");
     // The report of the fault copy is complete before the exit, so the workflow can show it.

@@ -47,7 +47,34 @@ The level 0 is `hard`: the count of hard breaks, with the direction `lower` and 
 - `maxMembers` is a whole number of 1 or more. Only the first `maxMembers` members start. The other members are cut. This cut is deterministic.
 - `budgetMs` is a time limit of 0 or more milliseconds. The clock is `options.now`, or `performance.now` by default.
 - The first member always starts. Before each other member, the portfolio reads the clock. When the time since the start is `budgetMs` or more, that member and all later members are cut.
-- A member that starts always finishes. The time limit does not stop a member.
+- The portfolio stops no member. A member that does not read its budget always finishes.
+
+### The budget of a member
+
+With `budgetMs`, `run` gets a second argument, a `MemberBudget`. It has the `deadline`, the clock `now()` and the function `partial()`. A member that improves its output step by step uses it:
+
+```ts
+const search: Member<Input, Output> = {
+  id: "search",
+  run(input, budget) {
+    let best = first(input);
+    for (let step = 0; step < STEPS; step++) {
+      if (budget !== undefined && budget.now() >= budget.deadline) {
+        budget.partial();
+        break;
+      }
+      best = better(input, best);
+    }
+    return best;
+  },
+};
+```
+
+- A member that stops early calls `partial()` and gives its best output so far. That output goes through the hard level and `selectBest`, as each other output.
+- The first member always starts, also when the deadline is over. So a member needs one output before it reads the clock.
+- Without `budgetMs`, `run` gets no budget, and the member runs to its end.
+- A nested portfolio is a member. Its time limit is the smaller one of its own `budgetMs` and the time that its parent has left. When the time changes its output, it calls `partial()` of its parent.
+- The budget is not an `AbortSignal`. The run of a member is synchronous, so no signal can arrive in the run, and the contract has no DOM types.
 
 ## The trace
 
@@ -57,6 +84,7 @@ The level 0 is `hard`: the count of hard breaks, with the direction `lower` and 
 - `winner` and `winnerIndex`: the id and the index of the winner.
 - `kept`: the lists of `selectBest`. The first list is for the level `hard`.
 - `cut`: the count of the cut members.
+- `partial`: the count of the members that stopped early, when there is one or more. The entry of such a member has `partial: true`.
 - `totalMs`, and `budgetMs` and `maxMembers` when they are set.
 - `picked` and `deterministic` (the next sections).
 
@@ -82,4 +110,4 @@ A stage adds `pickMoves(trace)` to the moves of its record. It gives the move `p
 
 ## Determinism
 
-`deterministic` is `false` only when the time limit cuts one member or more. Then a run on a slower or a faster computer can give a different pick. A cut by `maxMembers` keeps `deterministic` at `true`. A bench that compares records uses only the deterministic picks, or it sets no `budgetMs`.
+`deterministic` is `false` only when the time limit cuts one member or more, or when a member stops early. Then a run on a slower or a faster computer can give a different pick. A cut by `maxMembers` keeps `deterministic` at `true`. A bench that compares records uses only the deterministic picks, or it sets no `budgetMs`.

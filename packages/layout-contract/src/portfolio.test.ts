@@ -156,6 +156,91 @@ describe("portfolio", () => {
     expect(timed.trace.kept).toEqual(free.trace.kept);
   });
 
+  describe("the budget of a member", () => {
+    /** This function gives a member that adds 1 to its score at each step, and reads the clock before each step after the first. */
+    const steps = (id: string, count: number, hard = 0): Member<number, Out> => ({
+      id,
+      run: (_, budget) => {
+        let score = 1;
+        while (score < count) {
+          if (budget !== undefined && budget.now() >= budget.deadline) {
+            budget.partial();
+            break;
+          }
+          score++;
+        }
+        return { hard, score };
+      },
+    });
+
+    it("gives no budget without a time limit, so the member runs to its end", () => {
+      const seen: unknown[] = [];
+      const probe: Member<number, Out> = { id: "probe", run: (...args) => (seen.push(args), { hard: 0, score: 0 }) };
+      const { output, trace } = portfolio("p", [probe, steps("s", 50)], key, { now: fakeClock() }).pick(7);
+      expect(seen).toEqual([[7]]);
+      expect(output.score).toBe(50);
+      expect(trace).not.toHaveProperty("partial");
+      expect(trace.members[1]).not.toHaveProperty("partial");
+      expect(trace.deterministic).toBe(true);
+    });
+
+    it("keeps the best output so far of a member that stops early, and marks it as partial", () => {
+      // The clock steps by 10 at each read. start 10, s starts at 20, and its reads are 30, 40, 50, 60. The deadline is 60.
+      const { output, winner, trace } = portfolio("p", [steps("s", 50)], key, { budgetMs: 50, now: fakeClock() }).pick(0);
+      expect(winner).toBe("s");
+      expect(output).toEqual({ hard: 0, score: 4 });
+      expect(trace.members).toEqual([{ id: "s", status: "ran", values: { hard: 0, score: 4 }, partial: true, ms: 50, outputHash: outputHash(output) }]);
+      expect(trace.partial).toBe(1);
+      expect(trace.cut).toBe(0);
+      expect(trace.deterministic).toBe(false);
+    });
+
+    it("sends a partial output through the hard level and selectBest", () => {
+      const whole = constant("whole", { hard: 0, score: 2 });
+      const broken = portfolio("p", [whole, steps("s", 50, 1)], key, { budgetMs: 200, now: fakeClock() }).pick(0);
+      expect(broken.trace.members[1]).toMatchObject({ status: "ran", partial: true });
+      expect(broken.winner).toBe("whole");
+      expect(portfolio("p", [whole, steps("s", 50)], key, { budgetMs: 200, now: fakeClock() }).pick(0).winner).toBe("s");
+    });
+
+    it("stays deterministic when each member ends before the deadline", () => {
+      const members = [constant("a", { hard: 0, score: 1 }), steps("s", 5)];
+      const timed = portfolio("p", members, key, { budgetMs: 10_000, now: fakeClock() }).pick(0);
+      expect(timed.output).toEqual(portfolio("p", members, key).pick(0).output);
+      expect(timed.trace.deterministic).toBe(true);
+      expect(timed.trace).not.toHaveProperty("partial");
+    });
+
+    it("gives the time that is left to a nested portfolio, on the clock of that portfolio", () => {
+      let t = 0;
+      const outer = () => t;
+      const inner = () => t + 1_000_000;
+      const slow = (id: string, ms: number, score: number): Member<number, Out> => ({ id, run: () => ((t += ms), { hard: 0, score }) });
+      const nested = portfolio("nested", [slow("n1", 30, 1), slow("n2", 30, 2), slow("n3", 30, 3)], key, { now: inner });
+      const { trace } = portfolio("p", [slow("a", 50, 0), nested], key, { budgetMs: 100, now: outer }).pick(0);
+      // The nested portfolio has 50 left, so its third member is cut and the portfolio is partial.
+      expect(trace.members.map((m) => [m.id, m.partial, m.values!["score"]])).toEqual([["a", undefined, 0], ["nested", true, 2]]);
+      expect(trace.deterministic).toBe(false);
+      t = 0;
+      const own = portfolio("own", [slow("n1", 30, 1), slow("n2", 30, 2), slow("n3", 30, 3)], key, { now: inner, budgetMs: 20 });
+      expect(portfolio("p", [slow("a", 50, 0), own], key, { budgetMs: 100, now: outer }).pick(0).trace.members[1]!.values).toEqual({ hard: 0, score: 1 });
+      expect(nested.pick(0).trace.deterministic).toBe(true);
+    });
+
+    it("counts a member that stops early and then throws", () => {
+      const thrower: Member<number, Out> = {
+        id: "t",
+        run: (_, budget) => {
+          budget?.partial();
+          throw new Error("no output yet");
+        },
+      };
+      const { trace } = portfolio("p", [constant("a", { hard: 0, score: 1 }), thrower], key, { budgetMs: 1000, now: fakeClock() }).pick(0);
+      expect(trace.members[1]).toMatchObject({ status: "error", partial: true, error: "no output yet" });
+      expect(trace.deterministic).toBe(false);
+    });
+  });
+
   it("skips a member that throws", () => {
     const bad: Member<number, Out> = {
       id: "bad",

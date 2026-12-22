@@ -14,7 +14,7 @@
 //        plans the promotion test of L61 on its fresh seeds, and writes <out>/plan.json and <out>/matrix.json. The command run reads the seeds from the plan.
 //   promote --plan <dir> --records <dir> --out <dir> [--fail-on-no-read on]
 //        gives the result of the promotion test: <out>/promotion.json and <out>/promotion.md
-//        With --fail-on-no-read on, it exits with 1 when a config has no read. A config that does not pass is a result, so it does not fail the command.
+//        With --fail-on-no-read on, it exits with 1 when a config or the A/A spread has no read. A config that does not pass is a result, so it does not fail the command.
 //   summarize --night <dir> --records <dir> --data <dir> --out <dir> [--run <id>] [--run-jobs <file>]
 //        adds the records of round 2, and writes the new tree of the data branch to <out>, with <out>/night.md for the summary of the job
 //        --run-jobs is the output of `gh run view --json jobs`. It gives the wall of the rounds. With no such file, the wall reads "not read".
@@ -73,6 +73,7 @@ import {
   planRound1,
   plannedWall,
   planRound2,
+  PROMOTE_AA_PAIRS,
   promoteConfigs,
   promoteMarkdown,
   promoteNoReads,
@@ -446,7 +447,9 @@ if (command === "plan") {
   const noReads = promoteNoReads(report, cpuModels(promoteRecords));
   for (const text of noReads) console.log(`::warning::${text}`);
   if (args["fail-on-no-read"] === "on" && noReads.length > 0) {
-    console.error(`::error::The promotion test decided nothing for ${noReads.length} of ${report.rows.length} configs, because they have no full read.`);
+    // With too few pairs of seeds in the A/A spread, no config has a verdict.
+    const undecided = report.aa.pairs < PROMOTE_AA_PAIRS ? report.rows.length : noReads.length;
+    console.error(`::error::The promotion test decided nothing for ${undecided} of ${report.rows.length} configs, because they have no full read.`);
     process.exitCode = 1;
   }
 } else if (command === "race") {
