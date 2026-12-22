@@ -113,6 +113,22 @@ describe("parseLayoutRecord", () => {
     expect(checkLayoutRecord(line({ ...run, oneRun: true, deterministic: "yes" }))).toEqual(refused);
   });
 
+  it("reads the bytes of a pass, a baseline arm and the choice of a control", () => {
+    const baseline = { commit: "abcdef0", ms: 2, msRuns: [2, 2.5], ratio: 0.9, sameOutput: true };
+    const full = line({ ...run, allocBytes: 4096, baseline, choice: { member: "rows", width: 320 } });
+    expect(checkLayoutRecord(full)).toEqual([]);
+    expect(parseLayoutRecord(full).baseline).toEqual(baseline);
+    expect(checkLayoutRecord(line({ ...run, allocBytes: 0, choice: {} }))).toEqual([]);
+    const bad = "is not a number of 0 or more";
+    expect(checkLayoutRecord(line({ ...run, allocBytes: -1 }))).toEqual([`allocBytes ${bad}`]);
+    expect(checkLayoutRecord(line({ ...run, allocBytes: "4096" }))).toEqual([`allocBytes ${bad}`]);
+    expect(checkLayoutRecord(line({ ...run, baseline: "abcdef0" }))).toEqual(["baseline is not an object"]);
+    expect(checkLayoutRecord(line({ ...run, baseline: {} }))).toEqual(["baseline.commit is not a commit", `baseline.ms ${bad}`, `baseline.ratio ${bad}`, "baseline.msRuns is not a list of numbers", "baseline.sameOutput is not a boolean"]);
+    expect(checkLayoutRecord(line({ ...run, baseline: { ...baseline, msRuns: [] } }))).toEqual(["baseline.msRuns is not a list of numbers"]);
+    expect(checkLayoutRecord(line({ ...run, choice: ["rows"] }))).toEqual(["choice is not a map of strings and numbers"]);
+    expect(checkLayoutRecord(line({ ...run, choice: { width: null } }))).toEqual(["choice is not a map of strings and numbers"]);
+  });
+
   it("accepts the fields of a wall budget", () => {
     expect(checkLayoutRecord(line({ ...run, oneRun: true }))).toEqual([]);
     expect(checkLayoutRecord(line({ ...run, oneRun: false }))).toEqual([]);

@@ -206,6 +206,7 @@ RECORD_EPS: build/index.d.ts#RECORD_EPS
 RECORD_SCALE: build/index.d.ts#RECORD_SCALE
 RECT_SCATTERED: build/index.d.ts#RECT_SCATTERED
 REFUSED_PROBE: build/index.d.ts#REFUSED_PROBE
+RecordBaseline: build/index.d.ts#RecordBaseline
 Rect: build/measures.chunk.d.ts#Rect
 Region: build/measures.chunk.d.ts#Region
 RegistryCell: build/index.d.ts#RegistryCell
@@ -1036,6 +1037,9 @@ export interface LayoutRecord {
   readonly oneRun?: boolean;
   readonly budgetMs?: number;
   readonly msAtLeast?: number;
+  readonly allocBytes?: number;
+  readonly baseline?: RecordBaseline;
+  readonly choice?: Readonly<Record<string, string | number>>;
   readonly because?: readonly string[];
   readonly outputHash?: string;
   readonly env?: RunEnv;
@@ -1425,6 +1429,15 @@ export declare const RECT_SCATTERED: CorpusFamily<LayoutInput>;
 
 ### build/index.d.ts#REFUSED_PROBE
 export declare const REFUSED_PROBE = "refused";
+
+### build/index.d.ts#RecordBaseline
+export interface RecordBaseline {
+  readonly commit: string;
+  readonly ms: number;
+  readonly msRuns: readonly number[];
+  readonly ratio: number;
+  readonly sameOutput: boolean;
+}
 
 ### build/index.d.ts#RegistryCell
 export type RegistryCell = Readonly<Record<string, ParamValue>> & {
