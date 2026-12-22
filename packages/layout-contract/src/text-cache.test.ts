@@ -134,6 +134,7 @@ describe("createTextLayoutCache: two different options do not share an entry", (
     charset: { text: "aaaa", a: { sizing: "bound", charset: createTextCharset("a") }, b: { sizing: "bound", charset: createTextCharset("a", { pairMargin: 0.5 }) } },
     justify: { text: "aaa aaa aaa aaa a", a: { wrapWidth: 100, breaker: "total-fit", justify: { stretch: 0.5, shrink: 1 / 3 } }, b: { wrapWidth: 100, breaker: "total-fit", justify: { stretch: 1, shrink: 1 / 3 } } },
     hyphenate: { text: WORDS, a: { wrapWidth: 60, hyphenate: () => [] }, b: { wrapWidth: 60, hyphenate: () => [2] } },
+    direction: { text: "abc.", a: { direction: "ltr" }, b: { direction: "rtl" } },
   };
 
   for (const [field, { text, a, b }] of Object.entries(CASES)) {

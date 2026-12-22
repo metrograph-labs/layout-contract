@@ -16,6 +16,7 @@
 //   measure of a browser or a shaper.
 // - L144: the head against the base on texts that the memo of the words does not hold, so each layout splits its text, and on long words with
 //   `wordBreak: "anywhere"`, so each layout takes the overflow path and cuts the last line.
+// - mixed directions: the head against the base on labels with Hebrew words, so each layout resolves the levels of UAX #9 for the visual order of its lines.
 // The ratio of a case is candidate / base: the median of the ratios of the rounds, with its distribution-free 95% interval (`caseIntervals`).
 // The A/A ratio of the case and its interval show the noise of the run.
 // The script writes a Markdown report with the CPU model to stdout. Start it only in CI (`.github/workflows/text-bench.yml`). A shared computer gives times that are not stable.
@@ -60,6 +61,9 @@ const SPLIT_TEXTS = Array.from({ length: 8192 }, (_, i) => `${labels[i % labels.
 
 /** Words of 6 labels with no space, approximately 48 characters: wider than the wrap width of `OVERFLOW`. */
 const OVERFLOW_TEXTS = labels.map((_, i) => Array.from({ length: 6 }, (_, k) => labels[(i + k * 17) % labels.length]).join(""));
+
+/** Labels with a Hebrew word and a number between Latin words. A build with the visual order resolves the levels of each one. */
+const MIXED_TEXTS = labels.map((label, i) => `${label} \u05e9\u05dc\u05d5\u05dd ${i} ${labels[(i * 7 + 3) % labels.length]} \u05e2\u05d5\u05dc\u05dd`);
 const OVERFLOW = { wrapWidth: 60, maxLines: 2, wordBreak: "anywhere" } as const;
 
 /** One build in the bench: its module, and the count of the segmenters that its import and its first pass over the labels made. */
@@ -174,6 +178,7 @@ for (const family of families) {
 // The cases of L144.
 cases.push(builds("split of new texts", SPLIT_TEXTS));
 cases.push(builds("overflow path", OVERFLOW_TEXTS, OVERFLOW));
+cases.push(builds("labels of mixed directions", MIXED_TEXTS));
 
 /** The result of one case: the batch count, the median batch times, the ratio, and the A/A arm with its ratio. */
 interface Result {
