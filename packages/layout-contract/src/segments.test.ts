@@ -14,6 +14,7 @@ import {
   pointRegionDistance,
   pointSegmentDistance,
   rectCenter,
+  rectPolylineDistance,
   segmentsCross,
   type Region,
   type Ring,
@@ -363,6 +364,60 @@ describe("pointInRing and pointInRings", () => {
   it("gives false for a ring with fewer than 3 corners and for no rings", () => {
     expect(pointInRing(0, 0, [])).toBe(false);
     expect(pointInRings(5, 5, [])).toBe(false);
+  });
+});
+
+describe("rectPolylineDistance", () => {
+  const rect = { x: 0, y: 0, w: 10, h: 6 };
+
+  it("gives 0 for a polyline that is inside, touches or goes through the rectangle", () => {
+    expect(rectPolylineDistance(rect, [p(2, 2)])).toBe(0);
+    expect(rectPolylineDistance(rect, [p(2, 2), p(3, 3)])).toBe(0);
+    expect(rectPolylineDistance(rect, [p(-5, 3), p(20, 3)])).toBe(0);
+    expect(rectPolylineDistance(rect, [p(-1, 1), p(1, -1)])).toBe(0);
+    expect(rectPolylineDistance(rect, [p(-2, 2), p(2, -2)])).toBe(0);
+    expect(rectPolylineDistance(rect, [p(-5, 6), p(20, 6)])).toBe(0);
+    expect(rectPolylineDistance(rect, [p(-5, -5), p(20, -5), p(-5, 8)])).toBe(0);
+  });
+
+  it("gives the distance to an end, to the inside of a segment and to a corner", () => {
+    expect(rectPolylineDistance(rect, [p(13, 10)])).toBe(5);
+    expect(rectPolylineDistance(rect, [p(30, 3), p(14, 3), p(30, 20)])).toBe(4);
+    expect(rectPolylineDistance(rect, [p(-20, -3), p(20, -3)])).toBe(3);
+    expect(rectPolylineDistance(rect, [p(10, -4), p(14, 0)])).toBeCloseTo(Math.hypot(2, 2), 12);
+  });
+
+  it("gives Infinity for no point, and reads a rectangle with no area", () => {
+    expect(rectPolylineDistance(rect, [])).toBe(Infinity);
+    expect(rectPolylineDistance({ x: 0, y: 0, w: 0, h: 0 }, [p(-3, 4), p(3, 4)])).toBe(4);
+    expect(rectPolylineDistance({ x: 0, y: 0, w: 10, h: 0 }, [p(5, -5), p(5, 5)])).toBe(0);
+  });
+
+  it("is the minimum of the distance of the points of the polyline", () => {
+    const at = fc.integer({ min: -40, max: 40 });
+    const point = fc.record({ x: at, y: at });
+    const size = fc.integer({ min: 0, max: 30 });
+    fc.assert(
+      fc.property(fc.record({ x: at, y: at, w: size, h: size }), fc.array(point, { minLength: 1, maxLength: 5 }), (box, points) => {
+        // The distance to a convex area is a convex function along a segment, so a ternary search finds its minimum.
+        let want = pointRegionDistance(points[0]!, { kind: "rect", ...box });
+        for (let i = 1; i < points.length; i++) {
+          const a = points[i - 1]!;
+          const b = points[i]!;
+          const far = (t: number) => pointRegionDistance(p(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y)), { kind: "rect", ...box });
+          let lo = 0;
+          let hi = 1;
+          for (let k = 0; k < 100; k++) {
+            const m = (hi - lo) / 3;
+            if (far(lo + m) <= far(hi - m)) hi -= m;
+            else lo += m;
+          }
+          want = Math.min(want, far(lo));
+        }
+        expect(rectPolylineDistance(box, points)).toBeCloseTo(want, 6);
+        expect(rectPolylineDistance(box, [...points].reverse())).toBeCloseTo(want, 6);
+      }),
+    );
   });
 });
 
