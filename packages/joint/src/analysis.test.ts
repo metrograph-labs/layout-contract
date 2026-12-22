@@ -290,6 +290,36 @@ describe("the folds of a split file", () => {
     expect(analyze(list, slice, { resamples: 200, folds })).toEqual(analyze(list, slice, { resamples: 200 }));
   });
 
+  it("gives no portfolio for inputs of one seed, in place of the first groups of the list", () => {
+    const slice = inputs.filter((i) => i.seed === 1);
+    const list = records().filter((r) => slice.some((i) => i.id === r.input));
+    for (const options of [{ folds }, {}]) {
+      const report = analyze(list, slice, { resamples: 50, baseline: ["a+r"], ...options });
+      for (const c of report.cells) {
+        for (const p of c.portfolios) {
+          expect(p.folds).toEqual([]);
+          expect(p.share).toMatchObject({ mean: Number.NaN, n: 0, open: true });
+        }
+        for (const p of c.baselines![0]!.portfolios) expect(p.gain).toMatchObject({ mean: Number.NaN, n: 0 });
+      }
+      const verdict = (id: string): unknown => report.predictions.find((p) => p.id === id);
+      expect(verdict("P3")).toMatchObject({ held: false, noRead: true });
+      expect(verdict("P3b")).toMatchObject({ held: false, noRead: true });
+      expect(verdict("P2")).not.toHaveProperty("noRead");
+      expect(reportMarkdown(report)).toContain("| P3 | no read |");
+    }
+    const v2 = analyze(list, slice, { resamples: 50, folds, predictions: "joint-v2" });
+    expect(v2.predictions.find((p) => p.id === "Q5")).toMatchObject({ held: false, noRead: true });
+  });
+
+  it("skips only the fold with no training input, and reads the gain on the inputs of the other folds", () => {
+    const one = { train: [1], heldOut: [2] };
+    const report = analyze(records(), inputs, { resamples: 50, baseline: ["a+r"], folds: [{ train: [9], heldOut: [1] }, one] });
+    expect(report).toEqual(analyze(records(), inputs, { resamples: 50, baseline: ["a+r"], folds: [one] }));
+    for (const c of report.cells) for (const p of c.baselines![0]!.portfolios) expect(p.gain.n).toBe(2);
+    expect(report.predictions.find((p) => p.id === "P3")).not.toHaveProperty("noRead");
+  });
+
   it("uses the seeds of the folds, and lists the held-out seeds of a fold with more than one", () => {
     const report = analyze(records(), inputs, { resamples: 200, folds: [{ train: [1], heldOut: [2, 3] }] });
     const fold = report.cells[0]!.portfolios[0]!.folds;

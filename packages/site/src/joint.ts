@@ -123,7 +123,7 @@ function predictions(d: JointData): string {
   if (d.predictions.length === 0) return "";
   const held = d.predictions.filter((p) => p.held).length;
   const rows = d.predictions
-    .map((p) => `<li class="${p.held ? "held" : "missed"}"><span class="mark-badge">${p.held ? "held" : "missed"}</span> <strong>${esc(p.id)}</strong> ${esc(p.detail)}</li>`)
+    .map((p) => `<li class="${p.noRead ? "unread" : p.held ? "held" : "missed"}"><span class="mark-badge">${p.noRead ? "no read" : p.held ? "held" : "missed"}</span> <strong>${esc(p.id)}</strong> ${esc(p.detail)}</li>`)
     .join("");
   return `<details class="more"><summary>The predictions of the run: ${held} of ${d.predictions.length} held</summary>
     <p class="hint">The claims come before the run. <code>docs/JOINT-BENCH.md</code> gives each claim and its confidence.</p>

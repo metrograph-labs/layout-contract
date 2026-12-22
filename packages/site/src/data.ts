@@ -87,6 +87,8 @@ export interface CellView {
 export interface Prediction {
   readonly id: string;
   readonly held: boolean;
+  /** The value is `true` when the run has no value for the prediction. */
+  readonly noRead?: true;
   readonly detail: string;
 }
 

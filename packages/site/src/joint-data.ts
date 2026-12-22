@@ -117,6 +117,6 @@ export function jointData(report: Obj, facts: RunFacts): JointData {
     cells: cells.map(cellSummary),
     headline: view(head, report["inputs"]),
     stress: view(stress, report["stress"]["inputs"]),
-    predictions: (report["predictions"] ?? []).map((p: Obj) => ({ id: p["id"], held: Boolean(p["held"]), detail: String(p["detail"]) })),
+    predictions: (report["predictions"] ?? []).map((p: Obj) => ({ id: p["id"], held: Boolean(p["held"]), ...(p["noRead"] === true ? { noRead: true as const } : {}), detail: String(p["detail"]) })),
   };
 }
