@@ -2,13 +2,17 @@
 //   pnpm --filter @layout-contract/site run data:weekly [-- --run <id>]
 // The Pages workflow and the site check start it before the build. It needs the GitHub CLI and a token that can read the repository.
 // It writes data/joint/<run>.json and data/stamps.json. With no newer run, it changes nothing.
+// It then writes the data file of the newest shape run, when a packer waits for a result (src/shape-run.ts).
 // A failed read or a bad result gives a warning, and the committed data stays. The freshness gate then judges the age of that data.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { lockVersions } from "@layout-contract/joint";
 import type { JointData } from "../src/data.ts";
+import { ENGINE_SCOPE } from "../src/kpi.ts";
+import { newerShapeRun, SHAPE_CORPUS, shapeRunFault, type TitledRun } from "../src/shape-run.ts";
 import { readStamps, stampFaults } from "../src/stamps.ts";
 import { enginesOf, measuredRun, newerRun, sourceWarning, stampedRun, type WeeklyRun, withRun } from "../src/weekly-data.ts";
 
@@ -51,12 +55,12 @@ function refresh(stamps: ReturnType<typeof readStamps>, weekly: WeeklyRun, dir: 
   const carry = join(dir, "carry", "carry.json");
   const engines = enginesOf(JSON.parse(readFileSync(carry, "utf8")));
   // The weekly run carries from the run of the stamps at its own commit, not from the run of the stamps of this checkout.
-  const source = stampedRun(readStamps(run("gh", ["api", "-H", "Accept: application/vnd.github.raw+json", `repos/${REPO}/contents/${STAMPS}?ref=${weekly.headSha}`])));
+  const source = stampedRun(readStamps(fileAt(STAMPS, weekly.headSha)));
   const measured = measuredRun(source, existsSync(dataFile(source.id)) ? (JSON.parse(readFileSync(dataFile(source.id), "utf8")) as JointData) : undefined);
   const versions = Object.entries(engines).map(([name, version]) => `${name}=${version}`).join(",");
   const facts = ["--run", id, "--date", weekly.createdAt.slice(0, 10), "--item", "weekly", "--versions", versions, "--cover", "on"];
   try {
-    run(process.execPath, [join(site, "scripts", "joint-data.mjs"), join(dir, "report", "report.json"), ...facts, "--carry", carry, "--measured-run", measured.run, "--measured-date", measured.date]);
+    run(process.execPath, [join(site, "scripts", "joint-data.ts"), join(dir, "report", "report.json"), ...facts, "--carry", carry, "--measured-run", measured.run, "--measured-date", measured.date]);
     const text = `${JSON.stringify(withRun(stamps, weekly, engines), null, 2)}\n`;
     const faults = stampFaults(readStamps(text), JSON.parse(readFileSync(dataFile(id), "utf8")) as JointData);
     if (faults.length > 0) throw new Error(faults.join(" "));
@@ -66,6 +70,32 @@ function refresh(stamps: ReturnType<typeof readStamps>, weekly: WeeklyRun, dir: 
     throw error;
   }
   console.log(`weekly-data: the site shows run ${id} of ${weekly.createdAt} (${versions}).`);
+}
+
+/** This function gives the text of a file of the repository at a commit. */
+function fileAt(path: string, sha: string): string {
+  return run("gh", ["api", "-H", "Accept: application/vnd.github.raw+json", `repos/${REPO}/contents/${path}?ref=${sha}`]);
+}
+
+/**
+ * This function writes the data file of the newest shape run, when a packer waits for a result. The stamps do not change, because the pages show the weekly run.
+ * The engines of the run come from the lock file of its commit. A run of other engines than the newest full run gives no file.
+ */
+function refreshShapes(dir: string): void {
+  const joint = join(site, "data", "joint");
+  const files = readdirSync(joint).filter((name) => name.endsWith(".json")).map((name) => JSON.parse(readFileSync(join(joint, name), "utf8")) as JointData);
+  const list = run("gh", ["run", "list", "-R", REPO, "--workflow", "joint-bench.yml", "--branch", "main", "--event", "workflow_dispatch", "--status", "success", "--limit", "20", "--json", `${FIELDS},displayTitle`]);
+  const shape = newerShapeRun(JSON.parse(list) as TitledRun[], files);
+  if (shape === undefined) return console.log("weekly-data: no shape run is new.");
+  const id = String(shape.databaseId);
+  const engines = Object.fromEntries(Object.entries(lockVersions(fileAt("pnpm-lock.yaml", shape.headSha), "packages/joint")).map(([name, version]) => [name.slice(ENGINE_SCOPE.length), version]));
+  const fault = shapeRunFault(files, engines);
+  if (fault !== undefined) return console.log(`weekly-data: the run ${id} gives no data, because ${fault}.`);
+  run("gh", ["run", "download", id, "-R", REPO, "-n", "joint-report", "-D", join(dir, "shapes")]);
+  const versions = Object.entries(engines).map(([name, version]) => `${name}=${version}`).join(",");
+  const facts = ["--run", id, "--date", shape.createdAt.slice(0, 10), "--item", "shapes", "--versions", versions, "--corpus", SHAPE_CORPUS, "--short", "on"];
+  run(process.execPath, [join(site, "scripts", "joint-data.ts"), join(dir, "shapes", "report.json"), ...facts]);
+  console.log(`weekly-data: the site has the shape run ${id} of ${shape.createdAt} (${versions}).`);
 }
 
 const stamps = readStamps(readFileSync(stampsFile, "utf8"));
@@ -78,6 +108,11 @@ try {
   else refresh(stamps, weekly, dir);
 } catch (error) {
   warn(`The weekly run did not refresh the site, and the committed data stays. ${error instanceof Error ? error.message : String(error)}`);
+}
+try {
+  refreshShapes(dir);
+} catch (error) {
+  warn(`The shape run did not refresh the site. ${error instanceof Error ? error.message : String(error)}`);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

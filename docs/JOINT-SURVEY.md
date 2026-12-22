@@ -53,7 +53,7 @@ A row with `citing paper` has a weaker claim. Read the paper before you build fr
 - `built` means that a repository has an analog of the idea. No row is the published algorithm. The `note` tells the difference.
 - `queued` means that an open roadmap item covers the method. A method with an `idea` got its item from this survey.
 - `not queued` means that no roadmap item covers the method. The field `idea` names its new idea. No row has this status today.
-- `rejected` means that the survey keeps the method and does not plan it. No row has this status today.
+- `rejected` means that the survey keeps the method and does not plan it. The `note` gives the reason.
 
 The session checked `layout-contract`, `packing` and `highways` for each row. For `highways`, it read the idea records at their stages. For `packing`, it read the catalog, the roadmap and the strategy `force`. The session did not read each source file of those repositories.
 
@@ -61,34 +61,34 @@ The session checked `layout-contract`, `packing` and `highways` for each row. Fo
 
 | ID | Method | Source | Class | Status | Item or idea |
 |---|---|---|---|---|---|
-| J1 | Edge routing inside a force-directed layout | Dwyer 2006 | graph drawing | queued | L87 |
-| J2 | Layout that keeps the topology of poly-line connectors | Dwyer 2009 | graph drawing | queued | L87 |
+| J1 | Edge routing inside a force-directed layout | Dwyer 2006 | graph drawing | built | L87 |
+| J2 | Layout that keeps the topology of poly-line connectors | Dwyer 2009 | graph drawing | built | L87 |
 | J3 | Stress layout with ports and flow | Ruegg 2014 | graph drawing | queued | L62 |
-| J4 | Grid-like layout by soft and hard constraints | Kieffer 2013 | graph drawing | queued | L91 |
-| J5 | Curved edges by dummy vertices in a force layout | Finkel 2005 | graph drawing | queued | L87 |
-| J6 | Near-Lombardi drawing by forces | Chernobelskiy 2012 | graph drawing | queued | L87 |
+| J4 | Grid-like layout by soft and hard constraints | Kieffer 2013 | graph drawing | built | L91 |
+| J5 | Curved edges by dummy vertices in a force layout | Finkel 2005 | graph drawing | rejected | L87 |
+| J6 | Near-Lombardi drawing by forces | Chernobelskiy 2012 | graph drawing | rejected | L87 |
 | J7 | Minimum-bend shape by network flow | Tamassia 1987 | graph drawing | queued | L48 |
-| J8 | Three-phase orthogonal drawing | Biedl 2000 | graph drawing | queued | L14 |
+| J8 | Three-phase orthogonal drawing | Biedl 2000 | graph drawing | rejected | L14 |
 | J9 | Topology-shape-metrics layout of class diagrams | Eiglsperger 2004 | graph drawing | queued | L48 |
 | J10 | Exact compaction of a routed drawing | Klau 1999 | graph drawing | queued | L88 |
 | J11 | One-dimensional compaction after a layered layout | Ruegg 2016 | graph drawing | queued | L88 |
-| J12 | Layered layout with port constraints | Schulze 2013 | graph drawing | queued | L14 |
-| J13 | Dummy nodes for ports in crossing reduction | Klauske 2012 | graph drawing | queued | L14 |
+| J12 | Layered layout with port constraints | Schulze 2013 | graph drawing | built | L14 |
+| J13 | Dummy nodes for ports in crossing reduction | Klauske 2012 | graph drawing | built | L14 |
 | J14 | Stations and routes on an octilinear grid | Bast 2020 | metro maps | built | L93 |
 | J15 | Metro maps by one mixed-integer program | Nollenburg 2010 | metro maps | built | L93 |
-| J16 | One genetic algorithm for node layout and edge bundling | Meikari 2024 | graph drawing | queued | L15 |
-| J17 | Global routing inside placement | Pan 2007 | VLSI | queued | L15 |
-| J18 | Simultaneous place and route for FPGAs | Nag 1994 | VLSI | queued | L15 |
-| J19 | RUDY, a routing demand estimate without a router | Spindler 2007 | VLSI | queued | L89 |
+| J16 | One genetic algorithm for node layout and edge bundling | Meikari 2024 | graph drawing | built | L15 |
+| J17 | Global routing inside placement | Pan 2007 | VLSI | built | L15 |
+| J18 | Simultaneous place and route for FPGAs | Nag 1994 | VLSI | built | L15 |
+| J19 | RUDY, a routing demand estimate without a router | Spindler 2007 | VLSI | built | L89 |
 | J20 | Lookahead routing and cell bloating | Kim 2011 | VLSI | built | L11 |
 | J21 | Iterated spreading by temporary inflation | Roy 2009 | VLSI | built | L11 |
 | J22 | White space by congestion | Yang 2003 | VLSI | built | L13 |
-| J23 | Joint learning of placement and routing | Cheng 2021 | VLSI | queued | L92 |
-| J24 | A graph network as a differentiable routability term | Hou 2024 | VLSI | queued | L92 |
-| J25 | Placement objectives that evolve from routing feedback | Chen 2026 | VLSI | queued | L90 |
+| J23 | Joint learning of placement and routing | Cheng 2021 | VLSI | rejected | L92 |
+| J24 | A graph network as a differentiable routability term | Hou 2024 | VLSI | built | L92 |
+| J25 | Placement objectives that evolve from routing feedback | Chen 2026 | VLSI | built | L90 |
 | J26 | Early global routing on a floorplan | Kar 2018 | VLSI | queued | L48 |
-| J27 | Floorplanning with pin assignment | Pedram 1990 | VLSI | queued | L14 |
-| J28 | Pin assignment inside the floorplanner | Xu 2025 | VLSI | queued | L14 |
+| J27 | Floorplanning with pin assignment | Pedram 1990 | VLSI | rejected | L14 |
+| J28 | Pin assignment inside the floorplanner | Xu 2025 | VLSI | rejected | L14 |
 
 ## The ideas
 

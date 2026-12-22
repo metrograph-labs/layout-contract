@@ -10,6 +10,7 @@ export type HeldOut = number | "all";
 
 /** The claims of a corpus that each bench reads. `declared` is the count of the inputs of each declared property. */
 export interface ManifestClaims {
+  /** The count of the inputs of each declared property. */
   readonly declared?: DeclaredClaim;
 }
 
@@ -18,11 +19,17 @@ export interface ManifestClaims {
  * `Spec`, `Claims` and `Input` are the types of the bench that writes the manifest.
  */
 export interface CorpusManifest<Spec = unknown, Claims extends object = ManifestClaims, Input = unknown> {
+  /** The name of the format of the manifest. */
   readonly schema: typeof CORPUS_MANIFEST_SCHEMA;
+  /** The name of the corpus. */
   readonly corpus: string;
+  /** The held-out split of the corpus: a seed, or `all`. */
   readonly heldOut?: HeldOut;
+  /** The claims of the corpus that each bench reads. */
   readonly claims?: Claims;
+  /** The specs that make the inputs. */
   readonly specs: readonly Spec[];
+  /** The inputs of the corpus. */
   readonly inputs?: readonly Input[];
 }
 

@@ -72,7 +72,7 @@ export function turnRegion(region: Region, h: number): Region {
   }
 }
 
-/** This function gives a box after the turn: the size, the ports, the margin, the shape and the bounds of a resize turn. The position stays. */
+/** This function gives a box after the turn: the size, the ports, the margin, the orbit, the shape and the bounds of a resize turn. The position stays. */
 export function turnBox(box: LayoutBox): LayoutBox {
   return {
     ...box,
@@ -80,6 +80,7 @@ export function turnBox(box: LayoutBox): LayoutBox {
     h: box.w,
     ...(box.ports === undefined ? {} : { ports: box.ports.map((p) => turnPort(p, box.h)) }),
     ...(box.margin === undefined ? {} : { margin: turnMargin(box.margin) }),
+    ...(box.orbit === undefined ? {} : { orbit: turnMargin(box.orbit) }),
     ...(box.shape === undefined ? {} : { shape: turnRegion(box.shape, box.h) }),
     ...(box.resize === undefined ? {} : { resize: turnResize(box.resize) }),
   };

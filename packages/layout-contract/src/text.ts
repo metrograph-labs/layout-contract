@@ -16,8 +16,11 @@ export const TEXT_UNITS = 64;
 
 /** The counts of a measurer: the requests, the cache hits and the calls of the advance function. */
 export interface MeasurerStats {
+  /** The count of the requests. */
   readonly requests: number;
+  /** The count of the requests that the cache answered. */
   readonly hits: number;
+  /** The count of the calls of the advance function. */
   readonly calls: number;
 }
 
@@ -370,12 +373,15 @@ export interface TextJustify {
 
 /** The layout of a text: its lines and its box. */
 export interface TextLayout {
+  /** The lines of the text. */
   readonly lines: readonly string[];
   /** The width of each line, in pixels. Each width is a whole number of units of 1/`TEXT_UNITS` pixel. */
   readonly widths: readonly number[];
+  /** The count of the lines. */
   readonly lineCount: number;
   /** The width of the box: the text and the padding. */
   readonly width: number;
+  /** The height of all the lines. */
   readonly height: number;
   /** The width of the lines, or `undefined` for a text on one line. */
   readonly wrapWidth?: number;
@@ -634,6 +640,7 @@ export function layoutText(text: string, options: TextLayoutOptions): TextLayout
 
 /** The counts of a `TextLayoutCache`. `calls` is the count of the `layoutText` calls, and `size` is the count of the entries. */
 export interface TextLayoutCacheStats extends MeasurerStats {
+  /** The count of the entries in the cache. */
   readonly size: number;
 }
 

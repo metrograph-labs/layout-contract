@@ -86,7 +86,7 @@ describe("each gate check of a measure can fail", () => {
         put(join(probe, "status.txt"), `${status}\n`);
         put(join(probe, "probe.jsonl"), maxRss === undefined ? "" : jsonl([{ maxRss }]));
       }
-      return start("bench.mjs", ["gate", "--probes", join(dir, "memory", name), "--expected", expected]);
+      return start("bench.ts", ["gate", "--probes", join(dir, "memory", name), "--expected", expected]);
     };
     const fail = "gate: fail, 1 of 1 probes failed";
     expectFlip(gate("clean", "0", 900), { peak: [gate("peak", "0", 100_000), fail], oom: [gate("oom", "134", undefined), fail], lost: [gate("lost", "0", undefined), fail] });
@@ -105,7 +105,7 @@ describe("each gate check of a measure can fail", () => {
     const carried = put("audit/carried.jsonl", jsonl(pairs));
     const audit = (name: string, measured: readonly LayoutRecord[]): Started => {
       put(`audit/${name}/records.jsonl`, jsonl(measured));
-      return start("bench.mjs", ["carry-audit", "--audit", carried, "--records", join(dir, "audit", name)]);
+      return start("bench.ts", ["carry-audit", "--audit", carried, "--records", join(dir, "audit", name)]);
     };
     const other = record(pairs[0]!.strategy, pairs[0]!.input, { measures: { ...pairs[0]!.measures, "joint.fill": 0.6 } });
     expectFlip(audit("clean", pairs), { value: [audit("value", [other, ...pairs.slice(1)]), "1 with another record"], lost: [audit("lost", pairs.slice(1)), "1 not measured"] });
@@ -116,7 +116,7 @@ describe("each gate check of a measure can fail", () => {
     const records = inputs.flatMap((id) => [record("rows+portfolio", id), record("shelf+corners", id, { measures: { ...record("", id).measures, "joint.fill": 0.4 } })]);
     const analyze = (name: string, rows: readonly LayoutRecord[]): Started => {
       put(`count/${name}/records.jsonl`, jsonl(rows));
-      return start("bench.mjs", ["analyze", "--records", join(dir, "count", name), "--out", join(dir, "count", `${name}-out`), "--slice", "pr"]);
+      return start("bench.ts", ["analyze", "--records", join(dir, "count", name), "--out", join(dir, "count", `${name}-out`), "--slice", "pr"]);
     };
     expectFlip(analyze("clean", records), { lost: [analyze("lost", records.filter((r) => r.input !== inputs[0])), "The record count check fails"], twice: [analyze("twice", [{ ...records[0]!, deterministic: false }, ...records.slice(1)]), "1 differ"] });
   });
@@ -130,7 +130,7 @@ describe("each gate check of a measure can fail", () => {
     const records = inputs.flatMap((id) => configs.map((config) => record(config, id)));
     const promote = (name: string, rows: readonly LayoutRecord[], of = night): Started => {
       put(`promotion/${name}/records.jsonl`, jsonl(rows));
-      return start("sweep.mjs", ["promote", "--plan", of, "--records", join(dir, "promotion", name), "--out", join(dir, "promotion", `${name}-out`), "--fail-on-no-read", "on"]);
+      return start("sweep.ts", ["promote", "--plan", of, "--records", join(dir, "promotion", name), "--out", join(dir, "promotion", `${name}-out`), "--fail-on-no-read", "on"]);
     };
     const clean = promote("clean", records);
     const cut = records.filter((r) => r.strategy !== configs[1]);

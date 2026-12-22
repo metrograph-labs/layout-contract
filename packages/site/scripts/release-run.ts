@@ -1,7 +1,8 @@
-// The check for a release of an engine. The rule is in `src/release-run.ts`.
-//   gh run list -R <repository> --workflow joint-bench.yml --branch main --limit 30 --json databaseId,event,status,conclusion,createdAt > runs.json
+// The check for a release of an engine, and for the shape run. The rules are in `src/release-run.ts` and `src/shape-run.ts`.
+//   gh run list -R <repository> --workflow joint-bench.yml --branch main --limit 30 --json databaseId,event,status,conclusion,createdAt,displayTitle > runs.json
 //   node scripts/release-run.ts runs.json
 // It reads npm, the lock file and `data/joint/`. It prints the state of each engine, and writes `start=true` or `start=false` to GITHUB_OUTPUT.
+// With no release that waits, it also writes `shape=true` or `shape=false`, and `pairs` with the pairs of the shape run.
 // It starts no run. The workflow does that, so a local start of this script changes nothing. The clone needs its full history for the time of a pin.
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readdirSync, readFileSync } from "node:fs";
@@ -9,6 +10,7 @@ import { compareVersions, npmPublishTimes, parseVersion } from "@mark1russell7/s
 import { type JointData, latestFull } from "../src/data.ts";
 import { ENGINE_SCOPE } from "../src/kpi.ts";
 import { type EnginePin, readBenchRuns, releaseLines, type EngineRelease, releasePlan } from "../src/release-run.ts";
+import { SHAPE_CORPUS, shapeLine, shapePlan } from "../src/shape-run.ts";
 
 /** This function writes a problem as a workflow error and stops the script. */
 function stop(text: string): never {
@@ -46,7 +48,10 @@ const releases = engines.map((engine): EngineRelease => {
   return { engine, version: newest.version, published: newest.date };
 });
 
-const plan = releasePlan({ releases, pins: Object.fromEntries(engines.map((engine) => [engine, pinOf(engine)])), files, runs, now: new Date() });
-for (const line of releaseLines(plan)) console.log(line);
+const pins = Object.fromEntries(engines.map((engine) => [engine, pinOf(engine)]));
+const now = new Date();
+const plan = releasePlan({ releases, pins, files, runs, now });
+const shape = shapePlan({ files, pins, runs, now });
+for (const line of [...releaseLines(plan), shapeLine(shape)]) console.log(line);
 const output = process.env["GITHUB_OUTPUT"];
-if (output !== undefined) appendFileSync(output, `start=${plan.start}\n`);
+if (output !== undefined) appendFileSync(output, `start=${plan.start}\nshape=${shape.start && !plan.start}\ncorpus=${SHAPE_CORPUS}\npairs=${shape.pairs.join(",")}\n`);

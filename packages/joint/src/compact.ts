@@ -43,10 +43,10 @@ export interface CompactLayout {
 }
 
 /** An axis of the board. */
-type Axis = "x" | "y";
+export type Axis = "x" | "y";
 
 /** A box or an obstacle with its margins. The margins of an obstacle are 0. */
-interface Body {
+export interface Body {
   readonly id: string;
   /** The start of the body on each axis. A pass changes it. */
   readonly at: Record<Axis, number>;
@@ -60,7 +60,7 @@ interface Body {
 }
 
 /** The state of a compaction: the bodies, the different route points, the routes as point indexes, and the different segments. */
-interface Board {
+export interface Board {
   readonly bodies: readonly Body[];
   readonly points: readonly Record<Axis, number>[];
   readonly routes: readonly (readonly number[])[];
@@ -73,7 +73,7 @@ interface Board {
 }
 
 /** The groups of the parts that move together. Part 0 is the board, so its group does not move. */
-class Groups {
+export class Groups {
   readonly #up: Int32Array;
 
   constructor(count: number) {
@@ -98,7 +98,7 @@ class Groups {
 }
 
 /** The order rules of a pass: part `b` stays after part `a`, and their distance decreases by no more than `slack`. */
-interface Rule {
+export interface Rule {
   readonly a: number;
   readonly b: number;
   readonly slack: number;
@@ -169,7 +169,7 @@ function keyOf(p: Point): string {
 }
 
 /** This function gives the board of a layout. */
-function boardOf(input: LayoutInput, result: Result, options: CompactOptions): Board {
+export function boardOf(input: LayoutInput, result: Result, options: CompactOptions): Board {
   const zero = { x: 0, y: 0 };
   const bodies: Body[] = input.boxes.map((box) => {
     const m = marginSides(box.margin);
@@ -214,7 +214,7 @@ function boardOf(input: LayoutInput, result: Result, options: CompactOptions): B
 }
 
 /** This function gives the hull of the boxes with their margins on one axis: its start and its end. An obstacle is not in the hull. */
-function hullOf(board: Board, axis: Axis): { lo: number; hi: number } {
+export function hullOf(board: Board, axis: Axis): { lo: number; hi: number } {
   let lo = Infinity;
   let hi = -Infinity;
   for (const b of board.bodies) {
@@ -306,7 +306,7 @@ function pass(board: Board, axis: Axis): boolean {
 }
 
 /** This function makes the groups of one pass, and gives the order rules between the parts. */
-function rulesOf(board: Board, axis: Axis, groups: Groups, body: (i: number) => number, point: (i: number) => number): Rule[] {
+export function rulesOf(board: Board, axis: Axis, groups: Groups, body: (i: number) => number, point: (i: number) => number): Rule[] {
   const { bodies, points, segments, clearance, space } = board;
   const cross: Axis = axis === "x" ? "y" : "x";
   const rules: Rule[] = [];
@@ -467,7 +467,7 @@ function lengthWith(board: Board, axis: Axis, shift: Float64Array, node: Int32Ar
 }
 
 /** This function gives the function that finds the new place of a route point, of a trunk point or of a run point. */
-function moverOf(before: readonly Point[], after: readonly Point[]): (p: Point) => Point {
+export function moverOf(before: readonly Point[], after: readonly Point[]): (p: Point) => Point {
   const known = new Map(before.map((p, i) => [keyOf(p), i]));
   return (p) => {
     let i = known.get(keyOf(p));
@@ -487,7 +487,7 @@ function moverOf(before: readonly Point[], after: readonly Point[]): (p: Point) 
 }
 
 /** This function gives a result with each point moved, and without the parts that the move makes wrong. */
-function withoutRoom(result: Result, move: (p: Point) => Point): Result {
+export function withoutRoom(result: Result, move: (p: Point) => Point): Result {
   const { levels: _levels, ...rest } = result;
   return {
     ...rest,

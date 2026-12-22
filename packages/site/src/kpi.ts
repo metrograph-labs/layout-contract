@@ -1,5 +1,6 @@
 // The numbers of the file `kpi.json` of the site. Each value comes from the joint data or the catalog of the build.
 // So no reader copies a number from a page, and no number has a person as its source.
+import { pairId, partsOfPair } from "@layout-contract/joint/pair-id";
 import { spaceSize, type StrategySpace } from "@mark1russell7/layout-contract";
 import { compareVersions, latestAt, MAX_MINORS_BEHIND, minorsBehind, parseVersion } from "@mark1russell7/site-pages";
 import type { JointCatalog, PackSkip } from "./catalog.ts";
@@ -188,6 +189,23 @@ function routersOf(run: JointData, keyed: readonly string[]): string[] {
 }
 
 /**
+ * This function gives the pairs of a strategy and a router with a result in the run, as `<strategy>+<router>`.
+ * A pair with two entries of one strategy counts one time. A packer that skipped each input gives no pair, and a router outside the registry gives no pair.
+ */
+function pairsOf(run: JointData, catalog: KpiCatalog, entries: readonly BenchEntry[], keyed: readonly string[]): string[] {
+  const strategyOf = new Map(entries.map((entry) => [entry.id, entry.strategy]));
+  const measured = new Set(packersOf(run, catalog, entries));
+  const skipped = new Set(skippedPacks(run));
+  const names = new Set(keyed);
+  const pairs = run.stress.ranking.flatMap((row) => row.members).flatMap((member) => {
+    const { pack, router } = partsOfPair(member);
+    const strategy = strategyOf.get(pack);
+    return strategy === undefined || skipped.has(pack) || !measured.has(strategy) || !names.has(router) ? [] : [pairId(strategy, router)];
+  });
+  return [...new Set(pairs)];
+}
+
+/**
  * This function gives the newest cover run of the files, or the newest run when no file is a cover run.
  * A cover run has each strategy and each open router. So a default run after it does not lower the counts of the coverage.
  *
@@ -304,6 +322,7 @@ export function countSources(files: readonly JointData[], catalog: KpiCatalog, e
  * The packers and the routers count each run of `coverageRuns`, with the date of the oldest part of the count.
  * So a new date beside old coverage does not read as new coverage.
  * The measure packers-without-result counts the other strategies of the registry of the build. Its target is 0.
+ * The measure pairs-covered counts the pairs of a strategy and a keyed router with a result in these runs. The measure pairs-keyed is the count of all such pairs.
  *
  * @param files - The data files of `data/joint/`.
  * @param catalog - The catalog of the build.
@@ -329,6 +348,7 @@ export function siteKpiInput(
   const runs = coverageRuns(files);
   const packers = countOverRuns(runs, (r) => packersOf(r, catalog, entries), coverAt);
   const routers = countOverRuns(runs, (r) => routersOf(r, keyed), coverAt);
+  const pairs = countOverRuns(runs, (r) => pairsOf(r, catalog, entries, keyed), coverAt);
   return {
     project: KPI_PROJECT,
     at: `${age.oldest}T00:00:00Z`,
@@ -339,6 +359,8 @@ export function siteKpiInput(
       { id: "packers-without-result", value: Object.keys(catalog.about.packing).length - packers.value, unit: "packers", at: commitAt },
       { id: "routers-on-compare", value: routers.value, unit: "routers", at: routers.at },
       { id: "routers-keyed", value: new Set(keyed).size, unit: "routers", at: commitAt },
+      { id: "pairs-covered", value: pairs.value, unit: "pairs", at: pairs.at },
+      { id: "pairs-keyed", value: Object.keys(catalog.about.packing).length * new Set(keyed).size, unit: "pairs", at: commitAt },
       ...(npm === undefined ? [] : npmMeasures(npm)),
       ...(sweep === undefined ? [] : [{ id: "coverage-shown", value: sweep.shown ? 1 : 0, at: `${sweep.night}T00:00:00Z` }]),
     ],

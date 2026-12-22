@@ -12,4 +12,11 @@ Pick one input. The page packs it with each packer, then routes the packed boxes
 - The **edge key** of an input groups its edges. `none` gives no groups. `random` gives each target box a random group. `cluster` gives each cluster of boxes a group. Some routers share a line only inside one group.
 - **Overflow** counts the boxes that do not fit, and the edges that the router does not get because of them.
 
-The order is the order of the benchmark: the fewest misses, then the highest score. Your browser does all the work in a background thread, so the page stays responsive.
+The first order is the order of the benchmark: the fewest misses, then the highest score. **Best by** changes the objective, and the cards of the finished pairs move at once, with no new run. Each objective puts the pairs with fewer hard breaks first. A link keeps the objective and the spacing.
+
+**Which layout is the neatest?** shows the best layout of each definition of neat. The definitions are the least drawn line, the fewest crossings, and the lines most clear of the boxes. The three can name different layouts. **Pressed box** gives the rank of the same layout when you press one box and only its lines light up.
+
+**Which layout is better?** shows two drawings and asks for the better one. Your choices give the weights of the objective **Yours**, each with its 95% interval. A question compares two measures that pull in different directions, so each choice tells something.
+
+
+Your browser does all the work in a background thread, so the page stays responsive.

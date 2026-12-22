@@ -48,6 +48,8 @@ Each engine exports the file `./strategy-catalog.json` at a package path. The fi
 
 Two fingerprints compare only on one probe set. `outputsChanged(from, to)` gives `undefined` when a probe set is missing or different, so a bench measures that strategy again. The engine keeps the probe inputs and gives the set a new version when a probe changes.
 
+A behaviour version for each strategy is a design only. `docs/BEHAVIOUR-VERSIONS.md` gives its shape and its cost.
+
 The entry has no `defaults` field, because two places can disagree. The default is on the declaration, and `catalogDefaults(entry)` gives the record.
 
 A limit has the form `{ "max": 10000, "describe": "..." }`, under the name of the measure, for example `nodes`. It has `min`, `max` or both.

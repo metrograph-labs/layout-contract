@@ -63,16 +63,35 @@ export type CostOrder = string;
 const COST_ORDER = /^(?:1|[nep](?:\^[23])?(?: log [nep])?)(?: \+ (?:1|[nep](?:\^[23])?(?: log [nep])?))*$/;
 
 /**
+ * A state of a drawing under an interaction, other than the view of all of it.
+ *
+ * - `highlight`: the reader pressed one node. Only the lines of that node light up, so only they can confuse the reader.
+ */
+export type InteractionState = "highlight";
+
+/** The interaction states, in the order of `InteractionState`. */
+export const INTERACTION_STATES: readonly InteractionState[] = /* @__PURE__ */ Object.freeze(["highlight"] as const);
+
+/** This function gives the key of a value in the measures of a layout. Without a state, the key is the id of the measure. */
+export function measureKey(id: string, state?: InteractionState): string {
+  return state === undefined ? id : `${id}@${state}`;
+}
+
+/**
  * One entry of the measure registry: the spec of the measure, its source package, its noise, its normalization and its cost.
  * The registry extends `MeasureSpec`. Thus a spec of an engine becomes an entry with `measureEntry`.
  */
 export interface MeasureEntry<Id extends string = string> extends MeasureSpec<Id> {
   /** The npm name of the package that computes the measure. */
   readonly source: string;
+  /** The kind of the noise of the measure. */
   readonly noise: NoiseKind;
+  /** The rule that maps a value of the measure to the range from 0 to 1. */
   readonly normalize: MeasureNormalize;
   /** The cost of one read of the measure. Without it, the cost is not known. */
   readonly cost?: CostOrder;
+  /** The interaction states where the measure has another value. A layout holds that value under `measureKey(id, state)`. */
+  readonly states?: readonly InteractionState[];
   /**
    * The reason that no code computes the measure yet. A planned measure has a spec and no value.
    * An objective refuses a planned measure, and `normalizeMeasure` throws an error for it.
@@ -86,6 +105,7 @@ export interface EntryFacts {
   readonly noise?: NoiseKind;
   readonly normalize?: MeasureNormalize;
   readonly cost?: CostOrder;
+  readonly states?: readonly InteractionState[];
   readonly planned?: string;
 }
 
@@ -105,6 +125,7 @@ export function measureEntry<Id extends string>(spec: MeasureSpec<Id>, facts: En
     noise: facts.noise ?? "exact",
     normalize: facts.normalize ?? defaultNormalize(spec),
     ...(facts.cost === undefined ? {} : { cost: facts.cost }),
+    ...(facts.states === undefined ? {} : { states: facts.states }),
     ...(facts.planned === undefined ? {} : { planned: facts.planned }),
   });
 }
@@ -154,6 +175,7 @@ export function checkRegistry(entries: readonly MeasureEntry[]): string[] {
     if (!NOISE_KINDS.includes(e.noise)) out.push(`${at}: the noise is not one of ${NOISE_KINDS.join(", ")}`);
     if (e.cost !== undefined && !COST_ORDER.test(e.cost)) out.push(`${at}: the cost ${JSON.stringify(e.cost)} is not an order of growth`);
     if (e.planned !== undefined && !(typeof e.planned === "string" && e.planned.length > 0)) out.push(`${at}: the planned reason is empty`);
+    if (e.states !== undefined && !(Array.isArray(e.states) && e.states.length > 0 && e.states.every((s) => INTERACTION_STATES.includes(s)) && new Set(e.states).size === e.states.length)) out.push(`${at}: the states are not distinct values of ${INTERACTION_STATES.join(", ")}`);
     if (e.planned !== undefined && e.cost !== undefined) out.push(`${at}: a planned measure has no code, so it has no cost`);
     const n = e.normalize;
     if (n === undefined || (n.kind !== "range" && n.kind !== "scale" && n.kind !== "none")) out.push(`${at}: the normalization is not range, scale or none`);
@@ -169,17 +191,14 @@ export function checkRegistry(entries: readonly MeasureEntry[]): string[] {
 /** The package of the joint bench. It is private, so the joint measures have no npm version. */
 export const JOINT_SOURCE = "@layout-contract/joint";
 
-/** The planned reason of the two joint stability measures. */
-const NO_CHANGE_PAIRS = "The joint bench has no pairs of a base input and a changed input, so no code computes the measure.";
-
 const JOINT_FACTS: Readonly<Record<JointMeasureId, Omit<EntryFacts, "source">>> = {
   "joint.fill": { cost: "n + p" },
   "joint.aspectError": { cost: "n + p", normalize: { kind: "scale", half: Math.LN2, reason: "An aspect at a factor of 2 from the target has the loss 0.5." } },
   "joint.spill": { cost: "n + p" },
   "joint.straight.crossings": { cost: "n + e^2", normalize: { kind: "none", reason: "A count of crossings has no agreed scale." } },
   "joint.straight.length": { cost: "n + e", normalize: { kind: "scale", half: 1, reason: "An edge as long as the side S of the square of the box area has the loss 0.5." } },
-  "joint.stability.mean": { planned: NO_CHANGE_PAIRS },
-  "joint.stability.moved": { planned: NO_CHANGE_PAIRS },
+  "joint.stability.mean": { cost: "n + p^2" },
+  "joint.stability.moved": { cost: "n + p^2" },
   "joint.proxy.rank": { cost: "n + p + e log e" },
   "joint.route.length": { cost: "p", normalize: { kind: "none", reason: "A length in layout units has no agreed scale." } },
   "joint.ms": { noise: "timed", normalize: { kind: "none", reason: "A time of the machine has no agreed scale, and each read gives another value." } },

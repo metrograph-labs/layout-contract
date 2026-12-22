@@ -1,8 +1,9 @@
 // The cover of the bench: each strategy of `packing` and each router of `highways` gets pairs, with far fewer pairs than the full cross product (`docs/JOINT-BENCH.md`, "The cover of the catalogs").
+import { KEYED_STRATEGIES, listStrategies } from "@mark1russell7/highways";
 import { allStrategies } from "@mark1russell7/packing";
 import { BASELINE } from "./analysis.ts";
 import { laneEntries } from "./lanes.ts";
-import { OPEN_ROUTERS, PACK_ENTRIES, pairId, ROUTERS, type PackEntry, type RunOptions } from "./runner.ts";
+import { OPEN_ROUTERS, PACK_ENTRIES, pairId, partsOfPair, ROUTERS, type PackEntry, type RunOptions } from "./runner.ts";
 import { skeletonEntries } from "./skeleton.ts";
 
 /** The routers that each new pack entry meets: the routers of the headline pairs. */
@@ -72,20 +73,58 @@ export function coverPairs(): string[] {
   return out;
 }
 
-/** This function gives the options of `pairRuns` for a run with the cover: the product of the bench, then the pairs of the cover. */
-export function coverOptions(): Pick<RunOptions, "packs" | "routers" | "pairs"> {
-  const product = PACK_ENTRIES.flatMap((entry) => ROUTERS.map((router) => pairId(entry.id, router)));
-  return { packs: [...PACK_ENTRIES, ...coverEntries()], routers: [...ROUTERS, ...coverRouters()], pairs: [...product, ...coverPairs()] };
+/** This function gives the routers of the bench that are router or highway entries of the registry of `highways`. The portfolio and its member forms are not in the registry. */
+export function coverKeyedRouters(): string[] {
+  const keyed = new Set([...listStrategies(KEYED_STRATEGIES, "router"), ...listStrategies(KEYED_STRATEGIES, "highway")].map((s) => s.name));
+  return [...ROUTERS, ...coverRouters()].filter((name) => keyed.has(name));
+}
+
+/** This function gives the pairs of the plain cover: the product of the bench, then `coverPairs`. */
+function plainPairs(): string[] {
+  return [...PACK_ENTRIES.flatMap((entry) => ROUTERS.map((router) => pairId(entry.id, router))), ...coverPairs()];
 }
 
 /**
- * This function gives the options of `pairRuns` for a run of chosen pairs of the cover. A new strategy thus does not need a whole cover run.
+ * This function gives the pairs in the order in which a cover grows. At its end, each strategy of `packing` has a pair with each router of `coverKeyedRouters`.
+ * The pairs of the plain cover come first. Then each turn gives each strategy one more router, so each prefix of the list spreads over the two catalogs.
+ * A strategy with more than one entry meets a new router with its first entry. A router that one entry of the strategy meets is not new.
+ */
+export function fullCoverPairs(): string[] {
+  const out = plainPairs();
+  const entries = [...PACK_ENTRIES, ...coverEntries()];
+  const routers = coverKeyedRouters();
+  const strategyOf = new Map(entries.map((entry) => [entry.id, entry.strategy]));
+  const met = new Set(out.map(partsOfPair).map(({ pack, router }) => pairId(strategyOf.get(pack)!, router)));
+  const firsts = entries.filter((entry, i) => entries.findIndex((e) => e.strategy === entry.strategy) === i);
+  routers.forEach((_, turn) => {
+    firsts.forEach((entry, i) => {
+      const router = routers[(turn + i) % routers.length]!;
+      if (!met.has(pairId(entry.strategy, router))) out.push(pairId(entry.id, router));
+    });
+  });
+  return out;
+}
+
+/**
+ * This function gives the options of `pairRuns` for a run with the cover: the product of the bench, then the pairs of the cover.
+ * With a size, the run has the first pairs of `fullCoverPairs`. Thus a run with a larger size keeps each pair of the smaller run, and a carry keeps their records.
+ *
+ * @param size - The count of the pairs. A size below the plain cover stops the run. A size above the full list gives the full list.
+ */
+export function coverOptions(size?: number): Pick<RunOptions, "packs" | "routers" | "pairs"> {
+  const plain = plainPairs();
+  if (size !== undefined && (!Number.isInteger(size) || size < plain.length)) throw new RangeError(`The size of the cover is a whole number of ${plain.length} or more, not ${size}.`);
+  return { packs: [...PACK_ENTRIES, ...coverEntries()], routers: [...ROUTERS, ...coverRouters()], pairs: size === undefined ? plain : fullCoverPairs().slice(0, size) };
+}
+
+/**
+ * This function gives the options of `pairRuns` for a run of chosen pairs of `fullCoverPairs`. A new strategy thus does not need a whole cover run.
  * The baseline pair always runs, because the analysis compares each pair with it. An id that is not a pair of the bench stops the run.
  * The list can also have lane pairs and skeleton pairs. The base pair of each one also runs, because the analysis compares the two.
  */
 export function chosenOptions(ids: readonly string[]): Pick<RunOptions, "packs" | "routers" | "pairs" | "lanes" | "skeletons"> {
   const cover = coverOptions();
-  const known = new Set(cover.pairs);
+  const known = new Set(fullCoverPairs());
   const chosen = new Set(ids);
   const named = <T extends { readonly id: string; readonly router: string }>(entries: readonly T[]): T[] => entries.filter((e) => chosen.has(pairId(e.id, e.router)));
   const lanes = named(laneEntries());

@@ -51,7 +51,7 @@ Since `highways` 0.15.0, the cover takes its routers from `KEYED_STRATEGIES`. In
 - 13 router entries of `KEYED_STRATEGIES` are not member forms, for example `nudge` and `springs`. `configOfMember` refuses them. A closed list of the test holds them. The fix belongs to `highways`.
 - 2 of these 13 entries are the baseline routers `one-trunk` and `perimeter` of `BASELINE_STRATEGIES`. They are in `highways` since 0.15.1.
 
-So a joint space of `productSpace(packSpace, routeSpace)` reaches 149 routers of the cover. The packing engine has `configOfStrategy` for the same job.
+So a joint space of `productSpace(packSpace, routeSpace)` reaches 149 routers of the cover. `engineJointSpace()` of the joint bench gives this space (`docs/SWEEP.md`). The packing engine has `configOfStrategy` for the same job.
 
 ## The prediction for the engine spaces (L34 part 2)
 

@@ -1,0 +1,255 @@
+{
+ "schema": "wrapper-cost/1",
+ "inputs": 6,
+ "configs": 180,
+ "refused": 113,
+ "topTenth": 0.3043,
+ "loops": {
+  "packs": 9,
+  "packFactor": 15.83,
+  "pairFactor": 1.132
+ },
+ "pairFactor": {
+  "median": 1.073,
+  "mean": 1.413,
+  "max": 13.23,
+  "q90": 1.404
+ },
+ "wrappers": [
+  {
+   "wrapper": "portfolio",
+   "configs": 12,
+   "run": 0
+  },
+  {
+   "wrapper": "cell-portfolio",
+   "configs": 12,
+   "run": 12,
+   "packFactor": {
+    "median": 19.14,
+    "mean": 18.93,
+    "max": 26.42
+   },
+   "pairFactor": {
+    "median": 1.276,
+    "mean": 1.28,
+    "max": 1.421
+   }
+  },
+  {
+   "wrapper": "select",
+   "configs": 12,
+   "run": 1,
+   "packFactor": {
+    "median": 1.144,
+    "mean": 1.144,
+    "max": 1.144
+   },
+   "pairFactor": {
+    "median": 1.016,
+    "mean": 1.016,
+    "max": 1.016
+   }
+  },
+  {
+   "wrapper": "aspect-fit",
+   "configs": 12,
+   "run": 6,
+   "packFactor": {
+    "median": 2.423,
+    "mean": 2.38,
+    "max": 3.82
+   },
+   "pairFactor": {
+    "median": 1.036,
+    "mean": 1.036,
+    "max": 1.071
+   }
+  },
+  {
+   "wrapper": "restarts",
+   "configs": 12,
+   "run": 4,
+   "packs": {
+    "median": 2,
+    "max": 16
+   },
+   "packFactor": {
+    "median": 9.985,
+    "mean": 12.71,
+    "max": 26.75
+   },
+   "pairFactor": {
+    "median": 1.089,
+    "mean": 1.21,
+    "max": 1.644
+   }
+  },
+  {
+   "wrapper": "bbox",
+   "configs": 12,
+   "run": 5,
+   "packFactor": {
+    "median": 1.264,
+    "mean": 1.487,
+    "max": 2.232
+   },
+   "pairFactor": {
+    "median": 1.007,
+    "mean": 1.005,
+    "max": 1.007
+   }
+  },
+  {
+   "wrapper": "ruin-recreate",
+   "configs": 12,
+   "run": 2,
+   "packs": {
+    "median": 12.5,
+    "max": 16
+   },
+   "packFactor": {
+    "median": 20.11,
+    "mean": 20.11,
+    "max": 26.78
+   },
+   "pairFactor": {
+    "median": 1.204,
+    "mean": 1.204,
+    "max": 1.244
+   }
+  },
+  {
+   "wrapper": "overlap-min",
+   "configs": 12,
+   "run": 8,
+   "packFactor": {
+    "median": 163.2,
+    "mean": 583.1,
+    "max": 3439
+   },
+   "pairFactor": {
+    "median": 1.928,
+    "mean": 3.675,
+    "max": 13.23
+   }
+  },
+  {
+   "wrapper": "anneal",
+   "configs": 12,
+   "run": 2,
+   "packs": {
+    "median": 5.5,
+    "max": 9
+   },
+   "packFactor": {
+    "median": 13.15,
+    "mean": 13.15,
+    "max": 19
+   },
+   "pairFactor": {
+    "median": 1.095,
+    "mean": 1.095,
+    "max": 1.14
+   }
+  },
+  {
+   "wrapper": "genetic",
+   "configs": 12,
+   "run": 3,
+   "packs": {
+    "median": 2,
+    "max": 16
+   },
+   "packFactor": {
+    "median": 7.011,
+    "mean": 14.64,
+    "max": 34.3
+   },
+   "pairFactor": {
+    "median": 1.02,
+    "mean": 1.023,
+    "max": 1.036
+   }
+  },
+  {
+   "wrapper": "tabu",
+   "configs": 12,
+   "run": 4,
+   "packs": {
+    "median": 12.5,
+    "max": 16
+   },
+   "packFactor": {
+    "median": 18.29,
+    "mean": 19.04,
+    "max": 33.63
+   },
+   "pairFactor": {
+    "median": 1.12,
+    "mean": 1.121,
+    "max": 1.153
+   }
+  },
+  {
+   "wrapper": "relax",
+   "configs": 12,
+   "run": 4,
+   "packFactor": {
+    "median": 4.276,
+    "mean": 4.863,
+    "max": 7.203
+   },
+   "pairFactor": {
+    "median": 1.017,
+    "mean": 1.017,
+    "max": 1.021
+   }
+  },
+  {
+   "wrapper": "relax-pull",
+   "configs": 12,
+   "run": 3,
+   "packFactor": {
+    "median": 3.459,
+    "mean": 3.461,
+    "max": 3.675
+   },
+   "pairFactor": {
+    "median": 1.01,
+    "mean": 1.01,
+    "max": 1.011
+   }
+  },
+  {
+   "wrapper": "force",
+   "configs": 12,
+   "run": 5,
+   "packFactor": {
+    "median": 12.01,
+    "mean": 15.79,
+    "max": 28.27
+   },
+   "pairFactor": {
+    "median": 1.088,
+    "mean": 1.094,
+    "max": 1.141
+   }
+  },
+  {
+   "wrapper": "side-anchors",
+   "configs": 12,
+   "run": 8,
+   "packFactor": {
+    "median": 8.918,
+    "mean": 9.011,
+    "max": 11.51
+   },
+   "pairFactor": {
+    "median": 1.008,
+    "mean": 1.009,
+    "max": 1.013
+   }
+  }
+ ]
+}

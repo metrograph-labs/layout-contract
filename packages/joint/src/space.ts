@@ -1,5 +1,5 @@
 // The joint strategy space of the sweep (roadmap item L35, `docs/SWEEP.md`). It holds the pack entries, the routers and the lane option of the bench as data.
-// The engines publish `packSpace` and `routeSpace`, but the sweep does not read them at this time. `docs/SWEEP.md` gives the steps of the switch.
+// The engines publish `packSpace` and `routeSpace`, but the sweep does not read them at this time. `engine-space.ts` has the joint space of them, and `docs/SWEEP.md` gives the steps of the switch.
 import {
   canonicalConfig,
   configId,
@@ -28,7 +28,7 @@ import {
   type LaneOptions,
   type LaneVariant,
 } from "./lanes.ts";
-import { PACK_ENTRIES, pairId, ROUTERS } from "./runner.ts";
+import { PACK_ENTRIES, pairId, ROUTERS, type PackEntry, type RouterEntry, type RunOptions } from "./runner.ts";
 
 /** The name of the joint space. A joint config names the space with this value. */
 export const JOINT_ENGINE = "joint";
@@ -169,6 +169,9 @@ export interface ConfigRun {
   /** The id of the pack entry of `PACK_ENTRIES`. */
   readonly pack: string;
   readonly router: string;
+  /** The pack entry and the router entry of a config of the engine spaces that the bench does not name. The runner gets them with `entriesOfRuns`. */
+  readonly packEntry?: PackEntry;
+  readonly routerEntry?: RouterEntry;
   /** The lane entry of a config with the mode `max` or `sides`. Its options are the params of the stage. */
   readonly lane?: LaneEntry;
   /** The iteration entry of a config with the mode `iter`. */
@@ -183,13 +186,17 @@ export interface ConfigRun {
 
 /**
  * The adapter from a joint config to the runner. The bench adapter reads the stages `packing.entry` and `highways.router`.
- * When the engines publish their spaces, a new adapter turns the configs of these spaces into pack options and routers.
+ * `ENGINE_ADAPTER` of `engine-space.ts` reads the configs of `packSpace` and `routeSpace`.
  */
 export interface JointAdapter {
   /** This function gives the pack entry of a config. */
   readonly pack: (config: StrategyConfig) => string;
   /** This function gives the router of a config. */
   readonly router: (config: StrategyConfig) => string;
+  /** This function gives the pack entry of a config that has no entry in `PACK_ENTRIES`, else `undefined`. */
+  readonly packEntry?: (config: StrategyConfig) => PackEntry | undefined;
+  /** This function gives the router entry of a config that has no router in `ROUTERS`, else `undefined`. */
+  readonly routerEntry?: (config: StrategyConfig) => RouterEntry | undefined;
 }
 
 /** This function gives the option of a stage of a config, or throws a `RangeError`. */
@@ -222,13 +229,16 @@ export function configRun(config: StrategyConfig, space: StrategySpace = JOINT_S
   const c = canonicalConfig(space, config);
   const pack = adapter.pack(c);
   const router = adapter.router(c);
+  const packEntry = adapter.packEntry?.(c);
+  const routerEntry = adapter.routerEntry?.(c);
+  const own = { pack, router, ...(packEntry === undefined ? {} : { packEntry }), ...(routerEntry === undefined ? {} : { routerEntry }) };
   const choice = c.stages[LANE_STAGE] ?? null;
-  if (choice === null) return { pack, router, pair: pairId(pack, router), passes: 0, rounds: 0 };
+  if (choice === null) return { ...own, pair: pairId(pack, router), passes: 0, rounds: 0 };
   if (choice.option === ITER_OPTION) {
     const rounds = numberOf(choice, "rounds");
     const variant = ITER_VARIANTS[rounds - 1] ?? { name: `${ITER_PREFIX}${rounds}`, rounds };
     const id = [variant.name, pack, router].join(LANE_SEPARATOR);
-    return { pack, router, iter: { id, variant, pack, router }, pair: pairId(id, router), passes: 0, rounds };
+    return { ...own, iter: { id, variant, pack, router }, pair: pairId(id, router), passes: 0, rounds };
   }
   const mode = choice.option as LaneMode;
   const passes = numberOf(choice, "passes");
@@ -238,7 +248,7 @@ export function configRun(config: StrategyConfig, space: StrategySpace = JOINT_S
   const name = laneVariantName(mode, passes) + (plain ? "" : `-${configId(space, c).slice(0, 8)}`);
   const variant: LaneVariant = { name, mode, passes };
   const id = [variant.name, pack, router].join(LANE_SEPARATOR);
-  return { pack, router, lane: { id, variant, pack, router, options }, pair: pairId(id, router), passes, rounds: 0 };
+  return { ...own, lane: { id, variant, pack, router, options }, pair: pairId(id, router), passes, rounds: 0 };
 }
 
 /**
@@ -252,6 +262,24 @@ export function configLabel(config: StrategyConfig, space: StrategySpace = JOINT
   if (run.lane === undefined) return pair;
   const o = run.lane.options ?? {};
   return `${pair} ${run.lane.variant.mode} p${run.passes} c${o.clearance} s${o.space} k${o.cap}`;
+}
+
+/**
+ * This function gives the entries that the runner needs for some configs.
+ * These are the entries of the bench, then each entry of a config that the bench does not name.
+ * Without such an entry, it gives an empty record, so the runner takes its defaults.
+ */
+export function entriesOfRuns(runs: Iterable<Pick<ConfigRun, "packEntry" | "routerEntry">>): Pick<RunOptions, "packs" | "routers"> {
+  const packs = new Map<string, PackEntry>();
+  const routers = new Map<string, RouterEntry>();
+  for (const run of runs) {
+    if (run.packEntry !== undefined) packs.set(run.packEntry.id, run.packEntry);
+    if (run.routerEntry !== undefined) routers.set(run.routerEntry.id, run.routerEntry);
+  }
+  return {
+    ...(packs.size === 0 ? {} : { packs: [...PACK_ENTRIES, ...packs.values()] }),
+    ...(routers.size === 0 ? {} : { routers: [...ROUTERS, ...routers.values()] }),
+  };
 }
 
 /** This function gives the id of a named config of the joint space, for example of `rows+portfolio`. */
