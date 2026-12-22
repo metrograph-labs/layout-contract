@@ -21,6 +21,8 @@ BoxNode: build/index.d.ts#BoxNode
 CELL_MEASURE_SUFFIXES: build/index.d.ts#CELL_MEASURE_SUFFIXES
 CELL_SOURCE: build/index.d.ts#CELL_SOURCE
 CIRCLE_SCATTERED: build/index.d.ts#CIRCLE_SCATTERED
+CLARITY_OBJECTIVE: build/index.d.ts#CLARITY_OBJECTIVE
+CONTRACT_SOURCE: build/index.d.ts#CONTRACT_SOURCE
 CORPUS_DIMENSIONS: build/index.d.ts#CORPUS_DIMENSIONS
 CORPUS_MANIFEST_SCHEMA: build/index.d.ts#CORPUS_MANIFEST_SCHEMA
 CURVE_MAX_SIDE: build/index.d.ts#CURVE_MAX_SIDE
@@ -62,6 +64,9 @@ type DeclaredStrategy: @mark1russell7/strategy-space#DeclaredStrategy (external)
 Declares: build/measures.chunk.d.ts#Declares
 DimensionValues: build/index.d.ts#DimensionValues
 Direction: build/measures.chunk.d.ts#Direction
+Drawing: build/index.d.ts#Drawing
+DrawnBox: build/index.d.ts#DrawnBox
+DrawnEdge: build/index.d.ts#DrawnEdge
 EDGES_STEP: build/index.d.ts#EDGES_STEP
 EDGE_DENSITY: build/index.d.ts#EDGE_DENSITY
 EDGE_KEY_STEP: build/index.d.ts#EDGE_KEY_STEP
@@ -148,6 +153,7 @@ MemberStatus: build/index.d.ts#MemberStatus
 MemberTrace: build/index.d.ts#MemberTrace
 NEAT_OBJECTIVES: build/index.d.ts#NEAT_OBJECTIVES
 NODE_POSITIONS_DIMENSION: build/index.d.ts#NODE_POSITIONS_DIMENSION
+NODE_QUANTILE: build/index.d.ts#NODE_QUANTILE
 NOISE_KINDS: build/index.d.ts#NOISE_KINDS
 NO_FINITE_RANGE: build/index.d.ts#NO_FINITE_RANGE
 NO_ROTATION3: build/index.d.ts#NO_ROTATION3
@@ -159,6 +165,7 @@ NextChoice: build/index.d.ts#NextChoice
 NextChoiceOptions: build/index.d.ts#NextChoiceOptions
 type NoDefault: @mark1russell7/strategy-space#NoDefault (external)
 type NoDefaultReason: @mark1russell7/strategy-space#NoDefaultReason (external)
+NodeReading: build/index.d.ts#NodeReading
 NoiseKind: build/index.d.ts#NoiseKind
 type NumberOption: @mark1russell7/strategy-space#NumberOption (external)
 OBJECTIVE_SCHEMA: build/index.d.ts#OBJECTIVE_SCHEMA
@@ -263,6 +270,7 @@ SQUARE_COMPACTNESS: build/index.d.ts#SQUARE_COMPACTNESS
 STRATEGY_CATALOG_SCHEMA: build/index.d.ts#STRATEGY_CATALOG_SCHEMA
 STRATEGY_CATALOG_SCHEMAS: build/index.d.ts#STRATEGY_CATALOG_SCHEMAS
 STRATEGY_SPACE_SCHEMA: @mark1russell7/strategy-space#STRATEGY_SPACE_SCHEMA (external)
+STRUCTURE_MEASURES: build/index.d.ts#STRUCTURE_MEASURES
 type SampleOptions: @mark1russell7/strategy-space#SampleOptions (external)
 SelectCandidate: build/index.d.ts#SelectCandidate
 SelectLevel: build/index.d.ts#SelectLevel
@@ -307,6 +315,7 @@ StrategyInfo: build/index.d.ts#StrategyInfo
 StrategyKind: build/index.d.ts#StrategyKind
 StrategyMember: build/index.d.ts#StrategyMember
 type StrategySpace: @mark1russell7/strategy-space#StrategySpace (external)
+StructureMeasureId: build/index.d.ts#StructureMeasureId
 SupportProbe: build/index.d.ts#SupportProbe
 SupportedRange: build/index.d.ts#SupportedRange
 SupportedValues: build/index.d.ts#SupportedValues
@@ -356,6 +365,7 @@ box3Volume: build/index.d.ts#box3Volume
 boxArea: build/measures.chunk.d.ts#boxArea
 boxCenterDistance: build/measures.chunk.d.ts#boxCenterDistance
 boxTree: build/index.d.ts#boxTree
+bundlePurity: build/index.d.ts#bundlePurity
 candidateOfRecord: build/index.d.ts#candidateOfRecord
 canonicalConfig: @mark1russell7/strategy-space#canonicalConfig (external)
 canonicalInput: build/measures.chunk.d.ts#canonicalInput
@@ -429,6 +439,7 @@ dimensionUnit: build/index.d.ts#dimensionUnit
 distance3: build/index.d.ts#distance3
 documentHash: build/index.d.ts#documentHash
 dot3: build/index.d.ts#dot3
+drawingOf: build/index.d.ts#drawingOf
 dropIndex: build/measures.chunk.d.ts#dropIndex
 edgeKeyStep: build/index.d.ts#edgeKeyStep
 edgeStep: build/index.d.ts#edgeStep
@@ -447,6 +458,7 @@ frameAt: build/index.d.ts#frameAt
 frameDifference: build/index.d.ts#frameDifference
 frameMove: build/index.d.ts#frameMove
 frameOf: build/index.d.ts#frameOf
+groupSilhouette: build/index.d.ts#groupSilhouette
 grow: build/measures.chunk.d.ts#grow
 hardRuleOf: build/index.d.ts#hardRuleOf
 hilbertCell: build/index.d.ts#hilbertCell
@@ -479,7 +491,9 @@ mulberry32: build/index.d.ts#mulberry32
 nameAfterStage: build/index.d.ts#nameAfterStage
 nearestGaps: build/index.d.ts#nearestGaps
 nearestOnSegment: build/measures.chunk.d.ts#nearestOnSegment
+neighborsKept: build/index.d.ts#neighborsKept
 nextChoice: build/index.d.ts#nextChoice
+nodeReadings: build/index.d.ts#nodeReadings
 normalizeMeasure: build/index.d.ts#normalizeMeasure
 normalizeRotation3: build/index.d.ts#normalizeRotation3
 objectiveAgreement: build/index.d.ts#objectiveAgreement
@@ -579,6 +593,7 @@ splitFolds: build/measures.chunk.d.ts#splitFolds
 spreadBoxes: build/index.d.ts#spreadBoxes
 stepRandom: build/index.d.ts#stepRandom
 straightenWalk: build/index.d.ts#straightenWalk
+structureMeasures: build/index.d.ts#structureMeasures
 subtractPoints3: build/index.d.ts#subtractPoints3
 surveyEntries: build/index.d.ts#surveyEntries
 surveyFindings: build/index.d.ts#surveyFindings
@@ -708,6 +723,12 @@ export declare const CELL_SOURCE = "@mark1russell7/layout-contract";
 
 ### build/index.d.ts#CIRCLE_SCATTERED
 export declare const CIRCLE_SCATTERED: CorpusFamily<LayoutInput>;
+
+### build/index.d.ts#CLARITY_OBJECTIVE
+export declare const CLARITY_OBJECTIVE: Objective;
+
+### build/index.d.ts#CONTRACT_SOURCE
+export declare const CONTRACT_SOURCE = "@mark1russell7/layout-contract";
 
 ### build/index.d.ts#CORPUS_DIMENSIONS
 export declare const CORPUS_DIMENSIONS: Readonly<Record<string, CorpusDimension>>;
@@ -922,6 +943,25 @@ export declare const DEFAULT_TOLERANCE: Tolerance;
 
 ### build/index.d.ts#DimensionValues
 export type DimensionValues = Readonly<Record<string, ParamValue>>;
+
+### build/index.d.ts#Drawing
+export interface Drawing {
+  readonly boxes: readonly DrawnBox[];
+  readonly edges: readonly DrawnEdge[];
+}
+
+### build/index.d.ts#DrawnBox
+export interface DrawnBox extends PlacedBox {
+  readonly group?: string;
+}
+
+### build/index.d.ts#DrawnEdge
+export interface DrawnEdge {
+  readonly id: string;
+  readonly source: string;
+  readonly target: string;
+  readonly points: readonly Point[];
+}
 
 ### build/index.d.ts#EDGES_STEP
 export declare const EDGES_STEP: CorpusStep;
@@ -1293,6 +1333,9 @@ export declare const NEAT_OBJECTIVES: readonly Objective[];
 ### build/index.d.ts#NODE_POSITIONS_DIMENSION
 export declare const NODE_POSITIONS_DIMENSION = "nodePositions";
 
+### build/index.d.ts#NODE_QUANTILE
+export declare const NODE_QUANTILE = .95;
+
 ### build/index.d.ts#NOISE_KINDS
 export declare const NOISE_KINDS: readonly NoiseKind[];
 
@@ -1325,6 +1368,16 @@ export interface NextChoice {
 export interface NextChoiceOptions {
   readonly seed: number;
   readonly asked?: (a: number, b: number) => boolean;
+}
+
+### build/index.d.ts#NodeReading
+export interface NodeReading {
+  readonly id: string;
+  readonly degree: number;
+  readonly crossings: number;
+  readonly ink: number;
+  readonly angle: number | undefined;
+  readonly shared: number;
 }
 
 ### build/index.d.ts#NoiseKind
@@ -1784,6 +1837,9 @@ export declare const STRATEGY_CATALOG_SCHEMA = "strategy-catalog/4";
 ### build/index.d.ts#STRATEGY_CATALOG_SCHEMAS
 export declare const STRATEGY_CATALOG_SCHEMAS: readonly ["strategy-catalog/1", "strategy-catalog/2", "strategy-catalog/3", "strategy-catalog/4"];
 
+### build/index.d.ts#STRUCTURE_MEASURES
+export declare const STRUCTURE_MEASURES: readonly MeasureEntry<StructureMeasureId>[];
+
 ### build/index.d.ts#SelectCandidate
 export interface SelectCandidate {
   readonly id: string;
@@ -1900,6 +1956,9 @@ export interface StrategyMember {
   readonly options?: Readonly<Record<string, unknown>>;
   readonly id?: string;
 }
+
+### build/index.d.ts#StructureMeasureId
+export type StructureMeasureId = "structure.groups.silhouette" | "structure.neighbors.kept" | "structure.bundle.purity" | "structure.node.crossings" | "structure.node.ink" | "structure.node.angle" | "structure.node.shared";
 
 ### build/index.d.ts#SupportProbe
 export interface SupportProbe {
@@ -2130,6 +2189,9 @@ export declare function box3Volume(box: Box3): number;
 ### build/index.d.ts#boxTree
 export declare function boxTree(boxes: readonly LayoutBox[]): BoxNode[];
 
+### build/index.d.ts#bundlePurity
+export declare function bundlePurity(drawing: Drawing): number;
+
 ### build/index.d.ts#candidateOfRecord
 export declare function candidateOfRecord(record: Pick<LayoutRecord, "measures" | "hard" | "skipped">): ObjectiveCandidate;
 
@@ -2280,6 +2342,12 @@ export declare function documentHash(doc: object, options?: HashOptions): string
 ### build/index.d.ts#dot3
 export declare function dot3(a: Point3, b: Point3): number;
 
+### build/index.d.ts#drawingOf
+export declare function drawingOf(input: Pick<LayoutInput, "boxes" | "edges">, routes?: readonly {
+  readonly edge: string;
+  readonly points: readonly Point[];
+}[]): Drawing;
+
 ### build/index.d.ts#edgeKeyStep
 export declare function edgeKeyStep(input: LayoutInput, params: EdgeKeyParams, seed?: number): LayoutInput;
 
@@ -2327,6 +2395,9 @@ export declare function frameMove(a: LayoutFrame, b: LayoutFrame): number;
 
 ### build/index.d.ts#frameOf
 export declare function frameOf(boxes: readonly FrameSource[]): LayoutFrame;
+
+### build/index.d.ts#groupSilhouette
+export declare function groupSilhouette(boxes: readonly DrawnBox[]): number | undefined;
 
 ### build/index.d.ts#hardRuleOf
 export declare function hardRuleOf(record: Pick<LayoutRecord, "hardRule">): number;
@@ -2391,8 +2462,14 @@ export declare function nameAfterStage(id: string): string;
 ### build/index.d.ts#nearestGaps
 export declare function nearestGaps(boxes: readonly Rect[]): number[];
 
+### build/index.d.ts#neighborsKept
+export declare function neighborsKept(drawing: Drawing): number | undefined;
+
 ### build/index.d.ts#nextChoice
 export declare function nextChoice(candidates: readonly ObjectiveCandidate[], learned: LearnedWeights, registry: readonly MeasureEntry[], options: NextChoiceOptions): NextChoice | undefined;
+
+### build/index.d.ts#nodeReadings
+export declare function nodeReadings(drawing: Drawing): NodeReading[];
 
 ### build/index.d.ts#normalizeMeasure
 export declare function normalizeMeasure(value: number, entry: Pick<MeasureEntry, "id" | "direction" | "min" | "max" | "normalize" | "planned">): number | undefined;
@@ -2584,6 +2661,9 @@ export declare function stepRandom(seed: number, step: string): () => number;
 
 ### build/index.d.ts#straightenWalk
 export declare function straightenWalk(grid: CellGrid, points: readonly GridPoint[]): GridPoint[];
+
+### build/index.d.ts#structureMeasures
+export declare function structureMeasures(drawing: Drawing): Partial<Record<StructureMeasureId, number>>;
 
 ### build/index.d.ts#subtractPoints3
 export declare function subtractPoints3(a: Point3, b: Point3): Point3;

@@ -38,3 +38,4 @@ export * from "./measure-survey.ts";
 export * from "./objective.ts";
 export * from "./preference.ts";
 export * from "./neat.ts";
+export * from "./structure.ts";

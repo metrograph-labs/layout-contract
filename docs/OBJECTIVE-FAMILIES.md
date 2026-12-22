@@ -16,3 +16,32 @@ A neat drawing has little line, few crossings, few bends and no line through a b
 - `objectiveLeaders(candidates, objectives, registry)` gives the leader of each definition on one set of layouts.
 - `objectiveAgreement` counts the choices of a person that agree with a definition. Thus the choices tell which definition the person means.
 - A bench record does not hold `route.ink`, `route.bends` and `route.clearance.*`. `readerMeasures` of the joint bench adds them for a page or a study, from `measureQuality` of `highways`.
+
+## Clear structure
+
+A drawing is clear when it shows how the data is related. This is not the same as neat. A router that puts all the lines on one trunk draws little line, but the reader cannot follow one edge. `structureMeasures(drawing)` gives the measures, and `CLARITY_OBJECTIVE` is the objective over them. `drawingOf(input, routes)` makes the drawing from a packed input and its routes.
+
+The macro measures read all of the drawing:
+
+| Measure | Value | Better | Reason |
+| --- | --- | --- | --- |
+| `structure.groups.silhouette` | the mean silhouette of the declared groups (`group` of a box), from -1 to 1 | higher | Boxes of one group are near each other, and far from the other groups. |
+| `structure.neighbors.kept` | the graph neighbours that are also the nearest boxes, as a share of the two sets together | higher | Connected boxes are near each other. A node with `k` neighbours compares them with its `k` nearest boxes. |
+| `structure.bundle.purity` | on the shared stretches, the share of the pairs of lines with a common group | higher | A trunk that holds unrelated edges mixes up the connections. |
+
+The micro measures read one node at a time. The value is P95 over the nodes with a line, so one hard node in twenty decides. For the angle it is P05.
+
+| Measure | Value | Better |
+| --- | --- | --- |
+| `structure.node.crossings` | the crossings on the lines of the node | lower |
+| `structure.node.ink` | the drawn length of the lines of the node, where a shared stretch counts one time | lower |
+| `structure.node.angle` | the smallest angle between two lines at the node, as a share of `360 / degree` | higher |
+| `structure.node.shared` | the share of that length where a line of another node lies on it | lower |
+
+- Without a declared group, the purity takes each box as its own group. Then two lines are related when they have a box in common.
+- A measure that a drawing cannot have is not in the result. An example is the silhouette of an input with fewer than 2 groups.
+- A crossing at a bend does not count, because the lines touch there and the two sides are not clear.
+- Only lines on exactly the same place share a stretch. Two lines side by side in lanes do not share.
+- The three measures `route.bundle.ambiguity`, `route.overlap.*` and `route.group.*` of `highways` stay. They do not read the declared groups of the boxes.
+- `nodeReadings(drawing)` gives the values of each node, for a page that shows one node.
+- The bench record does not hold these measures, so its files and its epoch stay. `readerMeasures` adds them.

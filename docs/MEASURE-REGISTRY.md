@@ -75,6 +75,20 @@ A term is `1`, a variable, a variable with `^2` or `^3`, or one of these with `l
 | `joint.route.length` | `p` | `none` | A length in layout units has no agreed scale. |
 | `joint.ms` | not known | `none` | The noise is `timed`. A time of the machine has no agreed scale. |
 
+## The structure entries
+
+`STRUCTURE_MEASURES` holds the entries of the measures that the contract computes. `docs/OBJECTIVE-FAMILIES.md` gives the reason of each measure.
+
+| Measure | Cost | Normalization | Reason |
+| --- | --- | --- | --- |
+| `structure.groups.silhouette` | `n^2` | `range` | It reads the distance of each pair of boxes. |
+| `structure.neighbors.kept` | `e + n^2 log n` | `range` | It sorts the boxes by their gap to each node. |
+| `structure.bundle.purity` | `p log p` | `range` | It sorts the ends of the segments on each infinite line. |
+| `structure.node.crossings` | `p^2` | `none` | A count of crossings has no agreed scale. |
+| `structure.node.ink` | `p log p` | `none` | A length in layout units has no agreed scale. |
+| `structure.node.angle` | `p + e log e` | `range` | It sorts the directions of the lines at each node. |
+| `structure.node.shared` | `p^2` | `range` | On each stretch it reads each line that is there. |
+
 ## The survey
 
 `docs/measure-survey.json` lists the measures of each package that the joint bench installs. The schema is `measure-survey/1`. `node scripts/measure-survey.ts <YYYY-MM-DD>` in `packages/joint` writes the file. A test compares the file with the installed packages, so an engine update makes the test fail until the survey is written again. The root script `release-train:update` writes the survey after the install of each update of the release train.
@@ -130,3 +144,7 @@ The joint bench moves to `packing` 0.17.3 and `highways` 0.17.1 (L163). Thus `do
 - No id has two units or two directions. The two twins stay: `stability.mean` and `stability.moved`, with 6 of 164 ids.
 - The 120 measures of `highways` have no range.
 - R1 holds: 164. R2 does not hold: the twins hold 6 of 164 ids (4 %).
+
+### The survey of 2026-12-22
+
+The contract has 7 more measures: the structure family. The survey has 172 distinct ids: 17 of the contract, 35 of `packing` and 120 of `highways`. No id has two units or two directions, and the two twins stay.

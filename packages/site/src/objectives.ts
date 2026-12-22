@@ -1,5 +1,5 @@
 // The objectives of the compare page: the order of the benchmark, or an objective of the contract that the reader chooses.
-import { type LearnedWeights, learnedTier, type MeasureEntry, NEAT_OBJECTIVES, type Objective, OBJECTIVE_SCHEMA, objectiveLeaders, type ObjectiveCandidate, type ObjectiveTerm, type ObjectiveTier, type LayoutRecord, rankByObjective, surveyEntries, type EntryFacts, type MeasureSurvey } from "@mark1russell7/layout-contract";
+import { CLARITY_OBJECTIVE, type LearnedWeights, learnedTier, type MeasureEntry, NEAT_OBJECTIVES, type Objective, OBJECTIVE_SCHEMA, objectiveLeaders, type ObjectiveCandidate, type ObjectiveTerm, type ObjectiveTier, type LayoutRecord, rankByObjective, surveyEntries, type EntryFacts, type MeasureSurvey } from "@mark1russell7/layout-contract";
 import type { RankView } from "./protocol.ts";
 
 /** The id of the order of the benchmark: the fewest misses, then the highest `joint.fill`. */
@@ -73,6 +73,12 @@ export const OBJECTIVE_CHOICES: readonly ObjectiveChoice[] = [
     label: "Clear of boxes",
     note: "The fewest boxes that do not fit, then no line through a box. Then the lines that stay far from the boxes win.",
     tiers: () => neatTiers("neat-clearance"),
+  },
+  {
+    id: "clarity",
+    label: "Clear structure",
+    note: "The fewest boxes that do not fit, then one mix. Groups stay together, neighbours stay near, and a shared line holds only related edges. Then the lines of each box are easy to read.",
+    tiers: () => CLARITY_OBJECTIVE.tiers,
   },
   {
     id: "balanced",

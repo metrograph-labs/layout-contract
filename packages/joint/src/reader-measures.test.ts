@@ -15,6 +15,8 @@ describe("readerMeasures", () => {
         expect(run.record.measures[id], id).toBeUndefined();
       }
       expect(added["route.ink"]!).toBeGreaterThan(0);
+      expect(added["structure.neighbors.kept"]!).toBeGreaterThan(0);
+      expect(added["structure.node.ink"]!).toBeLessThanOrEqual(added["route.ink"]! + 1e-6);
     }
   });
 
