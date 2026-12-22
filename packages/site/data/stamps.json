@@ -19,7 +19,7 @@
       },
       "limit": {
         "days": 14,
-        "reason": "The joint benchmark runs again each week, and one full run takes about two days on three runners, so the data of this page can be up to 14 days old.",
+        "reason": "The joint benchmark starts each week, so 7 days are between two starts. One full run takes about 2 days on three runners. A failed run that starts again, and the pull request of the data, have 5 days. The sum is 14 days.",
         "workflow": ".github/workflows/joint-bench.yml"
       }
     },
@@ -41,7 +41,7 @@
       },
       "limit": {
         "days": 14,
-        "reason": "The joint benchmark runs again each week, and one full run takes about two days on three runners, so the data of this page can be up to 14 days old.",
+        "reason": "The joint benchmark starts each week, so 7 days are between two starts. One full run takes about 2 days on three runners. A failed run that starts again, and the pull request of the data, have 5 days. The sum is 14 days.",
         "workflow": ".github/workflows/joint-bench.yml"
       }
     }

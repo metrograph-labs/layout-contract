@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import type { DataStamps } from "@mark1russell7/site-pages";
 import { describe, expect, it } from "vitest";
 import { type JointData, latestFull } from "./data.ts";
-import { NPM_NOT_READ, npmLine, readStamps, stampFaults, withDataStamp } from "./stamps.ts";
+import { MINORS_NOT_KNOWN, NPM_NOT_READ, npmLine, readStamps, stampFaults, startOfRun, withDataStamp } from "./stamps.ts";
 
 const data = new URL("../data/", import.meta.url);
 const stamps = readStamps(readFileSync(new URL("stamps.json", data), "utf8"));
@@ -67,15 +67,17 @@ describe("stampFaults", () => {
 });
 
 describe("npmLine", () => {
-  const packing = { engine: "packing", used: "0.7.0", latest: "0.8.0", behind: 1 };
-  const highways = { engine: "highways", used: "0.14.0", latest: "0.14.0", behind: 0 };
+  const packing = { engine: "packing", used: "0.7.0", latest: "0.8.0", behind: 1, minors: 1 };
+  const highways = { engine: "highways", used: "0.14.0", latest: "0.14.0", behind: 0, minors: 0 };
 
   it("names the versions of the run and of npm, and the run that closes the gap", () => {
-    expect(npmLine([highways, packing])).toBe('<p class="data-stamp">The engines of this data: highways 0.14.0, npm 0.14.0. packing 0.7.0, npm 0.8.0, 1 release behind. A run on packing 0.8.0 closes the gap.</p>');
+    expect(npmLine({ engines: [highways, packing] })).toBe(
+      `<p class="data-stamp">The engines of this data: highways 0.14.0, npm 0.14.0. packing 0.7.0, npm 0.8.0, 1 release behind. A run on packing 0.8.0 closes the gap. packing is 1 minor version behind now. ${MINORS_NOT_KNOWN}</p>`,
+    );
   });
 
   it("does not read 1 and 6 releases behind as the same", () => {
-    expect(npmLine([{ ...packing, behind: 6 }])).toContain("6 releases behind");
+    expect(npmLine({ engines: [{ ...packing, behind: 6 }] })).toContain("6 releases behind");
   });
 
   it("tells in words that the build did not read npm", () => {
@@ -83,7 +85,41 @@ describe("npmLine", () => {
   });
 
   it("tells when each engine is current", () => {
-    expect(npmLine([highways])).toContain("Each engine has the newest version on npm.");
+    expect(npmLine({ engines: [highways] })).toContain("Each engine has the newest version on npm.");
+  });
+
+  it("tells that the page does not know the effect of the minor versions, only when an engine is behind", () => {
+    expect(npmLine({ engines: [{ ...packing, minors: 2 }] })).toContain(`packing is 2 minor versions behind now. ${MINORS_NOT_KNOWN}`);
+    expect(npmLine({ engines: [{ ...packing, minors: Number.POSITIVE_INFINITY }] })).toContain("packing is a major version behind now.");
+    expect(npmLine({ engines: [{ ...packing, latest: "0.7.1", minors: 0 }] })).not.toContain(MINORS_NOT_KNOWN);
+  });
+
+  it("tells that the engines were current at the start of the run", () => {
+    const start = { at: "2026-11-22T06:10:50Z", engines: [{ engine: "packing", used: "0.7.0", latest: "0.7.2" }], within: 1 };
+    expect(npmLine({ engines: [packing], start })).toContain("At the start of the run on 2026-11-22, npm had packing 0.7.2: 1 of 1 engines were at most 1 minor version behind.");
+    expect(npmLine({ engines: [packing] })).not.toContain("At the start of the run");
+  });
+});
+
+describe("startOfRun", () => {
+  it("gives the start of a stamped run, and undefined for another run", () => {
+    expect(startOfRun(stampOf("7", {}), "7")).toBe("2026-10-28T18:14:08Z");
+    expect(startOfRun(stampOf("7", {}), "8")).toBeUndefined();
+  });
+
+  it("finds the newest full joint run in the stamps of the site", () => {
+    expect(startOfRun(stamps, latestFull(joints)!.run)).toMatch(/^\d{4}-\d\d-\d\dT/);
+  });
+});
+
+describe("the age limit of each measured page", () => {
+  it("states its arithmetic, and the parts add up to the limit", () => {
+    for (const { page, limit } of stamps.pages) {
+      const parts = [...(limit?.reason ?? "").matchAll(/(\d+) days/g)].map((m) => Number(m[1]));
+      expect(parts.length, page).toBeGreaterThan(2);
+      expect(parts.at(-1), page).toBe(limit?.days);
+      expect(parts.slice(0, -1).reduce((a, b) => a + b, 0), page).toBe(limit?.days);
+    }
   });
 });
 
@@ -92,7 +128,7 @@ describe("withDataStamp", () => {
   const one = stampOf("7", { "@mark1russell7/packing": "0.2.16" });
 
   it("adds the line of npm when the build has a read of npm", () => {
-    const html = withDataStamp(page, "/site/index.html", one, [{ engine: "packing", used: "0.2.16", latest: "0.8.0", behind: 2 }]);
+    const html = withDataStamp(page, "/site/index.html", one, { engines: [{ engine: "packing", used: "0.2.16", latest: "0.8.0", behind: 2, minors: 6 }] });
     expect(html).toContain("The data comes from");
     expect(html).toContain("packing 0.2.16, npm 0.8.0, 2 releases behind");
   });
