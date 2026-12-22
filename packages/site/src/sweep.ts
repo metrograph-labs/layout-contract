@@ -502,14 +502,16 @@ function fit(root: HTMLElement, line: readonly TrendRecord[], stepsAt: readonly 
   }
 }
 
-/** This function shows the section in the element `root`: first the loading state, then the trend or the failure. */
-export async function renderSweep(root: HTMLElement, get: Fetch): Promise<void> {
+/** This function shows the section in the element `root`: first the loading state, then the trend or the failure. It gives the epochs of the index, newest first, or none after a failed read. */
+export async function renderSweep(root: HTMLElement, get: Fetch): Promise<readonly string[]> {
   root.innerHTML = sweepHtml({ kind: "loading" });
   const state = await loadSweep(get);
   root.innerHTML = sweepHtml(state);
-  if (state.kind !== "ready" || state.line.length === 0) return;
+  if (state.kind !== "ready") return [];
+  if (state.line.length === 0) return state.index.chain;
   const joined = chartLine(state);
   const stepsAt = epochStarts(joined);
   fit(root, joined, stepsAt);
   new ResizeObserver(() => fit(root, joined, stepsAt)).observe(root);
+  return state.index.chain;
 }
