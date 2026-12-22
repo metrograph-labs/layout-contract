@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import manifestText from "../../joint/corpus/joint-v2/corpus.json?raw";
 import { buildCatalog } from "./build-catalog.ts";
 import { exceptionNote, LANE_STAGE, laneFormSpace, LANE_TEXT, PACK_STAGE, ROUTE_STAGE, VARIANT_TEXT } from "./catalog.ts";
-import { declaredOptions, inForms, packExtraKeys, registryIds } from "./engines.ts";
+import { declaredOptions, registryIds } from "./engines.ts";
 import { formHtml } from "./form.ts";
 import { PRESETS } from "./inputs.ts";
 import { esc } from "./ui.ts";
@@ -85,11 +85,10 @@ describe("the lists of the joint pages", () => {
     expect(options("highways").sort()).toEqual([...ids.highways].sort());
   });
 
-  it("has a pair of the joint space for each pack entry of the forms and each router, and each lane pair and iteration pair", () => {
+  it("has a pair of the joint space for each pack entry and each router, and each lane pair and iteration pair", () => {
     const named = Object.keys(catalog.joint.named ?? {});
-    const inSpace = packs.filter(inForms);
-    expect(named).toHaveLength(inSpace.length * catalog.routers.length + catalog.jointPairs.length);
-    for (const p of inSpace) for (const r of catalog.routers) expect(named).toContain(`${p.id}+${r}`);
+    expect(named).toHaveLength(packs.length * catalog.routers.length + catalog.jointPairs.length);
+    for (const p of packs) for (const r of catalog.routers) expect(named).toContain(`${p.id}+${r}`);
     for (const j of catalog.jointPairs) expect(named).toContain(j.pair);
   });
 
@@ -118,25 +117,19 @@ describe("the lists of the joint pages", () => {
 describe("the controls of the playground", () => {
   it("has a control for each declared option of each strategy", () => {
     const declared = declaredOptions();
-    const extras = packExtraKeys();
     const missing: string[] = [];
     for (const engine of ["packing", "highways"] as const) {
       for (const [id, keys] of Object.entries(declared[engine])) {
-        const all = [...keys, ...(engine === "packing" ? (extras[id] ?? []) : [])];
-        for (const key of all) if (!catalog.controls.some((c) => c.engine === engine && c.option === id && c.key === key)) missing.push(`${engine} ${id}.${key}`);
+        for (const key of keys) if (!catalog.controls.some((c) => c.engine === engine && c.option === id && c.key === key)) missing.push(`${engine} ${id}.${key}`);
       }
     }
     expect(missing).toEqual([]);
   });
 
-  it("leaves out only the benchmark entries with a member or a table, until roadmap item L80", () => {
-    expect(PACK_ENTRIES.filter((e) => !inForms(e)).map((e) => e.id)).toEqual(["anneal-maxrects-bl-k16", "anneal-skyline-k16", "genetic-maxrects-bl-k16", "tabu-maxrects-bl-k16", "pack"]);
-  });
-
-  it("gives each option of the benchmark entries a param or a fixed control", () => {
+  it("gives each option of the benchmark entries a param or a member form", () => {
     const missing: string[] = [];
-    for (const e of PACK_ENTRIES.filter(inForms))
-      for (const key of Object.keys(e.options)) if (!catalog.controls.some((c) => c.engine === "packing" && c.option === e.strategy && c.key === key)) missing.push(`${e.id}.${key}`);
+    for (const e of PACK_ENTRIES)
+      for (const key of Object.keys(e.options)) if (!catalog.controls.some((c) => c.engine === "packing" && c.option === e.strategy && c.key === key && c.kind !== "fixed")) missing.push(`${e.id}.${key}`);
     expect(missing).toEqual([]);
   });
 

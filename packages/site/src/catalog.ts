@@ -13,6 +13,9 @@ export const MODE = ".mode";
 /** The value of a mode param that gives the number of the param `<key>` to the option. */
 export const VALUE = "value";
 
+/** The member of a meta option when the options name no member. Each meta strategy of `packing` with a default member has this one. */
+export const DEFAULT_MEMBER = Object.freeze({ strategy: "maxrects", options: Object.freeze({ rule: "bl" }) });
+
 /** The name of the stage of the pack space and of the route space. */
 export const PACK_STAGE = "strategy";
 export const ROUTE_STAGE = "router";
@@ -64,6 +67,8 @@ export interface Control {
   readonly describe: string;
   /** The value `true` tells that the site made the range, because the engine declares no range. */
   readonly derived: boolean;
+  /** The values of the names of an `enum` param, when a name is not the value itself. For example, the table `pack` of `select` is an object. */
+  readonly values?: Readonly<Record<string, unknown>>;
 }
 
 /** One input of the corpus `joint-v2`, or one preset. The worker makes the input again from its spec and its seed. */
@@ -186,14 +191,45 @@ export function paramsOfOptions(option: StageOption, options: Readonly<Record<st
   return out;
 }
 
-/** This function gives the config of the pack space for a pack entry. A meta option gets the entry of `options.strategy` as its member. */
-export function packConfig(space: StrategySpace, entry: Omit<PackChoice, "id">): StrategyConfig {
+/** This function gives the controls of one strategy of `packing` with a name for a value: the names of each option. */
+function valueNames(controls: readonly Control[], strategy: string): Map<string, Readonly<Record<string, unknown>>> {
+  return new Map(controls.flatMap((c) => (c.engine === "packing" && c.option === strategy && c.values !== undefined ? [[c.key, c.values] as const] : [])));
+}
+
+/** This function gives the options of a strategy of `packing` that hold its member. One option holds an entry. Two options hold the id of a strategy and its options. */
+function memberKeys(controls: readonly Control[], strategy: string): string[] {
+  return controls.filter((c) => c.engine === "packing" && c.option === strategy && c.kind === "member").map((c) => c.key);
+}
+
+/** This function gives the pack entry of the member in the options of a strategy, or `undefined` when the options name no member. */
+function memberOf(options: Readonly<Record<string, unknown>>, keys: readonly string[]): Omit<PackChoice, "id"> | undefined {
+  const [first, second] = keys;
+  const value = first === undefined ? undefined : options[first];
+  if (value === undefined) return undefined;
+  if (typeof value === "string") return { strategy: value, options: (second === undefined ? undefined : (options[second] as Record<string, unknown> | undefined)) ?? {} };
+  const entry = value as { readonly strategy: string; readonly options?: Readonly<Record<string, unknown>> };
+  return { strategy: entry.strategy, options: entry.options ?? {} };
+}
+
+/**
+ * This function gives the config of the pack space for a pack entry. A meta option gets the entry of its options as its member, else `DEFAULT_MEMBER`.
+ * The controls give the options that hold a member, and the names of the values that are not plain.
+ */
+export function packConfig(space: StrategySpace, entry: Omit<PackChoice, "id">, controls: readonly Control[]): StrategyConfig {
   const option = optionOf(space, PACK_STAGE, entry.strategy);
   if (option === undefined) throw new RangeError(`The pack space has no strategy "${entry.strategy}".`);
-  const { strategy, options: inner, ...rest } = entry.options as { strategy?: string; options?: Record<string, unknown> };
-  if (option.members === undefined) return { space: space.engine, stages: { [PACK_STAGE]: { option: entry.strategy, params: paramsOfOptions(option, entry.options) } } };
-  const members = strategy === undefined ? [] : [packConfig(space, { strategy, options: inner ?? {} })];
-  return { space: space.engine, stages: { [PACK_STAGE]: { option: entry.strategy, params: paramsOfOptions(option, rest), members } } };
+  const keys = memberKeys(controls, entry.strategy);
+  const names = valueNames(controls, entry.strategy);
+  const plain: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(entry.options)) {
+    if (keys.includes(key)) continue;
+    const name = Object.entries(names.get(key) ?? {}).find(([, v]) => JSON.stringify(v) === JSON.stringify(value))?.[0];
+    plain[key] = name ?? value;
+  }
+  const choice = { option: entry.strategy, params: paramsOfOptions(option, plain) };
+  if (option.members === undefined) return { space: space.engine, stages: { [PACK_STAGE]: choice } };
+  const member = memberOf(entry.options, keys) ?? DEFAULT_MEMBER;
+  return { space: space.engine, stages: { [PACK_STAGE]: { ...choice, members: [packConfig(space, member, controls)] } } };
 }
 
 /** This function gives the line that names each strategy with no joint input, with its reason in words and the roadmap item that ends it. */
@@ -209,14 +245,17 @@ export function routeConfig(space: StrategySpace, entry: Omit<RouterChoice, "id"
   return { space: space.engine, stages: { [ROUTE_STAGE]: { option: entry.router, params: paramsOfOptions(option, entry.options) } } };
 }
 
-/** This function gives the strategy and the options of a pack config. A meta option puts its member in `strategy` and `options`. */
-export function packOfConfig(space: StrategySpace, config: StrategyConfig): Omit<PackChoice, "id"> {
+/** This function gives the strategy and the options of a pack config. It puts the member of a meta option in the options that hold a member. */
+export function packOfConfig(space: StrategySpace, config: StrategyConfig, controls: readonly Control[]): Omit<PackChoice, "id"> {
   const c = canonicalConfig(space, config).stages[PACK_STAGE] as StageChoice;
   const options = optionsOfParams(c.params ?? {});
+  for (const [key, names] of valueNames(controls, c.option)) if (Object.hasOwn(names, String(options[key]))) options[key] = names[String(options[key])];
   const member = c.members?.[0];
-  if (member === undefined) return { strategy: c.option, options };
-  const inner = packOfConfig(space, member);
-  return { strategy: c.option, options: { ...options, strategy: inner.strategy, options: inner.options } };
+  const [first, second] = memberKeys(controls, c.option);
+  if (member === undefined || first === undefined) return { strategy: c.option, options };
+  const inner = packOfConfig(space, member, controls);
+  const held = second === undefined ? { [first]: { id: namedOf(space, member) ?? inner.strategy, ...inner } } : { [first]: inner.strategy, [second]: inner.options };
+  return { strategy: c.option, options: { ...options, ...held } };
 }
 
 /** This function gives the router and the options of a route config. */
@@ -237,11 +276,11 @@ export function namedOf(space: StrategySpace, config: StrategyConfig): string | 
  * A config that is a named point gets the name as its id. Another config gets `<option>~<first 6 characters of its config id>`.
  */
 export function pairOfConfigs(
-  catalog: Pick<JointCatalog, "pack" | "route">,
+  catalog: Pick<JointCatalog, "pack" | "route" | "controls">,
   pack: StrategyConfig,
   route: StrategyConfig,
 ): { readonly pack: PackChoice; readonly router: RouterChoice; readonly packId: string; readonly routeId: string } {
-  const p = packOfConfig(catalog.pack, pack);
+  const p = packOfConfig(catalog.pack, pack, catalog.controls);
   const r = routerOfConfig(catalog.route, route);
   const packId = configId(catalog.pack, pack);
   const routeId = configId(catalog.route, route);

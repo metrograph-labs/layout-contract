@@ -1,6 +1,6 @@
 // The form of one stage of a strategy space. The space alone makes the controls, so a new option of an engine gets a control with no change of the site.
 import type { ParamValue, SpaceParam, StageOption, StrategyConfig, StrategySpace } from "@mark1russell7/layout-contract";
-import { modeKey, OMIT, VALUE, type Control } from "./catalog.ts";
+import { DEFAULT_MEMBER, modeKey, OMIT, VALUE, type Control } from "./catalog.ts";
 import { esc } from "./ui.ts";
 
 /** The state of the form of one stage: the option, the values of its params and, for a meta option, the state of its member. */
@@ -40,6 +40,12 @@ export function configOfState(space: StrategySpace, stage: string, state: FormSt
   return { space: space.engine, stages: { [stage]: choiceOf(space, stage, state) } };
 }
 
+/** This function gives the first state of the member of a meta option: `DEFAULT_MEMBER`, else the first option that is not a meta option. */
+function defaultMember(options: readonly StageOption[]): FormState {
+  if (options.some((o) => o.id === DEFAULT_MEMBER.strategy)) return { option: DEFAULT_MEMBER.strategy, params: DEFAULT_MEMBER.options };
+  return { option: options.find((o) => o.members === undefined)!.id, params: {} };
+}
+
 function choiceOf(space: StrategySpace, stage: string, state: FormState): { option: string; params: Record<string, ParamValue>; members?: StrategyConfig[] } {
   const option = stageOptions(space, stage).find((o) => o.id === state.option);
   if (option === undefined) throw new RangeError(`The stage ${stage} has no option "${state.option}".`);
@@ -47,7 +53,7 @@ function choiceOf(space: StrategySpace, stage: string, state: FormState): { opti
   const params: Record<string, ParamValue> = {};
   for (const p of option.params) if (isActive(p, params)) params[p.name] = all[p.name]!;
   if (option.members === undefined) return { option: option.id, params };
-  const member = state.member ?? { option: stageOptions(space, stage).find((o) => o.members === undefined)!.id, params: {} };
+  const member = state.member ?? defaultMember(stageOptions(space, stage));
   return { option: option.id, params, members: [configOfState(space, stage, member)] };
 }
 
@@ -123,7 +129,7 @@ export function formHtml(space: StrategySpace, stage: string, state: FormState, 
     rows.push(`<div class="field fixed"><span class="field-name"><code>${esc(c.key)}</code></span><span class="fixed-value">the engine default (a ${esc(c.type ?? "value")})</span><span class="field-help">${esc(c.describe)}</span></div>`);
   const head = `${pick}<div class="fields" data-form="${esc(prefix)}" data-of="${esc(option.id)}">${rows.join("") || `<p class="hint">This strategy has no options.</p>`}</div>`;
   if (option.members === undefined) return head;
-  const inner = state.member ?? { option: options.find((o) => o.members === undefined)!.id, params: {} };
+  const inner = state.member ?? defaultMember(options);
   const why = controls.filter((c) => c.kind === "member").map((c) => `<code>${esc(c.key)}</code>`).join(" and ");
   return `${head}<fieldset class="member"><legend>The strategy that <code>${esc(option.id)}</code> wraps (${why})</legend>${formHtml(space, stage, inner, facts, `${prefix}m.`, true)}</fieldset>`;
 }

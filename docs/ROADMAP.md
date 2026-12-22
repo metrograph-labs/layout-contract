@@ -19,7 +19,7 @@ A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until th
 | L98 | done | P2 | Bench: run only chosen rows of the cover |
 | L94 | in progress | P1 | Circle items in the joint bench: one shared family and an exact hard rule in the contract (0.4.0), then the joint corpus. Part 1: the array `shapes` of `joint-v3` gives inputs to `hole-degree`, `circle-quasi-physical` and `exact-strip`. Part 2: a cover run of `joint-v3` removes the 3 cover exceptions. Routes read the box until highways routes around the true shape |
 | L158 | in progress | P1 | A packer can give a box another size: `resize` bounds on a box, `w` and `h` on a placement, and the optional hard rule `size-kept` (0.9.6) |
-| L108 | later (parked to 11-11) | P2 | The news of the site holds no typed version. The release page is the one list of versions |
+| L108 | done | P2 | The news of the site holds no typed version. The release page is the one list of versions |
 | L111 | later (parked to 11-11) | P2 | The cost claim of the sweep is an interval for the whole night, then for each shard, and the night record states the inputs of its budget |
 | L110 | later (parked to 11-11) | P2 | The step between two sweep nights reads route values: detour, routed crossings and the route length of the contract (`joint.route.length`) |
 | L109 | later (parked to 11-11) | P2 | The point where two segments cross has its home in the contract, beside `segmentsCross`, and gives a point exactly when that function is true |
@@ -70,7 +70,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L66 | blocked by L65 | P1 | An objective spec with one evaluator |
 | L72 | later (parked to 11-11) | P2 | Neat is a family of objectives, not one |
 | L73 | later (parked to 11-11) | P2 | Clarity of structure: macro and micro measures |
-| L127 | next | P1 | The page says that the data is current at the start of a run, and what it does not know |
+| L127 | done | P1 | The page says that the data is current at the start of a run, and what it does not know |
 | L156 | next | P1 | Custom terms of the objective spec as Vex formulas over the measure record of one layout, after a bench of the cost of the evaluator (after L66, 11-18) |
 | L157 | next | P1 | A distribution axis for the shared layout families: a `DistributionSpec` for each size and aspect dimension, drawn with `sampler()` of `rigor-generators` (11-20) |
 
@@ -89,12 +89,12 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L53 | blocked by the full cover run | P1 | Mark solved regions in the atlas |
 | L67 | later | P2 | Any objective, answered post hoc by the atlas |
 | L68 | later | P2 | One optimizer with pluggable energy terms |
-| L146 | later | P2 | `layoutText` gives the visual order of each line from the UAX #9 levels of `@mark1russell7/typeset` |
+| L146 | in progress | P2 | `layoutText` gives the visual order of each line from the UAX #9 levels of `@mark1russell7/typeset` |
 | L69 | later | P1 | Learned preferences from pairwise choices |
 | L74 | later | P2 | Forces you compose from queries (ghost edges) |
 | L75 | later | P2 | Objectives under an interaction |
 | L76 | later | P2 | The orbit of a node: a soft keep-out margin |
-| L80 | later | P3 | Site forms for packSpace of packing and routeSpace of highways, then drop PACK_EXTRAS |
+| L80 | in progress | P3 | Site forms for packSpace of packing and routeSpace of highways, then drop PACK_EXTRAS |
 | L87 | later | P3 | Move the boxes and the bend points in one pass |
 | L88 | later | P3 | Compact the layout after the route |
 | L89 | later | P3 | A route demand map in the cost of the packer |
@@ -108,7 +108,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L112 | later (parked to 11-11) | P2 | A flip test for each gate check of a measure: an injected fault turns the check red, with a clean copy green in the same job |
 | L117 | later (parked to 11-11) | P2 | One timed run over 60 s on the joint runner, with a same-twice check that can go red and its flip, in the engine epoch of 2026-11-15 |
 | L116 | later (parked to 11-11) | P2 | A held config cannot stay out of the full race for ever: a censored row after 2 planned nights with a miss, a limit of 0.5 % of the inputs, a plan in part, and kept records that give a value once their reference returns. By 2026-11-12 |
-| L133 | later | P2 | The epoch key changes when the joint space changes |
+| L133 | done | P2 | The epoch key changes when the joint space changes |
 
 ## Done
 
