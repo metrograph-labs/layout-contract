@@ -95,6 +95,19 @@ A run that failed also counts for the 24 hours. The next day gives the release a
 
 The home page states the newest run that measured each of its records, next to the age of the data. A carry and a short run do not move that date.
 
+#### The check of the weekly run
+
+The freshness gate reads only `data/stamps.json`. It does not see a weekly run that ended without success until the age limit passes. On 2026-11-18, GitHub cancelled one shard of the weekly run of 2026-11-16 after 184 minutes. The job limit did not stop the shard, and the other 63 shards and the job `analyze` passed. The run thus ended as cancelled, and its data did not go to the site. The gate went red 4 days later.
+
+The workflow `weekly-check.yml` reads the runs of Joint bench on main from GitHub. It starts when a run of Joint bench on main ends, on a push that changes the stamps, and each day. The rule is in `src/weekly-check.ts`, and `scripts/weekly-check.ts` starts it. The check fails in these cases:
+
+- The run in flight or the newest scheduled run ended without success. The message names each shard that ended badly. It also tells if the job `analyze` passed, because then the report of the run can still give the site data.
+- A shard of one of these runs ended badly before the end of the run.
+- The run in flight is not one of the 20 newest runs of Joint bench on main.
+- The run in flight ended with success more than 3 days ago, and its stamp is still in `inFlight`. Until 3 days, the check gives a warning.
+
+A later scheduled or manual run that ended with success replaces a failed scheduled run. The check gives a warning when no scheduled or manual run started in 9 days.
+
 #### The data file of a result
 
 The steps below are for a manual run. The records of a run are CI artifacts, and the repository does not keep them. Thus each result adds one compact file, made from the `report.json` of the run.
