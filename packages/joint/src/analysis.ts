@@ -11,6 +11,7 @@ import {
 } from "@mark1russell7/layout-contract";
 import { bootstrapClusters, quantileSorted } from "@mark1russell7/rigor-statistics";
 import { recordCount, type RecordCount } from "./record-count.ts";
+import type { ShardEndCheck } from "./shard-run.ts";
 import { CAPS, ITER_STOPS, PAIR_SEPARATOR, pairId, ROUTERS } from "./runner.ts";
 import { isIterPack, isLanePack, laneParts } from "./lanes.ts";
 import { EXCESS_SPEC as EXCESS, HEADLINE, lexicographic, PICK_LEVELS, pickValues } from "./pick.ts";
@@ -81,6 +82,10 @@ export interface AnalysisOptions {
   readonly predictions?: "joint-v1" | "joint-v2";
   /** The ids of the inputs that can have no records. The record count check does not fail on them. */
   readonly allowMissing?: readonly string[];
+  /** This value permits inputs with records of a part of the pairs, and shards with missing pairs. The default is false. */
+  readonly allowPartial?: boolean;
+  /** The check of the end files of the shards. The report names each shard with missing pairs. */
+  readonly shardEnds?: ShardEndCheck;
   /** The ids of the inputs of the second headline. With it, the report also gives the headline cell on these inputs only. */
   readonly subset?: readonly string[];
   /**
@@ -503,6 +508,8 @@ export interface Report {
   readonly times?: readonly SpecTimes[];
   /** The times of the shard jobs of `AnalysisOptions.jobs`. */
   readonly shardTimes?: ShardTimes;
+  /** The check of the end files of the shards. It is there only with the option `shardEnds`. */
+  readonly shardEnds?: ShardEndCheck;
   /** The results of a time budget. A run with no tagged pair has no value. */
   readonly budget?: BudgetReport;
   /** Each lane pair of L13 against its base pair, outside and in the stress cell. It is absent when the records have no lane pair. */
@@ -788,7 +795,7 @@ export function scoreOf(cell: CellValues, input: string, pair: string | undefine
  * This function gives the pick of a list of members on one input: one call of `selectBest` over all the members, in their order.
  * A member without a record does not take part. A scan of pairs is not the same rule, because the `minEffect` ties are not transitive (`docs/PORTFOLIO.md`).
  */
-export function pickOf(cell: CellValues, input: string, members: readonly string[]): string | undefined {
+export function portfolioPick(cell: CellValues, input: string, members: readonly string[]): string | undefined {
   const at = cell.values.get(input);
   const candidates = members.flatMap((id): SelectCandidate[] => {
     const values = at?.get(id);
@@ -799,7 +806,7 @@ export function pickOf(cell: CellValues, input: string, members: readonly string
 
 /** This function gives the picks of a list of members on each input. */
 function picksOf(cell: CellValues, inputs: readonly string[], members: readonly string[]): Map<string, string | undefined> {
-  return new Map(inputs.map((input) => [input, pickOf(cell, input, members)]));
+  return new Map(inputs.map((input) => [input, portfolioPick(cell, input, members)]));
 }
 
 /** This function gives the set values of picks: the count of the inputs that miss the floor, and the mean score. */
@@ -1446,8 +1453,8 @@ export function analyze(allRecords: readonly LayoutRecord[], allInputs: readonly
 
   const count = recordCount(
     allInputs.map((i) => i.id),
-    records.map((r) => r.input),
-    options.allowMissing,
+    records,
+    { ...(options.allowMissing === undefined ? {} : { allow: options.allowMissing }), ...(options.allowPartial === undefined ? {} : { allowPartial: options.allowPartial }) },
   );
   const subset = options.subset === undefined ? undefined : subsetReport(records, inputs, options.subset, bestPack, opts);
 
@@ -1477,6 +1484,7 @@ export function analyze(allRecords: readonly LayoutRecord[], allInputs: readonly
     ...(options.composite === undefined ? {} : { composite: compositeCheck(runRecords, allInputs, options.composite.pack, options.composite.members) }),
     ...(options.times === undefined ? {} : { times: routeTimes(runRecords, allInputs, options.times) }),
     ...(options.jobs === undefined ? {} : { shardTimes: shardTimes(options.jobs) }),
+    ...(options.shardEnds === undefined ? {} : { shardEnds: options.shardEnds }),
     ...(lanes.length === 0 ? {} : { lanes }),
     ...(budget === undefined ? {} : { budget }),
   };
@@ -1717,6 +1725,35 @@ function shardLines(report: Report): string[] {
   return lines;
 }
 
+/** The largest count of the inputs in the table of the missing pairs. */
+const HOLE_ROWS = 20;
+
+/** This function writes the pairs with no record, one row for each input. It gives no lines when each pair has a record. */
+function holeLines(count: RecordCount): string[] {
+  if (count.holes.length === 0) return [];
+  const byInput = new Map<string, string[]>();
+  for (const { input, pair } of count.holes) byInput.set(input, [...(byInput.get(input) ?? []), pair]);
+  const lines = ["### The missing pairs", "", `${byInput.size} inputs have records of a part of the ${count.pairs} pairs. ${count.holes.length} pairs have no record.`, "", "| Input | Missing pairs | The first pairs |", "|---|---|---|"];
+  for (const [input, pairs] of [...byInput].slice(0, HOLE_ROWS)) lines.push(`| ${input} | ${pairs.length} | ${pairs.slice(0, 3).join(", ")} |`);
+  if (byInput.size > HOLE_ROWS) lines.push("", `The table shows ${HOLE_ROWS} of ${byInput.size} inputs. The field \`count.holes\` of the report holds each pair.`);
+  return [...lines, ""];
+}
+
+/** This function writes the shards with missing pairs. It gives no lines when each shard ran each of its pairs. */
+function openShardLines(check: ShardEndCheck | undefined): string[] {
+  if (check === undefined || check.open.length === 0) return [];
+  return [
+    "### The shards with missing pairs",
+    "",
+    `${check.open.length} of ${check.shards} shards did not run each of their pairs.`,
+    "",
+    "| Shard | Reason | Pairs done | Pairs missing |",
+    "|---|---|---|---|",
+    ...check.open.map((s) => (s.reason === "no file" ? `| ${s.shard} | ${s.reason} | - | - |` : s.reason === "no end" ? `| ${s.shard} | ${s.reason} | - | ${s.pairsMissing} or less |` : `| ${s.shard} | ${s.reason} | ${s.pairsDone} | ${s.pairsMissing} |`)),
+    "",
+  ];
+}
+
 /** The options of `reportMarkdown`. */
 export interface MarkdownOptions {
   /** The count of the rows of the ranking of the output groups. The default is `RANK_TOP`. */
@@ -1741,6 +1778,7 @@ export function reportMarkdown(report: Report, options: MarkdownOptions = {}): s
     }
     if (n.unknown.length > 0) lines.push(`Inputs with records outside the manifest: ${n.unknown.join(", ")}.`, "");
   }
+  lines.push(...holeLines(n), ...openShardLines(report.shardEnds));
   const skipped = Object.entries(report.skipped);
   if (skipped.length > 0) {
     lines.push("### Skipped records", "", "| Reason | Records |", "|---|---|");

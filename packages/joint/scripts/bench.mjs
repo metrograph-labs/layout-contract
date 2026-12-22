@@ -15,7 +15,7 @@
 //   margins --records <dir> --run <id> --commit <sha> --engines <name=version,...> [--logs <file>] [--corpus <set>]   prints the margin set of a run as JSON (L143)
 //   confirm --confirm on --records <dir> --out <dir>   writes the decision of L40: <dir>/confirm.json and <dir>/confirm.md
 //   analyze --records <dir> --out <dir> [--slice pr] [--corpus <set>] [--allow-missing <file>] [--subset <file>] [--baseline <pair[,pair]>]
-//           [--compare <a:b[,a:b]>] [--exclude-pack <id[,id]>] [--oracle-without <id[,id]>] [--times <spec[,spec]>] [--jobs <file>] [--rank-top <n>]
+//           [--allow-partial on] [--compare <a:b[,a:b]>] [--exclude-pack <id[,id]>] [--oracle-without <id[,id]>] [--times <spec[,spec]>] [--jobs <file>] [--rank-top <n>]
 //                                                                            writes <dir>/report.json and <dir>/report.md
 //   probe --inputs <id[,id]> --out <dir> [--corpus <set>]                  writes <dir>/records-probe.jsonl and <dir>/probe.jsonl (L77)
 //   families [--corpus <set>]                                               prints the JSON list of the probe groups: the tied largest inputs of each family (L81)
@@ -45,7 +45,8 @@
 // `--iterate on` adds the iteration pairs of L11 (`iterEntries`) to run and to plan. The default is off. An iteration pair is also a lane pair.
 // analyze also compares each iteration pair with a cap above 1 with round 1 of its chain, the pair `lanes-iter1` of the same pack entry and router.
 // analyze reads the folds of the greedy portfolios from the split "default" of the split file of the corpus (corpus/splits).
-// analyze fails when an input of the manifest has no records, unless the file of `--allow-missing` lists it. The files list one input id on each line.
+// analyze fails when an input of the manifest has no measured record, unless the file of `--allow-missing` lists it. The files list one input id on each line.
+// analyze also fails when an input has no record of a pair of the run, or when an end file of a shard (shard-end-<i>.ndjson) shows missing pairs. `--allow-partial on` permits both.
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -122,6 +123,10 @@ import {
   parsePairBudget,
   parsePairLines,
   PRIOR_PAIRS_FILE,
+  isPairFile,
+  isShardEndFile,
+  shardEndCheck,
+  shardEndFile,
   runShard,
   runStamp,
   auditCompare,
@@ -259,7 +264,7 @@ function shardPlan() {
  * This function runs one shard under the time budget. A child runs the pairs, and the supervisor writes the tagged record of each pair that did not finish.
  * A stop can cut the last line of a file, so the supervisor repairs the files before each child and each tag. A resume thus runs no pair two times.
  */
-async function superviseShard({ rows, done, prior, file, pairFile, progressFile, stamp, deadlineMinutes, shard, env, commit }) {
+async function superviseShard({ rows, done, prior, file, pairFile, progressFile, stamp, deadlineMinutes, shard, env, commit, onEnd }) {
   const started = Date.now();
   const byId = new Map(rows.map((row) => [row.entry.id, row]));
   const repair = () => {
@@ -294,6 +299,7 @@ async function superviseShard({ rows, done, prior, file, pairFile, progressFile,
     },
   });
   const lines = parsePairLines(readFileSync(pairFile, "utf8"), stamp).lines;
+  onEnd({ pairsDone: lines.length, pairsMissing: result.left.length, stopped: result.left.length > 0 && Date.now() - started >= deadlineMinutes * 60000 });
   const over = lines.filter((line) => line.tag === "over-budget").length;
   const notRun = lines.filter((line) => line.tag === "not-run").length;
   const end = `Shard ${shard}: ${lines.length} pairs done, ${result.left.length} pairs missing, ${over} over budget, ${notRun} not run, ${result.starts} processes`;
@@ -447,8 +453,20 @@ if (command === "check") {
   const SLOW_PAIR_MS = 5000;
   const mb = (bytes) => Math.round(bytes / 2 ** 20);
   const stamp = benchStamp();
+  // The end file has the line "started" before the first pair, so a shard that a step limit stops is not silent. A child writes no line.
+  const perInput = expectedPairs.length + lanes.length + iterate.length;
+  const planned = rows.reduce((sum, { entry }) => {
+    const left = expectedPairs.filter((pair) => !done.has(doneKey(entry.id, pair))).length;
+    return left === 0 ? sum : sum + left + (perInput - expectedPairs.length);
+  }, 0);
+  const endFile = join(out, shardEndFile(shard));
+  const shardEnd = (state, count) => appendFileSync(endFile, JSON.stringify({ stamp, shard, shards, state, ...count }) + "\n");
+  if (!supervised) {
+    writeFileSync(endFile, "");
+    shardEnd("started", { pairsDone: 0, pairsMissing: planned, stopped: false });
+  }
   if (pairBudget !== undefined && !supervised) {
-    await superviseShard({ rows, done, prior, file, pairFile, progressFile, stamp, deadlineMinutes, shard, env, commit });
+    await superviseShard({ rows, done, prior, file, pairFile, progressFile, stamp, deadlineMinutes, shard, env, commit, onEnd: (count) => shardEnd("ended", count) });
     process.exit(0);
   }
   const progress = supervised ? caseProgress(progressFile) : undefined;
@@ -484,6 +502,7 @@ if (command === "check") {
       skipped = 0;
     },
   });
+  if (!supervised) shardEnd("ended", count);
   const end = `Shard ${shard}: ${count.pairsDone} pairs done, ${count.pairsMissing} pairs missing${count.stopped ? `, stopped at the deadline of ${deadlineMinutes} minutes` : ""}.`;
   console.log(end);
   const summary = process.env.GITHUB_STEP_SUMMARY;
@@ -500,7 +519,7 @@ if (command === "check") {
   let otherStamp = 0;
   let broken = 0;
   let outside = 0;
-  for (const name of names.filter((n) => n.endsWith(".ndjson"))) {
+  for (const name of names.filter(isPairFile)) {
     const text = readFileSync(join(args.records, name), "utf8");
     const all = parsePairLines(text, stamp);
     const read = joinLines(text, stamp, hashes, wanted);
@@ -566,7 +585,7 @@ if (command === "check") {
   const hashes = new Map(rows.map(({ input, entry }) => [entry.id, input.hash ?? ""]));
   const wanted = new Set(expectedPairs);
   const names = readdirSync(args.records, { recursive: true }).map(String).sort();
-  const pairTexts = names.filter((n) => n.endsWith(".ndjson")).map((n) => readFileSync(join(args.records, n), "utf8"));
+  const pairTexts = names.filter(isPairFile).map((n) => readFileSync(join(args.records, n), "utf8"));
   // The earlier run has one stamp: the stamp of most of its pair lines.
   const counts = new Map();
   for (const text of pairTexts) for (const raw of text.split("\n")) if (raw.trim() !== "") {
@@ -656,7 +675,7 @@ if (command === "check") {
 } else if (command === "costs") {
   if (args.records === undefined) throw new RangeError("The argument of costs is --records <dir>.");
   const stamp = benchStamp();
-  const names = readdirSync(args.records, { recursive: true }).map(String).filter((n) => n.endsWith(".ndjson")).sort();
+  const names = readdirSync(args.records, { recursive: true }).map(String).filter(isPairFile).sort();
   const lines = names.flatMap((name) => parsePairLines(readFileSync(join(args.records, name), "utf8"), stamp).lines);
   console.log(`${lines.length} finished pairs.\n\n${strategyCostTable(strategyCosts(lines), Number(args.top ?? 20))}`);
 } else if (command === "probe") {
@@ -882,10 +901,14 @@ if (command === "check") {
   if (args.jobs !== undefined && !Array.isArray(jobs)) throw new RangeError(`${args.jobs} has no list "jobs". Write it with gh run view <id> --json jobs.`);
   const rankTop = Number(args["rank-top"] ?? RANK_TOP);
   if (!(Number.isInteger(rankTop) && rankTop >= 0)) throw new RangeError(`The option --rank-top is an integer of 0 or more, not ${args["rank-top"]}.`);
+  const endFiles = readdirSync(dir, { recursive: true }).map(String).filter(isShardEndFile).sort();
+  const shardEnds = shardEndCheck(endFiles.map((name) => readFileSync(join(dir, name), "utf8")));
   const options = {
     // The job check examines that the committed manifest is the manifest of the code.
     folds: loadSplit(JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "corpus", set, "corpus.json"), "utf8"))),
     predictions: set === SET ? "joint-v1" : "joint-v2",
+    ...(args["allow-partial"] === "on" ? { allowPartial: true } : {}),
+    ...(shardEnds === undefined ? {} : { shardEnds }),
     ...(args["allow-missing"] === undefined ? {} : { allowMissing: idFile(args["allow-missing"]) }),
     ...(args.subset === undefined ? {} : { subset: idFile(args.subset) }),
     ...(baselines.length === 0 ? {} : { baseline: baselines }),
@@ -917,8 +940,13 @@ if (command === "check") {
   for (const text of analysisNoReads(records)) console.log(`::warning::${text}`);
   const n = report.count;
   if (!n.ok) {
-    console.error(`The record count check fails: ${n.recorded} of ${n.manifest} inputs have records, ${n.missing.length - n.allowed.length} missing inputs are not allowed, ${n.unknown.length} inputs are outside the manifest.`);
-    process.exit(1);
+    console.error(`The record count check fails: ${n.recorded} of ${n.manifest} inputs have measured records, ${n.missing.length - n.allowed.length} missing inputs are not allowed, ${n.holes.length} pairs have no record, ${n.unknown.length} inputs are outside the manifest.`);
+    process.exitCode = 1;
+  }
+  const open = shardEnds?.open ?? [];
+  if (open.length > 0 && args["allow-partial"] !== "on") {
+    console.error(`${open.length} of ${shardEnds.shards} shards have missing pairs: ${open.map((s) => `${s.shard} (${s.reason})`).join(", ")}. Resume the run, or permit a partial analysis with --allow-partial on.`);
+    process.exitCode = 1;
   }
 } else {
   console.error("The command is check, smoke, plan, run or analyze.");

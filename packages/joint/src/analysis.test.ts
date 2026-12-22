@@ -1,6 +1,6 @@
 import { leaveOneSeedOut, type LayoutRecord } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
-import { analyze, bootstrap, cellValues, hardOf, indexRecords, packOf, pickOf, rankPacks, reportMarkdown, routerOfPair, throughCounts, type AnalysisInput } from "./analysis.ts";
+import { analyze, bootstrap, cellValues, hardOf, indexRecords, packOf, portfolioPick, rankPacks, reportMarkdown, routerOfPair, throughCounts, type AnalysisInput } from "./analysis.ts";
 
 /** This function makes a fake record of one pair on one input. */
 function rec(input: string, strategy: string, measures: Record<string, number>, options: { hard?: Record<string, number>; hash?: string; skipped?: string } = {}): LayoutRecord {
@@ -122,6 +122,18 @@ describe("the record count check and the subset headline", () => {
     expect(analyze(records(), inputs, { resamples: 50 }).count).toMatchObject({ recorded: 6, missing: [], ok: true });
   });
 
+  it("fails on the missing pairs of an input, and names them and each shard with missing pairs", () => {
+    const list = records().filter((r) => !(r.input === "q/s3" && r.strategy === "b+r"));
+    const shardEnds = { shards: 2, open: [{ shard: 1, reason: "deadline", pairsDone: 7, pairsMissing: 1 }] } as const;
+    const r = analyze(list, inputs, { resamples: 50, shardEnds });
+    expect(r.count).toMatchObject({ recorded: 6, missing: [], holes: [{ input: "q/s3", pair: "b+r" }], ok: false });
+    const md = reportMarkdown(r);
+    expect(md).toContain("| q/s3 | 1 | b+r |");
+    expect(md).toContain("| 1 | deadline | 7 | 1 |");
+    expect(analyze(list, inputs, { resamples: 50, allowPartial: true }).count.ok).toBe(true);
+    expect(reportMarkdown(analyze(records(), inputs, { resamples: 50 }))).not.toContain("missing pairs");
+  });
+
   it("gives the headline cell on the subset next to the full headline cell", () => {
     const r = analyze(records(), inputs, { resamples: 50, subset: ["p/s1", "p/s2", "p/s3", "x/s1"] });
     expect(r.subset).toMatchObject({ ids: 4, inputs: 3 });
@@ -148,14 +160,14 @@ describe("the pick of a portfolio", () => {
   it("gives the same pick on the floor for each order of the members", () => {
     const cell = cellValues(indexRecords(drift("p/s1")), inputs.slice(0, 1), "all", 1.25);
     expect([...cell.floor.get("p/s1")!].sort()).toEqual(["a+r", "b+r"]);
-    for (const members of orders) expect(pickOf(cell, "p/s1", members), members.join()).toBe("b+r");
+    for (const members of orders) expect(portfolioPick(cell, "p/s1", members), members.join()).toBe("b+r");
   });
 
   it("gives no pick without a record, and leaves out a member without a record", () => {
     const cell = cellValues(indexRecords(drift("p/s1")), inputs.slice(0, 2), "all", 1.25);
-    expect(pickOf(cell, "p/s2", ["a+r"])).toBeUndefined();
-    expect(pickOf(cell, "p/s1", ["none+r", "a+r"])).toBe("a+r");
-    expect(pickOf(cell, "p/s1", [])).toBeUndefined();
+    expect(portfolioPick(cell, "p/s2", ["a+r"])).toBeUndefined();
+    expect(portfolioPick(cell, "p/s1", ["none+r", "a+r"])).toBe("a+r");
+    expect(portfolioPick(cell, "p/s1", [])).toBeUndefined();
   });
 
   it("does not make a larger portfolio miss the floor of its smaller part", () => {

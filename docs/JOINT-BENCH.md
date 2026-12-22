@@ -63,12 +63,15 @@ A strategy that does not support the cell of an input gives a record with `skipp
 
 A shard stops at a clean point after 330 minutes (`SHARD_DEADLINE_MINUTES`). The job limit of GitHub is 360 minutes, and a job at that limit can lose its records. The script examines the deadline after each pair, and it exits with 0. Its last line gives the count of the pairs done and the pairs missing. A step limit of 350 minutes stops one pair that runs for too long. Each pair is on the disk when it ends, so that stop keeps the pairs before it.
 
-Each shard writes two files, one line for each pair when the pair ends:
+Each shard writes two files with one line for each pair when the pair ends, and one end file:
 
 | File | Line |
 | --- | --- |
 | `records-<i>.jsonl` | The record of the pair, with no change to its form |
 | `pairs-<i>.ndjson` | The stamp, the input, the input hash, the pair and `wallMs` |
+| `shard-end-<i>.ndjson` | The stamp, the shard, the count of the shards, the state, the pairs done and the pairs missing |
+
+The end file gets the line `started` before the first pair and the line `ended` after the last pair. A shard that the step limit stops thus has the line `started` only. The analysis fails on such a shard, on a shard that stopped at its deadline, and on a shard with no end file. A resume reads only the files with pair lines.
 
 `wallMs` is the time from the end of the pair before it. Pairs of one input share a pack and shared routes, so the first pair of a pack entry holds the time of the pack. A later pair with the same pack output can cost almost nothing. Read a strategy by the sum of its pairs, not by one pair. `bench.mjs costs` gives that table, and the job analyze keeps it as `report/pair-costs.md`.
 
@@ -345,11 +348,15 @@ The first run measured the stretch against the route of `corners` (the bundle st
 
 The analysis counts the inputs from the records, not from the manifest. The function `recordCount` gives the count.
 
-- An input of the manifest is missing when it has no record. A record of an input outside the manifest is also a failure.
+- An input of the manifest is missing when it has no measured record. A skipped record is not a measured record. A record of an input outside the manifest is also a failure.
+- The pairs of the run are the union of the pairs of the records. An input with no record of one of these pairs is a failure. A skipped record of a pair is a record, because it states the reason.
+- The section "The missing pairs" lists these inputs, and the field `count.holes` of the report holds each pair.
+- The analysis reads the end file of each shard. The section "The shards with missing pairs" names each shard that did not run each of its pairs.
 - The line "Inputs" of the report gives the count of the inputs with records, and the count of the manifest: the specs times the seeds.
 - The section "The missing inputs" lists each missing input.
-- `pnpm bench analyze` writes the report, and then fails on a missing input.
-- The option `--allow-missing <file>` gives a list of input ids. The check does not fail on a missing input of the list.
+- `pnpm bench analyze` writes the report, and then fails on a missing input, a missing pair and a shard with missing pairs.
+- The option `--allow-missing <file>` gives a list of input ids. The check does not fail on a missing input of the list, or on a missing pair of such an input.
+- The option `--allow-partial on` permits the missing pairs and the shards with missing pairs. It does not permit a missing input.
 
 ### The headline on a subset
 
