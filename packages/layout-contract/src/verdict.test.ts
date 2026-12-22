@@ -299,3 +299,38 @@ describe("verdict: the functions of rigor-statistics give the numbers of the ear
     expect(drawn).toBeLessThan(24);
   });
 });
+
+describe("verdict: the signs of the two means", () => {
+  /** The records of a screen from its differences in grid steps. One side of each pair has the value 0, and the other side has the size of the difference over `scale`. */
+  const screen = (families: Record<string, readonly number[]>, scale: number): VerdictRecord[] =>
+    Object.entries(families).flatMap(([family, steps]) =>
+      steps.flatMap((d, seed) => {
+        const input = `set/${family}/s${seed}`;
+        return [
+          { strategy: "base", input, seed, measures: { [M]: Math.max(d, 0) / scale } },
+          { strategy: "cand", input, seed, measures: { [M]: Math.max(-d, 0) / scale } },
+        ];
+      }),
+    );
+
+  it("gives no verdict when the pooled mean is 0 only without the rounding of its sum", () => {
+    // 0.1 + 0.2 - 0.3 is 5.6e-17 in floats, and the stratified mean is -0.075.
+    const v = verdict(screen({ A: [100, 200], B: [-300] }, 1000), options());
+    expect(v.stratified.mean).toBeCloseTo(-0.075, 12);
+    expect(Math.abs(v.pooled.mean)).toBeLessThan(1e-15);
+    expect(v.label).toBe("no verdict");
+    expect(verdict(screen({ A: [100, 200], B: [-300] }, 1), options()).label).toBe("no verdict");
+  });
+
+  it("gives no side to a stratified mean that is 0 only without the rounding of its sum", () => {
+    const v = verdict(screen({ A: [100], B: [200], C: [-300], D: [100, 100, -100, -100] }, 1000), options());
+    expect(v.breadth.against).toBe(0);
+    expect(v.summary).toContain("the family mean is 0");
+  });
+
+  it("keeps the sign of a mean of one grid step at a large value", () => {
+    const records = recordsOf({ X: [0.001], Y: [0.001] }).map((r) => ({ ...r, measures: { [M]: r.measures[M]! + 1e9 } }));
+    const v = verdict(records, options());
+    expect(v.summary).toContain("better on the family mean");
+  });
+});
