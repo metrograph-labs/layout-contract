@@ -67,8 +67,8 @@ function sideLimit(box: LayoutBox, container: LayoutContainer | undefined): numb
  */
 export function openSizesStep(input: LayoutInput, params: OpenSizesParams, seed: number = input.seed ?? 0): LayoutInput {
   if (params.point === NO_OPEN_SIZE) return input;
-  const table = RECORDED_SIZE_TABLES[params.point];
-  const spec = table === undefined ? OPEN_SIZES[params.point] : recordedSpec(table);
+  const table = Object.hasOwn(RECORDED_SIZE_TABLES, params.point) ? RECORDED_SIZE_TABLES[params.point] : undefined;
+  const spec = table !== undefined ? recordedSpec(table) : Object.hasOwn(OPEN_SIZES, params.point) ? OPEN_SIZES[params.point] : undefined;
   if (spec === undefined) throw new RangeError(`openSizesStep: the point is ${[NO_OPEN_SIZE, ...OPEN_SIZE_NAMES, ...RECORDED_SIZE_NAMES].join(", ")}, not "${params.point}".`);
   const next = sampler(spec, random(`open-sizes/${params.point}/${seed}`));
   const draws = input.boxes.map(() => next());

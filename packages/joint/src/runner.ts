@@ -465,7 +465,9 @@ export function routerOf(entry: RouterEntry): Router {
     ? highwayRouterOf(entry.router)
     : OPEN_ROUTERS.includes(entry.router)
       ? openRouterOf(entry.router)
-      : (routerStrategies as unknown as Readonly<Record<string, Strategy<"router", object>>>)[entry.router];
+      : Object.hasOwn(routerStrategies, entry.router)
+        ? (routerStrategies as unknown as Readonly<Record<string, Strategy<"router", object>>>)[entry.router]
+        : undefined;
   if (s === undefined) throw new RangeError(`There is no router "${entry.router}". The routers are ${ROUTERS.join(", ")}, and the names of OPEN_ROUTERS.`);
   return custom ? asRouter(s, entry.options) : asRouter(s);
 }
