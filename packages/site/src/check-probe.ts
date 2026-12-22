@@ -72,7 +72,8 @@ const JOINT_MEASURES = ["pairs-in-run", "pairs-shown", "packers-measured", "rout
 // The build reads the spaces of the engines from data/spaces/ of this package: a count for each engine, and the count of the pairs (L148).
 const SPACE_MEASURES = ["space-configs-highways", "space-configs-packing", "space-configs-product"];
 // The build gives coverage-shown only when it read the branch sweep-data (L52).
-const OPTIONAL_MEASURES: string[] = ["coverage-shown"];
+// It gives engines-current-at-start only when npm answered and the shown run has a time of its start.
+const OPTIONAL_MEASURES: string[] = ["coverage-shown", "engines-current-at-start"];
 const npmIds = kpiIds.filter((id) => id === "engines-current" || id.startsWith("engine-releases-behind-"));
 check("the file of measures has each measure of the joint data", JOINT_MEASURES.every((id) => kpiIds.includes(id)), kpiIds.join(", "));
 check("the file of measures has the config count of each stored space", SPACE_MEASURES.every((id) => kpiIds.includes(id)), kpiIds.join(", "));
