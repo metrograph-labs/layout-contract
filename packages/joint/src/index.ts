@@ -12,6 +12,7 @@ export * from "./carry.ts";
 export * from "./carry-sources.ts";
 export * from "./carry-probe.ts";
 export * from "./carry-files.ts";
+export * from "./run-records.ts";
 export * from "./shard-stop.ts";
 export * from "./split.ts";
 export * from "./sweep.ts";

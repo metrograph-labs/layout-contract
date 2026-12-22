@@ -546,7 +546,7 @@ Each job writes `paired.jsonl` and `aa.jsonl`. Each line is one `PairedTime` rec
 
 ### The verdict
 
-`jointTimeVerdict(jobs, JOINT_TIME)` gives the records of each job to `pooledVerdict` of rigor-bench. The rule is `difference`.
+`jointTimeVerdict(jobs, JOINT_TIME)` gives the records of each job to `pooledVerdict` of rigor-bench. The rule is `difference`. The plan has `JOINT_TIME.jobs` jobs, labeled `0` to `jobs - 1`. A job of the plan with no records, or a job outside the plan, makes the outcome `cannot decide`, and the result names it in `missingJobs` or `unplannedJobs`.
 
 - The command `verdict` reads each `meta.json` with the `.jsonl` files of its folder. Each folder gives one job: its label, its records and its skip records.
 - `pooledVerdict` refuses a record with the label of another job.

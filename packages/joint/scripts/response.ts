@@ -2,24 +2,19 @@
 //
 //   node scripts/response.ts --records <dir> --corpus <corpus.json> --out <file> [--run <id>] [--seeds <n>] [--folds <n>]
 //
-// <dir> holds the files records-<shard>.jsonl of the run, in any folder below it.
+// <dir> holds the files records-<shard>.jsonl of the run, and the files prior-<n>.jsonl that a resume or a carry keeps, in any folder below it.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { heldOutError } from "@mark1russell7/rigor-statistics";
-import { fitJointResponse, jointResponseData, jointResponseTerms, type JointManifest, type JointResponseRow } from "../src/index.ts";
+import { fitJointResponse, isRunRecordFile, jointResponseData, jointResponseTerms, readRunRecords, type JointManifest, type JointResponseRow } from "../src/index.ts";
 
 const { values } = parseArgs({ options: { records: { type: "string" }, corpus: { type: "string" }, out: { type: "string" }, run: { type: "string" }, seeds: { type: "string" }, folds: { type: "string" } } });
 if (!values.records || !values.corpus || !values.out) throw new Error("Usage: node scripts/response.ts --records <dir> --corpus <corpus.json> --out <file> [--run <id>] [--seeds <n>] [--folds <n>]");
 
-const files = readdirSync(values.records, { recursive: true, encoding: "utf8" }).filter((file) => /(^|[\\/])records-[^\\/]*\.jsonl$/.test(file));
+const files = readdirSync(values.records, { recursive: true, encoding: "utf8" }).filter(isRunRecordFile);
 if (files.length === 0) throw new Error(`The folder ${values.records} has no records.`);
-const rows = files.flatMap((file) =>
-  readFileSync(join(values.records!, file), "utf8")
-    .split("\n")
-    .filter((line) => line !== "")
-    .map((line) => JSON.parse(line) as JointResponseRow),
-);
+const rows = readRunRecords<JointResponseRow>(files.map((name) => ({ name, text: readFileSync(join(values.records!, name), "utf8") })));
 const manifest = JSON.parse(readFileSync(values.corpus, "utf8")) as JointManifest;
 const name = values.run === undefined ? manifest.corpus : `${manifest.corpus}, run ${values.run}`;
 const data = jointResponseData(rows, manifest, { name, ...(values.seeds === undefined ? {} : { seeds: Number(values.seeds) }) });
