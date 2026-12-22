@@ -10,7 +10,7 @@ import { buildCatalog } from "./src/build-catalog.ts";
 import { keyedRouterNames, registryIds } from "./src/engines.ts";
 import { checkDataFile, type JointData, latestFull } from "./src/data.ts";
 import { weekShown } from "./src/coverage.ts";
-import { countSources, ENGINE_SCOPE, enginesOnNpm, failedReadStops, type NpmRead, siteKpiInput, type SpaceFile, spaceConfigMeasures, startRead, type SweepRead } from "./src/kpi.ts";
+import { countSources, ENGINE_SCOPE, enginesOnNpm, failedReadStops, type NpmRead, packSkips, siteKpiInput, type SpaceFile, spaceConfigMeasures, startRead, type SweepRead } from "./src/kpi.ts";
 import { withEngineLinks } from "./src/links.ts";
 import { checkResponseFile, withResponseLink } from "./src/response-data.ts";
 import { compareCounts } from "./src/run-counts.ts";
@@ -71,8 +71,9 @@ function hasCoverRun(): boolean {
 
 /** This function gives the catalog of the joint pages. The packers of the newest full run decide which entries have no result. A short run does not (L132). */
 function catalogOfTheRuns(): ReturnType<typeof buildCatalog> {
-  const measured = latestFull(jointFiles())?.stress.byPacker.map((p) => p.id);
-  return buildCatalog(readFileSync(MANIFEST, "utf8"), engineVersions(), hasCoverRun(), measured);
+  const files = jointFiles();
+  const measured = latestFull(files)?.stress.byPacker.map((p) => p.id);
+  return buildCatalog(readFileSync(MANIFEST, "utf8"), engineVersions(), hasCoverRun(), measured, packSkips(files));
 }
 
 /** The text of the stamps of the measured pages. */
