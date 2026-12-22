@@ -72,6 +72,20 @@ A run changes `data/stamps.json`. Set `inFlight` when a run starts on newer engi
 - The tests examine each data file again, and they give each space to `checkSpace` of `layout-contract`.
 - The page examines the files again, and it shows a bad file in a red box.
 
+### The targets of the measures
+
+Each measure of `kpi.json` has a target with its date, or the reason for no target. A test holds this rule. A missed date stays in the list, so the gap stays in view.
+
+| Measure | Target | Reason of the date |
+| --- | --- | --- |
+| `packers-without-result` | 0 by 2027-01-15 | One short run on `joint-v3` closes the gap |
+| `routers-on-compare` | Each keyed router by 2026-11-20 | The plan of L131 |
+| `pairs-covered` | 1000 by 2027-01-31, then each keyed pair by 2027-03-31 | 370 pairs on 2026-12-22, and 300 more in each weekly run |
+| `engines-current`, `engines-current-at-start` | Each engine of the run by 2026-11-20 | The plan of L131 |
+| `coverage-shown` | 1 by 2026-12-31 | The page shows it at each read |
+
+The measures `pairs-in-run`, `pairs-shown`, `packers-measured`, `routers-keyed`, `pairs-keyed`, `engine-releases-behind-<engine>` and `space-configs-*` have no target. Each one gives its reason in the field `noTarget`. The file shows this field after the next release of `site-pages`.
+
 ## How an item updates the site
 
 ### The weekly run

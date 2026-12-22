@@ -12,13 +12,55 @@ export const ENGINE_SCOPE = "@mark1russell7/";
 /** The name of the project in the file. */
 export const KPI_PROJECT = "layout-contract";
 
-/** One measure of the file. */
+/** One planned value of a measure, with the date for it as YYYY-MM-DD. */
+export interface SiteTarget {
+  readonly value: number;
+  readonly by: string;
+}
+
+/** One measure of the file. Each measure has `targets` or `noTarget`, and a test holds this rule. */
 export interface SiteMeasure {
   readonly id: string;
   readonly value: number;
   readonly unit?: string;
   /** The time of the data of this measure. A measure of the run and a measure of the build have different times. */
   readonly at: string;
+  /** The planned values, in the order of their dates. A missed date stays in the list, so the gap stays in view. */
+  targets?: SiteTarget[];
+  /** The reason that the measure has no target. */
+  readonly noTarget?: string;
+}
+
+/** The dates of the targets. `docs/SITE.md` gives the reason of each one ("The targets of the measures"). */
+export const TARGET_DATES = Object.freeze({
+  /** The date of the plan of the routers and the engines in `docs/ROADMAP.md` (L131). */
+  engines: "2026-11-20",
+  /** One short run on `joint-v3` gives the last packers a result. */
+  packers: "2027-01-15",
+  /** The first power of ten of the pairs, at 300 more pairs in each weekly run. */
+  pairsFirst: "2027-01-31",
+  /** Each pair of the two catalogs, at the same rate. */
+  pairsAll: "2027-03-31",
+  /** The page shows the coverage at each read. */
+  coverage: "2026-12-31",
+});
+
+/** The first power of ten of the count of the covered pairs above the 370 pairs of 2026-12-22. */
+export const PAIRS_FIRST_RUNG = 1000;
+
+/** The reasons of the measures that have no target. */
+const NO_TARGET = Object.freeze({
+  runSize: "This count is the size of the shown data. The plan is on pairs-covered.",
+  packers: "This count follows the registry of packing. The plan is on packers-without-result.",
+  denominator: "This count is the denominator of another measure. It follows the registry of each engine.",
+  releases: "The plan is on engines-current. An engine with no release behind counts there.",
+  configs: "This count follows the declared params of the engines. A larger space is not better by itself.",
+});
+
+/** This function gives the targets of the covered pairs: the first power of ten, then each pair. A small catalog has only the last one. */
+function pairTargets(all: number): SiteTarget[] {
+  const last = { value: all, by: TARGET_DATES.pairsAll };
+  return all > PAIRS_FIRST_RUNG ? [{ value: PAIRS_FIRST_RUNG, by: TARGET_DATES.pairsFirst }, last] : [last];
 }
 
 /** The input of the writer of `kpi.json`. */
@@ -151,9 +193,9 @@ export function failedReadStops(event: string | undefined, lastKpi: string | und
  */
 function npmMeasures(npm: NpmRead): SiteMeasure[] {
   return [
-    { id: "engines-current", value: enginesCurrent(npm.engines), unit: "engines", at: npm.at },
-    ...npm.engines.map((engine) => ({ id: `engine-releases-behind-${engine.engine}`, value: engine.behind, unit: "releases", at: npm.at })),
-    ...(npm.start === undefined ? [] : [{ id: "engines-current-at-start", value: npm.start.within, unit: "engines", at: npm.start.at }]),
+    { id: "engines-current", value: enginesCurrent(npm.engines), unit: "engines", at: npm.at, targets: [{ value: npm.engines.length, by: TARGET_DATES.engines }] },
+    ...npm.engines.map((engine) => ({ id: `engine-releases-behind-${engine.engine}`, value: engine.behind, unit: "releases", at: npm.at, noTarget: NO_TARGET.releases })),
+    ...(npm.start === undefined ? [] : [{ id: "engines-current-at-start", value: npm.start.within, unit: "engines", at: npm.start.at, targets: [{ value: npm.start.engines.length, by: TARGET_DATES.engines }] }]),
   ];
 }
 
@@ -349,20 +391,22 @@ export function siteKpiInput(
   const packers = countOverRuns(runs, (r) => packersOf(r, catalog, entries), coverAt);
   const routers = countOverRuns(runs, (r) => routersOf(r, keyed), coverAt);
   const pairs = countOverRuns(runs, (r) => pairsOf(r, catalog, entries, keyed), coverAt);
+  const keyedRouters = new Set(keyed).size;
+  const keyedPairs = Object.keys(catalog.about.packing).length * keyedRouters;
   return {
     project: KPI_PROJECT,
     at: `${age.oldest}T00:00:00Z`,
     measures: [
-      { id: "pairs-in-run", value: cover.pairs, unit: "pairs", at: coverAt },
-      { id: "pairs-shown", value: age.pairs, unit: "pairs", at: `${age.median}T00:00:00Z` },
-      { id: "packers-measured", value: packers.value, unit: "packers", at: packers.at },
-      { id: "packers-without-result", value: Object.keys(catalog.about.packing).length - packers.value, unit: "packers", at: commitAt },
-      { id: "routers-on-compare", value: routers.value, unit: "routers", at: routers.at },
-      { id: "routers-keyed", value: new Set(keyed).size, unit: "routers", at: commitAt },
-      { id: "pairs-covered", value: pairs.value, unit: "pairs", at: pairs.at },
-      { id: "pairs-keyed", value: Object.keys(catalog.about.packing).length * new Set(keyed).size, unit: "pairs", at: commitAt },
+      { id: "pairs-in-run", value: cover.pairs, unit: "pairs", at: coverAt, noTarget: NO_TARGET.runSize },
+      { id: "pairs-shown", value: age.pairs, unit: "pairs", at: `${age.median}T00:00:00Z`, noTarget: NO_TARGET.runSize },
+      { id: "packers-measured", value: packers.value, unit: "packers", at: packers.at, noTarget: NO_TARGET.packers },
+      { id: "packers-without-result", value: Object.keys(catalog.about.packing).length - packers.value, unit: "packers", at: commitAt, targets: [{ value: 0, by: TARGET_DATES.packers }] },
+      { id: "routers-on-compare", value: routers.value, unit: "routers", at: routers.at, targets: [{ value: keyedRouters, by: TARGET_DATES.engines }] },
+      { id: "routers-keyed", value: keyedRouters, unit: "routers", at: commitAt, noTarget: NO_TARGET.denominator },
+      { id: "pairs-covered", value: pairs.value, unit: "pairs", at: pairs.at, targets: pairTargets(keyedPairs) },
+      { id: "pairs-keyed", value: keyedPairs, unit: "pairs", at: commitAt, noTarget: NO_TARGET.denominator },
       ...(npm === undefined ? [] : npmMeasures(npm)),
-      ...(sweep === undefined ? [] : [{ id: "coverage-shown", value: sweep.shown ? 1 : 0, at: `${sweep.night}T00:00:00Z` }]),
+      ...(sweep === undefined ? [] : [{ id: "coverage-shown", value: sweep.shown ? 1 : 0, at: `${sweep.night}T00:00:00Z`, targets: [{ value: 1, by: TARGET_DATES.coverage }] }]),
     ],
   };
 }
@@ -380,17 +424,17 @@ export interface SpaceFile {
 export const SPACE_LEVELS = 3;
 
 /**
- * This function gives the config counts of the stored engine spaces (L148).
+ * This function gives the config counts of the stored engine spaces (L148). No count has a target.
  * The measure `space-configs-<engine>` counts the configs of a grid without a meta option, with `SPACE_LEVELS` levels.
  * The measure `space-configs-product` counts the pairs of the two spaces, with the date of the older file.
  * A count above `Number.MAX_SAFE_INTEGER` is the nearest number.
  */
 export function spaceConfigMeasures(files: readonly SpaceFile[]): SiteMeasure[] {
   const counts = files.map((f) => ({ engine: f.space.engine, base: spaceSize(f.space, { levels: SPACE_LEVELS }).base, at: `${f.date}T00:00:00Z` }));
-  const measures: SiteMeasure[] = counts.map((c) => ({ id: `space-configs-${c.engine}`, value: Number(c.base), unit: "configs", at: c.at }));
+  const measures: SiteMeasure[] = counts.map((c) => ({ id: `space-configs-${c.engine}`, value: Number(c.base), unit: "configs", at: c.at, noTarget: NO_TARGET.configs }));
   if (counts.length >= 2) {
     const product = counts.reduce((p, c) => p * c.base, 1n);
-    measures.push({ id: "space-configs-product", value: Number(product), unit: "configs", at: counts.map((c) => c.at).sort()[0]! });
+    measures.push({ id: "space-configs-product", value: Number(product), unit: "configs", at: counts.map((c) => c.at).sort()[0]!, noTarget: NO_TARGET.configs });
   }
   return measures;
 }
