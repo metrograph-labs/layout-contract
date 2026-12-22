@@ -33,6 +33,7 @@ check("the run gives a fill above 0", Number(tile("joint.fill")) > 0, tile("join
 check("the run has no error", $("#pg-result .problems") === null, text("#pg-result .problems"));
 
 // A recipe changes the pair, and the address holds the new config.
+const firstHash = location.hash;
 const firstConfig = text(".config-id");
 const firstCaption = text(".result-figure figcaption");
 click('[data-recipe="zipper"]');
@@ -51,6 +52,12 @@ const secondCaption = text(".result-figure figcaption");
 click("#pg-start");
 check("the run of the other input ends", await until(done, RUN_MS), text("#pg-status"));
 check("the run of the other input has another caption", await until(() => text(".result-figure figcaption") !== secondCaption), text(".result-figure figcaption"));
+
+// A link to the first state changes only the hash. The page follows it: the input, the config and a new run.
+location.hash = firstHash;
+check("a changed address changes the input", await until(() => text("#pg-size") === firstSize), text("#pg-size"));
+check("a changed address changes the config id", await until(() => text(".config-id") === firstConfig), text(".config-id"));
+check("a changed address starts the run", await until(() => done() && text(".result-figure figcaption") === firstCaption, RUN_MS), text(".result-figure figcaption"));
 
 // The site publishes its measures, with the time of the data.
 const kpi = (await fetch("kpi.json")
