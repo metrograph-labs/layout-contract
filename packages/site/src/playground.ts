@@ -193,7 +193,7 @@ function renderIds(): void {
       <dt>router</dt><dd><code>${esc(pair.router.id)}</code> · id <code>${esc(pair.routeId)}</code></dd>
       <dt>joint option</dt><dd>${c.lane === undefined ? `<code>${LANE_NONE}</code>: one pack and one route` : `<code>${esc(laneState.option)}</code> · id <code>${esc(configId(catalog.lanes, c.lane))}</code>`}</dd>
     </dl>
-    <details class="more"><summary>The config as JSON (<code>strategy-space/1</code>)</summary><pre class="code">${esc(JSON.stringify(joint, null, 2))}</pre>
+    <details class="more"><summary>The config as JSON (<code>strategy-space/1</code>)</summary><pre class="code scroll-cue" tabindex="0" aria-label="The config">${esc(JSON.stringify(joint, null, 2))}</pre>
     <button type="button" id="pg-copy">Copy the config</button></details>`;
   const h = new URLSearchParams({ input: pickedText(picked) });
   if (name !== undefined) h.set("pair", name);
@@ -237,7 +237,7 @@ function renderResult(view: PairView, record: LayoutRecord): void {
       <p class="hint">The floor and the score compare a pair with the other pairs of the input. <a href="compare.html#${esc(new URLSearchParams({ input: pickedText(picked) }).toString())}">Compare each pair</a> to see them.</p>
       ${Object.keys(view.breaks).length === 0 ? `<p class="dataline"><span class="badge good">No hard breaks</span></p>` : `<h3>The hard breaks</h3><table class="table"><tbody>${rows(view.breaks, Object.keys(view.breaks))}</tbody></table>`}
       <details class="more"><summary>Each measure (${joint.length + others.length})</summary><div class="scroll scroll-cue" tabindex="0" aria-label="Each measure"><table class="table"><tbody>${rows(m, [...joint, ...others])}</tbody></table></div></details>
-      <details class="more"><summary>The record (<code>layout-record/1</code>)</summary><pre class="code">${esc(JSON.stringify(record, null, 2))}</pre></details>
+      <details class="more"><summary>The record (<code>layout-record/1</code>)</summary><pre class="code scroll-cue" tabindex="0" aria-label="The record">${esc(JSON.stringify(record, null, 2))}</pre></details>
     </div>`;
 }
 

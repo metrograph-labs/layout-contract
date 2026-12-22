@@ -87,6 +87,24 @@ A person can tell which of two layouts is better more easily than the weight of 
 
 The model has two limits. It reads the side of a difference and not its size. The weights belong to the inputs of the choices: another kind of input can need other weights.
 
+## The answer from stored vectors
+
+A run stores the measures of each layout, and an objective only reads measures. So a new objective needs no new run. The module `packages/joint/src/vectors.ts` answers it from a file of measure vectors.
+
+- `vectorFile(rows, run)` runs each pair on each input, and keeps the measures of `VECTOR_MEASURES`. `packages/joint/scripts/vectors.ts` writes the file of the site.
+- `answerObjective(file, objective, registry)` gives the best pair for all inputs and for each region. A region holds the inputs with one value of one feature. It has `MIN_REGION` (4) inputs or more.
+- The order of a region compares the mean measures of each pair. A pair with no layout on one of the inputs has no rank. `firsts` counts the inputs where the leader is also first alone or equal.
+- An objective with a measure that the file does not hold throws an error.
+- `fitVectors(file)` predicts the measures of a new input from its features, with a ridge fit. One set of weights of the measured inputs serves all measures and pairs. Thus a prediction stays between the measured values.
+- `vectorSkill(file, fit, objective, registry)` takes one input out at a time. It compares the predicted choice with one pair for all inputs. The score is the share of the other pairs that the choice beats or equals.
+
+The first file has 80 pairs (10 packers and 8 routers) on 58 inputs of `joint-v2` with 100 boxes or fewer. It gives two results:
+
+- The best pair depends on the objective and on the region. Each named objective has 5 to 17 different leaders over the 47 regions.
+- The prediction is not a good chooser yet. It beats one pair for all inputs in 3 of the 10 named objectives, and each time by approximately 0.02 or less. For the neat lines, it gets 0.77 and the one pair gets 0.81.
+
+So the page of the site shows the two scores beside each prediction. More inputs and more features can make the prediction better.
+
 ## The compare page
 
-The compare page of the site has six objectives: the order of the benchmark, densest, neat lines, balanced, a spacing and yours. The panel "Which layout is better?" asks for choices, and the objective yours uses their weights. The choices stay in the browser. `packages/site/src/objectives.ts` holds them as data. A change of the objective ranks the finished pairs again, with no new run. The lane pairs and the iteration pairs are in the same order as the pairs without lanes.
+The compare page of the site ranks by the order of the benchmark or by one of the objectives in `OBJECTIVE_CHOICES`. The panel "Which layout is better?" asks for choices, and the objective yours uses their weights. The choices stay in the browser. `packages/site/src/objectives.ts` holds them as data. A change of the objective ranks the finished pairs again, with no new run. The lane pairs and the iteration pairs are in the same order as the pairs without lanes.

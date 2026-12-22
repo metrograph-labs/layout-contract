@@ -82,7 +82,7 @@ describe("the first view", () => {
 
 describe("the link of the explorer", () => {
   it("is in the navigation of each page when a data file exists, and in no page before", () => {
-    expect(Object.keys(pages).length).toBe(4);
+    expect(Object.keys(pages).length).toBe(5);
     for (const [path, html] of Object.entries(pages)) {
       const page = path.replace(/^\.\.\//, "");
       const nav = html.slice(html.indexOf("<nav"), html.indexOf("</nav>"));
