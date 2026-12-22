@@ -68,7 +68,7 @@ const seen = layout.bidi?.lines[0]!.order.map((i) => points[i]) ?? points;
 - **No field.** A text with no right-to-left character and no bidirectional control does not have the field, except with `direction: "rtl"`. Its cost is one pattern test.
 - **Marks and mirrors.** The order has code points, not glyphs. The renderer keeps a combining mark with its base (L3) and draws the mirror of a bracket (L4).
 
-`src/text-bidi.test.ts` holds the laws of the order for generated texts. It can also lay out the lines of `BidiCharacterTest.txt` of Unicode 17.0.0. That file is not in `test/fixtures` at this time, so the test of the file skips.
+`src/text-bidi.test.ts` holds the laws of the order for generated texts. It also lays out the 91,707 lines of `BidiCharacterTest.txt` of Unicode 17.0.0, and compares each line that keeps its white space. The file is not in the repository. The job `bidi` of `.github/workflows/ci.yml` downloads it with `scripts/unicode-file.ts`, which checks its SHA-256. Without the variable `BIDI_CHARACTER_TEST`, the test of the file skips.
 
 ## The test of the break places
 
