@@ -17,6 +17,8 @@
 // - L144: the head against the base on texts that the memo of the words does not hold, so each layout splits its text, and on long words with
 //   `wordBreak: "anywhere"`, so each layout takes the overflow path and cuts the last line.
 // - mixed directions: the head against the base on labels with Hebrew words, so each layout resolves the levels of UAX #9 for the visual order of its lines.
+//   A base from before the field `bidi` does not do this work. The limit compares equal work only, so the case is then only in the report.
+//   The case is in the limit again when the base gives the field, with no change of this script.
 // The ratio of a case is candidate / base: the median of the ratios of the rounds, with its distribution-free 95% interval (`caseIntervals`).
 // The A/A ratio of the case and its interval show the noise of the run.
 // The limit: the head takes at most `--limit` times the time of the base in each case of two builds (`limitVerdict`, with the noise of the A/A rounds of the case).
@@ -146,7 +148,7 @@ interface Case {
   readonly aa?: ProcessArm;
   readonly layouts: number;
   /** The role of the case in the limit. A case with no role is only in the report. */
-  readonly role?: "gate" | "fault" | "clean";
+  readonly role?: "gate" | "fault" | "clean" | undefined;
 }
 
 /** This function gives a case of the base build against the head build, with the A/A arm on the second load of the base build. */
@@ -187,7 +189,14 @@ for (const family of families) {
 // The cases of L144.
 cases.push(builds("split of new texts", SPLIT_TEXTS));
 cases.push(builds("overflow path", OVERFLOW_TEXTS, OVERFLOW));
-cases.push(builds("labels of mixed directions", MIXED_TEXTS));
+
+/** This function tells if a build gives the visual order of a text of mixed directions. */
+const ordersMixed = (build: Build): boolean => build.text.layoutText(MIXED_TEXTS[0]!, { ...options, measurer: build.text.createMeasurer(advance) }).bidi !== undefined;
+
+// The limit compares equal work. A head that loses the visual order stays in the limit, and only a base without it takes the case out.
+const mixed = builds("labels of mixed directions", MIXED_TEXTS);
+const newWork = !ordersMixed(base) && ordersMixed(head);
+cases.push(newWork ? { ...mixed, role: undefined } : mixed);
 
 /** This function gives an arm that does the work of another arm 2 times in each call. It is the injected fault of the flip. */
 function twice(id: string, arm: ProcessArm): ProcessArm {
@@ -291,6 +300,12 @@ const verdict = limitOf("gate");
 const fault = limitOf("fault");
 const clean = limitOf("clean");
 console.log(`The limit ${limit} of the head against the base: ${verdict.outcome}. ${verdict.reason}`);
+if (newWork) {
+  const reason = `The case "${mixed.name}" is only in the report. The head gives the visual order of these labels, and the base does not, so the two builds do not do the same work.`;
+  console.log("");
+  console.log(reason);
+  console.error(`::notice::${reason}`);
+}
 console.log("");
 console.log(`The flip of the limit: the fault copy reads "${fault.outcome}", and the clean copy reads "${clean.outcome}".`);
 const problems = [
