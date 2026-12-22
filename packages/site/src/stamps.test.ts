@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import type { DataStamps } from "@mark1russell7/site-pages";
 import { describe, expect, it } from "vitest";
 import { type JointData, latestFull } from "./data.ts";
-import { MINORS_NOT_KNOWN, NPM_NOT_READ, npmLine, readStamps, stampFaults, startOfRun, withDataStamp } from "./stamps.ts";
+import { inFlightFaults, MINORS_NOT_KNOWN, NPM_NOT_READ, npmLine, readStamps, stampFaults, startOfRun, withDataStamp } from "./stamps.ts";
 
 const data = new URL("../data/", import.meta.url);
 const stamps = readStamps(readFileSync(new URL("stamps.json", data), "utf8"));
@@ -25,6 +26,13 @@ describe("the file data/stamps.json", () => {
     const of = (name: string) => stamps.pages.find((p) => p.page === name);
     expect(of("compare.html")?.runs).toEqual(of("index.html")?.runs);
     expect(of("compare.html")?.inFlight).toEqual(of("index.html")?.inFlight);
+  });
+
+  it("has the engines of the run in flight in the joint benchmark, so a raise of an engine waits for the data of the run", () => {
+    const joint = createRequire(new URL("../../joint/package.json", import.meta.url));
+    const versionOf = (name: string): string => (joint(`${name}/package.json`) as { version: string }).version;
+    const installed = Object.fromEntries(["@mark1russell7/packing", "@mark1russell7/highways"].map((name) => [name, versionOf(name)]));
+    expect(inFlightFaults(stamps, installed)).toEqual([]);
   });
 
   it("names only the newest full joint run in the runs of each page", () => {
@@ -63,6 +71,29 @@ describe("stampFaults", () => {
 
   it("gives a fault when the home page has no stamp", () => {
     expect(stampFaults({ schema: "data-stamp/1", pages: [] }, run)).toEqual(["The file data/stamps.json has no stamp for index.html."]);
+  });
+});
+
+describe("inFlightFaults", () => {
+  const engines = { "@mark1russell7/packing": "0.20.0", "@mark1russell7/highways": "0.20.0" };
+  const inFlight = { id: "9", url: "https://example.test/9", date: "2026-12-06T14:02:26Z", engines };
+  const page = stampOf("7", engines).pages[0]!;
+  const flying: DataStamps = { schema: "data-stamp/1", pages: [{ ...page, inFlight }, { ...page, page: "compare.html", inFlight }] };
+
+  it("gives no fault for the engines of the run, or with no run in flight", () => {
+    expect(inFlightFaults(flying, engines)).toEqual([]);
+    expect(inFlightFaults(stampOf("7", engines), { ...engines, "@mark1russell7/packing": "0.21.0" })).toEqual([]);
+  });
+
+  it("gives one fault for a changed engine, also when two pages name the run", () => {
+    expect(inFlightFaults(flying, { ...engines, "@mark1russell7/packing": "0.20.1" })).toEqual([
+      "The run 9 is in flight on @mark1russell7/packing 0.20.0, and the repository has 0.20.1. Change the engine after the data of the run lands, or put a new run in inFlight.",
+    ]);
+  });
+
+  it("gives a fault for an engine that the run does not name", () => {
+    const other = { ...flying, pages: [{ ...page, inFlight: { ...inFlight, engines: { "@mark1russell7/packing": "0.20.0" } } }] };
+    expect(inFlightFaults(other, engines)).toHaveLength(1);
   });
 });
 

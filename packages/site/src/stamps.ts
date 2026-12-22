@@ -51,6 +51,22 @@ function pageFaults(page: DataStamps["pages"][number], run: Pick<JointData, "run
   return faults;
 }
 
+/**
+ * This function finds an engine that changed while a run is in flight. An empty result tells that the repository still has the engines of the run.
+ * A raise of an engine during a run makes the data old before it lands, and a resume of the run cannot start from the main branch.
+ *
+ * @param stamps - The content of `data/stamps.json`.
+ * @param installed - The version of each engine that the joint benchmark uses, by its package name.
+ */
+export function inFlightFaults(stamps: DataStamps, installed: Readonly<Record<string, string>>): string[] {
+  const runs = new Map(stamps.pages.flatMap((p) => (p.inFlight === undefined ? [] : [[p.inFlight.id, p.inFlight] as const])));
+  return [...runs.values()].flatMap((run) =>
+    Object.entries(installed)
+      .filter(([name, version]) => run.engines[name] !== version)
+      .map(([name, version]) => `The run ${run.id} is in flight on ${name} ${String(run.engines[name])}, and the repository has ${version}. Change the engine after the data of the run lands, or put a new run in inFlight.`),
+  );
+}
+
 /** The words of a page when the build did not read npm. */
 export const NPM_NOT_READ = "npm not read at this build, so the gap is unknown.";
 

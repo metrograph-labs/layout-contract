@@ -156,6 +156,14 @@ export function spaceFingerprint(space: StrategySpace): string {
   return outputHash(space, { grid: 0 });
 }
 
+/**
+ * This function gives the text of the space for the stamp of a run: the version of the space, then its fingerprint.
+ * Two spaces with the same version thus give two stamps, so a record of another space does not join a run.
+ */
+export function spaceStamp(space: StrategySpace = JOINT_SPACE, version: string = BENCH_SPACE_VERSION): string {
+  return `${version}#${spaceFingerprint(space)}`;
+}
+
 /** What the runner does for one joint config: one pair of a pack entry and a router, and an optional lane entry or iteration entry. */
 export interface ConfigRun {
   /** The id of the pack entry of `PACK_ENTRIES`. */

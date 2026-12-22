@@ -111,7 +111,6 @@ import {
   SELECT_PACK,
   selectMemberOf,
   SET,
-  BENCH_SPACE_VERSION,
   chosenOptions,
   coverOptions,
   doneKey,
@@ -124,6 +123,7 @@ import {
   PRIOR_PAIRS_FILE,
   runShard,
   runStamp,
+  spaceStamp,
   auditCompare,
   auditSample,
   carryPlan,
@@ -196,13 +196,13 @@ function engineVersions() {
 
 /**
  * This function gives the stamp of this code on this corpus. Records join only with records of the same stamp.
- * It holds the corpus, the version of the space, the versions of the engines and the contract, and the text of the runner and the cover.
+ * It holds the corpus, the version and the fingerprint of the space (`spaceStamp`), the versions of the engines and the contract, and the text of the runner and the cover.
  * The hash of each input is a second check, in `priorLines` and in the command resume.
  */
 function benchStamp() {
   const version = installedVersion;
   const text = (file) => readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
-  return runStamp({ corpus: set, space: BENCH_SPACE_VERSION, packing: version("packing"), highways: version("highways"), contract: version("layout-contract"), runner: text("runner.ts"), cover: text("cover.ts"), ...(pairBudget === undefined ? {} : { pairBudget: pairBudget.text }) });
+  return runStamp({ corpus: set, space: spaceStamp(), packing: version("packing"), highways: version("highways"), contract: version("layout-contract"), runner: text("runner.ts"), cover: text("cover.ts"), ...(pairBudget === undefined ? {} : { pairBudget: pairBudget.text }) });
 }
 
 /** This function gives the lines of a pair file that join this run: the lines of its stamp, for a pair of this run, on an input with the same hash. */

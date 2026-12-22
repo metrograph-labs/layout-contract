@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkSpace, configId, enumerateSpace, spaceSize, splitConfig } from "@mark1russell7/layout-contract";
 import { iterEntries, iterPlanPairs, laneEntries, LANE_CAP, LANE_CLEARANCE, LANE_SPACE } from "./lanes.ts";
 import { PACK_ENTRIES, ROUTERS } from "./runner.ts";
-import { BENCH_ADAPTER, BENCH_SPACE_VERSION, benchPackSpace, configLabel, configRun, JOINT_ENGINE, JOINT_SPACE, jointSpace, LANE_STAGE, namedId, spaceFingerprint } from "./space.ts";
+import { BENCH_ADAPTER, BENCH_SPACE_VERSION, benchPackSpace, configLabel, configRun, JOINT_ENGINE, JOINT_SPACE, jointSpace, LANE_STAGE, namedId, spaceFingerprint, spaceStamp } from "./space.ts";
+import { runStamp } from "./shard-run.ts";
 
 describe("the joint space of the sweep", () => {
   it("has the fingerprint of its version, so a change of the space gets a new version (L133)", () => {
@@ -13,6 +15,22 @@ describe("the joint space of the sweep", () => {
     const fewer = { ...pack, stages: [{ ...pack.stages[0]!, options: pack.stages[0]!.options.slice(1) }] };
     expect(spaceFingerprint(jointSpace(fewer))).not.toBe(spaceFingerprint(JOINT_SPACE));
     expect(spaceFingerprint(jointSpace())).toBe(spaceFingerprint(JOINT_SPACE));
+  });
+
+  it("gives two spaces of one version two stamps, so a record of another space does not join a run", () => {
+    const pack = benchPackSpace();
+    const fewer = jointSpace({ ...pack, stages: [{ ...pack.stages[0]!, options: pack.stages[0]!.options.slice(1) }] });
+    const [now, before] = [spaceStamp(), spaceStamp(fewer)];
+    expect(now).toBe(`${BENCH_SPACE_VERSION}#${spaceFingerprint(JOINT_SPACE)}`);
+    expect(before.split("#")[0]).toBe(BENCH_SPACE_VERSION);
+    expect(runStamp({ corpus: "joint-v2", space: before })).not.toBe(runStamp({ corpus: "joint-v2", space: now }));
+  });
+
+  it("is in the stamp of the bench, and not only the version of the space", () => {
+    // The script starts a run when it loads, so this test reads its text.
+    const script = readFileSync(new URL("../scripts/bench.mjs", import.meta.url), "utf8");
+    expect(script).toMatch(/space: spaceStamp\(\)/);
+    expect(script).not.toMatch(/space: BENCH_SPACE_VERSION/);
   });
 
   it("has no break, and the stages of the two parts and the stage of the lanes", () => {
