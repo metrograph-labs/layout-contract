@@ -65,29 +65,83 @@ function rectDistance(a: Rect, b: Rect): number {
   return Math.hypot(dx, dy);
 }
 
+/** The count of boxes in a leaf of the tree of `nearestGaps`. */
+const GAP_LEAF = 8;
+
+/** A node of the tree of `nearestGaps`: the bounding box of the boxes below it, and either its two children or the indices of its boxes. */
+interface GapNode {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+  readonly left?: GapNode;
+  readonly right?: GapNode;
+  readonly items?: readonly number[];
+}
+
+/** This function builds the tree of `nearestGaps`. It splits the boxes at the median of their centers, on the axis where the centers spread more. */
+function gapTree(boxes: readonly Rect[], items: number[]): GapNode {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  let cx0 = Infinity;
+  let cy0 = Infinity;
+  let cx1 = -Infinity;
+  let cy1 = -Infinity;
+  for (const i of items) {
+    const b = boxes[i]!;
+    x0 = Math.min(x0, b.x);
+    y0 = Math.min(y0, b.y);
+    x1 = Math.max(x1, b.x + b.w);
+    y1 = Math.max(y1, b.y + b.h);
+    cx0 = Math.min(cx0, b.x + b.w / 2);
+    cx1 = Math.max(cx1, b.x + b.w / 2);
+    cy0 = Math.min(cy0, b.y + b.h / 2);
+    cy1 = Math.max(cy1, b.y + b.h / 2);
+  }
+  if (items.length <= GAP_LEAF) return { x0, y0, x1, y1, items };
+  const onX = cx1 - cx0 >= cy1 - cy0;
+  const center = (i: number): number => (onX ? boxes[i]!.x + boxes[i]!.w / 2 : boxes[i]!.y + boxes[i]!.h / 2);
+  const sorted = [...items].sort((i, j) => center(i) - center(j) || i - j);
+  const half = sorted.length >> 1;
+  return { x0, y0, x1, y1, left: gapTree(boxes, sorted.slice(0, half)), right: gapTree(boxes, sorted.slice(half)) };
+}
+
+/** This function gives the distance from a rectangle to the bounding box of a node. It is at most the distance to each box in the node, with the same arithmetic. */
+function nodeDistance(a: Rect, n: GapNode): number {
+  const dx = Math.max(0, n.x0 - (a.x + a.w), a.x - n.x1);
+  const dy = Math.max(0, n.y0 - (a.y + a.h), a.y - n.y1);
+  return Math.hypot(dx, dy);
+}
+
 /**
- * This function gives the gap of each box to its nearest other box, in the order of `boxes`.
- * Each box scans the boxes sorted by `x` in the two directions. A scan stops when the distance on `x` alone is above the best gap of the box.
- * To the left, the distance on `x` is at least `a.x - b.x - maxW`, with `maxW` the largest width. With fewer than 2 boxes, a gap is `Infinity`.
+ * This function gives the gap of each box to its nearest other box, in the order of `boxes`. With fewer than 2 boxes, a gap is `Infinity`.
+ * The boxes go in a tree of bounding boxes, split on the axis of the larger spread. A search for one box skips each node that is farther than its best gap, so it reads few boxes.
+ * Thus a column of boxes, a row, and a layout with one wide box cost about `n log n`, and not each pair. The gaps are the same as those of a scan of all pairs.
  */
 export function nearestGaps(boxes: readonly Rect[]): number[] {
-  const order = boxes.map((_, i) => i).sort((i, j) => boxes[i]!.x - boxes[j]!.x || i - j);
-  const maxW = boxes.reduce((m, b) => Math.max(m, b.w), 0);
   const gaps = new Array<number>(boxes.length).fill(Infinity);
-  for (let k = 0; k < order.length; k++) {
-    const a = boxes[order[k]!]!;
+  if (boxes.length < 2) return gaps;
+  const root = gapTree(boxes, boxes.map((_, i) => i));
+  const stack: GapNode[] = [];
+  for (let k = 0; k < boxes.length; k++) {
+    const a = boxes[k]!;
     let best = Infinity;
-    for (let m = k + 1; m < order.length; m++) {
-      const b = boxes[order[m]!]!;
-      if (b.x - (a.x + a.w) > best) break;
-      best = Math.min(best, rectDistance(a, b));
+    stack.push(root);
+    while (stack.length > 0 && best > 0) {
+      const node = stack.pop()!;
+      if (nodeDistance(a, node) > best) continue;
+      if (node.items !== undefined) {
+        for (const i of node.items) if (i !== k) best = Math.min(best, rectDistance(a, boxes[i]!));
+        continue;
+      }
+      // The nearer child is read last, so the stack gives it first.
+      const [near, far] = nodeDistance(a, node.left!) <= nodeDistance(a, node.right!) ? [node.left!, node.right!] : [node.right!, node.left!];
+      stack.push(far, near);
     }
-    for (let m = k - 1; m >= 0; m--) {
-      const b = boxes[order[m]!]!;
-      if (a.x - b.x - maxW > best) break;
-      best = Math.min(best, rectDistance(a, b));
-    }
-    gaps[order[k]!] = best;
+    stack.length = 0;
+    gaps[k] = best;
   }
   return gaps;
 }
