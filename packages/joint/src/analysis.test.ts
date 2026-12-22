@@ -1,6 +1,6 @@
 import { leaveOneSeedOut, type LayoutRecord } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
-import { analyze, bootstrap, hardOf, indexRecords, packOf, rankPacks, reportMarkdown, routerOfPair, throughCounts, type AnalysisInput } from "./analysis.ts";
+import { analyze, bootstrap, cellValues, hardOf, indexRecords, packOf, pickOf, rankPacks, reportMarkdown, routerOfPair, throughCounts, type AnalysisInput } from "./analysis.ts";
 
 /** This function makes a fake record of one pair on one input. */
 function rec(input: string, strategy: string, measures: Record<string, number>, options: { hard?: Record<string, number>; hash?: string; skipped?: string } = {}): LayoutRecord {
@@ -133,6 +133,35 @@ describe("the record count check and the subset headline", () => {
     expect(md).toContain("| all (6) | b+r |");
     expect(md).toContain("| subset (3) | a+r |");
     expect(analyze(records(), inputs, { resamples: 50 }).subset).toBeUndefined();
+  });
+});
+
+describe("the pick of a portfolio", () => {
+  // The excess of b+r ties with a+r, and the excess of c+r ties with b+r, but c+r is worse than a+r. A scan of pairs ends at c+r, off the floor.
+  const drift = (input: string): LayoutRecord[] => [
+    rec(input, "a+r", { "pack.overflow.excessArea": 0, "joint.fill": 0.5 }),
+    rec(input, "b+r", { "pack.overflow.excessArea": 0.004, "joint.fill": 0.6 }),
+    rec(input, "c+r", { "pack.overflow.excessArea": 0.008, "joint.fill": 0.7 }),
+  ];
+  const orders = [["a+r", "b+r", "c+r"], ["a+r", "c+r", "b+r"], ["b+r", "a+r", "c+r"], ["b+r", "c+r", "a+r"], ["c+r", "a+r", "b+r"], ["c+r", "b+r", "a+r"]];
+
+  it("gives the same pick on the floor for each order of the members", () => {
+    const cell = cellValues(indexRecords(drift("p/s1")), inputs.slice(0, 1), "all", 1.25);
+    expect([...cell.floor.get("p/s1")!].sort()).toEqual(["a+r", "b+r"]);
+    for (const members of orders) expect(pickOf(cell, "p/s1", members), members.join()).toBe("b+r");
+  });
+
+  it("gives no pick without a record, and leaves out a member without a record", () => {
+    const cell = cellValues(indexRecords(drift("p/s1")), inputs.slice(0, 2), "all", 1.25);
+    expect(pickOf(cell, "p/s2", ["a+r"])).toBeUndefined();
+    expect(pickOf(cell, "p/s1", ["none+r", "a+r"])).toBe("a+r");
+    expect(pickOf(cell, "p/s1", [])).toBeUndefined();
+  });
+
+  it("does not make a larger portfolio miss the floor of its smaller part", () => {
+    const report = analyze(inputs.flatMap((i) => drift(i.id)), inputs, { resamples: 50, baseline: "a+r" });
+    const cell = report.cells.find((c) => c.rule === "all" && c.cap === 1.25)!;
+    for (const p of cell.baseline!.portfolios) expect(p).toMatchObject({ misses: 0, score: expect.closeTo(0.6, 9) });
   });
 });
 

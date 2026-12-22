@@ -784,30 +784,22 @@ export function scoreOf(cell: CellValues, input: string, pair: string | undefine
   return cell.values.get(input)?.get(pair)?.["joint.fill"] ?? 0;
 }
 
-/** This function gives the pick of a list of members on one input: `selectBest` over each member in turn. A member without a record does not take part. */
-function pickOf(cell: CellValues, input: string, current: string | undefined, member: string): string | undefined {
+/**
+ * This function gives the pick of a list of members on one input: one call of `selectBest` over all the members, in their order.
+ * A member without a record does not take part. A scan of pairs is not the same rule, because the `minEffect` ties are not transitive (`docs/PORTFOLIO.md`).
+ */
+export function pickOf(cell: CellValues, input: string, members: readonly string[]): string | undefined {
   const at = cell.values.get(input);
-  const v = at?.get(member);
-  if (v === undefined) return current;
-  if (current === undefined) return member;
-  return selectBest(
-    [
-      { id: current, values: at!.get(current)! },
-      { id: member, values: v },
-    ],
-    PICK_LEVELS,
-  ).winner;
+  const candidates = members.flatMap((id): SelectCandidate[] => {
+    const values = at?.get(id);
+    return values === undefined ? [] : [{ id, values }];
+  });
+  return candidates.length === 0 ? undefined : selectBest(candidates, PICK_LEVELS).winner;
 }
 
 /** This function gives the picks of a list of members on each input. */
 function picksOf(cell: CellValues, inputs: readonly string[], members: readonly string[]): Map<string, string | undefined> {
-  const out = new Map<string, string | undefined>();
-  for (const input of inputs) {
-    let current: string | undefined;
-    for (const m of members) current = pickOf(cell, input, current, m);
-    out.set(input, current);
-  }
-  return out;
+  return new Map(inputs.map((input) => [input, pickOf(cell, input, members)]));
 }
 
 /** This function gives the set values of picks: the count of the inputs that miss the floor, and the mean score. */
@@ -825,18 +817,13 @@ function setValues(cell: CellValues, picks: ReadonlyMap<string, string | undefin
 /** This function gives the members of a greedy portfolio on the training inputs, up to `k` members. Each step adds the member that `selectBest` picks. */
 function greedy(cell: CellValues, train: readonly string[], candidates: readonly string[], k: number): string[] {
   const members: string[] = [];
-  const picks = new Map<string, string | undefined>(train.map((i) => [i, undefined]));
   while (members.length < k && members.length < candidates.length) {
     const options: SelectCandidate[] = [];
     for (const c of candidates) {
       if (members.includes(c)) continue;
-      const next = new Map<string, string | undefined>();
-      for (const input of train) next.set(input, pickOf(cell, input, picks.get(input), c));
-      options.push({ id: c, values: setValues(cell, next) });
+      options.push({ id: c, values: setValues(cell, picksOf(cell, train, [...members, c])) });
     }
-    const winner = selectBest(options, SET_LEVELS).winner;
-    members.push(winner);
-    for (const input of train) picks.set(input, pickOf(cell, input, picks.get(input), winner));
+    members.push(selectBest(options, SET_LEVELS).winner);
   }
   return members;
 }
