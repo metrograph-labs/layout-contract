@@ -135,6 +135,9 @@ Version 3 of the rules (L161 part 3) has this test. A convex polygon without a m
 | A placement with an `x`, a `y`, a `w`, an `h`, a turn or a shape that is not of the format | One break of `complete`, also when the box is in `overflow`. For a locked box, one break of `locked-kept` |
 | A move of an obstacle to a place that is not a point | The obstacle stays at its place of the input |
 | A `size` with a side that is not finite | One break of `in-container` |
+| A `size` with another value for a fixed side of the container | `in-container` reads the side of the input |
+| A move of an obstacle without `move` | The obstacle stays at its place of the input |
+| A turn of a box without `turnable` | One break of `size-kept` |
 
 `outputProblems` names each such value. On a record of version 3 or less, a count of 0 on such an output proves nothing.
 

@@ -2,6 +2,7 @@
 import { isRecord } from "@mark1russell7/optional/read";
 import type { LayoutInput } from "./input.ts";
 import type { PackOutput } from "./output.ts";
+import { RECORD_EPS } from "./tolerance.ts";
 
 /** The range of a number in a file. */
 export type NumberRange = "finite" | "zero" | "positive";
@@ -84,6 +85,8 @@ export function isPoint(entry: unknown): boolean {
  * - Each `x` and `y` of a placement and of a move is a finite number. Each `w` and `h` of a placement is a finite number over 0.
  * - Each side of `size` is a finite number of 0 or more.
  * - Each placement, each id of `overflow` and each move names a box or an obstacle of the input. A box has at most one placement.
+ * - Only a box with `turnable` has a turn of 90, and only an obstacle with `move` moves.
+ * - A fixed side of a container without a shape keeps its size, with the tolerance `RECORD_EPS`.
  *
  * The input is a good input (`checkInput`). A value of a wrong type in the output gives a problem, not a throw.
  */
@@ -91,8 +94,8 @@ export function outputProblems(input: LayoutInput, output: PackOutput): readonly
   const value: unknown = output;
   if (!isRecord(value)) return ["the output is not an object"];
   const problems: string[] = [];
-  const boxes = new Set(input.boxes.map((b) => b.id));
-  const obstacles = new Set((input.obstacles ?? []).map((o) => o.id));
+  const boxes = new Map(input.boxes.map((b) => [b.id, b]));
+  const obstacles = new Map((input.obstacles ?? []).map((o) => [o.id, o]));
 
   /** This function gives `check` each entry with a string id. A list that is not a list, and an entry without an id, give a problem. */
   const each = (list: unknown, name: string, entry: string, check: (item: Readonly<Record<string, unknown>>, id: string, at: string) => void): void => {
@@ -112,15 +115,25 @@ export function outputProblems(input: LayoutInput, output: PackOutput): readonly
     if (placed.has(id)) problems.push(`${at}: the box has more than one placement`);
     placed.add(id);
     problems.push(...placementProblems(item, at));
+    if (item["turn"] === 90 && boxes.has(id) && boxes.get(id)!.turnable !== true) problems.push(`${at}: the box is not turnable`);
   });
   each(value["moved"], "moved", "moved", (item, id, at) => {
     if (!obstacles.has(id)) problems.push(`${at}: the obstacle is not in the input`);
+    else if (obstacles.get(id)!.move === undefined) problems.push(`${at}: the obstacle has no move`);
     problems.push(...numberProblems(item, ["x", "y"], "finite", at));
   });
   const { overflow, size } = value;
   if (!Array.isArray(overflow)) problems.push("overflow: the value is not a list");
   else for (const id of overflow as readonly unknown[]) if (typeof id !== "string" || !boxes.has(id)) problems.push(`overflow ${String(id)}: the box is not in the input`);
   if (!isRecord(size)) problems.push("size: the value is not an object");
-  else problems.push(...numberProblems(size, ["w", "h"], "zero", "size"));
+  else {
+    problems.push(...numberProblems(size, ["w", "h"], "zero", "size"));
+    const c = input.container;
+    const fixed = c === undefined || c.shape !== undefined ? {} : { ...(c.fixed === "size" || c.fixed === "width" ? { w: c.w } : {}), ...(c.fixed === "size" || c.fixed === "height" ? { h: c.h } : {}) };
+    for (const [side, value] of Object.entries(fixed)) {
+      const got = size[side];
+      if (value !== undefined && Number.isFinite(got) && Math.abs((got as number) - value) > RECORD_EPS) problems.push(`size: the ${side} value ${String(got)} is not the fixed ${side === "w" ? "width" : "height"} ${value}`);
+    }
+  }
   return problems;
 }

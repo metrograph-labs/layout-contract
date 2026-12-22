@@ -38,6 +38,8 @@ export function placedRect(box: LayoutBox): Rect | undefined {
  * - Version 3 counts a pair with a convex polygon by the separating axis theorem. The other box is a rectangle or a convex polygon, and neither box has a margin.
  *   A convex polygon without a margin in a convex container counts by its corners. The counts of the other inputs do not change.
  * - Version 4 counts an output with a value that is not of the format. A box with a bad placement does not hide the breaks of the other boxes.
+ *   It counts against the input. An output cannot change a fixed side of the container or move an obstacle without `move`.
+ *   A turn of a box without `turnable` counts in `size-kept`.
  *   The counts of an output without a problem of `outputProblems` do not change.
  */
 export const HARD_RULE_VERSION = 4;
@@ -438,8 +440,8 @@ export interface PackHard {
   readonly "locked-kept": number;
   readonly complete: number;
   /**
-   * The count of the placements whose size or shape does not fit their box (`countResizeBreaks`).
-   * `packHard` gives it only when a box of the input has `resize` or a placement has `w`, `h` or `shape`. Thus the counts of the other inputs do not change.
+   * The count of the placements whose size, shape or turn does not fit their box (`countResizeBreaks`).
+   * `packHard` gives it only when a box has `resize`, a placement has `w`, `h` or `shape`, or a placement turns a box without `turnable`. Thus the counts of the other files do not change.
    */
   readonly "size-kept"?: number;
 }
@@ -628,15 +630,20 @@ export function countObstacleHits(
  * This function counts the placements with a size outside the bounds of their box (`sizeFits`), or with a shape that does not fit (`shapeFits`).
  * The bounds are in the axes of the placed box: a turned box has the turned bounds. A placement without `w` or `h` keeps that size of the box.
  * A placement with a shape on a box without `resize.reshape` counts, and a shape that is not a region counts. A placement counts one time, also when its size and its shape both break.
+ * A placement with `turn: 90` on a box without `turnable` counts, because the box keeps its size.
  * A placement of an id that is not in the input does not count.
  */
 export function countResizeBreaks(input: LayoutInput, output: PackOutput): number {
   const was = new Map(input.boxes.map((b) => [b.id, b]));
   let count = 0;
   for (const p of output.placements) {
-    if (p.w === undefined && p.h === undefined && p.shape === undefined) continue;
     const box = was.get(p.id);
     if (box === undefined) continue;
+    if (p.turn === 90 && box.turnable !== true) {
+      count++;
+      continue;
+    }
+    if (p.w === undefined && p.h === undefined && p.shape === undefined) continue;
     const placed = p.turn === 90 ? turnBox(box) : box;
     const w = p.w ?? placed.w;
     const h = p.h ?? placed.h;
@@ -654,7 +661,11 @@ export function countResizeBreaks(input: LayoutInput, output: PackOutput): numbe
  * A locked box without a placement, or with a move of more than `RECORD_EPS`, breaks `locked-kept`.
  * A locked box without a position in the input is a bad input, not a break. `checkInput` finds it.
  * Another box without a placement that is not in `overflow` breaks `complete`.
- * `size-kept` is in the result only when a box has `resize` or a placement has `w`, `h` or `shape` (`countResizeBreaks`).
+ * `countResizeBreaks` gives `size-kept`. The result has it only for a box with `resize`, a placement with `w`, `h` or `shape`, or a turn of a box without `turnable`.
+ *
+ * The counts read the input, not the claims of the output:
+ * - A fixed side of the container comes from the input. Only a free side comes from `size`.
+ * - An obstacle without `move` stays at its place, also when it is in `moved`.
  *
  * A placement with a value that is not of the format, for example an `x` of NaN, is not a place (`outputProblems`):
  * - Its box breaks `complete`, also when the box is in `overflow` or has a second placement. The other rules do not read the box.
@@ -667,7 +678,8 @@ export function packHard(input: LayoutInput, output: PackOutput, tolerance: numb
   const given: PackOutput = { ...output, placements: output.placements.filter(isRecord) };
   const bad = new Set(given.placements.filter((p) => !isPlace(p)).map((p) => p.id));
   const placements = given.placements.filter((p) => !bad.has(p.id));
-  const after = applyPack(input, { ...output, placements, moved: output.moved.filter(isPoint) });
+  const movable = new Set((input.obstacles ?? []).filter((o) => o.move !== undefined).map((o) => o.id));
+  const after = applyPack(input, { ...output, placements, moved: output.moved.filter((m) => isPoint(m) && movable.has(m.id)) });
   const placed = new Set(placements.map((p) => p.id));
   const out = new Set(output.overflow);
   const was = new Map(input.boxes.map((b) => [b.id, b]));
@@ -689,16 +701,25 @@ export function packHard(input: LayoutInput, output: PackOutput, tolerance: numb
   }
   return {
     "no-overlap": countOverlaps(kept, tolerance, input.pairGaps) + countObstacleHits(kept, after.obstacles, tolerance),
-    "in-container": countOutside({ ...after, boxes: kept }, tolerance, options) + (Number.isFinite(output.size.w) && Number.isFinite(output.size.h) ? 0 : 1),
+    "in-container": countOutside({ ...after, container: containerOf(input, output), boxes: kept }, tolerance, options) + (Number.isFinite(output.size.w) && Number.isFinite(output.size.h) ? 0 : 1),
     "locked-kept": lockedMoved,
     complete: incomplete,
     ...(resizes(input, given) ? { "size-kept": countResizeBreaks(input, given) } : {}),
   };
 }
 
-/** This function tells if a box of the input has `resize` or a placement of the output has `w`, `h` or `shape`. */
+/** This function gives the container for `in-container`: each fixed side of the input, and each free side of the output. A fixed side without a value comes from the output. */
+function containerOf(input: LayoutInput, output: PackOutput): LayoutContainer {
+  const c = input.container ?? { fixed: "none" };
+  const { w, h } = output.size;
+  return { ...c, w: c.fixed === "size" || c.fixed === "width" ? (c.w ?? w) : w, h: c.fixed === "size" || c.fixed === "height" ? (c.h ?? h) : h };
+}
+
+/** This function tells if a box has `resize`, a placement has `w`, `h` or `shape`, or a placement turns a box without `turnable`. */
 function resizes(input: LayoutInput, output: PackOutput): boolean {
-  return input.boxes.some((b) => b.resize !== undefined) || output.placements.some((p) => p.w !== undefined || p.h !== undefined || p.shape !== undefined);
+  if (input.boxes.some((b) => b.resize !== undefined) || output.placements.some((p) => p.w !== undefined || p.h !== undefined || p.shape !== undefined)) return true;
+  const rigid = new Set(input.boxes.filter((b) => b.turnable !== true).map((b) => b.id));
+  return output.placements.some((p) => p.turn === 90 && rigid.has(p.id));
 }
 
 /**
