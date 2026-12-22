@@ -1,4 +1,5 @@
 import type { StrategyConfig } from "@mark1russell7/layout-contract";
+import { bootstrap } from "@mark1russell7/rigor-statistics";
 import { describe, expect, it } from "vitest";
 import type { SweepState } from "./night.ts";
 import { correlationRatio, firstOrder, firstOrderMarkdown, JOINT_GROUPS, saltelliDesign, totalOrder, totalOrderMarkdown } from "./sensitivity.ts";
@@ -50,6 +51,23 @@ describe("firstOrder", () => {
     expect(lanes!.levels).toEqual({ none: 6, max: 6 });
     expect(r.differences.map((d) => `${d.a}-${d.b}`)).toEqual(["router-lanes", "router-pack", "lanes-pack"]);
     expect(r.differences[0]!.low).toBeGreaterThan(0);
+  });
+
+  it("reads its intervals from the bootstrap of the statistics package, with one stream of draws for each group and difference", () => {
+    const s = state();
+    const r = firstOrder(s, JOINT_GROUPS, { draws: 40, seed: 5, level: 0.9 });
+    const ids = Object.keys(s.values);
+    const shared = s.inputs.map((_, i) => i).filter((i) => i !== 0);
+    const eps2 = (group: number, inputs: readonly number[]): number => {
+      const y = ids.map((id) => inputs.reduce((sum, i) => sum + s.values[id]![i]!, 0) / inputs.length);
+      return correlationRatio(y, ids.map((id) => JOINT_GROUPS[group]!.of(s.configs[id]!.config))).eps2;
+    };
+    const ends = (statistic: (inputs: readonly number[]) => number): object => {
+      const { low, high } = bootstrap(shared, statistic, { runs: 40, seed: 5, level: 0.9 });
+      return { low, high };
+    };
+    r.groups.forEach((g, k) => expect(g).toMatchObject(ends((inputs) => eps2(k, inputs))));
+    expect(r.differences[0]).toMatchObject(ends((inputs) => eps2(0, inputs) - eps2(1, inputs)));
   });
 
   it("gives the same result for the same seed, and uses only one level with within", () => {

@@ -1,4 +1,5 @@
-import { canonicalConfig, configId, enumerateSpace, mulberry32, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
+import { canonicalConfig, configId, enumerateSpace, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
+import { bootstrap } from "@mark1russell7/rigor-statistics";
 import type { SweepState } from "./night.ts";
 
 /** A group of the space: a function from a config to its level, for example the option of the router. */
@@ -91,14 +92,18 @@ export function correlationRatio(y: readonly number[], labels: readonly string[]
   return { eta2: ssb / sst, eps2: (ssb - (k - 1) * (ssw / (n - k))) / sst };
 }
 
-/** This function gives the value at the share `p` of the sorted values. */
-function quantile(sorted: readonly number[], p: number): number {
-  return sorted[Math.round(p * (sorted.length - 1))]!;
+/**
+ * This function gives the bootstrap interval of a statistic of `data`, from `bootstrap` of `@mark1russell7/rigor-statistics`.
+ * One seed gives the same draws for each statistic of the same data. Thus the intervals of the groups and of their differences read the same draws.
+ */
+function intervalOf<T>(data: readonly T[], options: { readonly draws: number; readonly level: number; readonly seed?: number | undefined }, statistic: (sample: readonly T[]) => number): { low: number; high: number } {
+  const { low, high } = bootstrap(data, statistic, { runs: options.draws, level: options.level, seed: options.seed ?? 1 });
+  return { low, high };
 }
 
 /**
  * This function gives the first-order index of each group on the sweep score.
- * The response of a config is its mean score over the inputs where each config has a value. A bootstrap over these inputs gives the intervals.
+ * The response of a config is its mean score over the inputs where each config has a value. A bootstrap over these inputs gives the intervals (`intervalOf`).
  * The configs are a sample of the space, not a full design. Thus a group that the sample confounds with another group shares its index. The total indices need the design of Saltelli.
  */
 export function firstOrder(state: SweepState, groups: readonly SensitivityGroup[] = JOINT_GROUPS, options: FirstOrderOptions = {}): FirstOrder {
@@ -118,26 +123,16 @@ export function firstOrder(state: SweepState, groups: readonly SensitivityGroup[
   const labels = groups.map((g) => ids.map((id) => g.of(state.configs[id]!.config)));
   const response = (inputs: readonly number[]): number[] => ids.map((id) => inputs.reduce((s, i) => s + state.values[id]![i]!, 0) / inputs.length);
 
-  const random = mulberry32(options.seed ?? 1);
-  const boot = groups.map(() => [] as number[]);
-  for (let b = 0; b < draws; b++) {
-    const y = response(shared.map(() => shared[Math.floor(random() * shared.length)]!));
-    labels.forEach((l, g) => boot[g]!.push(correlationRatio(y, l).eps2));
-  }
-  const tail = (1 - level) / 2;
-  const interval = (values: readonly number[]): { low: number; high: number } => {
-    const s = [...values].sort((a, b) => a - b);
-    return { low: quantile(s, tail), high: quantile(s, 1 - tail) };
-  };
+  const interval = (statistic: (y: readonly number[]) => number): { low: number; high: number } => intervalOf(shared, { draws, level, seed: options.seed }, (inputs) => statistic(response(inputs)));
   const point = response(shared);
   const indices = groups.map((g, k) => {
     const levels: Record<string, number> = {};
     for (const l of labels[k]!) levels[l] = (levels[l] ?? 0) + 1;
-    return { name: g.name, levels, ...correlationRatio(point, labels[k]!), ...interval(boot[k]!) };
+    return { name: g.name, levels, ...correlationRatio(point, labels[k]!), ...interval((y) => correlationRatio(y, labels[k]!).eps2) };
   });
   const differences: GroupDifference[] = [];
   for (let a = 0; a < groups.length; a++) {
-    for (let b = a + 1; b < groups.length; b++) differences.push({ a: groups[a]!.name, b: groups[b]!.name, ...interval(boot[a]!.map((v, i) => v - boot[b]![i]!)) });
+    for (let b = a + 1; b < groups.length; b++) differences.push({ a: groups[a]!.name, b: groups[b]!.name, ...interval((y) => correlationRatio(y, labels[a]!).eps2 - correlationRatio(y, labels[b]!).eps2) });
   }
   return { configs: ids.length, inputs: shared.length, draws, level, ...(options.within === undefined ? {} : { within: options.within }), groups: indices, differences };
 }
@@ -237,27 +232,26 @@ export interface SaltelliResponse {
 }
 
 /**
- * This function gives the first and total index of each factor from the responses of the rows `pick`. The default is all rows.
+ * This function gives the first and total index of each factor from the responses of the rows.
  * The first index is of Saltelli (2010), and the total index is of Jansen (1999). The variance is over the responses of `A` and `B`.
  * Each row has the same count of factors. A variance of 0 gives the index 0 for each factor.
  */
-export function saltelliIndices(rows: readonly SaltelliResponse[], pick: readonly number[] = rows.map((_, j) => j)): { first: number; total: number }[] {
+export function saltelliIndices(rows: readonly SaltelliResponse[]): { first: number; total: number }[] {
   const factors = rows[0]?.ab.length ?? 0;
-  const ys = pick.flatMap((j) => [rows[j]!.a, rows[j]!.b]);
+  const ys = rows.flatMap((r) => [r.a, r.b]);
   const m = ys.reduce((s, v) => s + v, 0) / ys.length;
   const v = ys.reduce((s, y) => s + (y - m) ** 2, 0) / ys.length;
   return Array.from({ length: factors }, (_, i) => {
     if (!(v > 0)) return { first: 0, total: 0 };
     let first = 0;
     let total = 0;
-    for (const j of pick) {
-      const r = rows[j]!;
+    for (const r of rows) {
       const ab = r.ab[i]!;
       // The responses are centered on the mean, so a gap between the means of A and B does not bias the first index.
       first += (r.b - m) * (ab - r.a);
       total += (r.a - ab) ** 2;
     }
-    return { first: first / pick.length / v, total: total / pick.length / (2 * v) };
+    return { first: first / rows.length / v, total: total / rows.length / (2 * v) };
   });
 }
 
@@ -277,20 +271,14 @@ export function totalOrder(state: SweepState, design: SaltelliDesign, options: O
   if (rows.length < 2 || shared.length === 0) throw new RangeError(`totalOrder: the state has ${rows.length} full rows and ${shared.length} shared inputs. It needs 2 rows and 1 input.`);
   const f = (id: string): number => mean.get(id)!;
   const responses = rows.map((r) => ({ a: f(r.a), b: f(r.b), ab: design.stages.map((stage) => f(r.ab[stage]!)) }));
-  const indices = (pick: readonly number[]): { first: number; total: number }[] => saltelliIndices(responses, pick);
-  const all = rows.map((_, j) => j);
-  const point = indices(all);
-  const random = mulberry32(options.seed ?? 1);
-  const boot = Array.from({ length: draws }, () => indices(all.map(() => Math.floor(random() * rows.length))));
-  const tail = (1 - level) / 2;
-  const interval = (values: number[]): [number, number] => {
-    values.sort((a, b) => a - b);
-    return [quantile(values, tail), quantile(values, 1 - tail)];
-  };
+  const point = saltelliIndices(responses);
   const stages = design.stages.map((stage, k) => {
-    const [firstLow, firstHigh] = interval(boot.map((b) => b[k]!.first));
-    const [totalLow, totalHigh] = interval(boot.map((b) => b[k]!.total));
-    return { stage, first: point[k]!.first, total: point[k]!.total, firstLow, firstHigh, totalLow, totalHigh };
+    // The rows with only the factor of this stage, so a draw computes one index.
+    const own = responses.map((r) => ({ a: r.a, b: r.b, ab: [r.ab[k]!] }));
+    const interval = (key: "first" | "total"): { low: number; high: number } => intervalOf(own, { draws, level, seed: options.seed }, (sample) => saltelliIndices(sample)[0]![key]);
+    const first = interval("first");
+    const total = interval("total");
+    return { stage, first: point[k]!.first, total: point[k]!.total, firstLow: first.low, firstHigh: first.high, totalLow: total.low, totalHigh: total.high };
   });
   return { rows: rows.length, inputs: shared.length, draws, level, stages };
 }
