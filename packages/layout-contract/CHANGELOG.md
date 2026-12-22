@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.1
+
+### Patch Changes
+
+- d438312: `balanceOf` takes the sums of `gapCv` from `mean` of `@mark1russell7/rigor-statistics`. The values do not change.
+- d438312: `signedArea` gives the area of a ring with the sign of its direction. `ringDistance` gives the distance from a point to the border of a ring. PATCH: two new exports before 1.0.0.
+- d438312: New function `roomInRegion(region, rect, side)`. It gives the largest move of a rectangle or a point toward one side that keeps it inside a region on the full way.
+
 ## 0.13.0
 
 ### Minor Changes
