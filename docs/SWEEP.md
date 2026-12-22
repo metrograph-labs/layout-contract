@@ -635,6 +635,45 @@ The project site shows the trend in its section "Sweep coverage and efficacy map
 
 The space coverage is `covered` over `total`: the share of the whole space with a stated error. The site shows its change over the week next to the skill. It also gives the cause when the skill did not rise.
 
+## Efficacy maps
+
+An efficacy map tells which config is good on which inputs. `src/efficacy.ts` makes the maps from the state of an epoch, and `scripts/efficacy.ts` writes them. The input features are the cell of each input in the corpus manifest and its board kind.
+
+### The method
+
+The maps read the headline inputs. The stress inputs stay apart, as in the verdict of the sweep. A config is in the map when it has a value on each headline input. The unit of each statistic is the spec: the seeds of one spec are not independent, so the function takes their mean first.
+
+- **Fits.** For each config of the report and each measure, a ridge fit gives the effect of each feature value. The effect of a value is the mean difference from the config over its inputs. Folds by spec choose the penalty. A bootstrap over the specs gives the 95 % interval of each effect. These intervals have no correction, so an effect is a description and not a claim.
+- **Performance profiles** (Dolan and Moré, 2002). The ratio of a config on an input is the best score divided by its score. The profile at the factor `t` is the share of the inputs with a ratio of at most `t`. A score of 0 is an input that the config does not solve.
+- **Pareto fronts.** The objectives are the score, the time and the stability. `paretoRanks` of `@mark1russell7/strategy-search` gives the front. The bootstrap gives the share of the samples with the config on the front.
+- **Win regions.** A region is one value of one feature. The next section has its rule.
+
+### The rule of a win region
+
+The config with the best mean in a region is always a little lucky, because the same inputs choose it and measure it. So the rule does not measure a choice on the specs that made it:
+
+1. The specs go into 5 folds. For each fold, the other 4 folds choose the best config of the region and the best single config of all inputs.
+2. The held-out specs give the difference of the two choices, and the difference from the incumbent. Each spec of the region thus gives one held-out difference.
+3. The sign-flip test over these differences gives a p for each region and each reference. `holm` corrects the p over the whole family of the read regions and the 2 references.
+4. The bootstrap over the specs gives the interval at the level `1 - 0.05 / m`, for the `m` tests of the family.
+
+A region is a win when three conditions are true. Its corrected p is below 0.05, and its corrected interval is above 0. Also, more than half of the folds choose one config. A gain with no such config reads "no one config". A region with fewer than 12 specs reads "no read". The smallest p of a sign-flip test on `n` specs is `2^(1 - n)`. So a smaller region cannot pass the correction. Each win has its interval, and the parser of the file refuses a win with none.
+
+### The prediction
+
+These claims are from before the first run, on the epoch `joint-v2_packing-0.20.0_highways-0.20.0_space-bench-3` after the night of 2026-12-21. At that time, the counts of the inputs, values and configs were known, and also the coverage trend.
+
+| Claim | Confidence |
+|---|---|
+| 1. No region is a win over the best single config. | 65 % |
+| 2. At most 3 regions are a win over the best single config. | 90 % |
+| 3. At least 5 regions are a win over the incumbent. | 60 % |
+| 4. The median held-out R² of the fits of the score is 0.3 or more. | 60 % |
+| 5. The count of the boxes or the density of the edges has the largest spread of effects on the score, for the best single config. | 60 % |
+| 6. The front of the score and the time has 12 configs or fewer. | 70 % |
+| 7. The incumbent is not on that front. | 60 % |
+| 8. A config with a better mean score has a larger move after a change: the rank correlation of the two is above 0. | 60 % |
+
 ## The cost model
 
 The plan uses the model of `packages/joint/data/cost-margins.json`. `docs/JOINT-BENCH.md` tells the model and its fit.
