@@ -341,6 +341,7 @@ const STEP_ROUTE_LABELS: readonly (readonly [string, string])[] = [
   ["route.detour.q95", "q95 detour"],
   ["joint.route.length", "mean route length"],
   ["route.crossings", "routed crossings"],
+  ["route.crossings.pairs", "crossings between routes"],
 ];
 
 /** This function gives the route values that `routes` of a step holds. A value in a bad form is left out, so it does not read as a pass. */

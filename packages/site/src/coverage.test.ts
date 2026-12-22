@@ -245,6 +245,7 @@ describe("the step between two epochs", () => {
       "route.detour.mean": { ratio: { n: 900, median: 1.01, q10: 1, q90: 1.1 }, noOld: 9, noNew: 0, oldZero: 0, mixed: 0 },
       "route.detour.q95": { ratio: null, noOld: 909, noNew: 0, oldZero: 0, mixed: 0 },
       "route.crossings": { ratio: { n: 800 }, noOld: 0 },
+      "route.crossings.pairs": { ratio: { n: 900, median: 0.9, q10: 0.8, q90: 1 }, noOld: 0, noNew: 0, oldZero: 9, mixed: 0 },
     };
     const entry = { corpus: "joint-v2", nights: 1, last: "2026-11-05", configs: 9, step: { ...step, routes } };
     const read = checkSweepIndex({ schema: "sweep-index/1", latest: EPOCH, epochs: { [EPOCH]: entry } });
@@ -254,6 +255,7 @@ describe("the step between two epochs", () => {
           routes: [
             { label: "mean detour", median: 1.01, n: 900, noOld: 9 },
             { label: "q95 detour", median: null, n: 0, noOld: 909 },
+            { label: "crossings between routes", median: 0.9, n: 900, oldZero: 9 },
           ],
         },
       },

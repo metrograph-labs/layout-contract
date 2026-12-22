@@ -97,6 +97,17 @@ describe("the route values of a step", () => {
     expect(step.routes["route.crossings"]?.ratio?.n).toBe(2);
   });
 
+  it("reads the crossing pairs apart from the crossings, so a router that shares segments shows no win", () => {
+    const [before, after] = [{ ...ROUTES, "route.crossings": 10, "route.crossings.pairs": 31 }, { ...ROUTES, "route.crossings": 5, "route.crossings.pairs": 31 }];
+    const step = epochStep(side(OLD, 0.5, routed(before)), side(NEW, 0.5, routed(after)));
+    expect(step.routes["route.crossings"]?.ratio?.median).toBe(0.5);
+    expect(step.routes["route.crossings.pairs"]?.ratio).toMatchObject({ n: 4, median: 1 });
+    // An old night has no pairs, and a sample over a full count is no ratio.
+    expect(epochStep(side(OLD, 0.5, routed(ROUTES)), side(NEW, 0.5, routed(after))).routes["route.crossings.pairs"]).toMatchObject({ ratio: null, noOld: 4 });
+    const sampled = { ...after, "route.crossings.pairs.estimated": 1 };
+    expect(epochStep(side(OLD, 0.5, routed(before)), side(NEW, 0.5, routed(sampled))).routes["route.crossings.pairs"]).toMatchObject({ ratio: null, mixed: 4 });
+  });
+
   it("does not change the raw metrics", () => {
     const plain = epochStep(side(OLD, 0.5), side(NEW, 0.6));
     const withRoutes = epochStep(side(OLD, 0.5, routed(ROUTES)), side(NEW, 0.6, routed({ ...ROUTES, "route.crossings": 99 })));
@@ -109,7 +120,8 @@ describe("the route values of a record", () => {
   const record = (measures: Record<string, number>, skipped?: string): LayoutRecord => ({ measures, ...(skipped === undefined ? {} : { skipped }) }) as unknown as LayoutRecord;
 
   it("keeps the route values and the mark of an estimate, and no other measure", () => {
-    expect(stepValuesOf(record({ ...ROUTES, "route.crossings.estimated": 0, "joint.fill": 0.5 }))).toEqual({ ...ROUTES, "route.crossings.estimated": 0 });
+    const pairs = { "route.crossings.pairs": 31, "route.crossings.pairs.estimated": 0 };
+    expect(stepValuesOf(record({ ...ROUTES, ...pairs, "route.crossings.estimated": 0, "joint.fill": 0.5 }))).toEqual({ ...ROUTES, ...pairs, "route.crossings.estimated": 0 });
   });
 
   it("leaves a measure absent when the record does not have it", () => {
