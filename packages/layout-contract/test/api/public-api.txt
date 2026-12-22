@@ -13,6 +13,7 @@ Balance: build/index.d.ts#Balance
 BalanceMeasureSuffix: build/index.d.ts#BalanceMeasureSuffix
 type BooleanOption: @mark1russell7/strategy-space#BooleanOption (external)
 Box3: build/index.d.ts#Box3
+BoxAnchor: build/measures.chunk.d.ts#BoxAnchor
 BoxNode: build/index.d.ts#BoxNode
 CELL_MEASURE_SUFFIXES: build/index.d.ts#CELL_MEASURE_SUFFIXES
 CELL_SOURCE: build/index.d.ts#CELL_SOURCE
@@ -160,10 +161,14 @@ OutputGridClass: build/index.d.ts#OutputGridClass
 OutputGridCounts: build/index.d.ts#OutputGridCounts
 OutputGroup: build/index.d.ts#OutputGroup
 OutputRow: build/index.d.ts#OutputRow
+OverflowItem: build/index.d.ts#OverflowItem
+OverflowReason: build/index.d.ts#OverflowReason
 OwnerDimensionSpec: build/index.d.ts#OwnerDimensionSpec
 PACK_HARD_RULES: build/index.d.ts#PACK_HARD_RULES
 PATH_KINDS: build/index.d.ts#PATH_KINDS
 PICTURE_SCHEMA: build/index.d.ts#PICTURE_SCHEMA
+PackFallback: build/index.d.ts#PackFallback
+PackFallbackReason: build/index.d.ts#PackFallbackReason
 PackHard: build/index.d.ts#PackHard
 PackInput: build/measures.chunk.d.ts#PackInput
 PackInputOptions: build/measures.chunk.d.ts#PackInputOptions
@@ -294,6 +299,8 @@ VerdictScope: build/index.d.ts#VerdictScope
 VerdictSide: build/index.d.ts#VerdictSide
 VerdictSignTest: build/index.d.ts#VerdictSignTest
 addPoints3: build/index.d.ts#addPoints3
+anchorPoint: build/index.d.ts#anchorPoint
+anchorProblems: build/index.d.ts#anchorProblems
 applyPack: build/index.d.ts#applyPack
 applySymmetry: build/index.d.ts#applySymmetry
 balanceMeasureSpecs: build/index.d.ts#balanceMeasureSpecs
@@ -352,6 +359,7 @@ convexOverlap: build/measures.chunk.d.ts#convexOverlap
 cornersInConvex: build/measures.chunk.d.ts#cornersInConvex
 corpusHashOf: build/measures.chunk.d.ts#corpusHashOf
 corpusManifestText: build/index.d.ts#corpusManifestText
+countAnchorBreaks: build/index.d.ts#countAnchorBreaks
 countLinksThroughShapes: build/index.d.ts#countLinksThroughShapes
 countObstacleHits: build/index.d.ts#countObstacleHits
 countOutside: build/index.d.ts#countOutside
@@ -1191,6 +1199,15 @@ export interface OutputRow {
   readonly evidence: OutputEvidence;
 }
 
+### build/index.d.ts#OverflowItem
+export interface OverflowItem {
+  readonly id: string;
+  readonly reason: OverflowReason;
+}
+
+### build/index.d.ts#OverflowReason
+export type OverflowReason = "too-large" | "no-place";
+
 ### build/index.d.ts#OwnerDimensionSpec
 export type OwnerDimensionSpec = Omit<CorpusDimension, "name">;
 
@@ -1203,6 +1220,16 @@ export declare const PATH_KINDS: readonly ["move", "line", "cubic", "arc"];
 ### build/index.d.ts#PICTURE_SCHEMA
 export declare const PICTURE_SCHEMA = "layout-picture/1";
 
+### build/index.d.ts#PackFallback
+export interface PackFallback {
+  readonly from: string;
+  readonly to: string;
+  readonly reason: PackFallbackReason;
+}
+
+### build/index.d.ts#PackFallbackReason
+export type PackFallbackReason = "cap" | "start" | "no-layout" | "hard-breaks";
+
 ### build/index.d.ts#PackHard
 export interface PackHard {
   readonly "no-overlap": number;
@@ -1210,6 +1237,7 @@ export interface PackHard {
   readonly "locked-kept": number;
   readonly complete: number;
   readonly "size-kept"?: number;
+  readonly "anchor-kept"?: number;
 }
 
 ### build/index.d.ts#PackOutput
@@ -1226,6 +1254,8 @@ export interface PackOutput {
     readonly y: number;
   }[];
   readonly trace?: readonly StageTrace[];
+  readonly fallback?: PackFallback;
+  readonly overflowReasons?: readonly OverflowItem[];
 }
 
 ### build/index.d.ts#ParamRoute
@@ -1739,6 +1769,15 @@ export interface VerdictSignTest {
 ### build/index.d.ts#addPoints3
 export declare function addPoints3(a: Point3, b: Point3): Point3;
 
+### build/index.d.ts#anchorPoint
+export declare function anchorPoint(box: LayoutBox, anchor: BoxAnchor, size: {
+  readonly w: number;
+  readonly h: number;
+}, inset?: number): Point;
+
+### build/index.d.ts#anchorProblems
+export declare function anchorProblems(input: LayoutInput): string[];
+
 ### build/index.d.ts#applyPack
 export declare function applyPack(input: LayoutInput, output: PackOutput): LayoutInput;
 
@@ -1846,6 +1885,9 @@ export declare function composeTransforms3(outer: Transform3, inner: Transform3)
 
 ### build/index.d.ts#corpusManifestText
 export declare function corpusManifestText<Spec, Claims extends object, Input>(manifest: CorpusManifest<Spec, Claims, Input>, options?: ManifestTextOptions): string;
+
+### build/index.d.ts#countAnchorBreaks
+export declare function countAnchorBreaks(input: LayoutInput, output: PackOutput): number;
 
 ### build/index.d.ts#countLinksThroughShapes
 export declare function countLinksThroughShapes(boxes: readonly LayoutBox[], links: readonly ShapeLink[], tolerance?: number): number;
@@ -2224,6 +2266,13 @@ export declare function walkCells(search: GridSearch, end: number): number[];
 ### build/index.d.ts#writeStrategyCatalog
 export declare function writeStrategyCatalog(source: StrategyCatalogSource, version: string): string;
 
+### build/measures.chunk.d.ts#BoxAnchor
+interface BoxAnchor {
+  readonly side: Side;
+  readonly at?: number;
+  readonly offset?: number;
+}
+
 ### build/measures.chunk.d.ts#ClaimBreak
 interface ClaimBreak {
   readonly claim: string;
@@ -2305,6 +2354,7 @@ interface LayoutBox {
   readonly margin?: Margin;
   readonly turnable?: boolean;
   readonly resize?: Resize;
+  readonly anchor?: BoxAnchor;
   readonly data?: Readonly<Record<string, unknown>>;
 }
 

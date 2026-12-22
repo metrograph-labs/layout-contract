@@ -1,3 +1,4 @@
+import { anchorProblems, countAnchorBreaks } from "./anchor.ts";
 import {
   boundsOf,
   convexCorners,
@@ -438,6 +439,11 @@ export interface PackHard {
    * `packHard` gives it only when a box of the input has `resize` or a placement has `w`, `h` or `shape`. Thus the counts of the other inputs do not change.
    */
   readonly "size-kept"?: number;
+  /**
+   * The count of the boxes that do not keep their side anchor (`countAnchorBreaks`).
+   * `packHard` gives it only when a box of the input has `anchor`. Thus the counts of the other inputs do not change.
+   */
+  readonly "anchor-kept"?: number;
 }
 
 /**
@@ -651,6 +657,7 @@ export function countResizeBreaks(input: LayoutInput, output: PackOutput): numbe
  * A locked box without a position in the input is a bad input, not a break. `checkInput` finds it.
  * Another box without a placement that is not in `overflow` breaks `complete`.
  * `size-kept` is in the result only when a box has `resize` or a placement has `w`, `h` or `shape` (`countResizeBreaks`).
+ * `anchor-kept` is in the result only when a box has `anchor` (`countAnchorBreaks`).
  *
  * `options` goes to `countOutside` for `in-container`.
  */
@@ -681,6 +688,7 @@ export function packHard(input: LayoutInput, output: PackOutput, tolerance: numb
     "locked-kept": lockedMoved,
     complete: incomplete,
     ...(resizes(input, output) ? { "size-kept": countResizeBreaks(input, output) } : {}),
+    ...(input.boxes.some((b) => b.anchor !== undefined) ? { "anchor-kept": countAnchorBreaks(input, output) } : {}),
   };
 }
 
@@ -695,7 +703,7 @@ function resizes(input: LayoutInput, output: PackOutput): boolean {
  * In `pairGaps`, an unknown box, a pair of one box, a repeated pair in either order, a bad `gap` and bad `lanes` are problems.
  * A port with `along` and no `side`, with `x` or `y`, or with a value outside [0, 1] is a problem.
  *
- * A bad `resize` is a problem (`resizeProblems`).
+ * A bad `resize` is a problem (`resizeProblems`), and a bad `anchor` is a problem (`anchorProblems`).
  */
 export function checkInput(input: LayoutInput): readonly string[] {
   const problems: string[] = [];
@@ -714,7 +722,7 @@ export function checkInput(input: LayoutInput): readonly string[] {
   for (const edge of input.edges ?? []) {
     if (!ids.has(edge.source) || !ids.has(edge.target)) problems.push(`edge ${edge.id}: a box of the edge is not in the input`);
   }
-  problems.push(...pairGapProblems(input.pairGaps, ids));
+  problems.push(...pairGapProblems(input.pairGaps, ids), ...anchorProblems(input));
   return problems;
 }
 
