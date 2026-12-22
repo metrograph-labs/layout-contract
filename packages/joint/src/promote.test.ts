@@ -128,6 +128,36 @@ describe("promoteConfigs", () => {
     expect(promoteConfigs(records, INPUTS, rows, incumbent).rows[1]!.passed).toBe(false);
   });
 
+  it("counts each pair of seeds of the A/A spread and gives the seeds of the inputs", () => {
+    const report = promoteConfigs(records, INPUTS, rows, incumbent);
+    expect(report.aa.pairs).toBe(10);
+    expect(report.seeds).toEqual(PROMOTE_SEEDS);
+  });
+
+  it("passes no config on one seed, because the A/A spread has no pair", () => {
+    const one = INPUTS.filter((i) => i.seed === 7);
+    const report = promoteConfigs(records, one, rows, incumbent);
+    expect(report.seeds).toEqual([7]);
+    expect(report.aa).toMatchObject({ pairs: 0, score: 0 });
+    expect(report.rows[0]!.compare?.mean).toBeGreaterThan(0);
+    expect(report.rows[0]!.overAa).toBe(false);
+    expect(report.passed).toEqual([]);
+    expect(promoteMarkdown(report)).toContain("over 0 of 10 pairs of seeds. That is no read");
+  });
+
+  it("counts no pair for a seed on which the incumbent lost each record", () => {
+    const lost = records.filter((r) => !(r.strategy === incumbent && r.seed === 11));
+    const report = promoteConfigs(lost, INPUTS, rows, incumbent);
+    expect(report.aa.pairs).toBe(6);
+    expect(report.rows[0]!.overAa).toBe(false);
+  });
+
+  it("refuses an input with a seed outside the test", () => {
+    const old = { ...INPUTS[0]!, id: "joint-v2/rect-grid.f0.n0/s1", seed: 1 };
+    expect(() => promoteConfigs(records, [...INPUTS, old], rows, incumbent)).toThrow(RangeError);
+    expect(() => promoteConfigs(records, [...INPUTS, old], rows, incumbent)).toThrow("have the seeds 1.");
+  });
+
   it("gives a line of text for each config", () => {
     const text = promoteMarkdown(promoteConfigs(records, INPUTS, rows, incumbent));
     expect(text).toContain("of 2 pass");

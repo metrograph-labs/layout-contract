@@ -2065,7 +2065,7 @@ The pass rule has 5 parts, and it was fixed before the first run. A config passe
 4. The test reads each guard.
 5. The gain of the score is larger than the A/A spread of the score.
 
-The A/A spread compares the incumbent with itself. Only the seed changes between the two sides, and each difference is paired on its spec. The spread is the largest absolute mean difference over the 10 pairs of seeds. A gain under that spread is not a claim, because the incumbent moves that far with no change of config.
+The A/A spread compares the incumbent with itself. Only the seed changes between the two sides, and each difference is paired on its spec. The spread is the largest absolute mean difference over the 10 pairs of seeds. A gain under that spread is not a claim, because the incumbent moves that far with no change of config. With fewer than 10 pairs the spread is no read, and no config passes. An input with another seed stops the report with an error.
 
 The score is only the fill of the inputs that reach the floor. So the report also gives each config in the units of a reader, against the incumbent and the A/A spread of each measure. Those units are fill in points, crossings, overlaps and hard breaks, each as a mean for each layout.
 

@@ -37,12 +37,18 @@ describe("the no-read lines", () => {
     const report = {
       incumbent: "base",
       headlineInputs: 40,
+      aa: { pairs: 10, score: 0, units: {} },
       rows: [row("c1", 0, {}, []), row("c2", 2, null, ["g1"]), row("c3", 0, {}, ["g2"])],
     } as unknown as PromoteReport;
     expect(promoteNoReads(report, ["A"])).toEqual([
       "no read: the config c2 (label c2) against base: 2 of 40 headline inputs are incomplete, the score has no value, the guards g1 have no value. The CPU is A.",
       "no read: the config c3 (label c3) against base: the guards g2 have no value. The CPU is A.",
     ]);
+  });
+
+  it("gives a line for a promotion with too few pairs of seeds in the A/A spread", () => {
+    const report = { incumbent: "base", headlineInputs: 40, aa: { pairs: 3, score: 0, units: {} }, rows: [] } as unknown as PromoteReport;
+    expect(promoteNoReads(report, ["A"])).toEqual(["no read: the A/A spread of base has 3 of 10 pairs of seeds, so no config passes. The CPU is A."]);
   });
 
   it("gives a line for a Time row that cannot decide and a line for the skipped cases", () => {

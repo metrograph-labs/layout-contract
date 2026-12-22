@@ -2,7 +2,7 @@
 // A case that a gate cannot read is not a pass, also while the gate is a report only.
 import type { LayoutRecord } from "@mark1russell7/layout-contract";
 import { CONFIRM_GUARDS, type ConfirmReport } from "./confirm.ts";
-import type { PromoteReport } from "./promote.ts";
+import { PROMOTE_AA_PAIRS, type PromoteReport } from "./promote.ts";
 import type { JointTimeResult } from "./time-arms.ts";
 
 /** The count of names that a line gives before it gives only the count of the other names. */
@@ -47,13 +47,16 @@ export function confirmNoReads(report: ConfirmReport, cpus: readonly string[]): 
 }
 
 /**
- * This function gives the no-read lines of a promotion run, one line for each config with a no-read. A config has a no-read in three cases:
+ * This function gives the no-read lines of a promotion run. The first line tells that the A/A spread has too few pairs of seeds.
+ * Then each config with a no-read has one line. A config has a no-read in three cases:
  * - A headline input has no value of the config or of the incumbent.
  * - The score of the config has no value.
  * - A guard of the config has no value.
  */
 export function promoteNoReads(report: PromoteReport, cpus: readonly string[]): string[] {
-  return report.rows.flatMap((row) => {
+  const { pairs } = report.aa;
+  const aa = pairs < PROMOTE_AA_PAIRS ? [line(`the A/A spread of ${report.incumbent} has ${pairs} of ${PROMOTE_AA_PAIRS} pairs of seeds, so no config passes. ${cpuText(cpus)}`)] : [];
+  const configs = report.rows.flatMap((row) => {
     const parts = [
       ...(row.incomplete > 0 ? [`${row.incomplete} of ${report.headlineInputs} headline inputs are incomplete`] : []),
       ...(row.compare === null ? ["the score has no value"] : []),
@@ -61,6 +64,7 @@ export function promoteNoReads(report: PromoteReport, cpus: readonly string[]): 
     ];
     return parts.length === 0 ? [] : [line(`the config ${row.config} (${row.label}) against ${report.incumbent}: ${parts.join(", ")}. ${cpuText(cpus)}`)];
   });
+  return [...aa, ...configs];
 }
 
 /**
