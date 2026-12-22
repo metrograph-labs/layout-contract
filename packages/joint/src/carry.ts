@@ -210,20 +210,29 @@ export function codeAuditSeed(code: CodeChange): string {
  */
 export function codeAuditSample(records: readonly LayoutRecord[], code: CodeChange): string[] {
   const byKey = new Map(records.map((r) => [doneKey(r.input, r.strategy), r]));
-  const sorted = [...byKey.keys()].sort();
-  const rng = random(codeAuditSeed(code));
+  const least = (_: number, all: number): number => Math.max(AUDIT_LEAST, Math.ceil(AUDIT_SHARE * all));
+  return strataSample([...byKey.keys()], (key) => auditStrata(byKey.get(key)!), least, codeAuditSeed(code)).sort();
+}
+
+/**
+ * This function gives a seeded sample of keys that covers each stratum. First, it takes each key with a stratum that has no key yet, in a seeded order.
+ * Then it takes a seeded sample of the other keys. `more` gives the size of this sample from the count of the first part and the count of all keys.
+ */
+export function strataSample(keys: readonly string[], strataOf: (key: string) => readonly string[], more: (picked: number, all: number) => number, seed: number | string): string[] {
+  const sorted = [...keys].sort();
+  const rng = random(seed);
   const covered = new Set<string>();
   const picked = new Set<string>();
   for (const key of rng.shuffle(sorted)) {
-    const strata = auditStrata(byKey.get(key)!);
+    const strata = strataOf(key);
     if (strata.every((s) => covered.has(s))) continue;
     for (const s of strata) covered.add(s);
     picked.add(key);
   }
   const rest = sorted.filter((key) => !picked.has(key));
-  const count = Math.min(rest.length, Math.max(AUDIT_LEAST, Math.ceil(AUDIT_SHARE * sorted.length)));
+  const count = Math.max(0, Math.min(rest.length, more(picked.size, sorted.length)));
   for (const key of rng.sample(rest, count)) picked.add(key);
-  return [...picked].sort();
+  return [...picked];
 }
 
 /** The least count of the pairs of an audit. */

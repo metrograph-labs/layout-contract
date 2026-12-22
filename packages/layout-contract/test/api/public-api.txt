@@ -21,6 +21,8 @@ BoxNode: build/index.d.ts#BoxNode
 CELL_MEASURE_SUFFIXES: build/index.d.ts#CELL_MEASURE_SUFFIXES
 CELL_SOURCE: build/index.d.ts#CELL_SOURCE
 CIRCLE_SCATTERED: build/index.d.ts#CIRCLE_SCATTERED
+CLARITY_OBJECTIVE: build/index.d.ts#CLARITY_OBJECTIVE
+CONTRACT_SOURCE: build/index.d.ts#CONTRACT_SOURCE
 CORPUS_DIMENSIONS: build/index.d.ts#CORPUS_DIMENSIONS
 CORPUS_MANIFEST_SCHEMA: build/index.d.ts#CORPUS_MANIFEST_SCHEMA
 CURVE_MAX_SIDE: build/index.d.ts#CURVE_MAX_SIDE
@@ -62,6 +64,9 @@ type DeclaredStrategy: @mark1russell7/strategy-space#DeclaredStrategy (external)
 Declares: build/measures.chunk.d.ts#Declares
 DimensionValues: build/index.d.ts#DimensionValues
 Direction: build/measures.chunk.d.ts#Direction
+Drawing: build/index.d.ts#Drawing
+DrawnBox: build/index.d.ts#DrawnBox
+DrawnEdge: build/index.d.ts#DrawnEdge
 EDGES_STEP: build/index.d.ts#EDGES_STEP
 EDGE_DENSITY: build/index.d.ts#EDGE_DENSITY
 EDGE_KEY_STEP: build/index.d.ts#EDGE_KEY_STEP
@@ -97,11 +102,14 @@ type GridOptions: @mark1russell7/strategy-space#GridOptions (external)
 GridPoint: build/index.d.ts#GridPoint
 GridSearch: build/index.d.ts#GridSearch
 HARD_RULE_VERSION: build/index.d.ts#HARD_RULE_VERSION
+HIGHLIGHT_OBJECTIVE: build/index.d.ts#HIGHLIGHT_OBJECTIVE
 HILBERT_CURVE: build/index.d.ts#HILBERT_CURVE
 HILBERT_PATTERN: build/index.d.ts#HILBERT_PATTERN
 HashOptions: build/index.d.ts#HashOptions
 HeldOut: build/index.d.ts#HeldOut
+INTERACTION_STATES: build/index.d.ts#INTERACTION_STATES
 INVALIDATED_FIELD: build/index.d.ts#INVALIDATED_FIELD
+InteractionState: build/index.d.ts#InteractionState
 Item: build/measures.chunk.d.ts#Item
 JOINT_MEASURES: build/measures.chunk.d.ts#JOINT_MEASURES
 JOINT_MOVED_MIN: build/measures.chunk.d.ts#JOINT_MOVED_MIN
@@ -113,6 +121,7 @@ LABEL_ALIGNS: build/index.d.ts#LABEL_ALIGNS
 LabelAlign: build/index.d.ts#LabelAlign
 LayoutBox: build/measures.chunk.d.ts#LayoutBox
 LayoutCell: build/measures.chunk.d.ts#LayoutCell
+LayoutChoice: build/index.d.ts#LayoutChoice
 LayoutContainer: build/measures.chunk.d.ts#LayoutContainer
 LayoutEdge: build/measures.chunk.d.ts#LayoutEdge
 LayoutFrame: build/index.d.ts#LayoutFrame
@@ -121,6 +130,9 @@ LayoutInput: build/measures.chunk.d.ts#LayoutInput
 LayoutPicture: build/index.d.ts#LayoutPicture
 LayoutRecord: build/index.d.ts#LayoutRecord
 LeaderRead: build/index.d.ts#LeaderRead
+LearnOptions: build/index.d.ts#LearnOptions
+LearnedWeight: build/index.d.ts#LearnedWeight
+LearnedWeights: build/index.d.ts#LearnedWeights
 type ListItem: @mark1russell7/strategy-space#ListItem (external)
 MAX_ASPECT: build/index.d.ts#MAX_ASPECT
 MAX_SIDE_SHARE: build/index.d.ts#MAX_SIDE_SHARE
@@ -142,21 +154,35 @@ MemberBudget: build/index.d.ts#MemberBudget
 type MemberRule: @mark1russell7/strategy-space#MemberRule (external)
 MemberStatus: build/index.d.ts#MemberStatus
 MemberTrace: build/index.d.ts#MemberTrace
+NEAT_OBJECTIVES: build/index.d.ts#NEAT_OBJECTIVES
 NODE_POSITIONS_DIMENSION: build/index.d.ts#NODE_POSITIONS_DIMENSION
+NODE_QUANTILE: build/index.d.ts#NODE_QUANTILE
 NOISE_KINDS: build/index.d.ts#NOISE_KINDS
 NO_FINITE_RANGE: build/index.d.ts#NO_FINITE_RANGE
 NO_ROTATION3: build/index.d.ts#NO_ROTATION3
 NO_SPREAD: build/index.d.ts#NO_SPREAD
 NO_TRANSFORM3: build/index.d.ts#NO_TRANSFORM3
 NO_UNIT: build/index.d.ts#NO_UNIT
+NeatId: build/index.d.ts#NeatId
+NextChoice: build/index.d.ts#NextChoice
+NextChoiceOptions: build/index.d.ts#NextChoiceOptions
 type NoDefault: @mark1russell7/strategy-space#NoDefault (external)
 type NoDefaultReason: @mark1russell7/strategy-space#NoDefaultReason (external)
+NodeReading: build/index.d.ts#NodeReading
 NoiseKind: build/index.d.ts#NoiseKind
 type NumberOption: @mark1russell7/strategy-space#NumberOption (external)
+OBJECTIVE_SCHEMA: build/index.d.ts#OBJECTIVE_SCHEMA
 ORIGIN3: build/index.d.ts#ORIGIN3
 OUTPUT_CLASS_MIN_INPUTS: build/index.d.ts#OUTPUT_CLASS_MIN_INPUTS
 OUTPUT_GRID_PROPERTIES: build/index.d.ts#OUTPUT_GRID_PROPERTIES
 OUTPUT_NEAR_WHOLE: build/index.d.ts#OUTPUT_NEAR_WHOLE
+Objective: build/index.d.ts#Objective
+ObjectiveAgreement: build/index.d.ts#ObjectiveAgreement
+ObjectiveCandidate: build/index.d.ts#ObjectiveCandidate
+ObjectiveLeader: build/index.d.ts#ObjectiveLeader
+ObjectiveRank: build/index.d.ts#ObjectiveRank
+ObjectiveTerm: build/index.d.ts#ObjectiveTerm
+ObjectiveTier: build/index.d.ts#ObjectiveTier
 Obstacle: build/measures.chunk.d.ts#Obstacle
 type OptionDeclaration: @mark1russell7/strategy-space#OptionDeclaration (external)
 type OptionIssue: @mark1russell7/strategy-space#OptionIssue (external)
@@ -165,6 +191,8 @@ type OptionScale: @mark1russell7/strategy-space#OptionScale (external)
 type OptionSchema: @mark1russell7/strategy-space#OptionSchema (external)
 type OptionSetting: @mark1russell7/strategy-space#OptionSetting (external)
 type OptionSupports: @mark1russell7/strategy-space#OptionSupports (external)
+OrbitBox: build/index.d.ts#OrbitBox
+OrbitIntrusion: build/index.d.ts#OrbitIntrusion
 OutputEvidence: build/index.d.ts#OutputEvidence
 OutputGridClass: build/index.d.ts#OutputGridClass
 OutputGridCounts: build/index.d.ts#OutputGridCounts
@@ -247,6 +275,7 @@ SQUARE_COMPACTNESS: build/index.d.ts#SQUARE_COMPACTNESS
 STRATEGY_CATALOG_SCHEMA: build/index.d.ts#STRATEGY_CATALOG_SCHEMA
 STRATEGY_CATALOG_SCHEMAS: build/index.d.ts#STRATEGY_CATALOG_SCHEMAS
 STRATEGY_SPACE_SCHEMA: @mark1russell7/strategy-space#STRATEGY_SPACE_SCHEMA (external)
+STRUCTURE_MEASURES: build/index.d.ts#STRUCTURE_MEASURES
 type SampleOptions: @mark1russell7/strategy-space#SampleOptions (external)
 SelectCandidate: build/index.d.ts#SelectCandidate
 SelectLevel: build/index.d.ts#SelectLevel
@@ -291,6 +320,7 @@ StrategyInfo: build/index.d.ts#StrategyInfo
 StrategyKind: build/index.d.ts#StrategyKind
 StrategyMember: build/index.d.ts#StrategyMember
 type StrategySpace: @mark1russell7/strategy-space#StrategySpace (external)
+StructureMeasureId: build/index.d.ts#StructureMeasureId
 SupportProbe: build/index.d.ts#SupportProbe
 SupportedRange: build/index.d.ts#SupportedRange
 SupportedValues: build/index.d.ts#SupportedValues
@@ -299,6 +329,8 @@ SurveyFindings: build/index.d.ts#SurveyFindings
 SurveyMeasure: build/index.d.ts#SurveyMeasure
 SurveySource: build/index.d.ts#SurveySource
 type SweepOptions: @mark1russell7/strategy-space#SweepOptions (external)
+TIER_COMBINES: build/index.d.ts#TIER_COMBINES
+TierCombine: build/index.d.ts#TierCombine
 Tolerance: build/index.d.ts#Tolerance
 Transform3: build/index.d.ts#Transform3
 TwinConflict: build/index.d.ts#TwinConflict
@@ -320,6 +352,7 @@ VerdictResult: build/index.d.ts#VerdictResult
 VerdictScope: build/index.d.ts#VerdictScope
 VerdictSide: build/index.d.ts#VerdictSide
 VerdictSignTest: build/index.d.ts#VerdictSignTest
+WORST_MEAN_PART: build/index.d.ts#WORST_MEAN_PART
 WeeksProof: build/index.d.ts#WeeksProof
 addPoints3: build/index.d.ts#addPoints3
 anchorPoint: build/index.d.ts#anchorPoint
@@ -337,6 +370,8 @@ box3Volume: build/index.d.ts#box3Volume
 boxArea: build/measures.chunk.d.ts#boxArea
 boxCenterDistance: build/measures.chunk.d.ts#boxCenterDistance
 boxTree: build/index.d.ts#boxTree
+bundlePurity: build/index.d.ts#bundlePurity
+candidateOfRecord: build/index.d.ts#candidateOfRecord
 canonicalConfig: @mark1russell7/strategy-space#canonicalConfig (external)
 canonicalInput: build/measures.chunk.d.ts#canonicalInput
 canonicalJson: build/index.d.ts#canonicalJson
@@ -409,6 +444,7 @@ dimensionUnit: build/index.d.ts#dimensionUnit
 distance3: build/index.d.ts#distance3
 documentHash: build/index.d.ts#documentHash
 dot3: build/index.d.ts#dot3
+drawingOf: build/index.d.ts#drawingOf
 dropIndex: build/measures.chunk.d.ts#dropIndex
 edgeKeyStep: build/index.d.ts#edgeKeyStep
 edgeStep: build/index.d.ts#edgeStep
@@ -427,8 +463,10 @@ frameAt: build/index.d.ts#frameAt
 frameDifference: build/index.d.ts#frameDifference
 frameMove: build/index.d.ts#frameMove
 frameOf: build/index.d.ts#frameOf
+groupSilhouette: build/index.d.ts#groupSilhouette
 grow: build/measures.chunk.d.ts#grow
 hardRuleOf: build/index.d.ts#hardRuleOf
+highlightMeasures: build/index.d.ts#highlightMeasures
 hilbertCell: build/index.d.ts#hilbertCell
 hilbertIndex: build/index.d.ts#hilbertIndex
 inSight: build/index.d.ts#inSight
@@ -439,6 +477,8 @@ inverseTransform3: build/index.d.ts#inverseTransform3
 isShapeKind: build/measures.chunk.d.ts#isShapeKind
 itemShapeOf: build/measures.chunk.d.ts#itemShapeOf
 joinConfigs: @mark1russell7/strategy-space#joinConfigs (external)
+learnWeights: build/index.d.ts#learnWeights
+learnedTier: build/index.d.ts#learnedTier
 leaveOneSeedOut: build/measures.chunk.d.ts#leaveOneSeedOut
 length3: build/index.d.ts#length3
 levelsOf: build/index.d.ts#levelsOf
@@ -448,6 +488,8 @@ locateOnPolyline: build/measures.chunk.d.ts#locateOnPolyline
 manifestText: build/index.d.ts#manifestText
 marginSides: build/measures.chunk.d.ts#marginSides
 measureEntry: build/index.d.ts#measureEntry
+measureKey: build/index.d.ts#measureKey
+medianGap: build/index.d.ts#medianGap
 minEffectOf: build/measures.chunk.d.ts#minEffectOf
 mooreCell: build/index.d.ts#mooreCell
 mooreIndex: build/index.d.ts#mooreIndex
@@ -458,10 +500,17 @@ nameAfterStage: build/index.d.ts#nameAfterStage
 nearestGaps: build/index.d.ts#nearestGaps
 nearestOnSegment: build/measures.chunk.d.ts#nearestOnSegment
 nearestShare: build/measures.chunk.d.ts#nearestShare
+neighborsKept: build/index.d.ts#neighborsKept
+nextChoice: build/index.d.ts#nextChoice
+nodeReadings: build/index.d.ts#nodeReadings
 normalizeMeasure: build/index.d.ts#normalizeMeasure
 normalizeRotation3: build/index.d.ts#normalizeRotation3
+objectiveAgreement: build/index.d.ts#objectiveAgreement
+objectiveLeaders: build/index.d.ts#objectiveLeaders
+objectiveProblems: build/index.d.ts#objectiveProblems
 optionDefaults: @mark1russell7/strategy-space#optionDefaults (external)
 optionIssue: @mark1russell7/strategy-space#optionIssue (external)
+orbitIntrusion: build/index.d.ts#orbitIntrusion
 outputGridClass: build/index.d.ts#outputGridClass
 outputGroups: build/index.d.ts#outputGroups
 outputHash: build/index.d.ts#outputHash
@@ -508,6 +557,7 @@ probeHash: build/index.d.ts#probeHash
 procrustesOf: build/index.d.ts#procrustesOf
 productSpace: @mark1russell7/strategy-space#productSpace (external)
 randomInt: build/index.d.ts#randomInt
+rankByObjective: build/index.d.ts#rankByObjective
 rectCenter: build/measures.chunk.d.ts#rectCenter
 rectInRegion: build/index.d.ts#rectInRegion
 rectPolylineDistance: build/measures.chunk.d.ts#rectPolylineDistance
@@ -553,7 +603,9 @@ splitFolds: build/measures.chunk.d.ts#splitFolds
 spreadBoxes: build/index.d.ts#spreadBoxes
 stepRandom: build/index.d.ts#stepRandom
 straightenWalk: build/index.d.ts#straightenWalk
+structureMeasures: build/index.d.ts#structureMeasures
 subtractPoints3: build/index.d.ts#subtractPoints3
+surveyEntries: build/index.d.ts#surveyEntries
 surveyFindings: build/index.d.ts#surveyFindings
 sweepGrid: @mark1russell7/strategy-space#sweepGrid (external)
 sweepOf: @mark1russell7/strategy-space#sweepOf (external)
@@ -578,6 +630,8 @@ turnSide: build/index.d.ts#turnSide
 unitFault: build/index.d.ts#unitFault
 verdict: build/index.d.ts#verdict
 walkCells: build/index.d.ts#walkCells
+withOrbitCost: build/index.d.ts#withOrbitCost
+withOrbits: build/index.d.ts#withOrbits
 writeStrategyCatalog: build/index.d.ts#writeStrategyCatalog
 
 ## ./text (build/text.d.ts): names
@@ -681,6 +735,12 @@ export declare const CELL_SOURCE = "@mark1russell7/layout-contract";
 
 ### build/index.d.ts#CIRCLE_SCATTERED
 export declare const CIRCLE_SCATTERED: CorpusFamily<LayoutInput>;
+
+### build/index.d.ts#CLARITY_OBJECTIVE
+export declare const CLARITY_OBJECTIVE: Objective;
+
+### build/index.d.ts#CONTRACT_SOURCE
+export declare const CONTRACT_SOURCE = "@mark1russell7/layout-contract";
 
 ### build/index.d.ts#CORPUS_DIMENSIONS
 export declare const CORPUS_DIMENSIONS: Readonly<Record<string, CorpusDimension>>;
@@ -896,6 +956,25 @@ export declare const DEFAULT_TOLERANCE: Tolerance;
 ### build/index.d.ts#DimensionValues
 export type DimensionValues = Readonly<Record<string, ParamValue>>;
 
+### build/index.d.ts#Drawing
+export interface Drawing {
+  readonly boxes: readonly DrawnBox[];
+  readonly edges: readonly DrawnEdge[];
+}
+
+### build/index.d.ts#DrawnBox
+export interface DrawnBox extends OrbitBox {
+  readonly group?: string;
+}
+
+### build/index.d.ts#DrawnEdge
+export interface DrawnEdge {
+  readonly id: string;
+  readonly source: string;
+  readonly target: string;
+  readonly points: readonly Point[];
+}
+
 ### build/index.d.ts#EDGES_STEP
 export declare const EDGES_STEP: CorpusStep;
 
@@ -943,6 +1022,7 @@ export interface EntryFacts {
   readonly noise?: NoiseKind;
   readonly normalize?: MeasureNormalize;
   readonly cost?: CostOrder;
+  readonly states?: readonly InteractionState[];
   readonly planned?: string;
 }
 
@@ -1044,6 +1124,9 @@ export interface GridSearch {
 ### build/index.d.ts#HARD_RULE_VERSION
 export declare const HARD_RULE_VERSION = 4;
 
+### build/index.d.ts#HIGHLIGHT_OBJECTIVE
+export declare const HIGHLIGHT_OBJECTIVE: Objective;
+
 ### build/index.d.ts#HILBERT_CURVE
 export declare const HILBERT_CURVE: CurveSpec;
 
@@ -1059,8 +1142,14 @@ export interface HashOptions {
 ### build/index.d.ts#HeldOut
 export type HeldOut = number | "all";
 
+### build/index.d.ts#INTERACTION_STATES
+export declare const INTERACTION_STATES: readonly InteractionState[];
+
 ### build/index.d.ts#INVALIDATED_FIELD
 export declare const INVALIDATED_FIELD = "invalidated";
+
+### build/index.d.ts#InteractionState
+export type InteractionState = "highlight";
 
 ### build/index.d.ts#JOINT_SOURCE
 export declare const JOINT_SOURCE = "@layout-contract/joint";
@@ -1073,6 +1162,13 @@ export declare const LABEL_ALIGNS: readonly ["left", "center", "right"];
 
 ### build/index.d.ts#LabelAlign
 export type LabelAlign = (typeof LABEL_ALIGNS)[number];
+
+### build/index.d.ts#LayoutChoice
+export interface LayoutChoice {
+  readonly a: ObjectiveCandidate;
+  readonly b: ObjectiveCandidate;
+  readonly picked: "a" | "b" | "tie";
+}
 
 ### build/index.d.ts#LayoutFrame
 export interface LayoutFrame {
@@ -1133,6 +1229,31 @@ export interface LeaderRead {
   readonly leader: string;
 }
 
+### build/index.d.ts#LearnOptions
+export interface LearnOptions {
+  readonly priorSd?: number;
+}
+
+### build/index.d.ts#LearnedWeight
+export interface LearnedWeight {
+  readonly term: ObjectiveTerm;
+  readonly weight: number;
+  readonly strength: number;
+  readonly se: number;
+  readonly low: number;
+  readonly high: number;
+  readonly told: number;
+}
+
+### build/index.d.ts#LearnedWeights
+export interface LearnedWeights {
+  readonly weights: readonly LearnedWeight[];
+  readonly used: number;
+  readonly agreed: number;
+  readonly against: number;
+  readonly silent: number;
+}
+
 ### build/index.d.ts#MAX_ASPECT
 export declare const MAX_ASPECT = 16;
 
@@ -1179,6 +1300,7 @@ export interface MeasureEntry<Id extends string = string> extends MeasureSpec<Id
   readonly noise: NoiseKind;
   readonly normalize: MeasureNormalize;
   readonly cost?: CostOrder;
+  readonly states?: readonly InteractionState[];
   readonly planned?: string;
 }
 
@@ -1228,8 +1350,14 @@ export interface MemberTrace {
   readonly error?: string;
 }
 
+### build/index.d.ts#NEAT_OBJECTIVES
+export declare const NEAT_OBJECTIVES: readonly Objective[];
+
 ### build/index.d.ts#NODE_POSITIONS_DIMENSION
 export declare const NODE_POSITIONS_DIMENSION = "nodePositions";
+
+### build/index.d.ts#NODE_QUANTILE
+export declare const NODE_QUANTILE = .95;
 
 ### build/index.d.ts#NOISE_KINDS
 export declare const NOISE_KINDS: readonly NoiseKind[];
@@ -1249,8 +1377,41 @@ export declare const NO_TRANSFORM3: Transform3;
 ### build/index.d.ts#NO_UNIT
 export declare const NO_UNIT = "no unit";
 
+### build/index.d.ts#NeatId
+export type NeatId = "neat-ink" | "neat-crossings" | "neat-clearance";
+
+### build/index.d.ts#NextChoice
+export interface NextChoice {
+  readonly a: number;
+  readonly b: number;
+  readonly terms: readonly [number, number];
+}
+
+### build/index.d.ts#NextChoiceOptions
+export interface NextChoiceOptions {
+  readonly seed: number;
+  readonly asked?: (a: number, b: number) => boolean;
+}
+
+### build/index.d.ts#NodeReading
+export interface NodeReading {
+  readonly id: string;
+  readonly degree: number;
+  readonly crossings: number;
+  readonly ink: number;
+  readonly angle: number | undefined;
+  readonly shared: number;
+  readonly highlight: {
+    readonly crossings: number;
+    readonly shared: number;
+  };
+}
+
 ### build/index.d.ts#NoiseKind
 export type NoiseKind = "exact" | "sampled" | "timed";
+
+### build/index.d.ts#OBJECTIVE_SCHEMA
+export declare const OBJECTIVE_SCHEMA = "layout-objective/1";
 
 ### build/index.d.ts#ORIGIN3
 export declare const ORIGIN3: Point3;
@@ -1263,6 +1424,74 @@ export declare const OUTPUT_GRID_PROPERTIES: readonly string[];
 
 ### build/index.d.ts#OUTPUT_NEAR_WHOLE
 export declare const OUTPUT_NEAR_WHOLE = 1e-9;
+
+### build/index.d.ts#Objective
+export interface Objective {
+  readonly schema: typeof OBJECTIVE_SCHEMA;
+  readonly id: string;
+  readonly state?: InteractionState;
+  readonly tiers: readonly ObjectiveTier[];
+}
+
+### build/index.d.ts#ObjectiveAgreement
+export interface ObjectiveAgreement {
+  readonly agree: number;
+  readonly disagree: number;
+  readonly ties: number;
+  readonly share: number | undefined;
+  readonly low: number;
+  readonly high: number;
+}
+
+### build/index.d.ts#ObjectiveCandidate
+export interface ObjectiveCandidate {
+  readonly measures: Readonly<Record<string, number>>;
+  readonly hard?: number;
+  readonly skipped?: string;
+}
+
+### build/index.d.ts#ObjectiveLeader
+export interface ObjectiveLeader {
+  readonly objective: string;
+  readonly index: number | undefined;
+  readonly equal: readonly number[];
+}
+
+### build/index.d.ts#ObjectiveRank
+export interface ObjectiveRank {
+  readonly index: number;
+  readonly rank: number | undefined;
+  readonly hard: number;
+  readonly losses: readonly number[];
+  readonly missing: readonly string[];
+}
+
+### build/index.d.ts#ObjectiveTerm
+export interface ObjectiveTerm {
+  readonly measure: string;
+  readonly weight?: number;
+  readonly target?: number;
+  readonly half?: number;
+  readonly state?: InteractionState;
+}
+
+### build/index.d.ts#ObjectiveTier
+export interface ObjectiveTier {
+  readonly terms: readonly ObjectiveTerm[];
+  readonly combine?: TierCombine;
+  readonly tolerance?: number;
+}
+
+### build/index.d.ts#OrbitBox
+export interface OrbitBox extends PlacedBox {
+  readonly orbit?: Margin;
+}
+
+### build/index.d.ts#OrbitIntrusion
+export interface OrbitIntrusion {
+  readonly boxes: number;
+  readonly lines: number;
+}
 
 ### build/index.d.ts#OutputEvidence
 export interface OutputEvidence {
@@ -1648,6 +1877,9 @@ export declare const STRATEGY_CATALOG_SCHEMA = "strategy-catalog/4";
 ### build/index.d.ts#STRATEGY_CATALOG_SCHEMAS
 export declare const STRATEGY_CATALOG_SCHEMAS: readonly ["strategy-catalog/1", "strategy-catalog/2", "strategy-catalog/3", "strategy-catalog/4"];
 
+### build/index.d.ts#STRUCTURE_MEASURES
+export declare const STRUCTURE_MEASURES: readonly MeasureEntry<StructureMeasureId>[];
+
 ### build/index.d.ts#SelectCandidate
 export interface SelectCandidate {
   readonly id: string;
@@ -1765,6 +1997,9 @@ export interface StrategyMember {
   readonly id?: string;
 }
 
+### build/index.d.ts#StructureMeasureId
+export type StructureMeasureId = "structure.groups.silhouette" | "structure.neighbors.kept" | "structure.bundle.purity" | "structure.node.crossings" | "structure.node.ink" | "structure.node.angle" | "structure.node.shared" | "structure.orbit.boxes" | "structure.orbit.lines";
+
 ### build/index.d.ts#SupportProbe
 export interface SupportProbe {
   readonly field: string;
@@ -1806,6 +2041,7 @@ export interface SurveyMeasure {
   readonly family?: string;
   readonly min?: number;
   readonly max?: number | null;
+  readonly states?: readonly InteractionState[];
 }
 
 ### build/index.d.ts#SurveySource
@@ -1814,6 +2050,12 @@ export interface SurveySource {
   readonly version: string;
   readonly measures: readonly SurveyMeasure[];
 }
+
+### build/index.d.ts#TIER_COMBINES
+export declare const TIER_COMBINES: readonly TierCombine[];
+
+### build/index.d.ts#TierCombine
+export type TierCombine = "mean" | "worst";
 
 ### build/index.d.ts#Tolerance
 export interface Tolerance {
@@ -1934,6 +2176,9 @@ export interface VerdictSignTest {
   readonly p: number;
 }
 
+### build/index.d.ts#WORST_MEAN_PART
+export declare const WORST_MEAN_PART = .01;
+
 ### build/index.d.ts#WeeksProof
 export interface WeeksProof {
   readonly kind: "weeks";
@@ -1984,6 +2229,12 @@ export declare function box3Volume(box: Box3): number;
 
 ### build/index.d.ts#boxTree
 export declare function boxTree(boxes: readonly LayoutBox[]): BoxNode[];
+
+### build/index.d.ts#bundlePurity
+export declare function bundlePurity(drawing: Drawing): number;
+
+### build/index.d.ts#candidateOfRecord
+export declare function candidateOfRecord(record: Pick<LayoutRecord, "measures" | "hard" | "skipped">): ObjectiveCandidate;
 
 ### build/index.d.ts#canonicalJson
 export declare function canonicalJson(value: unknown): string;
@@ -2132,6 +2383,12 @@ export declare function documentHash(doc: object, options?: HashOptions): string
 ### build/index.d.ts#dot3
 export declare function dot3(a: Point3, b: Point3): number;
 
+### build/index.d.ts#drawingOf
+export declare function drawingOf(input: Pick<LayoutInput, "boxes" | "edges">, routes?: readonly {
+  readonly edge: string;
+  readonly points: readonly Point[];
+}[]): Drawing;
+
 ### build/index.d.ts#edgeKeyStep
 export declare function edgeKeyStep(input: LayoutInput, params: EdgeKeyParams, seed?: number): LayoutInput;
 
@@ -2180,8 +2437,14 @@ export declare function frameMove(a: LayoutFrame, b: LayoutFrame): number;
 ### build/index.d.ts#frameOf
 export declare function frameOf(boxes: readonly FrameSource[]): LayoutFrame;
 
+### build/index.d.ts#groupSilhouette
+export declare function groupSilhouette(boxes: readonly DrawnBox[]): number | undefined;
+
 ### build/index.d.ts#hardRuleOf
 export declare function hardRuleOf(record: Pick<LayoutRecord, "hardRule">): number;
+
+### build/index.d.ts#highlightMeasures
+export declare function highlightMeasures(drawing: Drawing, node?: string): Record<string, number>;
 
 ### build/index.d.ts#hilbertCell
 export declare function hilbertCell(index: number, side: number): [number, number];
@@ -2201,6 +2464,12 @@ export declare function inverseSymmetry(symmetry: CurveSymmetry): CurveSymmetry;
 ### build/index.d.ts#inverseTransform3
 export declare function inverseTransform3(transform: Transform3): Transform3;
 
+### build/index.d.ts#learnWeights
+export declare function learnWeights(choices: readonly LayoutChoice[], terms: readonly ObjectiveTerm[], registry: readonly MeasureEntry[], options?: LearnOptions): LearnedWeights;
+
+### build/index.d.ts#learnedTier
+export declare function learnedTier(learned: LearnedWeights): ObjectiveTier;
+
 ### build/index.d.ts#length3
 export declare function length3(vector: Point3): number;
 
@@ -2215,6 +2484,12 @@ export declare function manifestText(fields: readonly ManifestField[], options?:
 
 ### build/index.d.ts#measureEntry
 export declare function measureEntry<Id extends string>(spec: MeasureSpec<Id>, facts: EntryFacts): MeasureEntry<Id>;
+
+### build/index.d.ts#measureKey
+export declare function measureKey(id: string, state?: InteractionState): string;
+
+### build/index.d.ts#medianGap
+export declare function medianGap(boxes: readonly Rect[]): number;
 
 ### build/index.d.ts#mooreCell
 export declare function mooreCell(index: number, side: number): [number, number];
@@ -2237,11 +2512,36 @@ export declare function nameAfterStage(id: string): string;
 ### build/index.d.ts#nearestGaps
 export declare function nearestGaps(boxes: readonly Rect[]): number[];
 
+### build/index.d.ts#neighborsKept
+export declare function neighborsKept(drawing: Drawing): number | undefined;
+
+### build/index.d.ts#nextChoice
+export declare function nextChoice(candidates: readonly ObjectiveCandidate[], learned: LearnedWeights, registry: readonly MeasureEntry[], options: NextChoiceOptions): NextChoice | undefined;
+
+### build/index.d.ts#nodeReadings
+export declare function nodeReadings(drawing: Drawing): NodeReading[];
+
 ### build/index.d.ts#normalizeMeasure
 export declare function normalizeMeasure(value: number, entry: Pick<MeasureEntry, "id" | "direction" | "min" | "max" | "normalize" | "planned">): number | undefined;
 
 ### build/index.d.ts#normalizeRotation3
 export declare function normalizeRotation3(rotation: Rotation3): Rotation3;
+
+### build/index.d.ts#objectiveAgreement
+export declare function objectiveAgreement(choices: readonly LayoutChoice[], objective: Objective, registry: readonly MeasureEntry[]): ObjectiveAgreement;
+
+### build/index.d.ts#objectiveLeaders
+export declare function objectiveLeaders(candidates: readonly ObjectiveCandidate[], objectives: readonly Objective[], registry: readonly MeasureEntry[]): ObjectiveLeader[];
+
+### build/index.d.ts#objectiveProblems
+export declare function objectiveProblems(objective: Objective, registry: readonly MeasureEntry[]): string[];
+
+### build/index.d.ts#orbitIntrusion
+export declare function orbitIntrusion(boxes: readonly OrbitBox[], lines: readonly {
+  readonly source: string;
+  readonly target: string;
+  readonly points: readonly Point[];
+}[]): OrbitIntrusion | undefined;
 
 ### build/index.d.ts#outputGridClass
 export declare function outputGridClass(counts: OutputGridCounts): OutputGridClass;
@@ -2335,6 +2635,9 @@ export declare function procrustesOf(base: readonly PlacedBox[], next: readonly 
 ### build/index.d.ts#randomInt
 export declare function randomInt(r: () => number, lo: number, hi: number): number;
 
+### build/index.d.ts#rankByObjective
+export declare function rankByObjective(candidates: readonly ObjectiveCandidate[], objective: Objective, registry: readonly MeasureEntry[]): ObjectiveRank[];
+
 ### build/index.d.ts#rectInRegion
 export declare function rectInRegion(region: Region, rect: Rect): boolean;
 
@@ -2416,8 +2719,14 @@ export declare function stepRandom(seed: number, step: string): () => number;
 ### build/index.d.ts#straightenWalk
 export declare function straightenWalk(grid: CellGrid, points: readonly GridPoint[]): GridPoint[];
 
+### build/index.d.ts#structureMeasures
+export declare function structureMeasures(drawing: Drawing): Partial<Record<StructureMeasureId, number>>;
+
 ### build/index.d.ts#subtractPoints3
 export declare function subtractPoints3(a: Point3, b: Point3): Point3;
+
+### build/index.d.ts#surveyEntries
+export declare function surveyEntries(survey: MeasureSurvey, facts?: Readonly<Record<string, Omit<EntryFacts, "source">>>): MeasureEntry[];
 
 ### build/index.d.ts#surveyFindings
 export declare function surveyFindings(survey: MeasureSurvey): SurveyFindings;
@@ -2469,6 +2778,12 @@ export declare function verdict<R extends VerdictRecord>(records: Iterable<R>, o
 
 ### build/index.d.ts#walkCells
 export declare function walkCells(search: GridSearch, end: number): number[];
+
+### build/index.d.ts#withOrbitCost
+export declare function withOrbitCost(objective: Objective, weight?: number): Objective;
+
+### build/index.d.ts#withOrbits
+export declare function withOrbits(input: LayoutInput, orbit: Margin): LayoutInput;
 
 ### build/index.d.ts#writeStrategyCatalog
 export declare function writeStrategyCatalog(source: StrategyCatalogSource, version: string): string;
@@ -2562,6 +2877,7 @@ interface LayoutBox {
   readonly shapeKind?: ShapeKind;
   readonly ports?: readonly Port[];
   readonly margin?: Margin;
+  readonly orbit?: Margin;
   readonly turnable?: boolean;
   readonly resize?: Resize;
   readonly anchor?: BoxAnchor;

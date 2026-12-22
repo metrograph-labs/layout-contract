@@ -71,7 +71,8 @@ describe("the win regions", () => {
     expect(map.regions.some((r) => r.feature === "same")).toBe(false);
   });
 
-  it("does not call a lucky choice a win: 60 configs of noise give no win over the best single config", () => {
+  // The 10 maps take 2 s on a free computer, and more than 5 s on a CI runner that runs other tests at the same time.
+  it("does not call a lucky choice a win: 60 configs of noise give no win over the best single config", { timeout: 30_000 }, () => {
     const reads = Array.from({ length: 10 }, (_, k) => {
       const rng = random(k + 1);
       const scores = Object.fromEntries(["inc", ...Array.from({ length: 60 }, (_, c) => `c${c}`)].map((id) => [id, () => rng.normal(0.5, 0.1)]));

@@ -1,5 +1,6 @@
 // The step from the report.json of a joint benchmark run to the compact data file of the site.
 // scripts/joint-data.mjs starts it. Node runs this file with its type stripping, so it uses no TypeScript-only syntax.
+import { partsOfPair, type PairIdParts } from "@layout-contract/joint/pair-id";
 import { JOINT_SCHEMA, type JointCarry, type Baseline, type CellSummary, type CellView, type Compare, type Interval, type JointData, type PartBest, type RankRow } from "./data.ts";
 
 /** The rule and the cap of the headline cell (`docs/JOINT-BENCH.md`). */
@@ -40,14 +41,14 @@ function cellSummary(c: Obj): CellSummary {
 }
 
 /**
- * This function gives the best pair of each part of the pairs: the packer (`0`) or the router (`1`).
+ * This function gives the best pair of each part of the pairs: the packer (`pack`) or the router (`router`).
  * The best pair of a part is its first group in the ranking. Thus the order is the order of the ranking.
  */
-function bestOf(ranking: readonly RankRow[], side: 0 | 1): PartBest[] {
+function bestOf(ranking: readonly RankRow[], side: keyof PairIdParts): PartBest[] {
   const best = new Map<string, PartBest>();
   for (const row of [...ranking].sort((a, b) => a.rank - b.rank))
     for (const pair of row.members) {
-      const id = pair.split("+")[side]!;
+      const id = partsOfPair(pair)[side];
       if (!best.has(id)) best.set(id, { id, misses: row.misses, score: row.score, pair });
     }
   return [...best.values()];
@@ -84,8 +85,8 @@ function view(c: Obj, inputs: number): CellView {
     inputs,
     cell: cellSummary(c),
     ranking,
-    byPacker: bestOf(ranking, 0),
-    byRouter: bestOf(ranking, 1),
+    byPacker: bestOf(ranking, "pack"),
+    byRouter: bestOf(ranking, "router"),
     baselines: (c["baselines"] ?? (c["baseline"] ? [c["baseline"]] : [])).map(baseline),
     compare: (c["compare"] ?? []).map(compare),
   };

@@ -94,6 +94,12 @@ export interface LayoutBox {
   readonly ports?: readonly Port[];
   /** A ring around the box. No other box enters it. Only a route from a port of the box enters it, at a right angle. */
   readonly margin?: Margin;
+  /**
+   * The orbit: a soft ring around the box that stays mostly clear. Something can show in it, for example a notice or a panel.
+   * It is a wish and not a rule. A neighbour or a route can enter it, and `structure.orbit.boxes` and `structure.orbit.lines` measure that cost.
+   * An engine that does not know the field ignores it.
+   */
+  readonly orbit?: Margin;
   /** The packer can turn the box by 90 degrees. The output has the turned box and ports. */
   readonly turnable?: boolean;
   /** The packer can give the box another size in these bounds. The placement has the new size. Only a `rect` box without a shape can have it. */

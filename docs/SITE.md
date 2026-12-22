@@ -4,7 +4,7 @@ The project site is at <https://metrograph-labs.github.io/layout-contract/>. It 
 
 1. **Joint benchmark:** the headline cell of the latest result, the misses by router and by packer, the ranked pairs, the baselines and the stress cell.
 2. **Strategy space:** the schema `strategy-space/1`, and an interactive view of a space. Until an engine publishes its space, the view shows an example space.
-3. **Sweep coverage and efficacy maps:** the trend of the space coverage, from the branch `sweep-data`. Below it are the efficacy maps of the newest epoch with a map.
+3. **Sweep coverage and efficacy maps:** the trend of the space coverage, from the branch `sweep-data`. Below it are the efficacy maps of the newest epoch with a map, and the atlas of the joint space.
 4. **What's new:** a dated list of the work items, with their releases and pull requests.
 
 Each section with data shows the date and the source of its data.
@@ -45,13 +45,7 @@ The time `at` of `kpi.json` is the date of the oldest pair that the page shows, 
 
 A run can have rows of a packer and no result of it, because the run skipped each of its inputs. Such a packer does not count in `packers-measured`. The function `skippedPacks` of `src/data.ts` finds it: all its pairs are in one output group of different routers, with the score 0 on each input. The compare page gives it the tag "no input in the newest run". A list below the packers gives the reason and the last result.
 
-The packers `hole-degree`, `circle-quasi-physical` and `exact-strip` have no input in `joint-v2`, and the weekly run uses `joint-v2`. A short run on `joint-v3` at the engines of the weekly run gives them a result. Start the workflow with `corpus` set to `joint-v3`, `pair-budget` set to `5`, and these `pairs`:
-
-```text
-exact-strip+corners,exact-strip+portfolio,hole-degree+corners,hole-degree+portfolio,circle-quasi-physical+corners,circle-quasi-physical+portfolio
-```
-
-Then add its data file with `--short on` and `--corpus joint-v3`. The tag changes to "result on joint-v3", and the count includes the three packers.
+The packers `hole-degree`, `circle-quasi-physical` and `exact-strip` have no input in `joint-v2`, and the weekly run uses `joint-v2`. The shape run gives them a result on `joint-v3`. Then the tag changes to "result on joint-v3", and the count includes the three packers.
 
 The measure `coverage-shown` of `kpi.json` is 1 when the page shows a week view with its engine steps, and 0 when it does not. The build reads `sweep-data` at its start, as the page does, and the daily build reads it again. Its time is the latest night of the trend. A failed read gives a warning and no measure.
 
@@ -59,7 +53,7 @@ The measure `engines-current` of `kpi.json` counts the engines of the newest run
 
 The measure `engines-current-at-start` counts the engines that were at most 1 minor version behind npm at the start of the newest run. Its time is the start of the run, and a later release does not change it. It reads only runs that started on 2026-11-17 or later. An earlier run gives no measure, and no other value takes its place. The page shows the same count beside the count of minor versions between each engine and npm at the build. It also says that it does not know if those versions change the result, because a count of versions is not a size of error.
 
-The measure `routers-on-compare` counts the routers with a row in the newest joint run. Each one is a router or highway entry of the registry of the pinned `highways`. A router in a list of the site with no row does not count, because a list is not a comparison. A row of a router outside the registry, for example a member form of the portfolio, does not count. The measure `routers-keyed` gives the count of these registry entries, so a reader sees the count beside its denominator. The other families of the registry are parts of a router, so neither measure counts them.
+The measure `routers-on-compare` counts the routers with a row in the newest joint run. Each one is a router or highway entry of the registry of the pinned `highways`. A router in a list of the site with no row does not count, because a list is not a comparison. A row of a router outside the registry, for example a member form of the portfolio, does not count. The measure `routers-keyed` gives the count of these registry entries, so a reader sees the count beside its denominator. The other families of the registry are parts of a router, so neither measure counts them. A test refuses the stored runs when a strategy of the pinned engines has no result and no named exception (`coverageFaults`). It compares only an engine whose run has the pinned version.
 
 The compare page shows the same counts below its routers, for the packers and the routers. It gives the count of pairs of the cover run, and each denominator from the registry of the pinned engine. It also gives the engine versions of the run and of the site. A strategy with no row in the run is in a list with its reason. `src/run-counts.ts` makes these counts at build time from the same names as `kpi-sources.json`.
 
@@ -104,6 +98,25 @@ The rule is in `src/release-run.ts`, and `scripts/release-run.ts` reads its fact
 A run that failed also counts for the 24 hours. The next day gives the release a second try. The script prints the state of each engine, and it gives a warning for a release with no run after 3 days. A failed read of npm stops the script.
 
 The home page states the newest run that measured each of its records, next to the age of the data. A carry and a short run do not move that date.
+
+#### The shape run
+
+Some packers need a shape that the corpus of the weekly run does not have. The shape run is a short run on `joint-v3` with only these packers, each with the routers `corners` and `portfolio`. The workflow `release-run.yml` starts it when no release waits for a run. The rule is in `src/shape-run.ts`, and a run starts when each of these facts is true:
+
+- A packer has no result at the engines of the newest full run, and no shape run at these engines had it.
+- The lock file of main has the engines of the newest full run. A new engine release gets its full run first.
+- No run is active, and no shape run started in the last 24 hours.
+- No shape run ended with success on these engines. After 3 failed runs, the script gives a warning and starts no more runs.
+
+The list of the runs tells the kind of a run by its title. The field `run-name` of `joint-bench.yml` gives a run of some pairs the title "Joint bench, short run on" with its corpus. So a short run does not count as the run of a release.
+
+The script `data:weekly` also takes the newest shape run that ended with success. It reads the engines from the lock file of the commit of the run, and writes the data file with `--short on`. The stamps do not change. A run of other engines gives no file.
+
+The `corpus` of a shape run is `joint-v3`, and its `pair-budget` is `5`. A person can also start the workflow with these inputs. For the engines of packing 0.20.0, the pairs are:
+
+```text
+exact-strip+corners,exact-strip+portfolio,hole-degree+corners,hole-degree+portfolio,circle-quasi-physical+corners,circle-quasi-physical+portfolio
+```
 
 #### The check of the weekly run
 
@@ -194,6 +207,16 @@ Below the trend, `src/efficacy.ts` shows the file `epochs/<epoch>/efficacy.json`
 - The tables of the configs, of the fronts of each kind and of the profiles.
 - A chart of the effect of each feature value on one measure of one config. A list selects the fit.
 
+### The atlas of the joint space
+
+Below the maps, `src/atlas.ts` shows the file `epochs/<epoch>/atlas.json` of the branch `sweep-data`. `docs/ATLAS.md` has the method. The part has these elements:
+
+- The sentence of the result: the count of the solved regions, their share of the specs, and the longest lead of an open region.
+- The table of the regions. Each row has the leader, its margin, its confidence, the bound, the days of its lead and the proof of a solved region.
+- A chart of the effect of one change, and a chart of the share of each stage in the variance of the score.
+- The table of the strategies with their method, cost and guarantee. Each claim has its basis.
+- The response of one strategy to each feature value, next to the leader of the region. A list selects the strategy.
+
 The first nights of an epoch have no map. So the page looks back along the chain of the epochs, over at most `MAP_EPOCHS` (3) epochs. It tells when a map is of older engines. With no map in these epochs, the page tells that there is no map yet. A failed read or a file that the parser refuses shows its reason, and no older map hides it.
 
 ## The joint pages
@@ -208,6 +231,8 @@ A joint pair packs, routes, then packs again with more space for the lanes of th
 - `max` and `sides` are the lane pairs of L13. Their params are `passes`, `clearance`, `space` and `cap`.
 - `iter` is the iteration of L11, with the param `rounds`.
 - The option `none` of the playground sets no lane pass. It is not an option of the space, because the stage is optional.
+
+The control "Best by" of the compare page changes the objective of the order (`docs/OBJECTIVE.md`). The worker sends the record of each pair, so the page ranks the finished pairs again with no new run.
 
 The compare takes inputs of up to 100 boxes. The playground takes each input, and it shows a warning above 100 boxes.
 

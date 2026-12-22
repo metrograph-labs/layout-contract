@@ -9,7 +9,7 @@ import { pairSvg } from "./draw.ts";
 import { configOfState, formHtml, parseValue, stateOfConfig, type FormState } from "./form.ts";
 import { boxesOf, parsePicked, pickedText, pickerHtml, PRESETS, readPicker, refOf, shortId, type Picked } from "./inputs.ts";
 import { catalog } from "./joint-catalog.ts";
-import { crossingsText, type PairView, type RunJob, type WorkerMessage } from "./protocol.ts";
+import { crossingsText, throughText, type PairView, type RunJob, type WorkerMessage } from "./protocol.ts";
 import { RECIPES, type Recipe } from "./recipes.ts";
 import "./style.css";
 import { byId, esc, f3 } from "./ui.ts";
@@ -229,7 +229,7 @@ function renderResult(view: PairView, record: LayoutRecord): void {
       <div class="tiles">
         ${fact("<code>joint.fill</code>", m["joint.fill"] === undefined ? "–" : f3(m["joint.fill"]))}
         ${fact("hard breaks", String(Object.values(view.breaks).reduce((s, v) => s + v, 0)), Object.keys(view.breaks).length > 0)}
-        ${fact("pass-through", String(pass), pass > 0)}
+        ${fact("pass-through", throughText(view), pass > 0)}
         ${fact("overflow", `${m["pack.overflow"] ?? 0} boxes, ${m["joint.overflow.edges"] ?? 0} edges`)}
         ${fact("crossings", crossingsText(m))}
         ${fact("time", `${Math.round(view.ms)} ms`)}

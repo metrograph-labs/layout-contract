@@ -69,11 +69,21 @@ The counts of version `bench-3`:
 
 ### The switch to the engine spaces
 
-The parts are local copies of the bench options. Both engines publish their spaces at this time, but the sweep does not read them. Later, the joint space becomes `productSpace(packSpace, routeSpace)` with the lane part.
+The parts are local copies of the bench options. Both engines publish their spaces at this time, but the sweep does not read them. Later, the joint space becomes the product of `packSpace`, `routeSpace` and the lane part.
 
-1. Replace `benchPackSpace()` and `benchRouteSpace()` with the spaces of `packing` and `highways`.
-2. Write a `JointAdapter` that gives the pack entry and the router of a config of these spaces.
-3. Change `BENCH_SPACE_VERSION`. The new version starts a new epoch of the data.
+1. Done: `engineJointSpace()` of `engine-space.ts` gives the joint space of the two engine spaces.
+2. Done: `engineAdapter()` gives the pack entry and the router of a config of this space.
+3. Set `JOINT_SPACE` to this space, and set the default adapter of `configRun` to `engineAdapter()`.
+4. Change `BENCH_SPACE_VERSION` and the pinned fingerprint. The new version starts a new epoch of the data.
+
+The epoch of the switch gives no value for the gain of the space, because the space changed. The steps 3 and 4 need a run in CI.
+
+- The space has 7,641 pack points, 1,016,275,071,962 route points and 166 lane options, with 3 levels for each number. The product is approximately 1.3e18.
+- 298 of the 336 named configs of `JOINT_SPACE` have a point. A test gives each of them the same pair id, lane options and rounds in the two spaces. Thus the old records stay valid for them.
+- The other 38 configs have the router `portfolio`. It is a selector, and it is not a point of `routeSpace`. `configsWithNoPoint()` gives their names.
+- A config with no name in the bench gets the id `cfg-<config id>`. Its run holds its entries (`packEntry`, `routerEntry`), and `entriesOfRuns` gives them to the runner.
+- The sampled wrappers of `packSpace` enter with the switch. `docs/WRAPPERS.md` has their cost, their limits and the plan.
+- Draw a sample of the space with `draw: "walk"`. The default draw refuses the space, because its constraints remove most of the points.
 
 The runner has the pack side of step 2 (L148 step 7):
 
@@ -83,7 +93,11 @@ The runner has the pack side of step 2 (L148 step 7):
 - `packSpace` holds no cells. Thus an entry with a config has no cell check before the pack. A refusal of `packConfig` (`UnsupportedCell`, and `UnsupportedShape` with it) gives a skip.
 - A test gives the config of 7 registry entries the records of their entry on 4 inputs of `joint-v1`.
 
-The router side waits for `routerOfConfig` of `highways` 0.18.0. It gives the router of a config of `routeSpace` with the node limit of its strategy.
+The runner also has the router side of step 2:
+
+- `routeConfigEntry(config, id?)` gives a router entry with a canonical config of `routeSpace`. Its router is `CONFIG_ROUTER`, and it has no options.
+- `routerOf` routes an entry with a config with `routeConfig`. `routeConfig` does not examine the count of nodes. Thus the router has the node limit of the strategy of the stage `routing`.
+- The record of a pair holds `routerStrategy: "config"` and `routerOptions: { config }`.
 
 ### The fingerprint of the space
 
@@ -302,7 +316,7 @@ The limits of the bound:
 - The plan in part runs before the fresh sample, so a backlog over the budget gives no fresh configs on that round. `night.md` prints the count of these rounds in the epoch.
 - The age counts the config, and not each pair. A config in part clears its age. Its other pairs come in input order, and each pair leaves the queue after at most 2 plans.
 - Only one config runs in part in each round, so a config in part can leave some budget with no use.
-- The age does not carry into a new epoch, because a new epoch starts with the baseline arm only. No config of the old epoch goes on, with an age or with none, so a carried age has no config to read it. The first night of an epoch prints the open configs of the epoch before it, and the configs that a plan left out. The first read of this line on real data is the next change of epoch.
+- With no carry of the epoch ("The carry of an epoch"), the age does not go into a new epoch, because that epoch starts with the baseline arm only. No config of the old epoch goes on, with an age or with none, so a carried age has no config to read it. The first night of an epoch prints the open configs of the epoch before it, and the configs that a plan left out. The first read of this line on real data is the next change of epoch.
 - The stamp of a kept record is the name of the epoch. The stamp of L114 is not on the sweep at this time.
 
 **The replay.** The 4 saved nights of 2026-11-01 to 2026-11-05 ran with the saved plans, once with no kept records and once with them. Both passes read 0 rows and 0 differences from the saved races and labels. The outcomes were 85, 67, 86 and 13. No pair got a miss on 2 nights. Round 2 of 2026-11-02 gave a value to each miss of 2026-11-01. The 66 misses of 2026-11-03 had no later night in that epoch. Of the 188 kept records, 176 are distinct pairs, and 39 pairs gave a value on 2026-11-02. Each of the 39 equals the value of the later run of the pair. The other records belong to configs that the race dropped by then (63) or to pairs with a value by then (74). The replay does not read the plan in part or the bound on waiting. A saved plan has no records for the pairs that it left out.
@@ -327,6 +341,8 @@ The limits of the bound:
 index.json                         the epochs, with the latest epoch, its nights, the missing jobs of its last night and its status counts
 epochs/<epoch>/state.json          the configs, their status, and the values and the times of each input
 epochs/<epoch>/efficacy.json       the efficacy maps after the last night with a map
+epochs/<epoch>/atlas.json          the atlas after the last night with an atlas (`docs/ATLAS.md`)
+epochs/<epoch>/selector.json       the read of the learned selector after the last night with a read (`docs/SELECTOR.md`)
 epochs/<epoch>/summary.json        the cumulative summary as a table
 epochs/<epoch>/nights/<date>.json  the facts of each night: the rounds, the race, the shards and the drift
 epochs/<epoch>/surrogate-trend.jsonl  the trend of the coverage surrogate: one record of each night
@@ -365,7 +381,38 @@ A new engine version starts a new epoch, and the trend of each epoch starts agai
 - `joint.route.length` is a mean over the routes. The length of `highways` is a sum over the routes. In each of them, a shared stretch counts one time for each route.
 - A ratio of `route.crossings` or `route.crossings.pairs` needs the same method on both sides. A sample on one side and a full count on the other side gives no ratio, and the step counts the pair.
 
-`docs/BEHAVIOUR-VERSIONS.md` reads these steps over 10 changes of epoch. It gives the shape and the cost of a carry of the records into a new epoch. The sweep has no such carry at this time.
+`docs/BEHAVIOUR-VERSIONS.md` reads these steps over 10 changes of epoch. Its first recommendation is the carry of the next section.
+
+### The carry of an epoch
+
+A new engine version starts a new epoch, and most of the new versions change no output. A carry keeps the configs of the epoch before it, so the sweep does not measure them again.
+
+1. **The plan of the first night opens the carry.** The two epochs must have the same corpus, inputs, baseline arm and fingerprint of the space.
+2. Round 1 runs the baseline arm, as on each night. It also runs an audit of 300 pairs of the old epoch.
+3. The audit has one pair or more for each pack entry, router, lane variant and board kind. A seeded sample gives the other pairs. The audit takes half of the free budget of the round at most.
+4. **The race closes the carry before it races.** It compares each raw value and each route value of the baseline arm, and each score of the audit. The compare has no tolerance.
+5. The night has one of the results of the table, and its page states the counts.
+
+| Result | When | Then |
+|---|---|---|
+| `carried` | No value moved | Each old config goes on with its status, label, values, times and rows of the summary |
+| `moved` | One value or more moved | The new epoch starts alone, as before |
+| `no read` | Fewer than 30 audit pairs, or less than 90 % of the arm, gave a value | The next night tries again, on the first 3 nights of the epoch |
+
+- A config that went on has the field `carried` with the epoch that measured it. The name of that epoch has its engine versions, and its `state.json` has the values. Each other value of the config is from the new epoch.
+- New configs of the first night are not configs of the old epoch. Thus a carry repeats no work.
+- The state has scores only, so the audit compares scores. A pair with the score 0 is not in the audit, because each config that misses the floor has this score.
+- With 300 reads and no difference, the upper bound of the rate of a difference is 1.3 % (Wilson, 95 %).
+- A design night opens no carry.
+
+A replay on the branch `sweep-data` of 2026-12-22 gives the first part of the rule for the 10 changes of epoch:
+
+- In 4 changes the space has another fingerprint, or the old state has none. No carry opens.
+- In 5 of the other 6 changes, 0 of 909 pairs of the arm moved, so the audit decides. Those 5 old epochs have 32,537 values.
+- In the change to `highways` 0.19.3, 37 pairs moved, and the carry stops.
+- The planned time of the audit is 29 to 65 real minutes. The replay cannot read the audit, because no night ran it.
+
+**The prediction, before the first carry:** the first engine release after 2026-12-22 that keeps the space gives the result `carried` (p 0.7).
 
 ### The check of each night
 
@@ -742,6 +789,8 @@ node scripts/stability.ts <state.json> data/stability.json --configs=<out>/effic
 
 The command `summarize` makes the maps after each night, in approximately 8 s. It writes them to `epochs/<epoch>/efficacy.json` on the branch `sweep-data`, and the page of the night has one line about them. When the state cannot give a map, the line has the reason. The night does not stop, and the file of the last map stays. On the first nights of an epoch, no config has each value, so there is no map.
 
+The same command makes the atlas in less than 1 s. `docs/ATLAS.md` has its parts and its rule of a solved region.
+
 ## The cost model
 
 The plan uses the model of `packages/joint/data/cost-margins.json`. `docs/JOINT-BENCH.md` tells the model and its fit.
@@ -756,6 +805,7 @@ The model above gives each pair the same time. The records of the night of 2026-
 
 - In the records of that night, the router `search` takes approximately 8 times the median record of the same input. The pack entries with a search (`anneal`, `genetic`, `tabu`) take approximately 2 to 4 times.
 - Since this change, `jobCost` multiplies the cost of a job by the factor of its pack entry and the factor of its router (`configFactor`).
+- A sampled wrapper has no factor in the file. `wrapperFactor` gives it one from its count of packs (`docs/WRAPPERS.md`).
 - `scripts/fit-config-cost.ts` fits the factors from the records of one night, and writes `packages/joint/data/config-cost.json`. The fit uses medians, so a few slow records do not change it much.
 - The fit has the form `log(ms) = input + pack + router`. Thus the factors come from the comparison of configs on the same input.
 - `level` keeps the planned minutes of the jobs of the night of the fit. `scale` is the median of real over planned minutes of its 32 shards with the factors: 1.504.
