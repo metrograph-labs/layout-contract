@@ -4,9 +4,9 @@
  * This file runs only at build time, because the root of `@mark1russell7/site-pages` imports Node.js.
  */
 
-import { type DataStamps, parseDataStamps, renderDataStamp } from "@mark1russell7/site-pages";
+import { type DataStamps, MAX_MINORS_BEHIND, parseDataStamps, renderDataStamp } from "@mark1russell7/site-pages";
 import type { JointData } from "./data.ts";
-import { ENGINE_SCOPE, type EngineOnNpm, type NpmRead, START_MINORS, type StartRead } from "./kpi.ts";
+import { ENGINE_SCOPE, type EngineOnNpm, type NpmRead, type StartRead } from "./kpi.ts";
 
 /** The mark in the html of a measured page. The build replaces the mark with the stamp line of the page. */
 const MARK = "<!-- data-stamp -->";
@@ -60,7 +60,7 @@ export const MINORS_NOT_KNOWN = "This page does not know if these minor versions
 /** This function gives the sentence on the engines at the start of the run, for example `2 of 2 engines were at most 1 minor version behind npm`. */
 export function startLine(start: StartRead): string {
   const had = start.engines.map((e) => `${e.engine} ${e.latest}`).join(" and ");
-  return `At the start of the run on ${start.at.slice(0, 10)}, npm had ${had}: ${start.within} of ${start.engines.length} engines were at most ${START_MINORS} minor version behind.`;
+  return `At the start of the run on ${start.at.slice(0, 10)}, npm had ${had}: ${start.within} of ${start.engines.length} engines were at most ${MAX_MINORS_BEHIND} minor version behind.`;
 }
 
 /** This function gives the sentence on the minor versions after the run, with the limit of what the page knows. With no minor version behind, it gives an empty text. */

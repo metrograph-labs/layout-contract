@@ -168,7 +168,7 @@ const intervalOf = (mean: number, i: Interval): VerdictInterval => ({ mean, lo: 
 
 /**
  * This function gives the largest rounding error of a mean of the differences: `(n + 3) * Number.EPSILON` times the largest absolute value.
- * A decimal value such as 0.1 is not an exact float, so each value, each difference and each step of the sum adds at most one such part.
+ * A decimal value, for example 0.1, is not an exact float. Thus each value, each difference and each step of the sum adds at most one such part.
  */
 function floorOf(pairs: readonly Pair[]): number {
   let scale = 0;

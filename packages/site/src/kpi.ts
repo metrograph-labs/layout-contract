@@ -1,7 +1,7 @@
 // The numbers of the file `kpi.json` of the site. Each value comes from the joint data or the catalog of the build.
 // So no reader copies a number from a page, and no number has a person as its source.
 import { spaceSize, type StrategySpace } from "@mark1russell7/layout-contract";
-import { compareVersions, parseVersion } from "@mark1russell7/site-pages";
+import { compareVersions, latestAt, MAX_MINORS_BEHIND, minorsBehind, parseVersion } from "@mark1russell7/site-pages";
 import type { JointCatalog } from "./catalog.ts";
 import { latestFull, latestJoint, shownAge, type JointData } from "./data.ts";
 
@@ -64,7 +64,7 @@ export interface StartRead {
   readonly at: string;
   /** Each engine with the newest stable version that npm had at the start. */
   readonly engines: readonly { readonly engine: string; readonly used: string; readonly latest: string }[];
-  /** The count of the engines that were at most `START_MINORS` minor versions behind at the start. */
+  /** The count of the engines that were at most `MAX_MINORS_BEHIND` minor versions behind at the start, as the freshness gate counts them. */
   readonly within: number;
 }
 
@@ -85,32 +85,8 @@ export interface NpmRead {
   readonly start?: StartRead;
 }
 
-/** The most minor versions that an engine can be behind npm at the start of a run. The freshness gate of the Pages workflow has the same limit. */
-export const START_MINORS = 1;
-
 /** The measure `engines-current-at-start` reads only the runs that started at this time or later. The stated hold of the engine versions ended then. */
 export const START_MEASURE_FROM = "2026-11-17T00:00:00Z";
-
-/**
- * This function gives the count of minor versions from `used` to `latest`, as the freshness gate counts them. A newer major version has no limit, so it gives infinity.
- *
- * @param used - The version of the run.
- * @param latest - The newest version.
- */
-export function minorsBehind(used: string, latest: string): number {
-  const a = parseVersion(used);
-  const b = parseVersion(latest);
-  if (a === null || b === null) return Number.POSITIVE_INFINITY;
-  if (a.major !== b.major) return b.major > a.major ? Number.POSITIVE_INFINITY : 0;
-  return Math.max(0, b.minor - a.minor);
-}
-
-/** This function gives the stable versions of an engine, the oldest first. */
-const stableOf = (engine: string, times: readonly Pick<NpmVersion, "name" | "version">[]): string[] =>
-  times
-    .filter((t) => t.name === `${ENGINE_SCOPE}${engine}` && parseVersion(t.version)?.prerelease.length === 0)
-    .map((t) => t.version)
-    .sort(compareVersions);
 
 /**
  * This function puts the engines of a run beside npm at the start of the run.
@@ -120,16 +96,14 @@ const stableOf = (engine: string, times: readonly Pick<NpmVersion, "name" | "ver
  * @param times - The versions on npm with their times.
  */
 export function startRead(run: { readonly at: string; readonly versions: Readonly<Record<string, string>> }, times: readonly NpmVersion[]): StartRead | undefined {
-  const at = Date.parse(run.at);
-  if (!(at >= Date.parse(START_MEASURE_FROM))) return undefined;
-  const then = times.filter((t) => Date.parse(t.date) <= at);
+  if (!(Date.parse(run.at) >= Date.parse(START_MEASURE_FROM))) return undefined;
   const engines: { engine: string; used: string; latest: string }[] = [];
   for (const [engine, used] of Object.entries(run.versions)) {
-    const latest = stableOf(engine, then).at(-1);
+    const latest = latestAt(times, `${ENGINE_SCOPE}${engine}`, run.at);
     if (latest === undefined) return undefined;
     engines.push({ engine, used, latest });
   }
-  return { at: run.at, engines, within: engines.filter((e) => minorsBehind(e.used, e.latest) <= START_MINORS).length };
+  return { at: run.at, engines, within: engines.filter((e) => minorsBehind(e.used, e.latest) <= MAX_MINORS_BEHIND).length };
 }
 
 /**
@@ -140,8 +114,8 @@ export function startRead(run: { readonly at: string; readonly versions: Readonl
  */
 export function enginesOnNpm(run: Readonly<Record<string, string>>, times: readonly { readonly name: string; readonly version: string }[]): EngineOnNpm[] {
   return Object.entries(run).map(([engine, used]) => {
-    const stable = stableOf(engine, times);
-    const latest = stable.at(-1);
+    const stable = times.filter((t) => t.name === `${ENGINE_SCOPE}${engine}` && parseVersion(t.version)?.prerelease.length === 0).map((t) => t.version);
+    const latest = [...stable].sort(compareVersions).at(-1);
     if (latest === undefined) throw new RangeError(`npm has no stable version of ${ENGINE_SCOPE}${engine}.`);
     return { engine, used, latest, behind: stable.filter((version) => compareVersions(version, used) > 0).length, minors: minorsBehind(used, latest) };
   });

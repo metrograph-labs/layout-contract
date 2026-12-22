@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { spaceSize, STRATEGY_SPACE_SCHEMA, type StrategySpace } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
 import { latestFull, shownAge, shownRuns, type JointData } from "./data.ts";
-import { COUNT_SOURCES_SCHEMA, countOverRuns, countSources, coverageRun, coverageRuns, enginesCurrent, enginesOnNpm, failedReadStops, type KpiCatalog, type NpmRead, minorsBehind, packersMeasured, routersOnCompare, siteKpiInput, SPACE_LEVELS, type SpaceFile, spaceConfigMeasures, START_MEASURE_FROM, startRead } from "./kpi.ts";
+import { COUNT_SOURCES_SCHEMA, countOverRuns, countSources, coverageRun, coverageRuns, enginesCurrent, enginesOnNpm, failedReadStops, type KpiCatalog, type NpmRead, packersMeasured, routersOnCompare, siteKpiInput, SPACE_LEVELS, type SpaceFile, spaceConfigMeasures, START_MEASURE_FROM, startRead } from "./kpi.ts";
 
 /** A run of the fixture. Its id comes from its date, and its rankings have one group for each pair of a packer and a router. */
 const run = (date: string, pairs: number, versions: Record<string, string>, packers: readonly string[] = ["shelf", "rows"], routers: readonly string[] = ["corners", "trunks"]): JointData => {
@@ -52,17 +52,6 @@ describe("enginesOnNpm", () => {
 
   it("does not read the versions of another package", () => {
     expect(() => enginesOnNpm({ highways: "0.14.0" }, times)).toThrow("npm has no stable version of @mark1russell7/highways");
-  });
-});
-
-describe("minorsBehind", () => {
-  it("counts the minor versions, and gives infinity for a newer major version", () => {
-    expect(minorsBehind("0.19.3", "0.20.1")).toBe(1);
-    expect(minorsBehind("0.20.0", "0.20.9")).toBe(0);
-    expect(minorsBehind("0.21.0", "0.20.0")).toBe(0);
-    expect(minorsBehind("0.20.0", "1.0.0")).toBe(Number.POSITIVE_INFINITY);
-    expect(minorsBehind("1.2.0", "0.20.0")).toBe(0);
-    expect(minorsBehind("text", "1.0.0")).toBe(Number.POSITIVE_INFINITY);
   });
 });
 
