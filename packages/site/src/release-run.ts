@@ -1,7 +1,7 @@
 /**
  * The rule of the release run (`docs/SITE.md`, "The run after a release of an engine").
  * A release run is a carry run on the newest release of an engine. The probes of the carry leave only the pairs whose output changed, so the run is short.
- * This module tells if a run is due now. It has no file access and no network. The script `scripts/release-run.ts` reads the facts.
+ * This module tells if a run is due. It has no file access and no network. The script `scripts/release-run.ts` reads the facts.
  */
 
 import type { JointData } from "./data.ts";
@@ -54,13 +54,13 @@ export type ReleaseState = "measured" | "run-ended" | "running" | "no-pin" | "du
 /** The newest release of an engine with its state. */
 export interface ReleaseRow extends EngineRelease {
   readonly state: ReleaseState;
-  /** The whole days from the publication to now. */
+  /** The whole days from the publication to the read. */
   readonly days: number;
   /** This value is true when the release has no run after `CURRENT_DAYS` days. */
   readonly late: boolean;
 }
 
-/** The decision of one read: the state of each engine, and if a run starts now. */
+/** The decision of one read: the state of each engine, and if a run starts. */
 export interface ReleasePlan {
   readonly rows: readonly ReleaseRow[];
   readonly start: boolean;
@@ -100,8 +100,8 @@ function stateOf(release: EngineRelease, facts: ReleaseFacts, full: readonly Ben
 }
 
 /**
- * This function tells if a release run starts now. It starts when the newest release of an engine is `due`, no full run is active,
- * and no full run started in the last `RUN_GAP_HOURS` hours. One run measures each engine of the lock file, so the gap holds for each engine.
+ * This function tells if a release run starts. It starts when the newest release of an engine is `due` and no full run is active.
+ * A full run of the last `RUN_GAP_HOURS` hours also stops it. One run measures each engine of the lock file, so the gap holds for each engine.
  */
 export function releasePlan(facts: ReleaseFacts): ReleasePlan {
   const full = facts.runs.filter(isFull);

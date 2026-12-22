@@ -352,7 +352,7 @@ export interface SecondRunRule {
   readonly sentinels?: ReadonlySet<string>;
 }
 
-/** The time measures of a sentinel record: the sum of the first runs of the pack and of the route, and the sum of the second runs. */
+/** The time measure of the first runs of a sentinel record: the sum of the pack and of the route. */
 export const FIRST_RUN_MS = "time.first.ms";
 /** The measure of the second runs, see `FIRST_RUN_MS`. */
 export const SECOND_RUN_MS = "time.second.ms";

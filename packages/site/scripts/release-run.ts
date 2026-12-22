@@ -27,7 +27,7 @@ const files = readdirSync(jointDir).map((name) => JSON.parse(readFileSync(new UR
 const engines = Object.keys(latestFull(files)?.versions ?? {});
 if (engines.length === 0) stop("The site has no full joint run, so it names no engine.");
 
-/** This function gives the version of an engine that the joint package has, with the time of the commit that put it in the lock file. */
+/** This function gives the version of an engine that the joint package has. The time is that of the commit that put it in the lock file. */
 function pinOf(engine: string): EnginePin {
   const name = `${ENGINE_SCOPE}${engine}`;
   const { version } = JSON.parse(readFileSync(new URL(`packages/joint/node_modules/${name}/package.json`, root), "utf8")) as { version: string };
