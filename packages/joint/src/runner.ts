@@ -575,6 +575,12 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
   const only = options.pairs === undefined ? undefined : new Set(options.pairs);
   const repeat = options.repeat ?? 2;
   const now = options.now ?? ((): number => performance.now());
+  /** This function runs one step and gives its value with its time in milliseconds. The lane step uses it for the counts of the lanes and for the margins. */
+  const timed = <T>(step: () => T): { readonly value: T; readonly ms: number } => {
+    const t0 = now();
+    const value = step();
+    return { value, ms: now() - t0 };
+  };
   const seed = input.seed ?? 0;
   const packInput = packInputOf(input);
   // Only the entries of `readsLinks` get the links. Their pack input is made once, and the measures and the hard rules read `packInput`.
@@ -759,19 +765,22 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
     let laneMs = 0;
     let boxes: readonly LayoutBox[] = input.boxes;
     const ids = new Set(input.boxes.map((b) => b.id));
-    let t0 = now();
-    const first = sideLanes(g.graph, routes.routes, ids, laneOpts);
-    laneMs += now() - t0;
+    // The time of the lane step: each count of the lanes and each turn of the margins adds to `time.lanes.ms`.
+    const counted = (routeList: Parameters<typeof sideLanes>[1]): Map<string, BoxLanes> => {
+      const step = timed(() => sideLanes(g.graph, routeList, ids, laneOpts));
+      laneMs += step.ms;
+      return step.value;
+    };
+    const first = counted(routes.routes);
     let lanes = first;
     let failed: string | undefined;
     let final: RouteRun | undefined;
     for (let pass = 1; pass <= lane.variant.passes; pass++) {
-      if (pass > 1) {
-        t0 = now();
-        lanes = sideLanes(g.graph, routes.routes, ids, laneOpts);
-        laneMs += now() - t0;
-      }
-      boxes = laneMargins(boxes, run.output.placements, lanes, gap, lane.variant.mode, laneOpts);
+      if (pass > 1) lanes = counted(routes.routes);
+      const placements = run.output.placements;
+      const turned = timed(() => laneMargins(boxes, placements, lanes, gap, lane.variant.mode, laneOpts));
+      laneMs += turned.ms;
+      boxes = turned.value;
       const next = packInputOf({ ...input, boxes }, { links: readsLinks(entry) });
       run = packOnce(entry, next, cell, seed, now, packInput);
       if (!run.ok) {
@@ -803,9 +812,7 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
       yield skip(failed ?? "error: the lane pair has no final route");
       continue;
     }
-    t0 = now();
-    const last = sideLanes(g.graph, final.result.routes, ids, laneOpts);
-    laneMs += now() - t0;
+    const last = counted(final.result.routes);
     const more = {
       "lanes.short.base": shortSides(first, laneOpts),
       "lanes.short": shortSides(last, laneOpts),
@@ -826,9 +833,8 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
   /** This function counts the lanes of the routes of a round one time, and adds the time to `ms`. */
   const lanesOf = (round: IterRound): { readonly lanes: Map<string, BoxLanes>; readonly ms: number } => {
     if (round.lanes === undefined) {
-      const t0 = now();
-      const lanes = sideLanes(round.g.graph, round.route.result.routes, inputIds, laneOpts);
-      round.lanes = { lanes, ms: now() - t0 };
+      const step = timed(() => sideLanes(round.g.graph, round.route.result.routes, inputIds, laneOpts));
+      round.lanes = { lanes: step.value, ms: step.ms };
     }
     return round.lanes;
   };
@@ -856,11 +862,11 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
     const g = groupOf(run, entry.id);
     const routes = plainOf(g, router);
     if (!routes.ok) return { ok: false, reason: routes.reason };
-    const t0 = now();
-    const first = sideLanes(g.graph, routes.routes, inputIds, laneOpts);
-    const boxes = laneMargins(input.boxes, run.output.placements, first, gap, "sides", laneOpts);
-    const laneMs = now() - t0;
-    const round = roundOf(entry, router, boxes, { packMs: run.ms, totalMs: run.ms + routes.ms, laneMs: 0, deterministic: run.deterministic }, laneMs, () => 1);
+    const counts = timed(() => sideLanes(g.graph, routes.routes, inputIds, laneOpts));
+    const first = counts.value;
+    const turned = timed(() => laneMargins(input.boxes, run.output.placements, first, gap, "sides", laneOpts));
+    const boxes = turned.value;
+    const round = roundOf(entry, router, boxes, { packMs: run.ms, totalMs: run.ms + routes.ms, laneMs: 0, deterministic: run.deterministic }, counts.ms + turned.ms, () => 1);
     if (typeof round === "string") return { ok: false, reason: round };
     return { ok: true, entry, router, first, rounds: [round], widened: [0], narrowed: [0] };
   };
@@ -869,10 +875,11 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
     while (chain.rounds.length < cap && chain.stop === undefined) {
       const prev = chain.rounds[chain.rounds.length - 1]!;
       const index = chain.rounds.length + 1;
-      const t0 = now();
+      // The count of the lanes of the last round is in `lanesOf`, so its time is not in the time of the margins.
       const { lanes, ms } = lanesOf(prev);
-      const space = iterMargins(prev.boxes, input.boxes, prev.run.output.placements, lanes, gap, { ...laneOpts, floor });
-      const laneMs = ms + (now() - t0);
+      const turned = timed(() => iterMargins(prev.boxes, input.boxes, prev.run.output.placements, lanes, gap, { ...laneOpts, floor }));
+      const space = turned.value;
+      const laneMs = ms + turned.ms;
       if (space.widened + space.narrowed === 0) {
         chain.stop = { reason: "fixed", at: index };
         break;
