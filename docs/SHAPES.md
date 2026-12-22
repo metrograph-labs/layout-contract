@@ -112,7 +112,7 @@ The rules have version 2 since 0.4.0. A record states the version in `hardRule`,
 
 ### The routes through a circle
 
-A router reads the bounding box of a circle, so its count of `route.no-pass-through` is an upper bound there. A joint record of an input with a circle also has `route.through.shape`, the count by the true circle. The first read is on seed 1 of the 4 circle rows of `joint-v3`, with 60 routes on each board.
+A router reads the bounding box of a circle, so its count of `route.no-pass-through` is an upper bound there. The measure `route.through` of the same record counts by the true circle (rule version 2). The first read is on seed 1 of the 4 circle rows of `joint-v3`, with 60 routes on each board.
 
 | Container and spacing | Router | By the circle | By the box | `joint.route.length` |
 |---|---|---|---|---|

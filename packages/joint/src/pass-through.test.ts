@@ -1,39 +1,53 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { LayoutBox, LayoutEdge, LayoutRecord } from "@mark1russell7/layout-contract";
+import { inputGraph, measureRouteFaults, type Graph, type Result } from "@mark1russell7/highways";
+import { countLinksThroughShapes, type LayoutBox, type LayoutInput, type LayoutRecord } from "@mark1russell7/layout-contract";
 import { throughCounts, type AnalysisInput } from "./analysis.ts";
 import { jointInput, SET_V3, shapeSpecs } from "./corpus.ts";
 import { jointRegistry } from "./families.ts";
 import { jointMeasures, placementFacts, shapeArea } from "./joint-measures.ts";
-import { passThroughOf, THROUGH_SHAPE } from "./pass-through.ts";
-import { runInput } from "./runner.ts";
+import { passThroughOf, THROUGH } from "./pass-through.ts";
+import { packedInput, packEntry, packInputOf, routerEntryOf, routerOf, runInput } from "./runner.ts";
 
 const disc = (id: string, x: number, y: number, r: number): LayoutBox => ({ id, x, y, w: 2 * r, h: 2 * r, shape: { kind: "circle", cx: r, cy: r, r } });
-const square = (id: string, x: number, y: number, w: number): LayoutBox => ({ id, x, y, w, h: w });
-const edge: LayoutEdge = { id: "e", source: "a", target: "b" };
-/** Three circles in a row, with a link from the first to the last. */
-const row: readonly LayoutBox[] = [disc("a", 0, 0, 10), disc("m", 40, 0, 10), disc("b", 80, 0, 10)];
-const values = (boxes: readonly LayoutBox[], points: readonly (readonly [number, number])[]): Record<string, number> =>
-  jointMeasures(placementFacts(boxes, [edge]), [{ edge: "e", points: points.map(([x, y]) => ({ x, y })) }], 1);
 
-describe("route.through.shape", () => {
+const graphOf = (input: LayoutInput): Graph => inputGraph(input as unknown as Parameters<typeof inputGraph>[0]);
+/** The routes through a box by the router engine, and by the contract on the true shapes. */
+const counts = (input: LayoutInput, result: Result): { engine: number; contract: number } => {
+  const ends = new Map(input.edges!.map((e) => [e.id, e]));
+  return { engine: measureRouteFaults(graphOf(input), result).through, contract: countLinksThroughShapes(input.boxes, result.routes.map((r) => ({ source: ends.get(r.edge)!.source, target: ends.get(r.edge)!.target, points: r.points }))) };
+};
+
+describe("route.through on a board with circles", () => {
+  /** Three circles in a row, with a link from the first to the last. */
+  const row = { id: "row", boxes: [disc("a", 0, 0, 10), disc("m", 40, 0, 10), disc("b", 80, 0, 10)], edges: [{ id: "e", source: "a", target: "b" }] } as unknown as LayoutInput;
+  const through = (points: readonly (readonly [number, number])[]): { engine: number; contract: number } => counts(row, { routes: [{ edge: "e", points: points.map(([x, y]) => ({ x, y })) }] } as unknown as Result);
+
   it("counts a route through the circle, and not a route through a corner of its box only", () => {
-    expect(values(row, [[10, 10], [90, 10]])[THROUGH_SHAPE]).toBe(1);
+    expect(through([[10, 10], [90, 10]])).toEqual({ engine: 1, contract: 1 });
+    expect(through([[10, 10], [30, 1.5], [70, 1.5], [90, 10]])).toEqual({ engine: 1, contract: 1 });
     // The route cuts the corner of the box of m at (41, 1), outside of the circle.
-    expect(values(row, [[10, 10], [30, 1.5], [70, 1.5], [90, 10]])[THROUGH_SHAPE]).toBe(1);
-    expect(values(row, [[10, 10], [36, 6], [44, -2], [90, 10]])[THROUGH_SHAPE]).toBe(0);
+    expect(through([[10, 10], [36, 6], [44, -2], [90, 10]])).toEqual({ engine: 0, contract: 0 });
   });
 
-  it("is lower for a route around the circle, and its partner joint.route.length is then higher", () => {
-    const through = values(row, [[10, 10], [90, 10]]);
-    const around = values(row, [[10, 10], [10, -5], [90, -5], [90, 10]]);
-    expect(around[THROUGH_SHAPE]).toBe(0);
-    expect(around["joint.route.length"]!).toBeGreaterThan(through["joint.route.length"]!);
-  });
-
-  it("is absent on a board with no circle, and on a board with no edge", () => {
-    expect(values([square("a", 0, 0, 20), square("m", 40, 0, 20), square("b", 80, 0, 20)], [[10, 10], [90, 10]])).not.toHaveProperty([THROUGH_SHAPE]);
-    expect(jointMeasures(placementFacts(row, []), [], 0)).not.toHaveProperty([THROUGH_SHAPE]);
+  it("is the count of the contract by the true shape on each circle board of joint-v3 (rule version 2)", () => {
+    const registry = jointRegistry(SET_V3);
+    let below = 0;
+    for (const spec of shapeSpecs().filter((s) => s.generator === "circle-scattered" && s.params["containerShape"] === "rect"))
+      for (const seed of [1, 2]) {
+        const { input } = jointInput(spec, seed, SET_V3, registry);
+        const output = packEntry({ id: "hole-degree", strategy: "hole-degree", options: {} }, packInputOf(input), seed);
+        const packed = packedInput(input, output, "hole-degree").input;
+        const flat = { ...packed, boxes: packed.boxes.map(({ shape: _shape, ...b }) => b) } as LayoutInput;
+        for (const router of ["straight", "corners", "perimeter"]) {
+          const result = routerOf(routerEntryOf(router)).route(graphOf(packed));
+          const { engine, contract } = counts(packed, result);
+          expect(engine, `${input.id} ${router}`).toBe(contract);
+          if (engine < counts(flat, result).engine) below += 1;
+        }
+      }
+    // Without the shapes, some boards have a higher count. Thus the equal counts are not the counts by the box.
+    expect(below).toBeGreaterThan(0);
   });
 });
 
@@ -66,7 +80,7 @@ describe("passThroughOf", () => {
   });
 
   it("takes the count of the true shape on a circle record, and gives no fault count without it", () => {
-    expect(passThroughOf(rec({ "route.no-pass-through": 7 }, { [THROUGH_SHAPE]: 2 }, ["circle"]))).toEqual({ faults: 2, byBox: 7 });
+    expect(passThroughOf(rec({ "route.no-pass-through": 7 }, { [THROUGH]: 2 }, ["circle"]))).toEqual({ faults: 2, byBox: 7 });
     expect(passThroughOf(rec({ "route.no-pass-through": 7 }, {}, ["circle"]))).toEqual({ faults: undefined, byBox: 7 });
   });
 });
@@ -89,9 +103,9 @@ describe("a circle input of joint-v3", () => {
   it("goes into the counts of the report by the true shape", () => {
     const inputs: AnalysisInput[] = [{ id: input.id, seed: 1, cell: entry.cell } as unknown as AnalysisInput];
     const rows = throughCounts(records, inputs);
-    for (const r of records) expect(rows.find((x) => x.router === r.strategy.split("+")[1])!.breaks).toBe(r.measures[THROUGH_SHAPE]);
+    for (const r of records) expect(rows.find((x) => x.router === r.strategy.split("+")[1])!.breaks).toBe(r.measures[THROUGH]);
     // A record with only the count by the box gives no row.
-    const old = records.map((r) => ({ ...r, measures: Object.fromEntries(Object.entries(r.measures).filter(([k]) => k !== THROUGH_SHAPE)) }));
+    const old = records.map((r) => ({ ...r, measures: Object.fromEntries(Object.entries(r.measures).filter(([k]) => k !== THROUGH)) }));
     expect(throughCounts(old, inputs)).toEqual([]);
   });
 });

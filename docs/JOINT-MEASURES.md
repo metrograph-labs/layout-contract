@@ -40,9 +40,9 @@ A joint run packs an input, and then routes the edges of the same input. The `jo
 - `route.stability.moved` counts a route as moved above 1 unit of the board. Thus on a large board, `joint.stability.moved` and `route.stability.moved` are different.
 - `joint.proxy.rank` is the Spearman rank correlation, over the edges, between the straight length and the length of the route. A value near 1 tells that `joint.straight.length` is a good proxy for the length of the routes. Then a packer can optimize the proxy.
 - `joint.route.length` is the sum of the lengths of the routes, divided by the count of the routes. A shared stretch counts once for each route, so this value is not the ink. A pack change moves this value too, so it reads no router alone. It stays beside `route.detour.*`, because the denominator of a detour moves with the pack.
-- `route.through.shape` is on the record of an input with a circle and with edges. It counts the routes that go through the true shape of a box that is not an end (`countLinksThroughShapes`).
-- On such an input, `route.through` and `route.no-pass-through` of the router read the bounding box. They are upper bounds, not faults. Each reader uses `passThroughOf`, and a page shows the count of the box as "by box, not a fault".
-- The partner of `route.through.shape` is `joint.route.length`: a route around each shape is longer. A route around the bounding box counts 0, so no router loses by the wider detour.
+- `route.through` counts the routes that go through a box that is not an end. The rule version is 2 (`THROUGH_RULE`): a box with a shape counts by its true shape. A test holds the count equal to `countLinksThroughShapes` of the contract.
+- On an input with a circle, the rule `route.no-pass-through` of the router reads the bounding box. Its count is an upper bound, not a fault. Each reader uses `passThroughOf`, and a page shows the count of the box as "by box, not a fault".
+- On an input with a circle, the partner of `route.through` is `joint.route.length`: a route around each shape is longer. A route around the bounding box counts 0, so no router loses by the wider detour.
 - `joint.ms` is the time of the pack plus the time of the route, in milliseconds. The time test of the promotion rule uses it.
 
 ## The minimum effects

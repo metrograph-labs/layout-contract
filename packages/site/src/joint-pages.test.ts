@@ -151,11 +151,11 @@ describe("the crossings of a pair", () => {
   });
 
   it("shows the routes through a circle by its true shape, and marks the count by the box as no fault", () => {
-    const record = (shapes: Partial<LayoutRecord>): LayoutRecord => ({ strategy: "hole-degree+corners", ms: 1, deterministic: true, measures: { "route.through.shape": 2 }, hard: { "route.no-pass-through": 7 }, ...shapes }) as unknown as LayoutRecord;
+    const record = (shapes: Partial<LayoutRecord>): LayoutRecord => ({ strategy: "hole-degree+corners", ms: 1, deterministic: true, measures: { "route.through": 2 }, hard: { "route.no-pass-through": 7 }, ...shapes }) as unknown as LayoutRecord;
     const view = (r: LayoutRecord) => pairView({ record: r, pack: "hole-degree", router: "corners" });
     const circle = view(record({ shapes: ["circle"] }));
     expect(circle.breaks).toEqual({ "route.no-pass-through": 2 });
-    expect(throughText(circle)).toBe("2 (7 by box, not a fault)");
+    expect(throughText(circle)).toBe("2 by the true shape, rule version 2 (7 by box, not a fault)");
     // A circle record with no count by the shape shows no fault.
     expect(view(record({ shapes: ["circle"], measures: {} })).breaks).toEqual({});
     const rect = view(record({ measures: {} }));

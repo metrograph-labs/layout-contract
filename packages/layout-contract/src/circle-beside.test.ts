@@ -45,13 +45,13 @@ function borderPoints(region: Region, n: number): Point[] {
     return Array.from({ length: n }, (_, k) => ({ x: ax + ((bx - ax) * k) / n, y: ay + ((by - ay) * k) / n }));
   }));
 }
-function isInside(region: Region, p: Point): boolean {
+function holds(region: Region, p: Point): boolean {
   if (region.kind === "polygon") return pointInRings(p.x, p.y, [region.points, ...(region.holes ?? [])]);
   return pointRegionDistance(p, region) === 0;
 }
 const oracle = (p: Point, region: Region): number => {
   const far = Math.min(...borderPoints(region, 720).map((q) => Math.hypot(q.x - p.x, q.y - p.y)));
-  return isInside(region, p) ? -far : far;
+  return holds(region, p) ? -far : far;
 };
 
 /** Seeded regions of each kind, in a square of 200. */
