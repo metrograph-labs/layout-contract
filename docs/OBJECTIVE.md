@@ -17,7 +17,8 @@ An objective tells what a good layout is. It is data (`layout-objective/1`), so 
 ```
 
 - A **term** names a measure of the registry. The direction of the measure gives the better side.
-- A **weight** compares the terms of one tier. The default is 1. The loss of a tier is the weighted mean of the losses of its terms.
+- A **weight** compares the terms of one tier. The default is 1.
+- **combine** makes the loss of a tier from its terms. The default is `mean`, the weighted mean. The section "The two forms of a tier" gives the other form.
 - A **target** replaces the direction. The loss grows on the two sides of the target.
 - A **tier** decides only between layouts that all the tiers before leave equal.
 - A **tolerance** is the width of a band of equal losses. The default is `RECORD_EPS`.
@@ -43,6 +44,15 @@ The bands make groups, so the order is transitive. A compare of two layouts with
 - A missing value has the loss 1, and `missing` of the result names the measure.
 - A value outside the range of its measure is an error. A step of at most `RECORD_EPS` outside the range is float noise, and the evaluator accepts it.
 
+## The two forms of a tier
+
+| `combine` | Loss of the tier | A good term can pay for a bad term |
+| --- | --- | --- |
+| `mean` (default) | the sum of `weight · loss`, divided by the sum of the weights | yes |
+| `worst` | `(worst + 0.01 · mean) / 1.01`, where `worst` is the largest `weight · loss` divided by the largest weight | no |
+
+The form `worst` is the achievement scalarization of Wierzbicki (1980). The targets of the terms are its reference point. A weighted mean cannot select each Pareto-optimal layout. It misses each layout in a dent of the front, for all weights. The form `worst` can select such a layout. The small part of the mean decides between layouts with equal worst terms, so a layout that loses on each measure does not win.
+
 ## The faults
 
 `objectiveProblems(objective, registry)` gives the faults as text, and `rankByObjective` throws for them. A measure that is not in the registry is a fault. A planned measure is a fault, because no code computes it. A timed measure is a fault, because each read gives another order.
@@ -51,7 +61,7 @@ The bands make groups, so the order is transitive. A compare of two layouts with
 
 ## A stable layout
 
-A term for stability is a term as each other term. The measures `joint.stability.mean` and `joint.stability.moved` are planned, so an objective cannot use them at this time. `stability.seed` of `docs/BALANCE.md` is a measure with code, and a caller can put its entry in the registry.
+A term for stability is a term as each other term. `pairStability` of the joint bench gives `joint.stability.mean` and `joint.stability.moved` for one pair on one input. It adds a box, removes a box and resizes a box, and runs the two stages again. A bench record does not hold these values, because they need four runs. `stability.seed` of `docs/BALANCE.md` is a measure with code, and a caller can put its entry in the registry.
 
 ## The compare page
 

@@ -305,6 +305,8 @@ SurveyFindings: build/index.d.ts#SurveyFindings
 SurveyMeasure: build/index.d.ts#SurveyMeasure
 SurveySource: build/index.d.ts#SurveySource
 type SweepOptions: @mark1russell7/strategy-space#SweepOptions (external)
+TIER_COMBINES: build/index.d.ts#TIER_COMBINES
+TierCombine: build/index.d.ts#TierCombine
 Tolerance: build/index.d.ts#Tolerance
 Transform3: build/index.d.ts#Transform3
 TwinConflict: build/index.d.ts#TwinConflict
@@ -326,6 +328,7 @@ VerdictResult: build/index.d.ts#VerdictResult
 VerdictScope: build/index.d.ts#VerdictScope
 VerdictSide: build/index.d.ts#VerdictSide
 VerdictSignTest: build/index.d.ts#VerdictSignTest
+WORST_MEAN_PART: build/index.d.ts#WORST_MEAN_PART
 WeeksProof: build/index.d.ts#WeeksProof
 addPoints3: build/index.d.ts#addPoints3
 anchorPoint: build/index.d.ts#anchorPoint
@@ -1310,6 +1313,7 @@ export interface ObjectiveTerm {
 ### build/index.d.ts#ObjectiveTier
 export interface ObjectiveTier {
   readonly terms: readonly ObjectiveTerm[];
+  readonly combine?: TierCombine;
   readonly tolerance?: number;
 }
 
@@ -1864,6 +1868,12 @@ export interface SurveySource {
   readonly measures: readonly SurveyMeasure[];
 }
 
+### build/index.d.ts#TIER_COMBINES
+export declare const TIER_COMBINES: readonly TierCombine[];
+
+### build/index.d.ts#TierCombine
+export type TierCombine = "mean" | "worst";
+
 ### build/index.d.ts#Tolerance
 export interface Tolerance {
   readonly overlap: number;
@@ -1982,6 +1992,9 @@ export interface VerdictSignTest {
   readonly ties: number;
   readonly p: number;
 }
+
+### build/index.d.ts#WORST_MEAN_PART
+export declare const WORST_MEAN_PART = .01;
 
 ### build/index.d.ts#WeeksProof
 export interface WeeksProof {

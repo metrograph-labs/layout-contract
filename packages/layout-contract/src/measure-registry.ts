@@ -169,17 +169,14 @@ export function checkRegistry(entries: readonly MeasureEntry[]): string[] {
 /** The package of the joint bench. It is private, so the joint measures have no npm version. */
 export const JOINT_SOURCE = "@layout-contract/joint";
 
-/** The planned reason of the two joint stability measures. */
-const NO_CHANGE_PAIRS = "The joint bench has no pairs of a base input and a changed input, so no code computes the measure.";
-
 const JOINT_FACTS: Readonly<Record<JointMeasureId, Omit<EntryFacts, "source">>> = {
   "joint.fill": { cost: "n + p" },
   "joint.aspectError": { cost: "n + p", normalize: { kind: "scale", half: Math.LN2, reason: "An aspect at a factor of 2 from the target has the loss 0.5." } },
   "joint.spill": { cost: "n + p" },
   "joint.straight.crossings": { cost: "n + e^2", normalize: { kind: "none", reason: "A count of crossings has no agreed scale." } },
   "joint.straight.length": { cost: "n + e", normalize: { kind: "scale", half: 1, reason: "An edge as long as the side S of the square of the box area has the loss 0.5." } },
-  "joint.stability.mean": { planned: NO_CHANGE_PAIRS },
-  "joint.stability.moved": { planned: NO_CHANGE_PAIRS },
+  "joint.stability.mean": { cost: "n + p^2" },
+  "joint.stability.moved": { cost: "n + p^2" },
   "joint.proxy.rank": { cost: "n + p + e log e" },
   "joint.route.length": { cost: "p", normalize: { kind: "none", reason: "A length in layout units has no agreed scale." } },
   "joint.ms": { noise: "timed", normalize: { kind: "none", reason: "A time of the machine has no agreed scale, and each read gives another value." } },

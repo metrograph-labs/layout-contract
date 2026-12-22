@@ -69,8 +69,8 @@ A term is `1`, a variable, a variable with `^2` or `^3`, or one of these with `l
 | `joint.spill` | `n + p` | `range` | Each segment of a route meets the box hull one time. |
 | `joint.straight.crossings` | `n + e^2` | `none` | The count examines each pair of straight edges. A count of crossings has no agreed scale. |
 | `joint.straight.length` | `n + e` | `scale`, half 1 | An edge as long as the side `S` of the square of the box area has the loss 0.5. |
-| `joint.stability.mean` | planned | `none` | The joint bench has no pairs of a base input and a changed input, so no code computes it. |
-| `joint.stability.moved` | planned | `range` | The joint bench has no pairs of a base input and a changed input, so no code computes it. |
+| `joint.stability.mean` | `n + p^2` | `none` | The Fréchet distance compares the points of the two routes of an edge. A move has no agreed scale. |
+| `joint.stability.moved` | `n + p^2` | `range` | It reads the same moves as `joint.stability.mean`. |
 | `joint.proxy.rank` | `n + p + e log e` | `range` | The rank correlation sorts the lengths of the edges. |
 | `joint.route.length` | `p` | `none` | A length in layout units has no agreed scale. |
 | `joint.ms` | not known | `none` | The noise is `timed`. A time of the machine has no agreed scale. |
@@ -119,7 +119,7 @@ The ideas of the survey, and their state:
 - One word for a share from 0 to 1 in each source: the unit rules above. The contract follows them, and `packing` and `highways` change in their next versions.
 - A range for each row of the `highways` measures, so that an objective can normalize them: `highways` 0.19.0. Until then, a row with no range gets the rule `none` with a reason.
 - One unit for the length of stability in each stage: `W`.
-- A spec with no code is debt: the two joint stability measures are planned.
+- A spec with no code is debt: the two joint stability measures. `packages/joint/src/stability.ts` computes them since 2026-12-22.
 
 ### The survey of 2026-11-13
 

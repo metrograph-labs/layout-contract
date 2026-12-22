@@ -45,6 +45,27 @@ describe("rankByObjective", () => {
     expect(at(9)).toEqual([0, 1]);
   });
 
+  it("does not let a good term pay for the worst term with the combine worst", () => {
+    const list = [c({ fill: 1, length: 30 }), c({ fill: 0.5, length: 10 })];
+    const terms = [{ measure: "fill", weight: 2 }, { measure: "length", weight: 2 }];
+    // The losses are 0 and 0.75 for the first layout, and 0.5 and 0.5 for the second layout.
+    expect(order(list, objective({ terms }))).toEqual([0, 1]);
+    expect(order(list, objective({ terms, combine: "mean" }))).toEqual([0, 1]);
+    expect(order(list, objective({ terms, combine: "worst" }))).toEqual([1, 0]);
+    const ranks = rankByObjective(list, objective({ terms, combine: "worst" }), REGISTRY);
+    expect(ranks[0]!.losses[0]).toBeCloseTo(0.5, 12);
+    expect(ranks[1]!.losses[0]).toBeCloseTo((0.75 + 0.00375) / 1.01, 12);
+  });
+
+  it("uses the mean only between layouts with equal worst terms, and the weight sets how much a term counts", () => {
+    const list = [c({ fill: 0.5, length: 10 }), c({ fill: 0.5, length: 0 })];
+    expect(order(list, objective({ terms: [{ measure: "fill" }, { measure: "length" }], combine: "worst" }))).toEqual([1, 0]);
+    const far = [c({ fill: 0.4, length: 0 }), c({ fill: 0.8, length: 30 })];
+    const at = (weight: number): number[] => order(far, objective({ terms: [{ measure: "fill", weight }, { measure: "length" }], combine: "worst" }));
+    expect(at(1)).toEqual([0, 1]);
+    expect(at(4)).toEqual([1, 0]);
+  });
+
   it("gives a missing value the loss 1, and names its measure", () => {
     const ranks = rankByObjective([c({}), c({ fill: Number.NaN }), c({ fill: 0 }), c({ fill: 0.5 })], objective(one("fill"), one("fill")), REGISTRY);
     expect(ranks.map((r) => [r.index, r.rank, r.missing])).toEqual([
@@ -84,6 +105,7 @@ describe("rankByObjective", () => {
   const tier = fc.record({
     terms: fc.array(fc.record({ measure: fc.constantFrom("fill", "gap", "length"), weight: fc.integer({ min: 1, max: 5 }) }), { minLength: 1, maxLength: 3 }),
     tolerance: fc.constantFrom(0.001, 0.05, 0.3),
+    combine: fc.constantFrom("mean" as const, "worst" as const),
   });
   const spec = fc.array(tier, { minLength: 1, maxLength: 3 }).map((tiers) => objective(...tiers));
 
@@ -124,7 +146,9 @@ describe("objectiveProblems", () => {
     const text = (t: ObjectiveTier): string => faults(objective(t)).join("\n");
     expect(text({ terms: [] })).toContain("no terms");
     expect(text(one("nope"))).toContain("not in the registry");
-    expect(text(one("joint.stability.mean"))).toContain("is planned");
+    const planned = [measureEntry({ id: "later", unit: "u", direction: "lower", min: 0, max: 1 }, { source: "pkg", planned: "no code" })];
+    expect(objectiveProblems(objective(one("later")), planned).join("\n")).toContain("is planned");
+    expect(text({ ...one("fill"), combine: "best" as never })).toContain("the combine is not one of mean, worst");
     expect(text(one("joint.ms"))).toContain("time of the machine");
     expect(text(one("fill", {}, 0))).toContain("tolerance");
     expect(text(one("fill", { weight: 0 }))).toContain("weight");

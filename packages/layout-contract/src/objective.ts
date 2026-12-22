@@ -22,9 +22,23 @@ export interface ObjectiveTerm {
   readonly half?: number;
 }
 
-/** One tier of an objective. The loss of a tier is the weighted mean of the losses of its terms. */
+/** The way to make the loss of a tier from the losses of its terms: a value of `TIER_COMBINES`. */
+export type TierCombine = "mean" | "worst";
+
+/** The ways to make the loss of a tier from the losses of its terms. */
+export const TIER_COMBINES: readonly TierCombine[] = /* @__PURE__ */ Object.freeze(["mean", "worst"] as const);
+
+/** The part of the weighted mean in the loss of a tier with `worst`. It decides only between layouts with almost equal worst terms. */
+export const WORST_MEAN_PART = 0.01;
+
+/** One tier of an objective. `combine` tells how the losses of its terms make the loss of the tier. */
 export interface ObjectiveTier {
   readonly terms: readonly ObjectiveTerm[];
+  /**
+   * The default `mean` is the weighted mean of the losses, so a good term can pay for a bad term.
+   * `worst` is the achievement form: the largest weighted loss, plus the part `WORST_MEAN_PART` of the mean. No term can pay for the worst term.
+   */
+  readonly combine?: TierCombine;
   /**
    * The width of a band of losses that count as equal. The bands start at the lowest loss of the layouts that the tiers before left equal.
    * The default is `RECORD_EPS`, the grid of a written file.
@@ -82,6 +96,7 @@ export function objectiveProblems(objective: Objective, registry: readonly Measu
   if (!Array.isArray(objective.tiers) || objective.tiers.length === 0) return [...out, "the objective has no tiers"];
   for (const [i, tier] of objective.tiers.entries()) {
     const at = `tiers[${i}]`;
+    if (tier.combine !== undefined && !TIER_COMBINES.includes(tier.combine)) out.push(`${at}: the combine is not one of ${TIER_COMBINES.join(", ")}`);
     if (tier.tolerance !== undefined && !(positive(tier.tolerance) && tier.tolerance <= 1)) out.push(`${at}: the tolerance is not above 0 and at most 1`);
     if (!Array.isArray(tier.terms) || tier.terms.length === 0) {
       out.push(`${at}: the tier has no terms`);
@@ -172,8 +187,14 @@ export function rankByObjective(candidates: readonly ObjectiveCandidate[], objec
   };
   const tierLosses = objective.tiers.map((tier) => {
     const total = tier.terms.reduce((s, t) => s + (t.weight ?? 1), 0);
-    const parts = tier.terms.map((t) => ({ share: (t.weight ?? 1) / total, losses: termLosses(live.map((x) => valueOf(x.c, t.measure)), t, entries.get(t.measure)!) }));
-    return live.map((_, i) => Math.min(1, parts.reduce((s, p) => s + p.share * p.losses[i]!, 0)));
+    const heaviest = tier.terms.reduce((m, t) => Math.max(m, t.weight ?? 1), 0);
+    const parts = tier.terms.map((t) => ({ share: (t.weight ?? 1) / total, scale: (t.weight ?? 1) / heaviest, losses: termLosses(live.map((x) => valueOf(x.c, t.measure)), t, entries.get(t.measure)!) }));
+    return live.map((_, i) => {
+      const mean = Math.min(1, parts.reduce((s, p) => s + p.share * p.losses[i]!, 0));
+      if (tier.combine !== "worst") return mean;
+      const worst = parts.reduce((m, p) => Math.max(m, p.scale * p.losses[i]!), 0);
+      return Math.min(1, (worst + WORST_MEAN_PART * mean) / (1 + WORST_MEAN_PART));
+    });
   });
   const ids = [...new Set(objective.tiers.flatMap((t) => t.terms.map((x) => x.measure)))];
 

@@ -246,7 +246,7 @@ function checkParts(out: Problems, v: unknown, at: string): void {
 }
 
 /**
- * This function adds a problem for each part of a pair of the ranking that has no row, and for each row that is not a part of a pair.
+ * This function adds a problem for each part of a pair of the ranking that has no row. A row that is not a part of a pair is also a problem.
  * A router with the pair separator in its id had no row before this check, because its pairs counted for another router.
  */
 function checkPartRows(out: Problems, ranking: unknown, rows: unknown, side: keyof PairIdParts, at: string): void {

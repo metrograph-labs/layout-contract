@@ -32,10 +32,8 @@ describe("MEASURE_REGISTRY", () => {
     for (const e of MEASURE_REGISTRY) expect(e.noise).toBe(e.id === "joint.ms" ? "timed" : "exact");
   });
 
-  it("marks the two stability measures planned, because no joint code computes them", () => {
-    const planned = MEASURE_REGISTRY.filter((e) => e.planned !== undefined).map((e) => e.id);
-    expect(planned).toEqual(["joint.stability.mean", "joint.stability.moved"]);
-    for (const e of MEASURE_REGISTRY) if (e.planned !== undefined) expect(e.cost).toBeUndefined();
+  it("has no planned measure, because the joint bench computes each of them", () => {
+    expect(MEASURE_REGISTRY.filter((e) => e.planned !== undefined).map((e) => e.id)).toEqual([]);
   });
 
   it("gives a reason for each rule none", () => {
