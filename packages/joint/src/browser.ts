@@ -25,3 +25,4 @@ export * from "./energy.ts";
 export * from "./optimizer.ts";
 export * from "./ablation.ts";
 export * from "./reader-measures.ts";
+export * from "./vectors.ts";

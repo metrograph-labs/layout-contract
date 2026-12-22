@@ -259,7 +259,7 @@ function jointCatalog(): Plugin {
   };
 }
 
-// The site has 4 pages: the home page with four sections, the compare of each pair, the playground and the response explorer. The data comes from data/ at build time.
+// The site has 5 pages: the home page with four sections, the compare of each pair, the playground, the answer for your objective and the response explorer. The data comes from data/ at build time.
 export default defineConfig({
   base,
   build: {
@@ -269,6 +269,7 @@ export default defineConfig({
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         compare: fileURLToPath(new URL("./compare.html", import.meta.url)),
         playground: fileURLToPath(new URL("./playground.html", import.meta.url)),
+        objective: fileURLToPath(new URL("./objective.html", import.meta.url)),
         response: fileURLToPath(new URL("./response.html", import.meta.url)),
       },
     },
