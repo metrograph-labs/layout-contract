@@ -1,6 +1,6 @@
-import { stepRandom } from "@mark1russell7/layout-contract";
+import { segmentsCross, stepRandom } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
-import { segmentsCross, straightCrossings, type StraightSegment } from "./joint-measures.ts";
+import { straightCrossings, type StraightSegment } from "./joint-measures.ts";
 
 /** The count of `placementFacts` before `straightCrossings`: each pair, with the ids as strings and `segmentsCross`. The test keeps it as the reference. */
 function crossingsReference(segments: readonly StraightSegment[]): number {
@@ -35,6 +35,19 @@ function randomSegments(seed: number, boxes: number, edges: number, kind: "free"
 }
 
 describe("straightCrossings", () => {
+  it("counts a crossing of segments that a tolerance of the cross product would lose", () => {
+    const p = (x: number, y: number) => ({ x, y });
+    // The segment cd is 1e-14 long on each side of ab, so each cross product is below 1e-12, and the exact signs are -1 and 1.
+    const segments: StraightSegment[] = [
+      { source: "a", target: "b", a: p(0, 0), b: p(1, 0) },
+      { source: "c", target: "d", a: p(0.5, -1e-14), b: p(0.5, 1e-14) },
+    ];
+    expect(segmentsCross(segments[0]!.a, segments[0]!.b, segments[1]!.a, segments[1]!.b)).toBe(true);
+    expect(straightCrossings(segments)).toBe(1);
+    // The same segments, 1e-14 apart, do not cross.
+    expect(straightCrossings([segments[0]!, { ...segments[1]!, a: p(0.5, 1e-14), b: p(0.5, 3e-14) }])).toBe(0);
+  });
+
   it("gives the count of the reference on random inputs", () => {
     for (let seed = 1; seed <= 40; seed++) {
       for (const kind of ["free", "grid", "small"] as const) {

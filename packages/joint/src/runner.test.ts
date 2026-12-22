@@ -1,9 +1,9 @@
-import type { LayoutInput } from "@mark1russell7/layout-contract";
+import { segmentsCross, type LayoutInput } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
 import { BASELINE, GRAPH_COMPARE, packOf, routerOfPair } from "./analysis.ts";
 import { jointCorpus } from "./corpus.ts";
 import { ITER_VARIANTS, iterEntries } from "./lanes.ts";
-import { insideLength, jointMeasures, placementFacts, segmentsCross, spearman } from "./joint-measures.ts";
+import { insideLength, jointMeasures, placementFacts, spearman } from "./joint-measures.ts";
 import { factMeasures, GRAPH_BFS, HIGHWAY_ROUTERS, jointHash, OPEN_ROUTERS, packedInput, packInputOf, PACK_ENTRIES, pairId, pairRuns, PORTFOLIO_ROUTER, readsLinks, ROUTERS, routerOf, routerEntryOf, runInput, shardOf } from "./runner.ts";
 
 const fixed = (w: number, h: number) => ({ fixed: "size" as const, w, h });
