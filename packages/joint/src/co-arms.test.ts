@@ -1,8 +1,10 @@
 import type { LayoutInput } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
-import { BASE_ARM, CO_ARMS, CO_BASES, CO_MEASURES, coMiss, coResults, type CoRow, coRows } from "./co-arms.ts";
+import { BASE_ARM, CO_ARMS, CO_BASES, CO_MEASURES, coMiss, coResults, type CoRow, coRows, placeForPorts } from "./co-arms.ts";
+import { PORTS_TERM } from "./co-terms.ts";
 import { jointCorpus } from "./corpus.ts";
-import { runInput } from "./runner.ts";
+import { packEntry, packInputOf, runInput } from "./runner.ts";
+import { energyOfPack } from "./turn-pass.ts";
 
 /** The smallest inputs of the corpus that the read takes, one for each family. */
 const INPUTS: readonly LayoutInput[] = jointCorpus("joint-v2", { seeds: [1] }).inputs.filter((i) => coMiss(i, 12) === undefined).slice(0, 4);
@@ -30,6 +32,17 @@ describe("the co-optimization arms", () => {
     const rows = INPUTS.flatMap((i) => coRows(i, CO_BASES[0]!, CO_ARMS.filter((a) => a.id === "wire"), 1000));
     const [result] = coResults(rows);
     expect(result!.ratios["joint.route.length"]!.ratio).toBeLessThan(1);
+  });
+
+  it("turn a box to its edge when the box can turn", () => {
+    const boxes = Array.from({ length: 6 }, (_, i) => ({ id: `b${i}`, w: 20, h: 20, margin: 2, ports: [{ id: "p", side: "left" as const, along: 0.5 }] }));
+    const input: LayoutInput = { schema: "layout-input/1", id: "ports", seed: 1, container: { fixed: "none" }, boxes, edges: [1, 2, 3, 4, 5].map((i) => ({ id: `e${i}`, source: `b${i - 1}`, target: `b${i}`, sourcePort: "p", targetPort: "p" })) };
+    const start = packEntry(CO_BASES[0]!.pack, packInputOf(input), 1);
+    expect(placeForPorts(input, start, 500).placements.some((p) => p.turn === 90)).toBe(false);
+    const free = CO_ARMS.find((a) => a.id === "ports-turn")!.inputOf!(input);
+    const output = placeForPorts(free, start, 500);
+    expect(output.placements.some((p) => p.turn === 90)).toBe(true);
+    expect(energyOfPack(free, output, PORTS_TERM)).toBeLessThan(0.8 * energyOfPack(input, start, PORTS_TERM));
   });
 
   it("refuse an input that the optimizer cannot read", () => {

@@ -13,7 +13,7 @@ node scripts/co-arms.ts --seeds 1 --out data/co-arms.json
 
 - The two bases are `rows+portfolio`, the default pair of the bench, and `maxrects-cp+corners`, the best named pair of its first run.
 - The inputs are the inputs of `joint-v2` with edges, with 100 boxes or fewer and without an input rule that the optimizer refuses. The stress inputs do not count.
-- An arm wins on an input when its layout is better by the levels of the pick rule: the hard breaks, the overflow, the fill, the spill, then the crossings.
+- An arm wins on an input when its layout is better by the levels of the pick rule. The levels are the hard breaks, the overflow, the fill, the spill and the crossings.
 - A family of inputs is the unit of the statistics. The p value is a sign test over the families, with the correction of Holm over all bases and arms.
 - A ratio is the geometric mean over the families of the arm divided by its base, with a 95 % interval. Below 1 is shorter or fewer. For the fill, above 1 is better.
 
@@ -26,6 +26,15 @@ The arms `wire` and `wire-order` put two terms in the energy: `wire` and `crossi
 - `wire` moves the boxes of the packer with the local moves.
 - `wire-order` changes the order of the boxes and packs again with `maxrects`. Thus each layout comes from the packer.
 
+### The ports
+
+The arm `ports` uses the term `ports` in place of `wire`. The term reads the way between the two plugs of an edge.
+
+- A port with a point, or with a side and a place on it, gives its plug. A port with only a side gives the middle of that side. An edge without a port gives the center of the box.
+- A plug on the side away from its goal adds the way around its own box. So a low value puts the ports in front of the boxes of their edges.
+- `turnPass` turns a box around its center when the turn makes the term lower and breaks no hard rule. It does this before the moves and after them.
+- No box of `joint-v2` can turn. So the arm `ports-turn` gives each box the permission to turn, and its base does not turn a box.
+
 ## The predictions
 
 Each prediction was in this file before the first run of its arm.
@@ -37,3 +46,6 @@ Each prediction was in this file before the first run of its arm.
 | W3 | 0.4 | On `maxrects-cp+corners`, `wire-order` has a lower route length ratio than `wire`. |
 | W4 | 0.35 | On `rows+portfolio`, `wire` wins by the pick rule with a corrected p below 0.05. |
 | W5 | 0.45 | No arm of the two has more hard breaks than its base, summed over the inputs. |
+| P1 | 0.6 | On the two bases, `ports` has a lower route length ratio than `wire`. |
+| P2 | 0.4 | On `maxrects-cp+corners`, the route length ratio of `ports-turn` is lower than the ratio of `ports` by 0.02 or more. |
+| P3 | 0.35 | On the two bases, `ports` has a lower crossings ratio than `wire`. |

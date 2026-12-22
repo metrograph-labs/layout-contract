@@ -24,5 +24,6 @@ export * from "./pair-stability.ts";
 export * from "./energy.ts";
 export * from "./optimizer.ts";
 export * from "./co-terms.ts";
+export * from "./turn-pass.ts";
 export * from "./co-arms.ts";
 export * from "./reader-measures.ts";

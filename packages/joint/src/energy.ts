@@ -1,6 +1,6 @@
 // The energy terms of the optimizer (`docs/OPTIMIZER.md`). A term is a plug-in: it reads the placed boxes and gives one number without a unit.
 // It does not use Node, so the site can use it in a Web Worker.
-import { grow, type LayoutBox, type LayoutInput, marginSides, type Point, segmentsCross } from "@mark1russell7/layout-contract";
+import { grow, type LayoutBox, type LayoutInput, marginSides, type Point, type Port, segmentsCross } from "@mark1russell7/layout-contract";
 
 /** The top-left corners of the boxes, in the order of `EnergyProblem.boxes`. A move changes them in place. */
 export interface Places {
@@ -13,6 +13,9 @@ export interface EnergyLink {
   readonly a: number;
   readonly b: number;
   readonly weight: number;
+  /** The ports of the edge on `a` and on `b`, with the turn of the box. A link without one leaves the place to the router. */
+  readonly portA?: Port;
+  readonly portB?: Port;
 }
 
 /** The facts of a placed input that do not change in a run. Each term reads them one time. */
@@ -48,6 +51,11 @@ export interface WeightedTerm {
   readonly weight: number;
 }
 
+/** This function gives the port of a box with an id, or `undefined`. */
+function portOf(box: LayoutBox, id: string | undefined): Port | undefined {
+  return id === undefined ? undefined : box.ports?.find((p) => p.id === id);
+}
+
 /** This function gives the problem of a placed input. Each box must have a position. */
 export function energyProblem(input: LayoutInput, size: { readonly w: number; readonly h: number }): EnergyProblem {
   const { boxes } = input;
@@ -60,7 +68,9 @@ export function energyProblem(input: LayoutInput, size: { readonly w: number; re
     if (a === undefined || b === undefined || a === b) continue;
     incident[a]!.push(links.length);
     incident[b]!.push(links.length);
-    links.push({ a, b, weight: 1 });
+    const portA = portOf(boxes[a]!, e.sourcePort);
+    const portB = portOf(boxes[b]!, e.targetPort);
+    links.push({ a, b, weight: 1, ...(portA === undefined ? {} : { portA }), ...(portB === undefined ? {} : { portB }) });
   }
   let area = 0;
   const gap = input.gap ?? 0;

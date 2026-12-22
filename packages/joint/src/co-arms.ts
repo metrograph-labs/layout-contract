@@ -4,11 +4,12 @@ import type { LayoutInput, PackOutput } from "@mark1russell7/layout-contract";
 import { inputGraph } from "@mark1russell7/highways";
 import { bootstrap, holm, mean, signTest } from "@mark1russell7/rigor-statistics";
 import { type LayoutFacts, layoutFacts } from "./compact-run.ts";
-import { WIRE_TERM } from "./co-terms.ts";
+import { PORTS_TERM, WIRE_TERM } from "./co-terms.ts";
 import { CROSSINGS_TERM, OVERLAP_TERM, type WeightedTerm } from "./energy.ts";
 import { LOCAL_MOVES, optimizePack, optimizerMiss, repackMove } from "./optimizer.ts";
 import { HEADLINE, lexicographic, PICK_LEVELS, pickValues } from "./pick.ts";
 import { PACK_ENTRIES, type PackEntry, packedInput, packEntry, packInputOf, readsLinks, routerEntryOf, routerOf } from "./runner.ts";
+import { turnPass } from "./turn-pass.ts";
 
 /** The schema of the file of a co-optimization read. */
 export const CO_SCHEMA = "joint-co/1";
@@ -38,6 +39,8 @@ export interface CoArm {
   readonly id: string;
   /** What the arm does, in one sentence. */
   readonly does: string;
+  /** The input of the arm, for an arm that permits more than the input of the base. The measures and the hard rules then read this input. */
+  readonly inputOf?: (input: LayoutInput) => LayoutInput;
   readonly run: (from: CoStart) => CoGive;
 }
 
@@ -81,6 +84,23 @@ export const WIRE_ENERGY: readonly WeightedTerm[] = Object.freeze([
   { term: OVERLAP_TERM, weight: 10 },
 ]);
 
+/** The energy of the arm `ports`: the same as `wire`, with the way between the ports as the estimate. */
+export const PORTS_ENERGY: readonly WeightedTerm[] = Object.freeze([
+  { term: PORTS_TERM, weight: 1 },
+  { term: CROSSINGS_TERM, weight: 0.5 },
+  { term: OVERLAP_TERM, weight: 10 },
+]);
+
+/**
+ * This function places the boxes of a packer for their ports. It turns the boxes, moves them with the energy of the ports, and turns them again at their new places.
+ * An input without a turnable box gets only the moves.
+ */
+export function placeForPorts(input: LayoutInput, start: PackOutput, steps: number): PackOutput {
+  const turned = turnPass(input, start, PORTS_TERM).output;
+  const moved = optimizePack(input, turned, { terms: PORTS_ENERGY, moves: LOCAL_MOVES, steps }).output;
+  return turnPass(input, moved, PORTS_TERM).output;
+}
+
 /** The packer of the arm `wire-order`. It places the boxes in the order that it gets. */
 export const ORDER_PACK: PackEntry = Object.freeze({ id: "maxrects-cp-input", strategy: "maxrects", options: Object.freeze({ rule: "cp", sortOrder: "input" }) });
 
@@ -98,6 +118,17 @@ export const CO_ARMS: readonly CoArm[] = Object.freeze([
     id: "wire-order",
     does: "It changes the order of the boxes of a packer, so the packed layout has short estimated edges with few crossings.",
     run: ({ input, start, steps }) => ({ output: optimizePack(input, start, { terms: WIRE_ENERGY, moves: [repackMove(ORDER_PACK)], steps: Math.max(1, Math.round(steps * ORDER_SHARE)) }).output }),
+  },
+  {
+    id: "ports",
+    does: "It moves and turns the boxes of the packer, so the ports face the boxes of their edges.",
+    run: ({ input, start, steps }) => ({ output: placeForPorts(input, start, steps) }),
+  },
+  {
+    id: "ports-turn",
+    does: "It is the arm `ports` on an input where each box can turn.",
+    inputOf: (input) => ({ ...input, boxes: input.boxes.map((b) => ({ ...b, turnable: true })) }),
+    run: ({ input, start, steps }) => ({ output: placeForPorts(input, start, steps) }),
   },
 ] satisfies CoArm[]);
 
@@ -125,7 +156,7 @@ export function coValues(facts: Pick<LayoutFacts, "measures" | "hard">): Record<
 export function coRows(input: LayoutInput, base: CoBase, arms: readonly CoArm[], steps: number): CoRow[] {
   const start = packEntry(base.pack, packInputOf(input, { links: readsLinks(base.pack) }), input.seed ?? 0);
   const first = routedFacts(input, start, base.router, BASE_ARM);
-  const own = coValues(first);
+  const before = coValues(first);
   const rowOf = (arm: string, facts: LayoutFacts): CoRow => {
     const values = coValues(facts);
     return {
@@ -135,15 +166,16 @@ export function coRows(input: LayoutInput, base: CoBase, arms: readonly CoArm[],
       arm,
       hard: values["hard"]!,
       measures: Object.fromEntries(CO_MEASURES.flatMap((m) => (facts.measures[m] === undefined ? [] : [[m, facts.measures[m]]]))),
-      ...(arm === BASE_ARM ? {} : { verdict: lexicographic(values, own, PICK_LEVELS) }),
+      ...(arm === BASE_ARM ? {} : { verdict: lexicographic(values, before, PICK_LEVELS) }),
       hash: facts.hash,
     };
   };
   return [
     rowOf(BASE_ARM, first),
     ...arms.map((arm) => {
-      const give = arm.run({ input, start, router: base.router, steps });
-      return rowOf(arm.id, "facts" in give ? give.facts : routedFacts(input, give.output, base.router, arm.id));
+      const own = arm.inputOf?.(input) ?? input;
+      const give = arm.run({ input: own, start, router: base.router, steps });
+      return rowOf(arm.id, "facts" in give ? give.facts : routedFacts(own, give.output, base.router, arm.id));
     }),
   ];
 }
