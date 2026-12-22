@@ -138,6 +138,7 @@ import {
   MARGIN_SETS,
   fitMarginSet,
   pairTotals,
+  parseLogText,
   marginNote,
   pickMarginSet,
   SHARD_STEP_MINUTES,
@@ -645,7 +646,7 @@ if (command === "check") {
   } else {
     pairs = [...new Set(files(/records-\d+\.jsonl$/).flatMap(jsonLines).map((record) => record.strategy))];
     const seen = new Map();
-    for (const match of readFileSync(args.logs, "utf8").matchAll(/(\S+): \d+ records, \d+ skipped, ([\d.]+) ms/g)) seen.set(match[1], Number(match[2]));
+    for (const line of parseLogText(readFileSync(args.logs, "utf8"))) seen.set(`${line.input}${line.unit ?? ""}`, line.ms);
     totals = [...seen].map(([input, wallMs]) => ({ input, wallMs, pairs: pairs.length }));
     console.error(`${totals.length} inputs in the log, ${pairs.length} pairs in the records.`);
   }

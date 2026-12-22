@@ -7,6 +7,7 @@ export * from "./cost-claim.ts";
 export * from "./pair-budget.ts";
 export * from "./plan.ts";
 export * from "./margin-sets.ts";
+export * from "./fit-cost.ts";
 export * from "./shard-run.ts";
 export * from "./carry.ts";
 export * from "./carry-sources.ts";
