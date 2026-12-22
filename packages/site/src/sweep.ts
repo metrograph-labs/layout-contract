@@ -57,9 +57,12 @@ export async function loadSweep(get: Fetch): Promise<SweepState> {
     const file = parseTrend(await trend.text());
     const line = mainLine(file.records.filter((r) => r.epoch === index.latest));
     const from = index.entry.step?.from;
-    const prior = await priorLine(get, from, init);
-    const chained = await weekLine(get, index.chain, [line, ...(from !== undefined && from === index.chain[1] ? [prior] : [])], init);
-    return { kind: "ready", index, line, prior, weekLine: chained, bad: file.bad, week: weekView(chained) };
+    // A failed read of the epoch before the step is no failure of the section. The chain of the week view ends there, because a gap in the middle gives a wrong change.
+    const prior = await priorLine(get, from, init).catch(() => undefined);
+    const inChain = from !== undefined && from === index.chain[1];
+    const chain = inChain && prior === undefined ? index.chain.slice(0, 1) : index.chain;
+    const chained = await weekLine(get, chain, [line, ...(inChain && prior !== undefined ? [prior] : [])], init);
+    return { kind: "ready", index, line, prior: prior ?? [], weekLine: chained, bad: file.bad, week: weekView(chained) };
   } catch (error) {
     return { kind: "failed", message: error instanceof Error ? error.message : String(error) };
   }
@@ -85,7 +88,7 @@ async function weekLine(get: Fetch, chain: readonly string[], have: readonly (re
   return chainLine(lines);
 }
 
-/** This function reads the line of the epoch before the step. With no such line the charts show only the latest epoch, so a failure here is no failure of the section. */
+/** This function reads the line of an older epoch. An HTTP error gives no records. A read that the network cuts rejects, and each caller decides what the page shows then. */
 async function priorLine(get: Fetch, epoch: string | undefined, init: Parameters<Fetch>[1]): Promise<readonly TrendRecord[]> {
   if (epoch === undefined) return [];
   const res = await get(`${SWEEP_RAW}/epochs/${segment(epoch)}/surrogate-trend.jsonl`, init);
