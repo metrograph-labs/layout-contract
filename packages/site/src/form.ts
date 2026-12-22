@@ -97,6 +97,11 @@ function rangeText(p: SpaceParam): string {
   return `${p.min} to ${p.max}${p.step === undefined ? "" : `, step ${p.step}`}${p.scale === "log" ? ", log scale" : ""}`;
 }
 
+/** This function gives the HTML of the row of one param: its name, its control and its range. */
+export function fieldHtml(p: SpaceParam, value: ParamValue, id: string): string {
+  return `<div class="field"><label class="field-name" for="${esc(id)}"><code>${esc(p.name)}</code></label>${paramHtml(p, value, id, p.name)}<span class="field-help"><span class="range">${esc(rangeText(p))}</span></span></div>`;
+}
+
 /**
  * This function gives the HTML of the form of one stage. The form has a list of the options, then a row for each param of the chosen option.
  * An inactive param has the attribute `hidden`. A fixed option has a row without a control. A meta option has the form of its member.

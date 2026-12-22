@@ -39,6 +39,8 @@ export interface PackChoice {
   readonly options: Readonly<Record<string, unknown>>;
   /** The mode of the pack, for a strategy that needs another mode than the mode of the input. */
   readonly mode?: string;
+  /** A config of `packSpace` of `packing`, for an entry of the stage form. The strategy is then `config`, and the worker makes the entry with `configEntry`. */
+  readonly config?: StrategyConfig;
 }
 
 /** One router entry: an id, a router of `highways` and its options. It is the `RouterEntry` of the joint runner. */
@@ -46,6 +48,8 @@ export interface RouterChoice {
   readonly id: string;
   readonly router: string;
   readonly options: Readonly<Record<string, unknown>>;
+  /** A config of `routeSpace` of `highways`, for an entry of the stage form. The router is then `config`, and the worker makes the entry with `routeConfigEntry`. */
+  readonly config?: StrategyConfig;
 }
 
 /**
@@ -146,8 +150,6 @@ export interface JointCatalog {
   readonly lanes: StrategySpace;
   /** The lane pairs and the iteration pairs of the joint space, in the order of the benchmark. */
   readonly jointPairs: readonly JointPair[];
-  /** The value `engine` tells that the engine exports the space. The value `derived` tells that the site made it from the registry. */
-  readonly source: { readonly pack: "engine" | "derived"; readonly route: "engine" | "derived" };
   readonly controls: readonly Control[];
   /** One line for each strategy of each engine. */
   readonly about: { readonly packing: Readonly<Record<string, string>>; readonly highways: Readonly<Record<string, string>> };
@@ -321,24 +323,29 @@ export function namedOf(space: StrategySpace, config: StrategyConfig): string | 
 }
 
 /**
- * This function gives the pack entry and the router entry of a pair of configs, with their ids and their config ids.
+ * This function gives the pack entry of a config, with its config id.
  * A config that is a named point gets the name as its id. Another config gets `<option>~<first 6 characters of its config id>`.
  */
+export function packPart(catalog: Pick<JointCatalog, "pack" | "controls">, config: StrategyConfig): { readonly pack: PackChoice; readonly packId: string } {
+  const p = packOfConfig(catalog.pack, config, catalog.controls);
+  const packId = configId(catalog.pack, config);
+  return { pack: { id: namedOf(catalog.pack, config) ?? `${p.strategy}~${packId.slice(0, 6)}`, ...p }, packId };
+}
+
+/** This function gives the router entry of a config, with its config id. The id of the entry has the rule of `packPart`. */
+export function routePart(catalog: Pick<JointCatalog, "route">, config: StrategyConfig): { readonly router: RouterChoice; readonly routeId: string } {
+  const r = routerOfConfig(catalog.route, config);
+  const routeId = configId(catalog.route, config);
+  return { router: { id: namedOf(catalog.route, config) ?? `${r.router}~${routeId.slice(0, 6)}`, ...r }, routeId };
+}
+
+/** This function gives the pack entry and the router entry of a pair of configs, with their config ids. */
 export function pairOfConfigs(
   catalog: Pick<JointCatalog, "pack" | "route" | "controls">,
   pack: StrategyConfig,
   route: StrategyConfig,
 ): { readonly pack: PackChoice; readonly router: RouterChoice; readonly packId: string; readonly routeId: string } {
-  const p = packOfConfig(catalog.pack, pack, catalog.controls);
-  const r = routerOfConfig(catalog.route, route);
-  const packId = configId(catalog.pack, pack);
-  const routeId = configId(catalog.route, route);
-  return {
-    pack: { id: namedOf(catalog.pack, pack) ?? `${p.strategy}~${packId.slice(0, 6)}`, ...p },
-    router: { id: namedOf(catalog.route, route) ?? `${r.router}~${routeId.slice(0, 6)}`, ...r },
-    packId,
-    routeId,
-  };
+  return { ...packPart(catalog, pack), ...routePart(catalog, route) };
 }
 
 /** This function tells if a param is a mode param, and gives the name of its option. */

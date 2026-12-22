@@ -250,9 +250,17 @@ The Vite plugin `jointCatalog` makes the module `virtual:joint-catalog` at build
 | The joint options | `laneSpace()` of `@layout-contract/joint`. |
 | The inputs | `jointCorpus("joint-v2")`. The build compares each hash with the committed manifest. |
 
-The site makes the two spaces from the lists, with one option for each strategy and each router. A record names a strategy and its options, so the forms do too.
+The site makes the two spaces from the lists, with one option for each strategy and each router. A record names a strategy and its options, so the first form does too.
 
-The forms do not use the stages of `packSpace` and `routeSpace`. `routeSpace` of `highways` 0.20.0 has no point for 15 of the 164 routers of the page, and `portfolio` is one of them.
+The button **Each stage** of the playground opens a second form of a side. `src/stage-form.ts` makes it from the stages of `packSpace` or `routeSpace`:
+
+- The state of the form is a config of the space. A choice that breaks a constraint also changes the other stages, and the form names them.
+- A meta option, for example `portfolio`, hides the other stages and shows the stages of each member.
+- The page reads the space from `data/spaces/` when a person opens the form, so the first load does not hold it.
+- The worker makes the entry with `configEntry` or `routeConfigEntry`, the functions of the benchmark. The entry has the id `cfg-` and the config id.
+- The address holds the config in `packStages` and `routeStages`.
+
+The two forms stay side by side, because `routeSpace` of `highways` 0.20.0 has no point for 15 of the 164 routers of the page. The router `portfolio` is one of them.
 
 The joint space is `jointSpace(pack, route)` of `@layout-contract/joint`, the function that also makes `JOINT_SPACE`. Thus the site and the benchmark have one joint space. Its named pairs are each pack entry of the site with each router of `ROUTERS`, then the joint pairs. The playground gives the current counts.
 

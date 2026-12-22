@@ -1,5 +1,6 @@
 // The jobs of the worker of the joint pages: make the input, then pack and route it for each pair, one pair at a time, with the joint runner of the benchmark.
 import {
+  configEntry,
   configRun,
   edgeKeyOfCell,
   JOINT_ENGINE,
@@ -13,6 +14,7 @@ import {
   pairRuns,
   rankPairs,
   readerMeasures,
+  routeConfigEntry,
   RECORDED_SIZE_NAMES,
   SET_V2,
   SET_V3,
@@ -78,7 +80,10 @@ export function operate(job: RunJob, post: (m: WorkerMessage) => void): void {
   const iterate = only?.iterate ?? job.iterate ?? [];
   // With a lane choice, the runner operates no pair without lanes, because the list `pairs` holds only the lane pairs and the iteration pairs.
   const total = (only === undefined ? job.packs.length * job.routers.length : 0) + lanes.length + iterate.length;
-  const options = { packs: job.packs, routers: job.routers, lanes, iterate, repeat: 1, corpus: SET_V2, ...(only === undefined ? {} : { pairs: only.pairs }) };
+  // The worker makes the entry of a config again with its own engine, so a config that is not in the space of the engine stops the job.
+  const packs = job.packs.map((p) => (p.config === undefined ? p : configEntry(p.config, p.id)));
+  const routers = job.routers.map((r) => (r.config === undefined ? r : routeConfigEntry(r.config, r.id)));
+  const options = { packs, routers, lanes, iterate, repeat: 1, corpus: SET_V2, ...(only === undefined ? {} : { pairs: only.pairs }) };
   const records: LayoutRecord[] = [];
   // The pack part and the router of each pair id. A lane pair and an iteration pair name the pack entry of their base pair.
   const partsOf = new Map<string, { readonly pack: string; readonly router: string }>();

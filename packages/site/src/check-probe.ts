@@ -53,6 +53,16 @@ click("#pg-start");
 check("the run of the other input ends", await until(done, RUN_MS), text("#pg-status"));
 check("the run of the other input has another caption", await until(() => text(".result-figure figcaption") !== secondCaption), text(".result-figure figcaption"));
 
+// The stage form gives a control for each stage of the engine, and the worker packs the config of the stages (L80).
+click('[data-side="pack"][data-stages="true"]');
+check("the stage form shows the stage placement", await until(() => $('#pg-pack [data-stage="placement"]') !== null), text("#pg-pack").slice(0, 200));
+check("the address holds the config of the stages", await until(() => location.hash.includes("packStages=")), location.hash.slice(0, 80));
+const thirdCaption = text(".result-figure figcaption");
+click("#pg-start");
+check("the run of the stages ends", await until(done, RUN_MS), text("#pg-status"));
+check("the run of the stages draws its config", await until(() => text(".result-figure figcaption") !== thirdCaption && text(".result-figure figcaption").includes("cfg-")), text(".result-figure figcaption"));
+check("the run of the stages has no error", $("#pg-result .problems") === null, text("#pg-result .problems"));
+
 // A link to the first state changes only the hash. The page follows it: the input, the config and a new run.
 location.hash = firstHash;
 check("a changed address changes the input", await until(() => text("#pg-size") === firstSize), text("#pg-size"));

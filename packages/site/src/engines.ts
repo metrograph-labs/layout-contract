@@ -3,7 +3,6 @@
 // The strategy catalog of `packing` gives the ranges, the defaults and the text of the options of each packer. `packSpace` gives the members, the conditions and the names of the tables.
 import { COVER_EXCEPTIONS, coverEntries, HIGHWAY_ROUTERS, highwayRouterOf, iterEntries, jointSpace, laneEntries, laneSpace, OPEN_ROUTERS, openRouterOf, PACK_ENTRIES, pairId, PORTFOLIO_ROUTER, ROUTERS } from "@layout-contract/joint/browser";
 import {
-  checkSpace,
   STRATEGY_SPACE_SCHEMA,
   type SpaceParam,
   type StageOption,
@@ -229,26 +228,6 @@ function spaceOf(engine: "packing" | "highways", version: string, stage: string,
   return { space: { schema: STRATEGY_SPACE_SCHEMA, engine, version, stages: [{ name: stage, options }] }, controls };
 }
 
-/** This function gives the space that an engine exports under a name, or `undefined`. The site starts a function export with no argument. */
-function engineSpace(mod: Readonly<Record<string, unknown>>, name: string): StrategySpace | undefined {
-  const v = mod[name];
-  const space = typeof v === "function" ? (v as () => unknown)() : v;
-  if (typeof space !== "object" || space === null) return undefined;
-  return checkSpace(space as StrategySpace).length === 0 ? (space as StrategySpace) : undefined;
-}
-
-/**
- * The catalog replaces its pack space with `packSpace` of `packing` when this value is true.
- * The forms read the options of `packSpace`, but not its 5 stages. A record names a strategy and its options.
- */
-const USE_PACK_SPACE = false;
-
-/**
- * The catalog replaces its route space with `routeSpace` of `highways` when this value is true.
- * `routeSpace` of `highways` 0.20.0 has no point for 15 of the 164 routers of the page. So a switch removes these routers from the forms.
- */
-const USE_ROUTE_SPACE = false;
-
 /** The facts of the catalog that come from the engines, without the inputs. */
 export type EngineCatalog = Omit<JointCatalog, "measures" | "inputs" | "grid" | "compareMaxBoxes" | "packNoResult" | "packSkips">;
 
@@ -267,15 +246,13 @@ export function engineCatalog(versions: Readonly<Record<string, string>>, coverR
   const rf = routeFacts();
   const derivedPack = spaceOf("packing", versions["packing"] ?? "", PACK_STAGE, pf);
   const derivedRoute = spaceOf("highways", versions["highways"] ?? "", ROUTE_STAGE, rf);
-  const fromPack = USE_PACK_SPACE ? engineSpace(packing as unknown as Record<string, unknown>, "packSpace") : undefined;
-  const fromRoute = USE_ROUTE_SPACE ? engineSpace(highways as unknown as Record<string, unknown>, "routeSpace") : undefined;
   const benchPacks: PackChoice[] = [...PACK_ENTRIES];
   const extraPacks: PackChoice[] = [...coverEntries(), ...pf.filter((f) => COVER_EXCEPTIONS[f.id] !== undefined).map((f) => ({ id: f.id, strategy: f.id, options: {} }))];
   const named = (space: StrategySpace, entries: readonly PackChoice[]): Record<string, StrategyConfig> => Object.fromEntries(entries.map((e) => [e.id, packConfig(space, e, derivedPack.controls)]));
-  const basePack = fromPack ?? derivedPack.space;
-  const pack: StrategySpace = fromPack ?? { ...basePack, named: named(basePack, [...benchPacks, ...extraPacks]) };
-  const baseRoute = fromRoute ?? derivedRoute.space;
-  const route: StrategySpace = fromRoute ?? { ...baseRoute, named: Object.fromEntries(ROUTERS.map((r) => [r, routeConfig(baseRoute, { router: r, options: {} })])) };
+  const basePack = derivedPack.space;
+  const pack: StrategySpace = { ...basePack, named: named(basePack, [...benchPacks, ...extraPacks]) };
+  const baseRoute = derivedRoute.space;
+  const route: StrategySpace = { ...baseRoute, named: Object.fromEntries(ROUTERS.map((r) => [r, routeConfig(baseRoute, { router: r, options: {} })])) };
   return {
     versions,
     pack,
@@ -283,7 +260,6 @@ export function engineCatalog(versions: Readonly<Record<string, string>>, coverR
     joint: jointSpace(pack, route),
     lanes: laneSpace(),
     jointPairs: jointPairs(),
-    source: { pack: fromPack === undefined ? "derived" : "engine", route: fromRoute === undefined ? "derived" : "engine" },
     controls: [...derivedPack.controls, ...derivedRoute.controls],
     about: { packing: Object.fromEntries(pf.map((f) => [f.id, f.about])), highways: Object.fromEntries(rf.map((f) => [f.id, f.about])) },
     benchPacks,
