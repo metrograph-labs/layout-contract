@@ -6,6 +6,7 @@ import {
   crossingPoint,
   locateOnPolyline,
   nearestOnSegment,
+  nearestShare,
   pointAlongPolyline,
   type Point,
   pointInRing,
@@ -123,6 +124,29 @@ describe("pointSegmentDistance", () => {
 
   it("gives 0 for a point on the segment", () => {
     expect(pointSegmentDistance(p(4, 0), p(0, 0), p(10, 0))).toBe(0);
+  });
+});
+
+describe("nearestShare", () => {
+  it("gives the share of the segment at its nearest point", () => {
+    expect(nearestShare(p(5, 3), p(0, 0), p(20, 0))).toBe(0.25);
+    expect(nearestShare(p(5, 3), p(20, 0), p(0, 0))).toBe(0.75);
+  });
+
+  it("stays from 0 to 1, and gives 0 for a segment of length 0", () => {
+    expect(nearestShare(p(-3, 4), p(0, 0), p(10, 0))).toBe(0);
+    expect(nearestShare(p(13, 4), p(0, 0), p(10, 0))).toBe(1);
+    expect(nearestShare(p(3, 4), p(1, 2), p(1, 2))).toBe(0);
+  });
+
+  it("does not change when the picture gets two times larger", () => {
+    const at = fc.record({ x: fc.integer({ min: -1000, max: 1000 }), y: fc.integer({ min: -1000, max: 1000 }) });
+    fc.assert(
+      fc.property(at, at, at, (q, a, b) => {
+        const twice = ({ x, y }: { x: number; y: number }) => p(2 * x, 2 * y);
+        expect(nearestShare(twice(q), twice(a), twice(b))).toBe(nearestShare(q, a, b));
+      }),
+    );
   });
 });
 
