@@ -66,7 +66,9 @@ export type MemberStatus = "ran" | "cut" | "error";
 
 /** The trace of one member in a pick. */
 export interface MemberTrace {
+  /** The id of the member. */
   readonly id: string;
+  /** The status of the member: `ran`, `cut` or `error`. */
   readonly status: MemberStatus;
   /** The value of each level, with the key `hard` for the hard level. Only a member with the status `ran` has values. */
   readonly values?: Readonly<Record<string, number>>;
@@ -87,6 +89,7 @@ export interface MemberTrace {
 export interface PortfolioTrace {
   /** One entry for each member, in the order of the members. A cut member is also in the list. */
   readonly members: readonly MemberTrace[];
+  /** The id of the winner. */
   readonly winner: string;
   /** The index of the winner in the list of the members. */
   readonly winnerIndex: number;
@@ -94,7 +97,9 @@ export interface PortfolioTrace {
   readonly picked: boolean;
   /** The time of the full pick, in milliseconds. */
   readonly totalMs: number;
+  /** The time limit of the pick, in milliseconds. */
   readonly budgetMs?: number;
+  /** The largest count of members that can run. */
   readonly maxMembers?: number;
   /** The count of the cut members. */
   readonly cut: number;
@@ -108,8 +113,11 @@ export interface PortfolioTrace {
 
 /** The result of one pick of a portfolio: the output of the winner, its id and the trace. */
 export interface PortfolioPick<O> {
+  /** The output of the winner. */
   readonly output: O;
+  /** The id of the winner. */
   readonly winner: string;
+  /** The trace of the pick. */
   readonly trace: PortfolioTrace;
 }
 
@@ -136,6 +144,7 @@ export interface SelectLevel {
 
 /** The result of `selectBest`. */
 export interface Selection {
+  /** The id of the best candidate. */
   readonly winner: string;
   /** The ids of the candidates that stay in after each level, in the given order. */
   readonly kept: readonly (readonly string[])[];

@@ -7,15 +7,21 @@ export type Side = "top" | "right" | "bottom" | "left";
 export const SIDES: readonly Side[] = ["top", "right", "bottom", "left"];
 
 export interface Point {
+  /** The x coordinate. It grows to the right. */
   readonly x: number;
+  /** The y coordinate. It grows downward. */
   readonly y: number;
 }
 
 /** A rectangle: its top-left corner and its size. */
 export interface Rect {
+  /** The x coordinate of the left side. */
   readonly x: number;
+  /** The y coordinate of the top side. */
   readonly y: number;
+  /** The width. */
   readonly w: number;
+  /** The height. */
   readonly h: number;
 }
 
@@ -24,9 +30,13 @@ export interface Rect {
  * Some layout engines use this shape. `toRect` and `toSizedRect` convert between it and `Rect`.
  */
 export interface SizedRect {
+  /** The x coordinate of the left side. */
   readonly x: number;
+  /** The y coordinate of the top side. */
   readonly y: number;
+  /** The width. */
   readonly width: number;
+  /** The height. */
   readonly height: number;
 }
 
@@ -65,9 +75,13 @@ export function scaleRect(rect: Rect, factor: number): Rect {
 
 /** A value for each side of a box. */
 export interface Sides {
+  /** The value of the top side. */
   readonly top: number;
+  /** The value of the right side. */
   readonly right: number;
+  /** The value of the bottom side. */
   readonly bottom: number;
+  /** The value of the left side. */
   readonly left: number;
 }
 

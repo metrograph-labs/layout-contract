@@ -8,20 +8,29 @@ export type Stage = "pack" | "route" | "joint";
 
 /** One run of one strategy on one input and seed: the format `layout-record/1`. A run writes one line of JSON Lines. */
 export interface LayoutRecord {
+  /** The name of the format of the record. */
   readonly schema: "layout-record/1";
+  /** The stage of the run: `pack`, `route` or `joint`. */
   readonly stage: Stage;
+  /** The step of the pipeline of the engine, for example `joint`. */
   readonly step: string;
+  /** The id of the strategy. */
   readonly strategy: string;
   /** The options in full, with the defaults. */
   readonly options: Readonly<Record<string, unknown>>;
+  /** The id of the corpus. */
   readonly corpus: string;
   /** The id of the input. */
   readonly input: string;
   /** The `hash` of the input file. */
   readonly inputHash: string;
+  /** The set of the input. */
   readonly set: string;
+  /** The seed of the run. */
   readonly seed: number;
+  /** The count of the boxes of the input. */
   readonly nodes: number;
+  /** The count of the edges of the input. */
   readonly edges: number;
   /** The shape kinds of the boxes of the input, in the order of `SHAPE_KINDS`. Without it, each box is a `rect`. */
   readonly shapes?: readonly ShapeKind[];
@@ -78,6 +87,7 @@ export interface LayoutRecord {
   readonly env?: RunEnv;
   /** The reason when the strategy did not run, for example an input over its `maxNodes`. Then the record has no measures. */
   readonly skipped?: string;
+  /** The commit of the code that ran. */
   readonly commit?: string;
   /**
    * The facts of a carry: a later run kept this record after an engine release, with no new measure (L147).
@@ -144,8 +154,11 @@ export type Supports = Readonly<Record<string, readonly string[]>>;
 
 /** The facts of the computer of a run. */
 export interface RunEnv {
+  /** The version of Node.js. */
   readonly node: string;
+  /** The operating system. */
   readonly os: string;
+  /** The architecture of the processor. */
   readonly arch: string;
   /** The name of the runner, for example `ubuntu-latest` or `local`. */
   readonly runner: string;

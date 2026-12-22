@@ -13,6 +13,7 @@ export const SOLVED_MAX_GAP_DAYS = 14;
 
 /** The proof by a bound: the best result of the region is within a measured distance of a proven bound. */
 export interface BoundProof {
+  /** The kind of the proof: `bound`. */
   readonly kind: "bound";
   /** The id of the measure of the two values. */
   readonly measure: string;
@@ -26,6 +27,7 @@ export interface BoundProof {
 
 /** The proof by weeks: the same strategy leads the region in each weekly read of a period. */
 export interface WeeksProof {
+  /** The kind of the proof: `weeks`. */
   readonly kind: "weeks";
   /** The id of the strategy that leads. */
   readonly leader: string;

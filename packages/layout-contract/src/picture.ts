@@ -28,7 +28,9 @@ export interface PictureBox extends PlacedBox {
 export interface PictureRoute {
   /** The id of the edge. */
   readonly id: string;
+  /** The id of the box at the start of the edge. */
   readonly source: string;
+  /** The id of the box at the end of the edge. */
   readonly target: string;
   /** The path from the source to the target. A polyline is a path of lines (`pathOf`). */
   readonly path: readonly PathSegment[];
@@ -45,6 +47,7 @@ export interface PictureLabel extends PlacedBox {
   readonly box?: string;
   /** The route that the label names. */
   readonly route?: string;
+  /** The lines of the text. */
   readonly lines: readonly string[];
   /** The height of each line. A finite number above 0. */
   readonly lineHeight: number;
@@ -52,6 +55,7 @@ export interface PictureLabel extends PlacedBox {
   readonly font: string;
   /** The place of each line in the width `w`. The default is `left`. */
   readonly align?: LabelAlign;
+  /** The free data of the label. */
   readonly data?: Readonly<Record<string, unknown>>;
 }
 
@@ -60,11 +64,15 @@ export interface PictureLabel extends PlacedBox {
  * Each list is in the order of the paint, so its first record is at the back. A viewer chooses the order of the three lists.
  */
 export interface LayoutPicture {
+  /** The name of the format of the picture. */
   readonly schema: typeof PICTURE_SCHEMA;
   /** The id of the input of the picture. */
   readonly id?: string;
+  /** The boxes of the picture. A parent comes before its children. */
   readonly boxes: readonly PictureBox[];
+  /** The routes of the edges. */
   readonly routes: readonly PictureRoute[];
+  /** The labels of the boxes and the routes. */
   readonly labels: readonly PictureLabel[];
 }
 
