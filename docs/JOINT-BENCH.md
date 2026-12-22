@@ -78,13 +78,22 @@ A manual run with the input `resume-run` keeps the records of an earlier run and
 2. It writes the kept records as the artifact `joint-records-prior`, so the analysis and a later resume read them.
 3. The plan gives each input the cost of its missing pairs. Each pair costs its measured time against the plan (`pairFactors`), not the mean cost of a pair.
 
-The stamp (`runStamp`) holds the corpus, `BENCH_SPACE_VERSION`, the versions of `packing`, `highways` and `layout-contract`, and the text of `runner.ts` and `cover.ts`. A change of any of these facts gives a new stamp, and no record of the old stamp joins. A release on `main` between two runs thus stops the resume. To keep a chain of runs, start each run from the same commit.
+The stamp (`benchStamp`) holds what can change a result:
+
+- The corpus, `BENCH_SPACE_VERSION` and the pair budget.
+- The code that `runner.ts` and `cover.ts` reach, as one bundle with no unused code. The code of the contract and of the measures is in it.
+- The engines `packing` and `highways`, with each package that they pull in from the lock file.
+- The Node major.
+
+`@mark1russell7/rigor-bench/code-stamp` gives the hash of the code and of the engines. A change of a comment, of a type or of an unused export keeps the stamp. A release of the contract that changes only its version also keeps it, so the records stay. A change of the reached code or of an engine gives a new stamp, and no record of the old stamp joins. Then a carry keeps the records that the change does not touch.
+
+The commands `run` and `resume` print the hash of each part. Compare the lines of two runs to find the part that moved a stamp. A bundle cannot see a file that the code reads. So the stamp refuses a runner that reads a file or the environment.
 
 The lane pairs, the iteration pairs and the confirmation do not take a resume, because each of them reads the routes of other pairs.
 
 ## A carry of the records over an engine release (L147)
 
-A resume keeps only the records of the same stamp, and the stamp holds the versions of the engines. So each release of an engine measures each pair again. Most releases change the outputs of no strategy. A carry keeps the records of these pairs, and measures the other pairs again.
+A resume keeps only the records of the same stamp, and the stamp holds the engines of the lock file. So each release of an engine measures each pair again. Most releases change the outputs of no strategy. A carry keeps the records of these pairs, and measures the other pairs again.
 
 The probe job starts the command `carry-probe` two times: with the engines of the earlier run, and with the engines of this run. Each probe gives two kinds of fingerprints:
 

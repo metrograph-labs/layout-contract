@@ -123,7 +123,8 @@ import {
   parsePairLines,
   PRIOR_PAIRS_FILE,
   runShard,
-  runStamp,
+  benchStamp,
+  benchStampLine,
   auditCompare,
   auditSample,
   carryPlan,
@@ -196,14 +197,11 @@ function engineVersions() {
 
 /**
  * This function gives the stamp of this code on this corpus. Records join only with records of the same stamp.
- * It holds the corpus, the version of the space, the versions of the engines and the contract, and the text of the runner and the cover.
- * The hash of each input is a second check, in `priorLines` and in the command resume.
+ * It holds the corpus, the version of the space, the code that a pair runs, the engines of the lock file and the pair budget (`benchStamp`).
+ * The hash of each input is a second check, in `priorLines` and in the command resume. Its line in a log has the hash of each part, so a new stamp names its cause (`benchStampLine`).
  */
-function benchStamp() {
-  const version = installedVersion;
-  const text = (file) => readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
-  return runStamp({ corpus: set, space: BENCH_SPACE_VERSION, packing: version("packing"), highways: version("highways"), contract: version("layout-contract"), runner: text("runner.ts"), cover: text("cover.ts"), ...(pairBudget === undefined ? {} : { pairBudget: pairBudget.text }) });
-}
+let runStampResult;
+const stampOfRun = () => (runStampResult ??= benchStamp(fileURLToPath(new URL("../../../", import.meta.url)), { corpus: set, space: BENCH_SPACE_VERSION, pairBudget: pairBudget?.text }));
 
 /** This function gives the lines of a pair file that join this run: the lines of its stamp, for a pair of this run, on an input with the same hash. */
 function joinLines(text, stamp, hashes, wanted) {
@@ -212,10 +210,10 @@ function joinLines(text, stamp, hashes, wanted) {
 }
 
 /** This function gives the pair lines of `--prior` for the rows of a slice. Without the option it gives undefined. */
-function priorLines(rows) {
+async function priorLines(rows) {
   if (args.prior === undefined) return undefined;
   const hashes = new Map(rows.map(({ input, entry }) => [entry.id, input.hash ?? ""]));
-  return joinLines(readFileSync(args.prior, "utf8"), benchStamp(), hashes, new Set(expectedPairs)).lines;
+  return joinLines(readFileSync(args.prior, "utf8"), (await stampOfRun()).stamp, hashes, new Set(expectedPairs)).lines;
 }
 
 /** This function gives the inputs and their manifest entries, in the order of the corpus, for the slice of the arguments. */
@@ -228,7 +226,7 @@ function corpusSlice() {
 }
 
 /** This function gives the shard plan of the slice for the count of the shards of the arguments. Each input has the cost of `plannedCost`: the predicted cost times the margin of its spec. */
-function shardPlan() {
+async function shardPlan() {
   const shards = Number(args.shards ?? 1);
   const rows = corpusSlice();
   // A budget that lets one pair run past the step limit stops the plan, the resume and each shard before a pair runs (L142).
@@ -240,7 +238,7 @@ function shardPlan() {
   // The lane passes use the lane term of the cost model. The rounds of the iteration pairs have no fit yet, so they cost `LANE_PASS_COST` pairs.
   const pairs = expectedPairs.length + iterPlanPairs(iterate);
   const passes = lanePasses(lanes);
-  const prior = priorLines(rows);
+  const prior = await priorLines(rows);
   // The margins of the pair set of this plan, or of the set with the largest overlap (L143). The note says which set the plan uses.
   const pick = pickMarginSet(MARGIN_SETS, set, expectedPairs);
   const margins = pick?.set;
@@ -412,7 +410,7 @@ if (command === "check") {
   }
   if (failed) process.exit(1);
 } else if (command === "plan") {
-  const { plan, done, rows, note } = shardPlan();
+  const { plan, done, rows, note } = await shardPlan();
   const min = (ms) => (ms / 60000).toFixed(1);
   console.log(note);
   if (args.prior !== undefined) console.log(`${done.size} pairs of ${rows.length * expectedPairs.length} have records. The plan holds only the missing pairs.`);
@@ -436,7 +434,7 @@ if (command === "check") {
   if (!(Number.isFinite(deadlineMinutes) && deadlineMinutes >= 0)) throw new RangeError(`The option --deadline-minutes is a number of 0 or more, not "${args["deadline-minutes"]}".`);
   const env = runEnv();
   const commit = process.env.GITHUB_SHA;
-  const { rows: all, shards, plan, done, prior } = shardPlan();
+  const { rows: all, shards, plan, done, prior } = await shardPlan();
   if (!(Number.isInteger(shard) && shard >= 0 && shard < shards)) throw new RangeError(`The shard is an integer from 0 to ${shards - 1}, not ${shard}.`);
   // The plan gives the inputs of this shard from the least predicted cost to the most.
   const byId = new Map(all.map((row) => [row.entry.id, row]));
@@ -446,7 +444,8 @@ if (command === "check") {
   // The lines have no "records", so fit-cost.mjs does not read them.
   const SLOW_PAIR_MS = 5000;
   const mb = (bytes) => Math.round(bytes / 2 ** 20);
-  const stamp = benchStamp();
+  const { stamp } = await stampOfRun();
+  if (!supervised) console.log(benchStampLine(await stampOfRun()));
   if (pairBudget !== undefined && !supervised) {
     await superviseShard({ rows, done, prior, file, pairFile, progressFile, stamp, deadlineMinutes, shard, env, commit });
     process.exit(0);
@@ -494,7 +493,7 @@ if (command === "check") {
   const rows = corpusSlice();
   const hashes = new Map(rows.map(({ input, entry }) => [entry.id, input.hash ?? ""]));
   const wanted = new Set(expectedPairs);
-  const stamp = benchStamp();
+  const { stamp } = await stampOfRun();
   const names = readdirSync(args.records, { recursive: true }).map(String).sort();
   const byKey = new Map();
   let otherStamp = 0;
@@ -522,7 +521,8 @@ if (command === "check") {
   // A pair line with no whole record is not a finished pair.
   const pairLines = [...seen].map((key) => byKey.get(key));
   writeFileSync(join(args.out, PRIOR_PAIRS_FILE), pairLines.map((line) => JSON.stringify(line) + "\n").join(""));
-  console.log(`Stamp ${stamp}: ${pairLines.length} of ${rows.length * expectedPairs.length} pairs kept. Left out: ${otherStamp} of another stamp, ${outside} of another input or pair, ${broken} cut lines, ${byKey.size - pairLines.length} with no record.`);
+  console.log(benchStampLine(await stampOfRun()));
+  console.log(`${pairLines.length} of ${rows.length * expectedPairs.length} pairs kept. Left out: ${otherStamp} of another stamp, ${outside} of another input or pair, ${broken} cut lines, ${byKey.size - pairLines.length} with no record.`);
 } else if (command === "carry-probe") {
   // The probe of a carry (L147): the fingerprint of each pack entry on each input of the shard, and in shard 0 the fingerprint of each router.
   // The probe job runs one time with the engines of the earlier run, and one time with the engines of this run. The command carry reads the two.
@@ -584,13 +584,14 @@ if (command === "check") {
   // A code bridge takes the code audit of the plan. Its seed comes from the two commits, so --seed does not change it.
   const audit = new Set(plan.audit ?? auditSample(plan.carried.map((r) => doneKey(r.input, r.strategy)), args.seed ?? args.run));
   const kept = plan.carried.filter((r) => !audit.has(doneKey(r.input, r.strategy)));
-  const stamp = benchStamp();
+  const { stamp } = await stampOfRun();
   const chunk = 20000;
   for (let i = 0; i * chunk < kept.length; i += 1) writeFileSync(join(args.out, `prior-${i}.jsonl`), kept.slice(i * chunk, (i + 1) * chunk).map((r) => JSON.stringify(r)).join("\n") + "\n");
   writeFileSync(join(args.out, PRIOR_PAIRS_FILE), kept.map((r) => JSON.stringify({ ...byKey.get(doneKey(r.input, r.strategy)), stamp }) + "\n").join(""));
   writeFileSync(join(args.out, "carry-audit.jsonl"), plan.carried.filter((r) => audit.has(doneKey(r.input, r.strategy))).map((r) => JSON.stringify(r) + "\n").join(""));
   const changedPairs = plan.counts["pack changed"] + plan.counts["router changed"] + plan.counts["options changed"];
   const summary = { fromStamp, stamp, from: from.engines, to: to.engines, records: records.length, carried: plan.carried.length, audit: audit.size, kept: kept.length, again: plan.counts, changedShare: records.length === 0 ? 0 : changedPairs / records.length, codeChanged: changed, ...(plan.code === undefined ? {} : { code: plan.code }) };
+  console.log(benchStampLine(await stampOfRun()));
   writeFileSync(join(args.out, "carry.json"), JSON.stringify(summary, null, 2) + "\n");
   console.log(`Carry from stamp ${fromStamp} to ${stamp}: ${records.length} records, ${plan.carried.length} carried (${audit.size} of them in the audit, so the run measures them again), ${kept.length} kept.`);
   console.log(`Measured again: ${JSON.stringify(plan.counts)}. Changed share: ${(100 * summary.changedShare).toFixed(2)} %.`);
@@ -655,7 +656,7 @@ if (command === "check") {
   console.log(JSON.stringify(marginSet, null, 2));
 } else if (command === "costs") {
   if (args.records === undefined) throw new RangeError("The argument of costs is --records <dir>.");
-  const stamp = benchStamp();
+  const { stamp } = await stampOfRun();
   const names = readdirSync(args.records, { recursive: true }).map(String).filter((n) => n.endsWith(".ndjson")).sort();
   const lines = names.flatMap((name) => parsePairLines(readFileSync(join(args.records, name), "utf8"), stamp).lines);
   console.log(`${lines.length} finished pairs.\n\n${strategyCostTable(strategyCosts(lines), Number(args.top ?? 20))}`);

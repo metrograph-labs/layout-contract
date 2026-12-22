@@ -248,6 +248,9 @@ importers:
       '@mark1russell7/rigor-statistics':
         specifier: ^0.2.19
         version: 0.2.44
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.1.1
