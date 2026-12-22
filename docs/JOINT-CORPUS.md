@@ -140,13 +140,13 @@ A pairwise covering array has each pair of values of 2 different dimensions in o
 | `grid` | `rect-grid` | `containerSize` 5, `containerShape` 6, `obstacles` 7, `sizes` 6, `count` 3, `edgeDensity` 3, `edgeShape` 7, `groups` 3, `ports` 3 | 55 |
 | `ui` | `gallery`, `dashboard`, `cards`, `word-cloud` | the family 4, `containerSize` 5, `edgeDensity` 3, `edgeShape` 7, `groups` 3, `ports` 3 | 37 |
 
-- The function `pairwise` of the package makes each array with a greedy AETG algorithm. Its random numbers come from the step `pairwise` of the seed 1.
+- The function `coveringRows` of `@mark1russell7/rigor-generators` makes each array with a greedy AETG algorithm. Its random numbers come from the stream `pairwise` of the seed 1.
 - For each row, the algorithm makes 50 candidate rows and keeps the row that covers the most new pairs.
 - The least possible count of rows is 49 for `grid` (7 obstacle layouts by 7 edge shapes) and 35 for `ui`.
 - The counts of `grid` are 10, 100 and 1000. The count 1 gives no routes, and 10000 boxes are more than the limit.
 - Each family of `ui` has its default count: 10 for `dashboard`, and 100 for the other families.
 - `mode` has one value, thus the arrays do not include it.
-- The function `coverage` gives the pairs of a set of cells, the covered pairs and the share. The test gets a share of 1 for each array.
+- The function `tupleCoverage` of `@mark1russell7/rigor-generators` gives the pairs of a set of cells, the covered pairs and the share. The test gets a share of 1 for each array.
 
 ### The fixed inputs
 
@@ -172,7 +172,7 @@ Thus the corpus has 95 specs (55, 37 and 3) and 285 inputs.
 `jointCorpus("joint-v2")` gives the second corpus. The corpus `joint-v1` stays frozen: its manifest, its inputs and its tests do not change.
 
 - The specs are the specs of `joint-v1`, with `spacing` as the 11th dimension of the 2 arrays.
-- The function `pairwise` makes each array again, with the same seed. The test gets a share of 1 for each array.
+- The function `coveringRows` makes each array again, with the same seed. The test gets a share of 1 for each array.
 - `spacing` is a dimension of the cell types of the joint package, not of `LayoutCell` of the contract.
 - After `edgeStep`, the step `spacing` sets the margins and the gap of each input. The hash comes from the file after the 2 steps.
 
@@ -200,7 +200,7 @@ Thus the corpus has 95 specs (55, 37 and 3) and 285 inputs.
 
 - The closed list of `joint-v2` has 6 names of sizes. The corpus `joint-v3` adds 6 named points of the open families of `@mark1russell7/rigor-generators`.
 - The dimension `sizes` of the array `grid` has the 12 names. The array `ui` keeps its dimensions.
-- The function `pairwise` makes each array again, with the same seed. The test gets a share of 1 for each array.
+- The function `coveringRows` makes each array again, with the same seed. The test gets a share of 1 for each array.
 - A row with an open name uses the generator `rect-grid` with the name `uniform`. Then the step `open-sizes` gives each box a new area.
 - The value `sizes` of the cell of such a row is the open name.
 - The corpus has no recorded sizes at this time. L96 adds two tables of the family `recorded`, with the names `recorded-diagram-boxes` and `recorded-git-blobs`. The site offers them as size choices, with the label that they have no bench result. A later corpus `joint-v4` takes them.

@@ -172,7 +172,7 @@ The tests pin the writer to the bytes of 5 corpus files of `packing` in `test/fi
 The code path of the registry uses no API of Node: no `fs`, no `crypto` of Node and no `worker_threads`. The SHA-256 and the canonical form come from `@mark1russell7/rigor-generators`, which is plain code with no API of Node.
 
 - The test `browser safety` of `families.test.ts` reads the import closure of `families.ts` and of the package root. It finds no external import and no global of Node.
-- The joint test `families.test.ts` examines `families.ts`, `spacing.ts` and `pairwise.ts` of the joint package.
+- The joint test `families.test.ts` examines `families.ts` and `spacing.ts` of the joint package.
 - The minified bundle of the registry is approximately 18 KB, and approximately 8 KB with gzip. The bundle of the package root is approximately 59 KB.
 
 ## The joint corpus on the registry

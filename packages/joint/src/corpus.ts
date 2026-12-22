@@ -1,6 +1,6 @@
 import { CIRCLE_SCATTERED, type CorpusManifest, corpusManifestText, documentHash, EDGE_STEP_VERSION, type EdgeStepParams, type LayoutInput } from "@mark1russell7/layout-contract";
 import { cellOf, countCell, generator, toPackInput, type CorpusCell, type GeneratorParams } from "@mark1russell7/packing";
-import { pairwise, type Dimensions, type Row } from "./pairwise.ts";
+import { coveringRows, random } from "@mark1russell7/rigor-generators";
 import { JOINT_BASES, jointRegistry } from "./families.ts";
 import { NO_OPEN_SIZE, OPEN_SIZE_NAMES, OPEN_SIZES_STEP_VERSION, type OpenSizesParams } from "./open-sizes.ts";
 import { spacingParams, SPACINGS, SPACING_STEP_VERSION, type Spacing, type SpacingParams } from "./spacing.ts";
@@ -26,6 +26,17 @@ export const SEEDS: readonly number[] = Object.freeze([1, 2, 3]);
 
 /** The seed of the random numbers of the 2 covering arrays. */
 export const ARRAY_SEED = 1;
+
+/** The dimensions of an array: the name of each dimension and its values, in their order. */
+export type Dimensions = Readonly<Record<string, readonly string[]>>;
+
+/** A row of an array: one value for each dimension. */
+export type Row = Readonly<Record<string, string>>;
+
+/** This function gives the rows of a pairwise covering array of `dimensions`: each pair of values of 2 dimensions is in one row or more. The rows come from the stream `pairwise` of `seed`. */
+function arrayRows(dimensions: Dimensions, seed: number): Row[] {
+  return coveringRows(dimensions, random(seed).fork("pairwise"));
+}
 
 /** The full parameters of `edgeStep`, with each default. */
 export type EdgeParams = Required<EdgeStepParams>;
@@ -213,11 +224,11 @@ const openSizeOf = (row: Row): string | undefined => (OPEN_SIZE_NAMES.includes(r
 
 /**
  * This function gives the specs of a corpus. The rows of the array `grid` come first, then the rows of the array `ui`, then the fixed cases.
- * The arrays come from `pairwise` with `ARRAY_SEED`. In `joint-v2`, each fixed case gets the values of `FIXED_SPACINGS`.
+ * The arrays come from `coveringRows` of `rigor-generators` with `ARRAY_SEED`. In `joint-v2`, each fixed case gets the values of `FIXED_SPACINGS`.
  */
 export function jointSpecs(set: JointSet = SET): JointSpec[] {
   const dims = arrayDimensions(set);
-  const grid = pairwise(dims.grid, ARRAY_SEED).map((row) =>
+  const grid = arrayRows(dims.grid, ARRAY_SEED).map((row) =>
     jointSpecOf(
       "grid",
       "rect-grid",
@@ -227,7 +238,7 @@ export function jointSpecs(set: JointSet = SET): JointSpec[] {
       openSizeOf(row),
     ),
   );
-  const ui = pairwise(dims.ui, ARRAY_SEED).map((row) => jointSpecOf("ui", row["family"]!, { containerSize: row["containerSize"]! }, jointEdgesOf(row), spacingOf(row)));
+  const ui = arrayRows(dims.ui, ARRAY_SEED).map((row) => jointSpecOf("ui", row["family"]!, { containerSize: row["containerSize"]! }, jointEdgesOf(row), spacingOf(row)));
   const fixed = FIXED_CASES.flatMap((c) =>
     set === SET ? [jointSpecOf("fixed", "edge-cases", { case: c }, FIXED_EDGES)] : FIXED_SPACINGS[c]!.map((s) => jointSpecOf("fixed", "edge-cases", { case: c }, FIXED_EDGES, s)),
   );
