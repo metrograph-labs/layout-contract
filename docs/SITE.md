@@ -39,6 +39,7 @@ The data folder has these files:
 | `data/examples/<name>.json` | `site-space/1` | An example space. The site labels it as an example. |
 | `data/news.json` | `site-news/1` | The news, from the newest item to the oldest. |
 | `data/joint-exact.json` | `joint-exact/1` | The exact reference on small inputs, from `packages/joint/scripts/exact-reference.ts`. |
+| `data/joint-compact.json` | `joint-compact/1` | The compaction after the route over the corpus, from `packages/joint/scripts/compact.ts --report`. |
 | `data/stamps.json` | `data-stamp/1` | The runs of each measured page, with their dates and engine versions, and a run in flight. |
 
 The time `at` of `kpi.json` is the date of the oldest pair that the page shows, and the age of the data reads it (L132). The page shows the newest full run, and each short run of its date or later. The date of a pair is the date of the newest shown run that has it. So a short run refreshes only its own pairs, and old pairs do not read as new. The measure `pairs-shown` counts the shown pairs, with the date of the median pair. The measure `pairs-in-run` counts the newest cover run, with the date of that run. When no run is a cover run, it counts the newest full run. The measures `packers-measured` and `routers-on-compare` count each run with the versions of `packing` and `highways` of that run. Thus a run of some pairs of the cover adds its strategies. The date of such a count is the oldest of the newest dates of its names. So a default run after a cover run does not lower the coverage, and a new date does not make old coverage look new.
@@ -230,6 +231,7 @@ A joint pair packs, routes, then packs again with more space for the lanes of th
 
 - `max` and `sides` are the lane pairs of L13. Their params are `passes`, `clearance`, `space` and `cap`.
 - `iter` is the iteration of L11, with the param `rounds`.
+- The box **Compact the layout** of the playground starts `compactRun` after the route. The page then shows the layout before and after, with one scale, and the address holds `compact=1`.
 - The option `none` of the playground sets no lane pass. It is not an option of the space, because the stage is optional.
 
 The control "Best by" of the compare page changes the objective of the order (`docs/OBJECTIVE.md`). The worker sends the record of each pair, so the page ranks the finished pairs again with no new run.

@@ -14,6 +14,7 @@ import {
   type Rect,
   type Region,
   type Ring,
+  type Side,
 } from "./geometry.ts";
 import type { LayoutBox, LayoutContainer, LayoutInput, Obstacle, PairGap } from "./input.ts";
 import { applyPack, type PackOutput } from "./output.ts";
@@ -540,6 +541,54 @@ export function rectInRegion(region: Region, rect: Rect): boolean {
         if (m !== undefined && deep(m[0], m[1])) return false;
       }
       return (region.holes ?? []).every((hole) => !regionHitsRect({ kind: "polygon", points: hole }, rect));
+    }
+  }
+}
+
+/**
+ * This function gives the largest move of `rect` toward one side that keeps all of it inside `region` on the full way.
+ * `rect` can be a point, with a width and a height of 0. A rectangle that is not inside the region gives 0.
+ *
+ * An edge of a polygon or of a hole stops the move only where the edge is in the way of the rectangle. The move can touch the border.
+ */
+export function roomInRegion(region: Region, rect: Rect, side: Side): number {
+  if (!rectInRegion(region, rect)) return 0;
+  const flat = side === "left" || side === "right";
+  const sign = side === "left" || side === "top" ? -1 : 1;
+  const [start, length] = flat ? [rect.x, rect.w] : [rect.y, rect.h];
+  const [from, cross] = flat ? [rect.y, rect.h] : [rect.x, rect.w];
+  const face = sign * (sign < 0 ? start : start + length);
+  const to = from + cross;
+  /** This function gives the room up to the border of an ellipse. The nearest border is at one of the two ends of the band. */
+  const round = (c: number, r: number, cc: number, cr: number): number => {
+    const reach = (at: number): number => r * Math.sqrt(Math.max(0, 1 - ((at - cc) / cr) ** 2));
+    return Math.max(0, sign * c + Math.min(reach(from), reach(to)) - face);
+  };
+  switch (region.kind) {
+    case "rect": {
+      const border = flat ? (sign < 0 ? region.x : region.x + region.w) : sign < 0 ? region.y : region.y + region.h;
+      return Math.max(0, sign * border - face);
+    }
+    case "circle":
+      return flat ? round(region.cx, region.r, region.cy, region.r) : round(region.cy, region.r, region.cx, region.r);
+    case "ellipse":
+      return flat ? round(region.cx, region.rx, region.cy, region.ry) : round(region.cy, region.ry, region.cx, region.rx);
+    case "polygon": {
+      let room = Infinity;
+      const wide = cross > 2 * EPS;
+      for (const ring of [region.points, ...(region.holes ?? [])])
+        for (let i = 0; i < ring.length; i++) {
+          const [a, b] = [ring[i]!, ring[(i + 1) % ring.length]!];
+          const [p, pc, q, qc] = flat ? [a[0], a[1], b[0], b[1]] : [a[1], a[0], b[1], b[0]];
+          const low = Math.max(from, Math.min(pc, qc));
+          const high = Math.min(to, Math.max(pc, qc));
+          // An edge that only touches the way of a rectangle does not stop it. An edge that touches the way of a point stops it.
+          if (wide ? high <= from + EPS || low >= to - EPS : low > high + EPS) continue;
+          const at = (c: number): number => (pc === qc ? p : p + ((c - pc) / (qc - pc)) * (q - p));
+          const near = Math.min(sign * (pc === qc ? p : at(low)), sign * (pc === qc ? q : at(high))) - face;
+          if (near >= -EPS) room = Math.min(room, Math.max(0, near));
+        }
+      return Number.isFinite(room) ? room : 0;
     }
   }
 }

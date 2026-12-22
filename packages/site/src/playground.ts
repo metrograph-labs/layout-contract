@@ -5,6 +5,7 @@ import aboutText from "../content/playground.md?raw";
 import { followAddress } from "./address.ts";
 import { LANE_STAGE, laneFormSpace, LANE_NONE, LANE_TEXT, namedOf, PACK_STAGE, packPart, ROUTE_STAGE, routePart, type PackChoice, type RouterChoice } from "./catalog.ts";
 import { initBuild, initTheme } from "./chrome.ts";
+import { beforeHtml, compactionText } from "./compaction.ts";
 import { pairSvg } from "./draw.ts";
 import { configOfState, formHtml, parseValue, stateOfConfig, type FormState } from "./form.ts";
 import { boxesOf, parsePicked, pickedText, pickerHtml, PRESETS, readPicker, refOf, shortId, type Picked } from "./inputs.ts";
@@ -55,6 +56,8 @@ let mode: Picked["kind"] = "preset";
 let packState: FormState;
 let routeState: FormState;
 let laneState: FormState;
+/** The value is `true` when the worker compacts the layout after its route. */
+let compact = false;
 
 /** The two sides of a pair that have a form for each stage of the engine. */
 type Side = "pack" | "route";
@@ -108,6 +111,7 @@ function fromNamed(name: string): void {
 function readState(h: URLSearchParams): void {
   picked = parsePicked(catalog, h.get("input") ?? "") ?? { kind: "preset", id: PRESETS[0]!.id };
   mode = picked.kind;
+  compact = h.get("compact") === "1";
   const pair = h.get("pair");
   const config = h.get("config");
   const first = RECIPES.find((r) => r.pair === undefined || named.includes(r.pair));
@@ -153,6 +157,9 @@ byId("playground").innerHTML = `
   <div class="panel"><h2 class="panel-title">5. The joint option <span class="count-note">lanes ${esc(catalog.lanes.version)}</span></h2>
     <p class="hint">A joint option packs again after the first route, with more space for the lanes of the routes. The strategy <code>${LANE_NONE}</code> packs and routes once.</p>
     <div id="pg-lane" class="stage-form"></div></div>
+  <div class="panel"><h2 class="panel-title">6. After the route <span class="count-note">optional</span></h2>
+    <label class="field check"><input type="checkbox" id="pg-compact" /><span class="field-name">Compact the layout</span></label>
+    <p class="hint">The compaction moves the boxes and the routes together into the free room, and it keeps each crossing. A pair with lanes has the most room.</p></div>
   <div class="panel ids" id="pg-ids"></div>
   <div class="go">
     <button type="button" class="primary" id="pg-start">Pack and route</button>
@@ -302,6 +309,7 @@ function renderIds(): void {
   const pairName = name ?? namedById.get(configId(catalog.joint, c.base));
   if (pairName !== undefined) h.set("pair", pairName);
   else h.set("config", JSON.stringify(c.base));
+  if (compact) h.set("compact", "1");
   for (const [side, s] of Object.entries(stageStates)) h.set(`${side}Stages`, JSON.stringify(s.config));
   history.replaceState(null, "", `#${h.toString()}`);
   const sel = byId<HTMLSelectElement>("pg-named");
@@ -317,8 +325,8 @@ function workerOf(): Worker {
   return worker;
 }
 
-/** This function draws the result of one pair: the drawing, the joint measures, the hard breaks and the record. */
-function renderResult(view: PairView, record: LayoutRecord): void {
+/** This function draws the result of one pair: the drawing, the joint measures, the hard breaks and the record. A compacted pair also has its layout before the compaction. */
+function renderResult(view: PairView, record: LayoutRecord, before?: { readonly view: PairView; readonly measures: Readonly<Record<string, number>> }): void {
   const m = record.measures;
   const pass = view.breaks["route.no-pass-through"] ?? 0;
   const rows = (o: Readonly<Record<string, number>>, keys: string[]): string =>
@@ -330,7 +338,8 @@ function renderResult(view: PairView, record: LayoutRecord): void {
     view.skipped !== undefined
       ? `<p class="note">The pair <code>${esc(view.pair)}</code> skipped this input: ${esc(view.skipped)}</p>`
       : `<div class="result">
-      <figure class="result-figure">${pairSvg(view, `The layout of ${view.pair}`)}<figcaption><code>${esc(view.pair)}</code> on ${esc(byId("pg-status").dataset["input"] ?? "")}</figcaption></figure>
+      ${before === undefined ? (compact ? `<p class="note">The layout is above the limit of the compaction, or it has a form that the compaction does not take.</p>` : "") : beforeHtml(before.view, view, compactionText(before.measures, m))}
+      <figure class="result-figure" id="pg-layout">${pairSvg(view, `The layout of ${view.pair}`, before?.view)}<figcaption><code>${esc(view.pair)}</code> on ${esc(byId("pg-status").dataset["input"] ?? "")}</figcaption></figure>
       <div class="tiles">
         ${fact("<code>joint.fill</code>", m["joint.fill"] === undefined ? "–" : f3(m["joint.fill"]))}
         ${fact("hard breaks", String(Object.values(view.breaks).reduce((s, v) => s + v, 0)), Object.keys(view.breaks).length > 0)}
@@ -352,7 +361,7 @@ function onMessage(m: WorkerMessage): void {
   if (m.type === "input") {
     status.dataset["input"] = `${shortId(m.input.id)} (${m.input.boxes} boxes, ${m.input.edges} edges, edge key ${m.input.edgeKey})`;
     status.textContent = `Packing and routing ${m.input.boxes} boxes…`;
-  } else if (m.type === "pair") renderResult(m.view, m.record);
+  } else if (m.type === "pair") renderResult(m.view, m.record, m.before);
   else if (m.type === "error") {
     finish();
     status.textContent = "";
@@ -378,7 +387,7 @@ function start(): void {
   byId<HTMLButtonElement>("pg-stop").disabled = false;
   byId("pg-status").textContent = "Making the input…";
   const lane = c.lane?.stages[LANE_STAGE];
-  const message: RunJob = { type: "run", job, input, packs: [c.pack.entry], routers: [c.route.entry], ...(lane === undefined || lane === null ? {} : { lane }) };
+  const message: RunJob = { type: "run", job, input, packs: [c.pack.entry], routers: [c.route.entry], ...(lane === undefined || lane === null ? {} : { lane }), ...(compact ? { compact } : {}) };
   workerOf().postMessage(message);
 }
 
@@ -484,6 +493,11 @@ page.addEventListener("input", (e) => {
 
 page.addEventListener("change", (e) => {
   const t = e.target as HTMLElement;
+  if (t.id === "pg-compact") {
+    compact = (t as HTMLInputElement).checked;
+    renderIds();
+    return;
+  }
   if (t.id === "pg-named") {
     fromNamed((t as HTMLSelectElement).value);
     stageStates = {};
@@ -570,6 +584,7 @@ async function openAddress(params: URLSearchParams): Promise<void> {
   renderInput();
   renderRecipes();
   renderForms();
+  byId<HTMLInputElement>("pg-compact").checked = compact;
   renderIds();
   start();
 }

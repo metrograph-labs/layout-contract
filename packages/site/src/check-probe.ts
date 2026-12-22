@@ -63,6 +63,14 @@ check("the run of the stages ends", await until(done, RUN_MS), text("#pg-status"
 check("the run of the stages draws its config", await until(() => text(".result-figure figcaption") !== thirdCaption && text(".result-figure figcaption").includes("cfg-")), text(".result-figure figcaption"));
 check("the run of the stages has no error", $("#pg-result .problems") === null, text("#pg-result .problems"));
 
+// The compaction after the route gives a picture before and a picture after, and the address holds the choice (L88).
+location.hash = "pair=lanes-max.maxrects-cp.portfolio%2Bportfolio&compact=1";
+check("the address of a compaction starts the run", await until(() => done() && $("#pg-before svg") !== null, RUN_MS), text("#pg-status"));
+check("the page has the layout before and after", $("#pg-layout svg") !== null && text("#pg-layout figcaption").includes("compact."), text("#pg-layout figcaption"));
+check("the page tells what the compaction moved", /moved\./.test(text("#pg-before figcaption")), text("#pg-before figcaption"));
+check("the choice of the compaction is on", ($("#pg-compact") as HTMLInputElement | null)?.checked === true);
+check("the address keeps the choice of the compaction", location.hash.includes("compact=1"), location.hash.slice(0, 80));
+
 // A link to the first state changes only the hash. The page follows it: the input, the config and a new run.
 location.hash = firstHash;
 check("a changed address changes the input", await until(() => text("#pg-size") === firstSize), text("#pg-size"));

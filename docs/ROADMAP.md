@@ -130,7 +130,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L76 | in progress | P2 | The orbit of a node (`docs/OBJECTIVE-FAMILIES.md`): the box field `orbit`, its two measures and its cost in an objective are in the contract. Next: `packing` and `highways` read the field |
 | L80 | done 12-22 | P3 | Site forms for packSpace of packing and routeSpace of highways, then drop PACK_EXTRAS |
 | L87 | done | P3 | Move the boxes and the bend points in one pass |
-| L88 | in progress | P3 | Compact the layout after the route |
+| L88 | done 12-22 | P3 | Compact the layout after the route |
 | L89 | done | P3 | A route demand map in the cost of the packer |
 | L90 | later | P3 | Search the objective against real routes |
 | L91 | later | P3 | Align linked boxes so that the edges are straight |

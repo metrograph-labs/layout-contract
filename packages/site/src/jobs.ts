@@ -1,5 +1,6 @@
 // The jobs of the worker of the joint pages: make the input, then pack and route it for each pair, one pair at a time, with the joint runner of the benchmark.
 import {
+  compactRun,
   configEntry,
   configRun,
   edgeKeyOfCell,
@@ -21,9 +22,10 @@ import {
   type IterEntry,
   type JointSpec,
   type LaneEntry,
+  type PairRun,
 } from "@layout-contract/joint/browser";
 import { STRATEGY_SPACE_SCHEMA, type LayoutInput, type LayoutRecord, type StageChoice, type StrategySpace } from "@mark1russell7/layout-contract";
-import { pairView, type InputRef, type RunJob, type WorkerMessage } from "./protocol.ts";
+import { pairView, type InputRef, type PairView, type RunJob, type WorkerMessage } from "./protocol.ts";
 
 let specs: JointSpec[] | undefined;
 
@@ -89,21 +91,26 @@ export function operate(job: RunJob, post: (m: WorkerMessage) => void): void {
   const partsOf = new Map<string, { readonly pack: string; readonly router: string }>();
   for (const p of job.packs) for (const r of job.routers) partsOf.set(pairId(p.id, r.id), { pack: p.id, router: r.id });
   for (const e of [...lanes, ...iterate]) partsOf.set(pairId(e.id, e.router), { pack: e.pack, router: e.router });
-  let done = 0;
-  for (const run of pairRuns(input, cell, options)) {
-    records.push(run.record);
-    done++;
-    const { pack, router } = partsOf.get(run.record.strategy) ?? { pack: "", router: "" };
-    const view = pairView({
+  /** This function gives the view of a run. The base pair names the pack entry and the router, also after a compaction. */
+  const viewOf = (run: PairRun, pair: string): PairView =>
+    pairView({
       record: run.record,
-      pack,
-      router,
+      ...(partsOf.get(pair) ?? { pack: "", router: "" }),
       ...(run.pack === undefined ? {} : { size: run.pack.size }),
       ...(run.packed === undefined ? {} : { boxes: run.packed.input.boxes }),
       ...(run.result === undefined ? {} : { routes: run.result.routes }),
     });
+  let done = 0;
+  for (const base of pairRuns(input, cell, options)) {
+    const compacted = job.compact === true && base.record.skipped === undefined ? compactRun(input, base) : undefined;
+    // A layout that the compaction does not take, for example a large one, keeps its place. The page then shows no second picture.
+    const run = compacted === undefined || compacted.record.skipped !== undefined ? base : compacted;
+    records.push(run.record);
+    done++;
+    const view = viewOf(run, base.record.strategy);
+    const before = run === base ? {} : { before: { view: viewOf(base, base.record.strategy), measures: base.record.measures } };
     const ranks = rankPairs(records).map((r) => ({ rank: r.rank, pair: r.pair, misses: r.misses, score: r.score, hard: r.hard }));
-    post({ type: "pair", job: job.job, done, total, view, ranks, record: { ...run.record, measures: { ...run.record.measures, ...readerMeasures(run) } } });
+    post({ type: "pair", job: job.job, done, total, view, ranks, record: { ...run.record, measures: { ...run.record.measures, ...readerMeasures(run) } }, ...before });
   }
   post({ type: "done", job: job.job, ms: performance.now() - t0 });
 }

@@ -12,6 +12,7 @@ export * from "./lanes.ts";
 export * from "./skeleton.ts";
 export * from "./compact.ts";
 export * from "./compact-run.ts";
+export * from "./compact-report.ts";
 export * from "./exact.ts";
 export * from "./exact-reference.ts";
 export * from "./analysis.ts";

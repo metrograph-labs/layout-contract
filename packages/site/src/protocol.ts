@@ -25,6 +25,8 @@ export interface RunJob {
   readonly iterate?: readonly IterEntry[];
   /** The choice of the stage `lanes.mode` of the joint space: `max`, `sides` or `iter`, with its params. */
   readonly lane?: StageChoice;
+  /** With `true`, the worker compacts each layout after its route. The message of a pair then also has the view before the compaction. */
+  readonly compact?: boolean;
 }
 
 /** The facts of the input of a job. */
@@ -76,7 +78,7 @@ export interface RankView {
 /** A message of the worker. */
 export type WorkerMessage =
   | { readonly type: "input"; readonly job: number; readonly input: InputView }
-  | { readonly type: "pair"; readonly job: number; readonly done: number; readonly total: number; readonly view: PairView; readonly ranks: readonly RankView[]; readonly record: LayoutRecord }
+  | { readonly type: "pair"; readonly job: number; readonly done: number; readonly total: number; readonly view: PairView; readonly ranks: readonly RankView[]; readonly record: LayoutRecord; readonly before?: { readonly view: PairView; readonly measures: Readonly<Record<string, number>> } }
   | { readonly type: "done"; readonly job: number; readonly ms: number }
   | { readonly type: "error"; readonly job: number; readonly message: string };
 
