@@ -20,4 +20,6 @@ export * from "./same-twice.ts";
 export * from "./space.ts";
 export * from "./engine-space.ts";
 export * from "./stability.ts";
+export * from "./energy.ts";
+export * from "./optimizer.ts";
 export * from "./reader-measures.ts";
