@@ -98,9 +98,9 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | ID | Status | Priority | Title |
 | --- | --- | --- | --- |
 | L36 | in progress | P1 | Efficacy maps. The report of the sweep has them. Next: a read after more nights |
-| L40 | later (parked to 11-11) | P2 | Confirm the first joint default |
+| L40 | in progress (the code is ready, and the run of `joint-bench.yml` with the input `confirm` is open) | P2 | Confirm the first joint default |
 | L44 | done 12-22 | P2 | The atlas of the joint space (`docs/ATLAS.md`): one file for each epoch, with the theory, the response and the regions, and its part of the site |
-| L61 | later (parked to 11-11) | P2 | Promotion test of the 9 night-1 configs against the default lanes-sides |
+| L61 | in progress (the code is ready, and the first run of `promotion.yml` is open) | P2 | Promotion test of the 9 night-1 configs against the default lanes-sides |
 | L62 | code done 12-22, waits for the pairs of the bench on a new epoch | P1 | Node layout by physics as a joint step |
 | L72 | done 12-22 | P2 | Neat is a family of objectives, not one (`docs/OBJECTIVE-FAMILIES.md`): three definitions as data, and their leaders on the compare page |
 | L73 | done 12-22 | P2 | Clarity of structure: 3 macro and 4 micro measures in the registry, the objective `clarity`, and a choice on the compare page |
