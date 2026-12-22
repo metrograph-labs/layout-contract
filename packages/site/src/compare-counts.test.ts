@@ -9,7 +9,7 @@ import { countSources } from "./kpi.ts";
 import { compareCounts, type PinnedEngines } from "./run-counts.ts";
 
 const run = (more: Partial<JointData> & { packers: readonly string[]; routers: readonly string[] }): JointData =>
-  ({ run: "42", date: "2026-11-22", corpus: "joint-v2", cover: true, pairs: 1690, versions: { packing: "0.19.0", highways: "0.19.3" }, stress: { byPacker: more.packers.map((id) => ({ id })), byRouter: more.routers.map((id) => ({ id })) }, ...more }) as unknown as JointData;
+  ({ run: "42", date: "2026-11-22", corpus: "joint-v2", cover: true, pairs: 1690, versions: { packing: "0.19.0", highways: "0.19.3" }, headline: { inputs: 0, ranking: [] }, stress: { inputs: 0, ranking: [], byPacker: more.packers.map((id) => ({ id })), byRouter: more.routers.map((id) => ({ id })) }, ...more }) as unknown as JointData;
 const entries = ["rows", "shelf", "beam"].map((id) => ({ id, strategy: id }));
 const pinned: PinnedEngines = { names: { packing: ["rows", "shelf", "beam"], highways: ["corners", "trunks", "steiner"] }, versions: { packing: "0.19.0", highways: "0.20.0" } };
 const counts = (files: readonly JointData[], pins = pinned) => compareCounts(files, countSources(files, { about: { packing: Object.fromEntries(pins.names.packing.map((n) => [n, ""])), highways: {} } }, entries, pins.names.highways), pins);
