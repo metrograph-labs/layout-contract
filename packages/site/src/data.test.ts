@@ -5,7 +5,11 @@ import { checkDataFile, checkJoint, checkNews, checkSpaceFile, lastMeasured, lat
 import { HEADLINE, jointData } from "./joint-data.ts";
 
 const raw = import.meta.glob<string>("../data/**/*.json", { eager: true, query: "?raw", import: "default" });
-const files = Object.entries(raw).map(([path, text]) => [path.replace(/^\.\.\/data\//, ""), text] as const);
+/** The folders of the files that a page loads by address. Each one has its own check, in `response-data.test.ts` and `your-objective.test.ts`. */
+const LOADED = ["response/", "vectors/"];
+const files = Object.entries(raw)
+  .map(([path, text]) => [path.replace(/^\.\.\/data\//, ""), text] as const)
+  .filter(([path]) => !LOADED.some((folder) => path.startsWith(folder)));
 const joints = files.filter(([p]) => p.startsWith("joint/")).map(([, t]) => JSON.parse(t) as JointData);
 
 describe("the data files", () => {
