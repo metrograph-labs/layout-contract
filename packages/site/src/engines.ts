@@ -229,7 +229,7 @@ function spaceOf(engine: "packing" | "highways", version: string, stage: string,
 }
 
 /** The facts of the catalog that come from the engines, without the inputs. */
-export type EngineCatalog = Omit<JointCatalog, "measures" | "inputs" | "grid" | "compareMaxBoxes" | "packNoResult" | "packSkips">;
+export type EngineCatalog = Omit<JointCatalog, "measures" | "inputs" | "grid" | "compareMaxBoxes" | "packNoResult" | "packSkips" | "sizesNoResult">;
 
 /** This function gives the lane pairs of L13 and the iteration pairs of L11, as the joint space names them. */
 function jointPairs(): JointPair[] {

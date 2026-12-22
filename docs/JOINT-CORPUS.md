@@ -279,7 +279,7 @@ The array `shapes` gives inputs to the 3 strategies with no cover entry in `join
 - The names are `recorded-diagram-boxes` (`DIAGRAM_BOX_AREA`) and `recorded-git-blobs` (`GIT_BLOB_BYTES`).
 - The dimension `sizes` of the array `grid` has 14 names: the 12 names of `joint-v3` and the 2 recorded names. The other dimensions are the dimensions of `joint-v2`.
 - The step `open-sizes` gives the areas, as for an open name. The value `sizes` of the cell is the recorded name.
-- The site offers the 2 names as size choices, with the label that they have no bench result. The label goes when a run of `joint-v4` gives results.
+- The site offers the 2 names as size choices, with the label that they have no bench result. The label goes when `packages/site/data/joint/` holds a run of `joint-v4`. The build reads this from the data files.
 - The bench runs `joint-v4` only on a dispatch.
 
 | Array | Rows |

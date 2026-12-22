@@ -163,6 +163,8 @@ export interface JointCatalog {
   readonly packWaiting: readonly string[];
   /** The ids of the pack chips of the compare page with no result in the newest run of `data/joint/`. A new run moves this list. */
   readonly packNoResult: readonly string[];
+  /** The recorded sizes with no run of `joint-v4` in `data/joint/`. The list is empty when such a run lands. */
+  readonly sizesNoResult: readonly string[];
   /** The pack entries that the newest full run skipped on each input, with the last result of each. */
   readonly packSkips: readonly PackSkip[];
   /** The routers of the joint benchmark (`ROUTERS`). */
