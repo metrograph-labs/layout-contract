@@ -130,7 +130,9 @@ describe("the commands of the sweep script", () => {
 
     // The first night of a new epoch opens the carry of the old epoch, and its race closes it. The fixture runs 3 inputs, so the arm has too few reads.
     const at = (name: string): string => join(dir, "carry", name);
-    start("sweep.mjs", ["plan", "--data", data, "--out", at("night"), "--date", "2026-01-03", ...LIMITS]);
+    // The budget reads the measured speed of this computer. On a slow computer, the baseline arm takes all of a small budget, and no pair of the audit fits. So this night has many shards.
+    const wide = ["--max-shards", "200", "--target-minutes", "30", "--max-configs", "4", "--budget-minutes", "12000", "--lanes", "3"];
+    start("sweep.mjs", ["plan", "--data", data, "--out", at("night"), "--date", "2026-01-03", ...wide]);
     const planned = JSON.parse(readFileSync(at("night/state.json"), "utf8")) as { epoch: string; carry: { from: string; open: { audit: unknown[] } } };
     expect(planned.epoch).toBe(index.latest);
     expect(planned.carry.from).toBe(old);
