@@ -22,7 +22,7 @@ function smallInput(): LayoutInput {
 }
 
 /** This function runs one config on an input, as a unit of the sweep does. */
-function recordOf(input: LayoutInput, run: ConfigRun): LayoutRecord {
+function runOfConfig(input: LayoutInput, run: ConfigRun): LayoutRecord {
   const plain = run.lane === undefined && run.iter === undefined;
   const records = runInput(input, undefined, { ...entriesOfRuns([run]), pairs: plain ? [run.pair] : [], lanes: run.lane === undefined ? [] : [run.lane], iterate: run.iter === undefined ? [] : [run.iter] });
   const record = records.find((r) => r.strategy === run.pair);
@@ -69,7 +69,7 @@ describe("the joint space of the two engine spaces", () => {
     expect(entries.routers!.length).toBeGreaterThan(ROUTERS.length);
     let good = 0;
     for (const [i, run] of runs.entries()) {
-      const record = recordOf(input, run);
+      const record = runOfConfig(input, run);
       // A point can refuse an input. It gives a skip with a reason, and the unit continues.
       if (record.skipped === undefined) good += 1;
       else expect(record.skipped, run.pair).toMatch(/\S/);

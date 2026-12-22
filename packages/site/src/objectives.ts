@@ -1,5 +1,5 @@
 // The objectives of the compare page: the order of the benchmark, or an objective of the contract that the reader chooses.
-import { type LearnedWeights, learnedTier, type MeasureEntry, type Objective, OBJECTIVE_SCHEMA, type ObjectiveTerm, type ObjectiveTier, type LayoutRecord, rankByObjective, surveyEntries, type EntryFacts, type MeasureSurvey } from "@mark1russell7/layout-contract";
+import { type LearnedWeights, learnedTier, type MeasureEntry, NEAT_OBJECTIVES, type Objective, OBJECTIVE_SCHEMA, objectiveLeaders, type ObjectiveCandidate, type ObjectiveTerm, type ObjectiveTier, type LayoutRecord, rankByObjective, surveyEntries, type EntryFacts, type MeasureSurvey } from "@mark1russell7/layout-contract";
 import type { RankView } from "./protocol.ts";
 
 /** The id of the order of the benchmark: the fewest misses, then the highest `joint.fill`. */
@@ -34,6 +34,9 @@ export const CHOICE_TERMS: readonly ObjectiveTerm[] = Object.freeze([
   { measure: "route.detour.mean" },
 ]);
 
+/** This function gives the tiers of a definition of neat of the contract. */
+const neatTiers = (id: string): readonly ObjectiveTier[] => NEAT_OBJECTIVES.find((o) => o.id === id)!.tiers;
+
 /** The choices of the page, the default first. */
 export const OBJECTIVE_CHOICES: readonly ObjectiveChoice[] = [
   { id: BENCHMARK, label: "Benchmark", note: "The fewest misses of the floor, then the highest `joint.fill`. This is the order of the published runs." },
@@ -52,6 +55,24 @@ export const OBJECTIVE_CHOICES: readonly ObjectiveChoice[] = [
       { terms: [{ measure: "route.crossings.pairs", weight: 2 }, { measure: "route.overlap.share" }], tolerance: 0.05 },
       { terms: [{ measure: "route.turn.mean" }, { measure: "route.detour.mean" }] },
     ],
+  },
+  {
+    id: "neat-ink",
+    label: "Least line",
+    note: "The fewest boxes that do not fit, then the least drawn line. A line that many routes share counts one time. Crossings, then bends, decide between near values.",
+    tiers: () => neatTiers("neat-ink"),
+  },
+  {
+    id: "neat-crossings",
+    label: "Fewest crossings",
+    note: "The fewest boxes that do not fit, then the fewest crossings. The least drawn line, then the bends, decide between near values.",
+    tiers: () => neatTiers("neat-crossings"),
+  },
+  {
+    id: "neat-clearance",
+    label: "Clear of boxes",
+    note: "The fewest boxes that do not fit, then no line through a box. Then the lines that stay far from the boxes win.",
+    tiers: () => neatTiers("neat-clearance"),
   },
   {
     id: "balanced",
@@ -106,20 +127,33 @@ export function objectiveSurvey(survey: MeasureSurvey): MeasureSurvey {
   return { ...survey, sources: survey.sources.map((s) => ({ ...s, measures: s.measures.filter((m) => used.has(m.id)) })) };
 }
 
+/** The leader of one definition of neat: its choice on the page, its pair, and the count of pairs that share the first rank. */
+export interface NeatLeader {
+  readonly choice: ObjectiveChoice;
+  readonly pair: string;
+  readonly equal: number;
+}
+
+/** This function gives the leader of each definition of neat on the finished pairs. Without a pair that has a rank, the list is empty. */
+export function neatLeaders(ranks: readonly RankView[], records: ReadonlyMap<string, LayoutRecord>, registry: readonly MeasureEntry[]): readonly NeatLeader[] {
+  return objectiveLeaders(ranks.map((r) => candidateOf(r, records)), NEAT_OBJECTIVES, registry).flatMap((l) => (l.index === undefined ? [] : [{ choice: choiceOf(l.objective), pair: ranks[l.index]!.pair, equal: l.equal.length }]));
+}
+
 /** This function gives the registry entries of a survey, with the scales that the survey does not hold. */
 export function registryOf(survey: MeasureSurvey): readonly MeasureEntry[] {
   return surveyEntries(survey, FACTS);
 }
 
+/** This function gives the candidate of a pair. The hard count is the count of the benchmark: its hard breaks and its routes above the stretch cap. */
+function candidateOf(r: RankView, records: ReadonlyMap<string, LayoutRecord>): ObjectiveCandidate {
+  const record = records.get(r.pair);
+  return r.rank === undefined || record === undefined ? { measures: {}, skipped: "no result" } : { measures: record.measures, hard: r.hard };
+}
+
 /**
  * This function gives the ranks of the pairs in the order of an objective. Without an objective, it gives the ranks of the benchmark.
- * The hard count of a pair is the count of the benchmark: its hard breaks and its routes above the stretch cap.
  */
 export function rankViews(ranks: readonly RankView[], records: ReadonlyMap<string, LayoutRecord>, objective: Objective | undefined, survey: MeasureSurvey): readonly RankView[] {
   if (objective === undefined) return ranks;
-  const candidates = ranks.map((r) => {
-    const record = records.get(r.pair);
-    return r.rank === undefined || record === undefined ? { measures: {}, skipped: "no result" } : { measures: record.measures, hard: r.hard };
-  });
-  return rankByObjective(candidates, objective, registryOf(survey)).map((o) => ({ ...ranks[o.index]!, rank: o.rank }));
+  return rankByObjective(ranks.map((r) => candidateOf(r, records)), objective, registryOf(survey)).map((o) => ({ ...ranks[o.index]!, rank: o.rank }));
 }

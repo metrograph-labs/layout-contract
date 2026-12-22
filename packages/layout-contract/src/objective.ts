@@ -79,6 +79,16 @@ export interface ObjectiveRank {
   readonly missing: readonly string[];
 }
 
+/** The first place of one objective in a set of layouts. */
+export interface ObjectiveLeader {
+  /** The id of the objective. */
+  readonly objective: string;
+  /** The place of the leader in the list of the caller. Without a layout with a rank, the value is `undefined`. */
+  readonly index: number | undefined;
+  /** The places of the layouts that share the first rank with the leader. The leader is the first of them in the list. */
+  readonly equal: readonly number[];
+}
+
 const byIdOf = (registry: readonly MeasureEntry[]): ReadonlyMap<string, MeasureEntry> => new Map(registry.map((e) => [e.id, e]));
 
 /** This function tells if a value is a finite number above 0. */
@@ -152,6 +162,17 @@ function termLosses(values: readonly (number | undefined)[], term: ObjectiveTerm
     if (!Number.isFinite(v)) return v > 0 === lower ? 1 : 0;
     if (hi === lo) return 0;
     return (lower ? v - lo : hi - v) / (hi - lo);
+  });
+}
+
+/**
+ * This function gives the leader of each objective on one set of layouts. Objectives of one family can have different leaders.
+ * It throws the errors of `rankByObjective`.
+ */
+export function objectiveLeaders(candidates: readonly ObjectiveCandidate[], objectives: readonly Objective[], registry: readonly MeasureEntry[]): ObjectiveLeader[] {
+  return objectives.map((objective) => {
+    const equal = rankByObjective(candidates, objective, registry).flatMap((r) => (r.rank === 1 ? [r.index] : []));
+    return { objective: objective.id, index: equal[0], equal };
   });
 }
 

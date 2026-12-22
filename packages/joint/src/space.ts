@@ -265,7 +265,8 @@ export function configLabel(config: StrategyConfig, space: StrategySpace = JOINT
 }
 
 /**
- * This function gives the entries that the runner needs for some configs: the entries of the bench, then each entry of the configs that the bench does not name.
+ * This function gives the entries that the runner needs for some configs.
+ * These are the entries of the bench, then each entry of a config that the bench does not name.
  * Without such an entry, it gives an empty record, so the runner takes its defaults.
  */
 export function entriesOfRuns(runs: Iterable<Pick<ConfigRun, "packEntry" | "routerEntry">>): Pick<RunOptions, "packs" | "routers"> {

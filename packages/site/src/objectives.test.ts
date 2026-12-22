@@ -4,7 +4,7 @@ import manifestText from "../../joint/corpus/joint-v2/corpus.json?raw";
 import { buildCatalog } from "./build-catalog.ts";
 import { PRESETS, refOf } from "./inputs.ts";
 import { operate } from "./jobs.ts";
-import { BENCHMARK, choiceOf, DEFAULT_SPACING, OBJECTIVE_CHOICES, objectiveOf, rankViews, SPACING_RANGE, spacingOf } from "./objectives.ts";
+import { BENCHMARK, choiceOf, DEFAULT_SPACING, neatLeaders, OBJECTIVE_CHOICES, objectiveOf, rankViews, registryOf, SPACING_RANGE, spacingOf } from "./objectives.ts";
 import type { RankView } from "./protocol.ts";
 
 const catalog = buildCatalog(manifestText, { packing: "test", highways: "test", contract: "test" });
@@ -57,6 +57,15 @@ describe("the ranks of real pairs", () => {
       expect(hard[0], c.id).toBe(Math.min(...hard));
     }
     expect([...records.keys()].some((p) => p.startsWith("lanes-"))).toBe(true);
+  });
+
+  it("gives the leader of each definition of neat, the same pair as the first card of its objective", () => {
+    const leaders = neatLeaders(ranks, records, registryOf(catalog.measures));
+    expect(leaders.map((l) => l.choice.id)).toEqual(["neat-ink", "neat-crossings", "neat-clearance"]);
+    for (const l of leaders) expect(by(l.choice.id)[0]!.pair, l.choice.id).toBe(l.pair);
+    const inks = top(by("neat-ink"), "route.ink");
+    expect(inks[0]!).toBeLessThanOrEqual(Math.min(...inks) + 0.02 * (Math.max(...inks) - Math.min(...inks)));
+    expect(neatLeaders([], new Map(), registryOf(catalog.measures))).toEqual([]);
   });
 
   it("puts the most fill first for the objective densest, with a band of 0.01", () => {

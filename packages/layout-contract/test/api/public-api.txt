@@ -146,6 +146,7 @@ MemberBudget: build/index.d.ts#MemberBudget
 type MemberRule: @mark1russell7/strategy-space#MemberRule (external)
 MemberStatus: build/index.d.ts#MemberStatus
 MemberTrace: build/index.d.ts#MemberTrace
+NEAT_OBJECTIVES: build/index.d.ts#NEAT_OBJECTIVES
 NODE_POSITIONS_DIMENSION: build/index.d.ts#NODE_POSITIONS_DIMENSION
 NOISE_KINDS: build/index.d.ts#NOISE_KINDS
 NO_FINITE_RANGE: build/index.d.ts#NO_FINITE_RANGE
@@ -153,6 +154,7 @@ NO_ROTATION3: build/index.d.ts#NO_ROTATION3
 NO_SPREAD: build/index.d.ts#NO_SPREAD
 NO_TRANSFORM3: build/index.d.ts#NO_TRANSFORM3
 NO_UNIT: build/index.d.ts#NO_UNIT
+NeatId: build/index.d.ts#NeatId
 NextChoice: build/index.d.ts#NextChoice
 NextChoiceOptions: build/index.d.ts#NextChoiceOptions
 type NoDefault: @mark1russell7/strategy-space#NoDefault (external)
@@ -167,6 +169,7 @@ OUTPUT_NEAR_WHOLE: build/index.d.ts#OUTPUT_NEAR_WHOLE
 Objective: build/index.d.ts#Objective
 ObjectiveAgreement: build/index.d.ts#ObjectiveAgreement
 ObjectiveCandidate: build/index.d.ts#ObjectiveCandidate
+ObjectiveLeader: build/index.d.ts#ObjectiveLeader
 ObjectiveRank: build/index.d.ts#ObjectiveRank
 ObjectiveTerm: build/index.d.ts#ObjectiveTerm
 ObjectiveTier: build/index.d.ts#ObjectiveTier
@@ -480,6 +483,7 @@ nextChoice: build/index.d.ts#nextChoice
 normalizeMeasure: build/index.d.ts#normalizeMeasure
 normalizeRotation3: build/index.d.ts#normalizeRotation3
 objectiveAgreement: build/index.d.ts#objectiveAgreement
+objectiveLeaders: build/index.d.ts#objectiveLeaders
 objectiveProblems: build/index.d.ts#objectiveProblems
 optionDefaults: @mark1russell7/strategy-space#optionDefaults (external)
 optionIssue: @mark1russell7/strategy-space#optionIssue (external)
@@ -1283,6 +1287,9 @@ export interface MemberTrace {
   readonly error?: string;
 }
 
+### build/index.d.ts#NEAT_OBJECTIVES
+export declare const NEAT_OBJECTIVES: readonly Objective[];
+
 ### build/index.d.ts#NODE_POSITIONS_DIMENSION
 export declare const NODE_POSITIONS_DIMENSION = "nodePositions";
 
@@ -1303,6 +1310,9 @@ export declare const NO_TRANSFORM3: Transform3;
 
 ### build/index.d.ts#NO_UNIT
 export declare const NO_UNIT = "no unit";
+
+### build/index.d.ts#NeatId
+export type NeatId = "neat-ink" | "neat-crossings" | "neat-clearance";
 
 ### build/index.d.ts#NextChoice
 export interface NextChoice {
@@ -1357,6 +1367,13 @@ export interface ObjectiveCandidate {
   readonly measures: Readonly<Record<string, number>>;
   readonly hard?: number;
   readonly skipped?: string;
+}
+
+### build/index.d.ts#ObjectiveLeader
+export interface ObjectiveLeader {
+  readonly objective: string;
+  readonly index: number | undefined;
+  readonly equal: readonly number[];
 }
 
 ### build/index.d.ts#ObjectiveRank
@@ -2385,6 +2402,9 @@ export declare function normalizeRotation3(rotation: Rotation3): Rotation3;
 
 ### build/index.d.ts#objectiveAgreement
 export declare function objectiveAgreement(choices: readonly LayoutChoice[], objective: Objective, registry: readonly MeasureEntry[]): ObjectiveAgreement;
+
+### build/index.d.ts#objectiveLeaders
+export declare function objectiveLeaders(candidates: readonly ObjectiveCandidate[], objectives: readonly Objective[], registry: readonly MeasureEntry[]): ObjectiveLeader[];
 
 ### build/index.d.ts#objectiveProblems
 export declare function objectiveProblems(objective: Objective, registry: readonly MeasureEntry[]): string[];

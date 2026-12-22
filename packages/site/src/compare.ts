@@ -8,7 +8,7 @@ import { compareCountsHtml } from "./compare-counts.ts";
 import runCounts from "virtual:compare-counts";
 import { agreementOf, CHOICES_KEY, parseChoices, type Question, questionOf, type StoredChoice, weightsOf, withChoice } from "./choices.ts";
 import { pairSvg } from "./draw.ts";
-import { BENCHMARK, choiceOf, DEFAULT_SPACING, OBJECTIVE_CHOICES, objectiveOf, type ObjectiveChoice, rankViews, registryOf, SPACING_RANGE, spacingOf } from "./objectives.ts";
+import { BENCHMARK, choiceOf, DEFAULT_SPACING, neatLeaders, OBJECTIVE_CHOICES, objectiveOf, type ObjectiveChoice, rankViews, registryOf, SPACING_RANGE, spacingOf } from "./objectives.ts";
 import type { LayoutRecord } from "@mark1russell7/layout-contract";
 import { boxesOf, parsePicked, pickedText, pickerHtml, PRESETS, readPicker, refOf, shortId, type Picked } from "./inputs.ts";
 import { catalog } from "./joint-catalog.ts";
@@ -187,6 +187,21 @@ function ask(): void {
   renderChoose();
 }
 
+/** This function draws the leader of each definition of neat, with the measures that the definitions read. */
+function renderNeat(): void {
+  const leaders = running ? [] : neatLeaders(benchmarkRanks, records, registry);
+  const pairs = new Set(leaders.map((l) => l.pair)).size;
+  byId("neat-count").textContent = leaders.length === 0 ? "" : pairs === 1 ? "(one layout leads each definition)" : `(${pairs} different leaders)`;
+  const cell = (pair: string, id: string, digits: number): string => `<td class="num">${records.get(pair)?.measures[id]?.toFixed(digits) ?? "–"}</td>`;
+  const rows = leaders
+    .map((l) => `<tr><td><button type="button" class="chip" data-objective="${esc(l.choice.id)}">${esc(l.choice.label)}</button></td><td><code>${esc(l.pair)}</code>${l.equal > 1 ? ` <span class="tag">${l.equal} equal</span>` : ""}</td>${cell(l.pair, "route.ink", 0)}${cell(l.pair, "route.crossings.pairs", 0)}${cell(l.pair, "route.clearance.mean", 1)}${cell(l.pair, "route.bends", 1)}</tr>`)
+    .join("");
+  byId("neat-body").innerHTML =
+    leaders.length === 0
+      ? `<p class="hint">The leaders show after the compare.</p>`
+      : `<div class="scroll"><table class="table"><thead><tr><th>Definition</th><th>Leader</th><th class="num">Drawn line</th><th class="num">Crossings</th><th class="num">Clearance</th><th class="num">Bends</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
 /** The cost of a joint pair in pairs without lanes. A lane pass packs and routes again, and an iteration chain has up to 3 rounds. */
 const JOINT_COST = 3;
 
@@ -237,6 +252,11 @@ root.innerHTML = `
   <div id="summary" class="tiles"></div>
   <div class="filter view-filter" id="objective" role="group" aria-label="The objective"></div>
   <p id="objective-note" class="hint"></p>
+  <details class="more" id="neat">
+    <summary>Which layout is the neatest? <span id="neat-count" class="count-note"></span></summary>
+    <p class="hint">Neat has more than one meaning. Each row is one definition and its best layout. Press a row name to order the cards by it.</p>
+    <div id="neat-body"><p class="hint">The leaders show after the compare.</p></div>
+  </details>
   <details class="more" id="choose">
     <summary>Which layout is better? <span id="choose-count" class="count-note"></span></summary>
     <p class="hint">Pick the better drawing. Your choices give the weights of the objective <strong>Yours</strong>. They stay in your browser, and a link does not hold them.</p>
@@ -401,6 +421,7 @@ function finish(): void {
   if (frame !== 0) cancelAnimationFrame(frame);
   running = false;
   reorder();
+  renderNeat();
   ask();
 }
 
@@ -421,6 +442,7 @@ function start(): void {
   started = performance.now();
   running = true;
   asked = picked;
+  renderNeat();
   ask();
   byId<HTMLButtonElement>("start").disabled = true;
   byId<HTMLButtonElement>("stop").disabled = false;

@@ -102,7 +102,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L44 | later (parked to 11-11) | P2 | The atlas of the joint space |
 | L61 | later (parked to 11-11) | P2 | Promotion test of the 9 night-1 configs against the default lanes-sides |
 | L62 | blocked by L52 and L61 | P1 | Node layout by physics as a joint step |
-| L72 | later (parked to 11-11) | P2 | Neat is a family of objectives, not one |
+| L72 | done 12-22 | P2 | Neat is a family of objectives, not one (`docs/OBJECTIVE-FAMILIES.md`): three definitions as data, and their leaders on the compare page |
 | L73 | later (parked to 11-11) | P2 | Clarity of structure: macro and micro measures |
 | L127 | done | P1 | The page says that the data is current at the start of a run, and what it does not know |
 | L156 | next | P1 | Custom terms of the objective spec as Vex formulas over the measure record of one layout, after a bench of the cost of the evaluator (after L66, 11-18) |
