@@ -23,7 +23,7 @@ export interface BoundProof {
   readonly within: number;
 }
 
-/** The proof by weeks: the same strategy leads the region in each read of a number of weeks. */
+/** The proof by weeks: the same strategy leads the region in each read of some weeks. */
 export interface WeeksProof {
   readonly kind: "weeks";
   /** The id of the strategy that leads. */

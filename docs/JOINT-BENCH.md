@@ -1213,7 +1213,7 @@ Until 2026-12-22, the mode `max` of `laneMargins` gave the margin of the board a
 - The change reaches only an input whose first pack has an overflow. On `joint-v2`, that is 48 of the 303 inputs for `rows`, and 46 for `maxrects-cp` and for `select`.
 - Only the 6 pairs of `lanes-max` can change. On these inputs, the second pack gets smaller overflow boxes, so it can place more of them.
 - The records of the run above have the old margins. Do not compare a new record of a `lanes-max` pair with them.
-- The stamp now holds the text of `lanes.ts`, so no old record joins a new run.
+- The stamp holds the text of `lanes.ts` from this change, so no old record joins a new run.
 - The claims G4, G7, G10 and G11 use `lanes-max`. The numbers above do not change, because no new run measured them.
 
 ### The scope of the result

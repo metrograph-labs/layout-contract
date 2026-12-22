@@ -6,13 +6,16 @@
 
 ## . (build/index.d.ts): names
 
+ASPECT_SPREADS: build/index.d.ts#ASPECT_SPREADS
 type AnyOption: @mark1russell7/strategy-space#AnyOption (external)
 BALANCE_MEASURE_SUFFIXES: build/index.d.ts#BALANCE_MEASURE_SUFFIXES
 BALANCE_SIDE_DEPTH: build/index.d.ts#BALANCE_SIDE_DEPTH
 Balance: build/index.d.ts#Balance
 BalanceMeasureSuffix: build/index.d.ts#BalanceMeasureSuffix
 type BooleanOption: @mark1russell7/strategy-space#BooleanOption (external)
+BoundProof: build/index.d.ts#BoundProof
 Box3: build/index.d.ts#Box3
+BoxDraws: build/index.d.ts#BoxDraws
 BoxNode: build/index.d.ts#BoxNode
 CELL_MEASURE_SUFFIXES: build/index.d.ts#CELL_MEASURE_SUFFIXES
 CELL_SOURCE: build/index.d.ts#CELL_SOURCE
@@ -115,7 +118,10 @@ LayoutGenerator: build/measures.chunk.d.ts#LayoutGenerator
 LayoutInput: build/measures.chunk.d.ts#LayoutInput
 LayoutPicture: build/index.d.ts#LayoutPicture
 LayoutRecord: build/index.d.ts#LayoutRecord
+LeaderRead: build/index.d.ts#LeaderRead
 type ListItem: @mark1russell7/strategy-space#ListItem (external)
+MAX_ASPECT: build/index.d.ts#MAX_ASPECT
+MAX_SIDE_SHARE: build/index.d.ts#MAX_SIDE_SHARE
 MEASURE_REGISTRY: build/index.d.ts#MEASURE_REGISTRY
 MEASURE_SURVEY_SCHEMA: build/index.d.ts#MEASURE_SURVEY_SCHEMA
 MOORE_CURVE: build/index.d.ts#MOORE_CURVE
@@ -130,6 +136,7 @@ MeasureNormalize: build/index.d.ts#MeasureNormalize
 MeasureSpec: build/measures.chunk.d.ts#MeasureSpec
 MeasureSurvey: build/index.d.ts#MeasureSurvey
 Member: build/index.d.ts#Member
+MemberBudget: build/index.d.ts#MemberBudget
 type MemberRule: @mark1russell7/strategy-space#MemberRule (external)
 MemberStatus: build/index.d.ts#MemberStatus
 MemberTrace: build/index.d.ts#MemberTrace
@@ -137,6 +144,7 @@ NODE_POSITIONS_DIMENSION: build/index.d.ts#NODE_POSITIONS_DIMENSION
 NOISE_KINDS: build/index.d.ts#NOISE_KINDS
 NO_FINITE_RANGE: build/index.d.ts#NO_FINITE_RANGE
 NO_ROTATION3: build/index.d.ts#NO_ROTATION3
+NO_SPREAD: build/index.d.ts#NO_SPREAD
 NO_TRANSFORM3: build/index.d.ts#NO_TRANSFORM3
 NO_UNIT: build/index.d.ts#NO_UNIT
 type NoDefault: @mark1russell7/strategy-space#NoDefault (external)
@@ -201,6 +209,7 @@ PortfolioOptions: build/index.d.ts#PortfolioOptions
 PortfolioPick: build/index.d.ts#PortfolioPick
 PortfolioTrace: build/index.d.ts#PortfolioTrace
 Presence: build/index.d.ts#Presence
+ProbeSet: build/index.d.ts#ProbeSet
 ProcrustesOptions: build/index.d.ts#ProcrustesOptions
 RECORD_EPS: build/index.d.ts#RECORD_EPS
 RECORD_SCALE: build/index.d.ts#RECORD_SCALE
@@ -208,6 +217,7 @@ RECT_SCATTERED: build/index.d.ts#RECT_SCATTERED
 REFUSED_PROBE: build/index.d.ts#REFUSED_PROBE
 Rect: build/measures.chunk.d.ts#Rect
 Region: build/measures.chunk.d.ts#Region
+RegionFacts: build/index.d.ts#RegionFacts
 RegistryCell: build/index.d.ts#RegistryCell
 RegistryEntry: build/index.d.ts#RegistryEntry
 Resize: build/measures.chunk.d.ts#Resize
@@ -221,6 +231,10 @@ SHAPE_KINDS: build/measures.chunk.d.ts#SHAPE_KINDS
 SHAPE_KIND_IDS: build/measures.chunk.d.ts#SHAPE_KIND_IDS
 SHARE_UNIT: build/index.d.ts#SHARE_UNIT
 SIDES: build/measures.chunk.d.ts#SIDES
+SIZE_SPREADS: build/index.d.ts#SIZE_SPREADS
+SIZE_SPREAD_STEP: build/index.d.ts#SIZE_SPREAD_STEP
+SIZE_SPREAD_STEP_VERSION: build/index.d.ts#SIZE_SPREAD_STEP_VERSION
+SOLVED_MAX_GAP_DAYS: build/index.d.ts#SOLVED_MAX_GAP_DAYS
 SPLIT_SCHEMA: build/measures.chunk.d.ts#SPLIT_SCHEMA
 SQUARE_COMPACTNESS: build/index.d.ts#SQUARE_COMPACTNESS
 STRATEGY_CATALOG_SCHEMA: build/index.d.ts#STRATEGY_CATALOG_SCHEMA
@@ -244,7 +258,12 @@ ShapeSupport: build/measures.chunk.d.ts#ShapeSupport
 Side: build/measures.chunk.d.ts#Side
 Sides: build/measures.chunk.d.ts#Sides
 SizeBounds: build/index.d.ts#SizeBounds
+SizeDraw: build/index.d.ts#SizeDraw
+SizeSpreadParams: build/index.d.ts#SizeSpreadParams
 SizedRect: build/measures.chunk.d.ts#SizedRect
+SolvedField: build/index.d.ts#SolvedField
+SolvedProof: build/index.d.ts#SolvedProof
+SolvedRule: build/index.d.ts#SolvedRule
 type SpaceConstraint: @mark1russell7/strategy-space#SpaceConstraint (external)
 type SpaceParam: @mark1russell7/strategy-space#SpaceParam (external)
 type SpaceSize: @mark1russell7/strategy-space#SpaceSize (external)
@@ -276,6 +295,7 @@ type SweepOptions: @mark1russell7/strategy-space#SweepOptions (external)
 Tolerance: build/index.d.ts#Tolerance
 Transform3: build/index.d.ts#Transform3
 TwinConflict: build/index.d.ts#TwinConflict
+UNIFORM_DRAW: build/index.d.ts#UNIFORM_DRAW
 VERDICT_DRAWS: build/index.d.ts#VERDICT_DRAWS
 VERDICT_EXACT_CAP: build/index.d.ts#VERDICT_EXACT_CAP
 VERDICT_EXACT_MAX: build/index.d.ts#VERDICT_EXACT_MAX
@@ -293,6 +313,7 @@ VerdictResult: build/index.d.ts#VerdictResult
 VerdictScope: build/index.d.ts#VerdictScope
 VerdictSide: build/index.d.ts#VerdictSide
 VerdictSignTest: build/index.d.ts#VerdictSignTest
+WeeksProof: build/index.d.ts#WeeksProof
 addPoints3: build/index.d.ts#addPoints3
 applyPack: build/index.d.ts#applyPack
 applySymmetry: build/index.d.ts#applySymmetry
@@ -333,6 +354,7 @@ checkPicture: build/index.d.ts#checkPicture
 checkRegistry: build/index.d.ts#checkRegistry
 checkSchema: @mark1russell7/strategy-space#checkSchema (external)
 checkShapes: build/measures.chunk.d.ts#checkShapes
+checkSolvedProof: build/index.d.ts#checkSolvedProof
 checkSpace: build/index.d.ts#checkSpace
 checkSplit: build/measures.chunk.d.ts#checkSplit
 checkSurvey: build/index.d.ts#checkSurvey
@@ -430,6 +452,7 @@ outputGridClass: build/index.d.ts#outputGridClass
 outputGroups: build/index.d.ts#outputGroups
 outputHash: build/index.d.ts#outputHash
 outputOf: build/index.d.ts#outputOf
+outputsChanged: build/index.d.ts#outputsChanged
 overlapOf: build/measures.chunk.d.ts#overlapOf
 overlapOf3: build/index.d.ts#overlapOf3
 ownerDimension: build/index.d.ts#ownerDimension
@@ -472,6 +495,7 @@ productSpace: @mark1russell7/strategy-space#productSpace (external)
 randomInt: build/index.d.ts#randomInt
 rectCenter: build/measures.chunk.d.ts#rectCenter
 rectInRegion: build/index.d.ts#rectInRegion
+rectPolylineDistance: build/measures.chunk.d.ts#rectPolylineDistance
 regionArea: build/measures.chunk.d.ts#regionArea
 regionHitsRect: build/index.d.ts#regionHitsRect
 regionPerimeter: build/measures.chunk.d.ts#regionPerimeter
@@ -502,12 +526,15 @@ sharedDimension: build/index.d.ts#sharedDimension
 siblingEdges: build/index.d.ts#siblingEdges
 sizeBoundsOf: build/index.d.ts#sizeBoundsOf
 sizeFits: build/index.d.ts#sizeFits
+sizeSpreadStep: build/index.d.ts#sizeSpreadStep
 snapRect: build/measures.chunk.d.ts#snapRect
+solvedProof: build/index.d.ts#solvedProof
 spaceShapeKinds: build/index.d.ts#spaceShapeKinds
 spaceSize: build/index.d.ts#spaceSize
 splitConfig: @mark1russell7/strategy-space#splitConfig (external)
 splitFileName: build/measures.chunk.d.ts#splitFileName
 splitFolds: build/measures.chunk.d.ts#splitFolds
+spreadBoxes: build/index.d.ts#spreadBoxes
 stepRandom: build/index.d.ts#stepRandom
 straightenWalk: build/index.d.ts#straightenWalk
 subtractPoints3: build/index.d.ts#subtractPoints3
@@ -569,6 +596,9 @@ textMeasures: build/text.d.ts#textMeasures
 
 ## Declarations
 
+### build/index.d.ts#ASPECT_SPREADS
+export declare const ASPECT_SPREADS: Readonly<Record<string, DistributionSpec>>;
+
 ### build/index.d.ts#BALANCE_MEASURE_SUFFIXES
 export declare const BALANCE_MEASURE_SUFFIXES: readonly BalanceMeasureSuffix[];
 
@@ -587,6 +617,15 @@ export interface Balance {
 ### build/index.d.ts#BalanceMeasureSuffix
 export type BalanceMeasureSuffix = "balance.gapCv" | "balance.gapMean" | "balance.centroidOffset" | "balance.side.top" | "balance.side.right" | "balance.side.bottom" | "balance.side.left" | "balance.sideRange" | "stability.procrustes" | "stability.seed";
 
+### build/index.d.ts#BoundProof
+export interface BoundProof {
+  readonly kind: "bound";
+  readonly measure: string;
+  readonly best: number;
+  readonly bound: number;
+  readonly within: number;
+}
+
 ### build/index.d.ts#Box3
 export interface Box3 {
   readonly x: number;
@@ -595,6 +634,18 @@ export interface Box3 {
   readonly w: number;
   readonly h: number;
   readonly d: number;
+}
+
+### build/index.d.ts#BoxDraws
+export interface BoxDraws {
+  readonly area?: {
+    readonly spec: DistributionSpec;
+    readonly random: Random;
+  };
+  readonly aspect?: {
+    readonly spec: DistributionSpec;
+    readonly random: Random;
+  };
 }
 
 ### build/index.d.ts#BoxNode
@@ -682,6 +733,7 @@ export interface CatalogEntry {
   readonly baseline?: true;
   readonly output?: readonly OutputRow[];
   readonly fingerprint?: string;
+  readonly probeSet?: ProbeSet;
   readonly options: Readonly<Record<string, AnyOption>>;
 }
 
@@ -749,6 +801,7 @@ export interface CorpusDimension extends SpaceParam {
   readonly supported?: SupportedValues;
   readonly invalidates?: readonly string[];
   readonly precision?: number;
+  readonly distributions?: Readonly<Record<string, DistributionSpec>>;
 }
 
 ### build/index.d.ts#CorpusFamily
@@ -763,6 +816,7 @@ export interface CorpusFamily<O = LayoutInput> {
   readonly rng?: RngFactory;
   readonly rngSeed?: (seed: number, dims: DimensionValues) => number;
   readonly familyBy?: readonly string[];
+  readonly sizes?: readonly SizeDraw[];
   readonly hash?: (output: never) => string;
   generate(seed: number, dims: DimensionValues, context: GenerateContext): O;
 }
@@ -1038,11 +1092,24 @@ export interface LayoutRecord {
   readonly msAtLeast?: number;
   readonly because?: readonly string[];
   readonly outputHash?: string;
+  readonly trace?: readonly StageTrace[];
   readonly env?: RunEnv;
   readonly skipped?: string;
   readonly commit?: string;
   readonly carried?: Carried;
 }
+
+### build/index.d.ts#LeaderRead
+export interface LeaderRead {
+  readonly date: string;
+  readonly leader: string;
+}
+
+### build/index.d.ts#MAX_ASPECT
+export declare const MAX_ASPECT = 16;
+
+### build/index.d.ts#MAX_SIDE_SHARE
+export declare const MAX_SIDE_SHARE = .6;
 
 ### build/index.d.ts#MEASURE_REGISTRY
 export declare const MEASURE_REGISTRY: readonly MeasureEntry<JointMeasureId>[];
@@ -1109,7 +1176,14 @@ export interface MeasureSurvey {
 ### build/index.d.ts#Member
 export interface Member<I, O> {
   readonly id: string;
-  run(input: I): O;
+  run(input: I, budget?: MemberBudget): O;
+}
+
+### build/index.d.ts#MemberBudget
+export interface MemberBudget {
+  readonly deadline: number;
+  now(): number;
+  partial(): void;
 }
 
 ### build/index.d.ts#MemberStatus
@@ -1120,6 +1194,7 @@ export interface MemberTrace {
   readonly id: string;
   readonly status: MemberStatus;
   readonly values?: Readonly<Record<string, number>>;
+  readonly partial?: true;
   readonly ms?: number;
   readonly outputHash?: string;
   readonly error?: string;
@@ -1136,6 +1211,9 @@ export declare const NO_FINITE_RANGE = "The range is not finite, and the registr
 
 ### build/index.d.ts#NO_ROTATION3
 export declare const NO_ROTATION3: Rotation3;
+
+### build/index.d.ts#NO_SPREAD
+export declare const NO_SPREAD = "none";
 
 ### build/index.d.ts#NO_TRANSFORM3
 export declare const NO_TRANSFORM3: Transform3;
@@ -1359,7 +1437,7 @@ export interface PolygonGridOptions {
 
 ### build/index.d.ts#Portfolio
 export interface Portfolio<I, O> extends Member<I, O> {
-  pick(input: I): PortfolioPick<O>;
+  pick(input: I, budget?: MemberBudget): PortfolioPick<O>;
 }
 
 ### build/index.d.ts#PortfolioKey
@@ -1401,12 +1479,19 @@ export interface PortfolioTrace {
   readonly budgetMs?: number;
   readonly maxMembers?: number;
   readonly cut: number;
+  readonly partial?: number;
   readonly deterministic: boolean;
   readonly kept: readonly (readonly string[])[];
 }
 
 ### build/index.d.ts#Presence
 export type Presence = "fade" | "cut";
+
+### build/index.d.ts#ProbeSet
+export interface ProbeSet {
+  readonly id: string;
+  readonly version: string;
+}
 
 ### build/index.d.ts#ProcrustesOptions
 export interface ProcrustesOptions {
@@ -1425,6 +1510,16 @@ export declare const RECT_SCATTERED: CorpusFamily<LayoutInput>;
 
 ### build/index.d.ts#REFUSED_PROBE
 export declare const REFUSED_PROBE = "refused";
+
+### build/index.d.ts#RegionFacts
+export interface RegionFacts {
+  readonly bound?: {
+    readonly spec: Pick<MeasureSpec, "id" | "direction">;
+    readonly best: number;
+    readonly bound: number;
+  };
+  readonly reads?: readonly LeaderRead[];
+}
 
 ### build/index.d.ts#RegistryCell
 export type RegistryCell = Readonly<Record<string, ParamValue>> & {
@@ -1473,14 +1568,26 @@ export type RunFacts = Omit<LayoutRecord, "schema" | "input" | "inputHash" | "se
 ### build/index.d.ts#SHARE_UNIT
 export declare const SHARE_UNIT = "share";
 
+### build/index.d.ts#SIZE_SPREADS
+export declare const SIZE_SPREADS: Readonly<Record<string, DistributionSpec>>;
+
+### build/index.d.ts#SIZE_SPREAD_STEP
+export declare const SIZE_SPREAD_STEP: CorpusStep;
+
+### build/index.d.ts#SIZE_SPREAD_STEP_VERSION
+export declare const SIZE_SPREAD_STEP_VERSION = 1;
+
+### build/index.d.ts#SOLVED_MAX_GAP_DAYS
+export declare const SOLVED_MAX_GAP_DAYS = 14;
+
 ### build/index.d.ts#SQUARE_COMPACTNESS
 export declare const SQUARE_COMPACTNESS: number;
 
 ### build/index.d.ts#STRATEGY_CATALOG_SCHEMA
-export declare const STRATEGY_CATALOG_SCHEMA = "strategy-catalog/3";
+export declare const STRATEGY_CATALOG_SCHEMA = "strategy-catalog/4";
 
 ### build/index.d.ts#STRATEGY_CATALOG_SCHEMAS
-export declare const STRATEGY_CATALOG_SCHEMAS: readonly ["strategy-catalog/1", "strategy-catalog/2", "strategy-catalog/3"];
+export declare const STRATEGY_CATALOG_SCHEMAS: readonly ["strategy-catalog/1", "strategy-catalog/2", "strategy-catalog/3", "strategy-catalog/4"];
 
 ### build/index.d.ts#SelectCandidate
 export interface SelectCandidate {
@@ -1514,6 +1621,35 @@ export interface SizeBounds {
   readonly minH: number;
   readonly maxH: number;
   readonly aspect: "keep" | "free";
+}
+
+### build/index.d.ts#SizeDraw
+export interface SizeDraw {
+  readonly of: "width" | "height" | "radius";
+  readonly min: number;
+  readonly max: number;
+  readonly distribution: DistributionSpec;
+}
+
+### build/index.d.ts#SizeSpreadParams
+export interface SizeSpreadParams {
+  readonly sizeSpread: string;
+  readonly aspectSpread: string;
+}
+
+### build/index.d.ts#SolvedField
+export interface SolvedField {
+  readonly solved?: SolvedProof;
+}
+
+### build/index.d.ts#SolvedProof
+export type SolvedProof = BoundProof | WeeksProof;
+
+### build/index.d.ts#SolvedRule
+export interface SolvedRule {
+  readonly within: Required<Pick<MeasureSpec, "minEffect">>["minEffect"];
+  readonly weeks: number;
+  readonly maxGapDays?: number;
 }
 
 ### build/index.d.ts#Stage
@@ -1643,6 +1779,9 @@ export interface TwinConflict {
   }[];
 }
 
+### build/index.d.ts#UNIFORM_DRAW
+export declare const UNIFORM_DRAW: DistributionSpec;
+
 ### build/index.d.ts#VERDICT_DRAWS
 export declare const VERDICT_DRAWS = 2e4;
 
@@ -1736,6 +1875,15 @@ export interface VerdictSignTest {
   readonly p: number;
 }
 
+### build/index.d.ts#WeeksProof
+export interface WeeksProof {
+  readonly kind: "weeks";
+  readonly leader: string;
+  readonly weeks: number;
+  readonly since: string;
+  readonly until: string;
+}
+
 ### build/index.d.ts#addPoints3
 export declare function addPoints3(a: Point3, b: Point3): Point3;
 
@@ -1822,6 +1970,9 @@ export declare function checkPicture(value: unknown): string[];
 
 ### build/index.d.ts#checkRegistry
 export declare function checkRegistry(entries: readonly MeasureEntry[]): string[];
+
+### build/index.d.ts#checkSolvedProof
+export declare function checkSolvedProof(value: unknown): string[];
 
 ### build/index.d.ts#checkSpace
 export declare function checkSpace(space: StrategySpace$1, kindOptions?: KindOptions$1): ClaimBreak[];
@@ -2024,6 +2175,9 @@ export declare function outputHash(value: unknown, options?: HashOptions): strin
 ### build/index.d.ts#outputOf
 export declare function outputOf(frame: LayoutFrame): Placement[];
 
+### build/index.d.ts#outputsChanged
+export declare function outputsChanged(from: Pick<CatalogEntry, "fingerprint" | "probeSet">, to: Pick<CatalogEntry, "fingerprint" | "probeSet">): boolean | undefined;
+
 ### build/index.d.ts#overlapOf3
 export declare function overlapOf3(a: Box3, b: Box3): Point3;
 
@@ -2155,11 +2309,20 @@ export declare function sizeBoundsOf(box: LayoutBox): SizeBounds;
 ### build/index.d.ts#sizeFits
 export declare function sizeFits(box: LayoutBox, w: number, h: number): boolean;
 
+### build/index.d.ts#sizeSpreadStep
+export declare function sizeSpreadStep(input: LayoutInput, params: SizeSpreadParams, seed?: number): LayoutInput;
+
+### build/index.d.ts#solvedProof
+export declare function solvedProof(facts: RegionFacts, rule: SolvedRule): SolvedProof | undefined;
+
 ### build/index.d.ts#spaceShapeKinds
 export declare function spaceShapeKinds(space: StrategySpace$1, options?: KindOptions$1): string[];
 
 ### build/index.d.ts#spaceSize
 export declare function spaceSize(space: StrategySpace$1, options: SpaceSizeOptions$1): SpaceSize$1;
+
+### build/index.d.ts#spreadBoxes
+export declare function spreadBoxes(input: Pick<LayoutInput, "boxes" | "container">, draws: BoxDraws): LayoutBox[];
 
 ### build/index.d.ts#stepRandom
 export declare function stepRandom(seed: number, step: string): () => number;
@@ -2731,6 +2894,9 @@ declare function portPoint(box: Pick<LayoutBox, "w" | "h">, port: Port): Point |
 
 ### build/measures.chunk.d.ts#rectCenter
 declare function rectCenter(rect: Rect): Point;
+
+### build/measures.chunk.d.ts#rectPolylineDistance
+declare function rectPolylineDistance(rect: Rect, points: readonly Point[]): number;
 
 ### build/measures.chunk.d.ts#regionArea
 declare function regionArea(region: Region): number;
