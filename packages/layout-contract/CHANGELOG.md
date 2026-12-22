@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.3
+
+### Patch Changes
+
+- 19f0e5a: The README names the new note `docs/TAXONOMY.md`. It defines each type of the input and of the output, with the constraints and the rules that hold for them.
+
 ## 0.13.2
 
 ### Patch Changes
