@@ -7,6 +7,7 @@ import { type LayoutFacts, layoutFacts } from "./compact-run.ts";
 import { DEMAND_TERM, PORTS_TERM, WIRE_TERM } from "./co-terms.ts";
 import { CROSSINGS_TERM, OVERLAP_TERM, type WeightedTerm } from "./energy.ts";
 import { LOCAL_MOVES, optimizePack, optimizerMiss, repackMove } from "./optimizer.ts";
+import { searchJoint } from "./joint-search.ts";
 import { HEADLINE, lexicographic, PICK_LEVELS, pickValues } from "./pick.ts";
 import { PACK_ENTRIES, type PackEntry, packedInput, packEntry, packInputOf, readsLinks, routerEntryOf, routerOf } from "./runner.ts";
 import { turnPass } from "./turn-pass.ts";
@@ -110,6 +111,9 @@ export const ORDER_PACK: PackEntry = Object.freeze({ id: "maxrects-cp-input", st
 /** The share of the tries that an order search gets. One try packs all the boxes again, so it costs more than a local move. */
 const ORDER_SHARE = 0.1;
 
+/** The tries of the arms with the router in the loop. One try has a route, so it costs more than a try of the moves. */
+export const SEARCH_TRIES = 40;
+
 /** The arms of the read, in their order. */
 export const CO_ARMS: readonly CoArm[] = Object.freeze([
   {
@@ -137,6 +141,16 @@ export const CO_ARMS: readonly CoArm[] = Object.freeze([
     id: "demand",
     does: "It is the arm `wire` with a route demand map, so the edges and the boxes stay out of the areas with much wire.",
     run: ({ input, start, steps }) => ({ output: optimizePack(input, start, { terms: DEMAND_ENERGY, moves: LOCAL_MOVES, steps }).output }),
+  },
+  {
+    id: "search",
+    does: "It searches the packer, the moves and their weights with the router in the loop, and scores each try with the joint measures.",
+    run: ({ input, start, router, steps }) => ({ facts: searchJoint(input, { start, routers: [router], evaluations: SEARCH_TRIES, steps: Math.ceil(steps / 4) }).facts }),
+  },
+  {
+    id: "search-routers",
+    does: "It is the arm `search` with the choice between three routers.",
+    run: ({ input, start, router, steps }) => ({ facts: searchJoint(input, { start, routers: [...new Set([router, "corners", "streets"])], evaluations: SEARCH_TRIES, steps: Math.ceil(steps / 4) }).facts }),
   },
 ] satisfies CoArm[]);
 
