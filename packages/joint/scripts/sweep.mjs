@@ -44,6 +44,10 @@ import {
   emptyState,
   entriesOfRuns,
   epochStep,
+  closeEpochCarry,
+  epochCarryLines,
+  openEpochCarry,
+  unitsWithoutAudit,
   hashesOfState,
   INCUMBENT,
   iterPlanPairs,
@@ -269,13 +273,36 @@ function applyRound(state, inputs, dir, plan) {
   for (const s of shards)
     night.shards.push({ round: s.round, shard: s.shard, planned: s.planned, real: s.real, ...(plan.costModel === undefined ? {} : { costModel: plan.costModel }), ...(s.stopped === true ? { stopped: true, plannedDone: s.plannedDone, done: s.done, units: s.units } : {}), ...(s.elapsedMinutes === undefined ? {} : { elapsedMinutes: s.elapsedMinutes }), ...(s.censored === undefined ? {} : { censored: s.censored }) });
   const censored = new Set(shards.flatMap((s) => (s.censored?.configs ?? []).map((c) => `${c}|${s.censored.input}`)));
-  noteLost(night, plan.round, plan.units, lostPairs(state, plan.units, records, censored));
+  const units = unitsWithoutAudit(state, plan.units);
+  noteLost(night, plan.round, units, lostPairs(state, units, records, censored));
   console.log(`round ${plan.round}: ${records.length} records of ${shards.length} shards. ${lostLine(night)}`);
   return kept;
 }
 
 /** The file of the night with the kept records of the earlier nights of the epoch. */
 const KEPT_EARLIER = "kept-earlier.jsonl";
+
+/** The file of the night with the state of the epoch before this one, when the plan opened its carry. */
+const CARRY_STATE = "carry-state.json";
+
+/** This function reads the state of an epoch with its summary. The data branch keeps the summary in its own file. */
+function readState(file) {
+  const summaryFile = join(dirname(file), "summary.json");
+  return { ...readJson(file), summary: existsSync(summaryFile) ? summaryRows(readJson(summaryFile)) : [] };
+}
+
+/** This function opens the carry of the epoch before `state` (`docs/SWEEP.md`, "The carry of an epoch"), and gives its state, or `undefined` with no carry. */
+function startCarry(state, data, date) {
+  const indexFile = join(data, "index.json");
+  const latest = existsSync(indexFile) ? readJson(indexFile).latest : undefined;
+  const from = latest === state.epoch ? state.nights[0]?.epochBefore?.epoch : latest;
+  const file = from === undefined ? undefined : join(data, "epochs", from, "state.json");
+  if (file === undefined || !existsSync(file)) return undefined;
+  const old = readState(file);
+  const reason = openEpochCarry(state, old, date);
+  console.log(reason === undefined ? `The plan opened the carry of the epoch ${from}, with ${state.carry.open.audit.length} pairs in the audit.` : `No carry of the epoch ${from}: ${reason}.`);
+  return reason === undefined ? old : undefined;
+}
 
 /** The date of today in UTC. */
 const today = () => new Date().toISOString().slice(0, 10);
@@ -289,9 +316,7 @@ if (command === "plan") {
   const { sweep } = corpusOf(set);
   const epoch = epochName(set);
   const file = join(args.data ?? "data", "epochs", epoch, "state.json");
-  // The data branch keeps the summary in its own file, so the state of the branch has no summary.
-  const summaryFile = join(dirname(file), "summary.json");
-  const state = existsSync(file) ? { ...readJson(file), summary: existsSync(summaryFile) ? summaryRows(readJson(summaryFile)) : [] } : emptyState(epoch, set, sweep, undefined, date);
+  const state = existsSync(file) ? readState(file) : emptyState(epoch, set, sweep, undefined, date);
   // The epoch key has the version of the space, not the space. A space that changed under one version stops the plan here (L133).
   checkStateSpace(state);
   console.log(existsSync(file) ? `The epoch ${epoch} has ${state.nights.length} nights.` : `The epoch ${epoch} is new.`);
@@ -305,7 +330,12 @@ if (command === "plan") {
   } else {
     const options = planOptions(date, state);
     if (args.design !== undefined) writePlan(out, state, planDesign(state, sweep, { ...options, n: numberArg("design", 0) }), options);
-    else writePlan(out, state, planRound1(state, sweep, options), options);
+    else {
+      const old = startCarry(state, args.data ?? "data", date);
+      writePlan(out, state, planRound1(state, sweep, options), options);
+      // The race has no data branch, so the old epoch goes with the night in its artifact.
+      if (old !== undefined) writeJson(join(out, CARRY_STATE), old, 0);
+    }
     // The race has no data branch, so the kept records of the epoch go with the night in its artifact.
     const keptFile = join(dirname(file), "no-reference.jsonl");
     if (existsSync(keptFile)) cpSync(keptFile, join(out, KEPT_EARLIER));
@@ -463,6 +493,12 @@ if (command === "plan") {
   const plan = readJson(join(dir, "plan.json"));
   const { sweep } = corpusOf(state.corpus);
   const kept = applyRound(state, sweep, args.records ?? "records", plan);
+  if (state.carry?.open !== undefined) {
+    // The race comes after the carry, so it reads the configs of the old epoch too.
+    const result = closeEpochCarry(state, readJson(join(dir, CARRY_STATE)), readRecords(args.records ?? "records").records, plan.date);
+    state.nights.find((n) => n.date === plan.date).carry = { from: state.carry.from, ...result };
+    console.log(epochCarryLines(state, plan.date).join(""));
+  }
   // This file goes with the night in its artifact. The job summarize adds it to the file of the epoch.
   if (kept.length > 0) {
     mkdirSync(args.out ?? "night2", { recursive: true });
@@ -624,7 +660,7 @@ function nightMarkdown(state, night, counts, facts, mapLines) {
   lines.push(...costClaimLines(cm.interval, night.budget));
   for (const s of night.shards) if (s.censored !== undefined) lines.push(`Round ${s.round} shard ${s.shard} stopped in the unit \`${s.censored.unit}\` (${s.censored.reason}). The unit took at least ${(s.censored.atLeastMs / 60000).toFixed(1)} minutes, and ${s.censored.configs.length} configs have no record.`);
   lines.push(`Drift of the baseline arm: ${night.drift} inputs. Values: ${night.values}. ${lostLine(night)}`, "", LOST_METHOD_NOTE, "");
-  lines.push(...epochEndLines(night), waitingLine(night), `Kept records that gave a value on this night: ${night.kept ?? 0}.`, "", ...waitAgeLines(state), "", ...censoredLines(state), "");
+  lines.push(...epochEndLines(night, state.carry?.result?.status === "carried"), ...epochCarryLines(state, night.date), waitingLine(night), `Kept records that gave a value on this night: ${night.kept ?? 0}.`, "", ...waitAgeLines(state), "", ...censoredLines(state), "");
   lines.push(mapLines, "");
   if (night.sameTwice !== undefined) lines.push(sameTwiceLine(night.sameTwice), "");
   if (night.oneRunLimitMs !== undefined) lines.push(secondRunLine(night.sentinels ?? []) ?? `No sentinel pair passed the limit of ${night.oneRunLimitMs / 1000} s, so the night has no read of the second run.`, "");

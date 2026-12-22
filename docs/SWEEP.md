@@ -316,7 +316,7 @@ The limits of the bound:
 - The plan in part runs before the fresh sample, so a backlog over the budget gives no fresh configs on that round. `night.md` prints the count of these rounds in the epoch.
 - The age counts the config, and not each pair. A config in part clears its age. Its other pairs come in input order, and each pair leaves the queue after at most 2 plans.
 - Only one config runs in part in each round, so a config in part can leave some budget with no use.
-- The age does not carry into a new epoch, because a new epoch starts with the baseline arm only. No config of the old epoch goes on, with an age or with none, so a carried age has no config to read it. The first night of an epoch prints the open configs of the epoch before it, and the configs that a plan left out. The first read of this line on real data is the next change of epoch.
+- With no carry of the epoch ("The carry of an epoch"), the age does not go into a new epoch, because that epoch starts with the baseline arm only. No config of the old epoch goes on, with an age or with none, so a carried age has no config to read it. The first night of an epoch prints the open configs of the epoch before it, and the configs that a plan left out. The first read of this line on real data is the next change of epoch.
 - The stamp of a kept record is the name of the epoch. The stamp of L114 is not on the sweep at this time.
 
 **The replay.** The 4 saved nights of 2026-11-01 to 2026-11-05 ran with the saved plans, once with no kept records and once with them. Both passes read 0 rows and 0 differences from the saved races and labels. The outcomes were 85, 67, 86 and 13. No pair got a miss on 2 nights. Round 2 of 2026-11-02 gave a value to each miss of 2026-11-01. The 66 misses of 2026-11-03 had no later night in that epoch. Of the 188 kept records, 176 are distinct pairs, and 39 pairs gave a value on 2026-11-02. Each of the 39 equals the value of the later run of the pair. The other records belong to configs that the race dropped by then (63) or to pairs with a value by then (74). The replay does not read the plan in part or the bound on waiting. A saved plan has no records for the pairs that it left out.
@@ -381,7 +381,38 @@ A new engine version starts a new epoch, and the trend of each epoch starts agai
 - `joint.route.length` is a mean over the routes. The length of `highways` is a sum over the routes. In each of them, a shared stretch counts one time for each route.
 - A ratio of `route.crossings` or `route.crossings.pairs` needs the same method on both sides. A sample on one side and a full count on the other side gives no ratio, and the step counts the pair.
 
-`docs/BEHAVIOUR-VERSIONS.md` reads these steps over 10 changes of epoch. It gives the shape and the cost of a carry of the records into a new epoch. The sweep has no such carry at this time.
+`docs/BEHAVIOUR-VERSIONS.md` reads these steps over 10 changes of epoch. Its first recommendation is the carry of the next section.
+
+### The carry of an epoch
+
+A new engine version starts a new epoch, and most of the new versions change no output. A carry keeps the configs of the epoch before it, so the sweep does not measure them again.
+
+1. **The plan of the first night opens the carry.** The two epochs must have the same corpus, inputs, baseline arm and fingerprint of the space.
+2. Round 1 runs the baseline arm, as on each night. It also runs an audit of 300 pairs of the old epoch.
+3. The audit has one pair or more for each pack entry, router, lane variant and board kind. A seeded sample gives the other pairs. The audit takes half of the free budget of the round at most.
+4. **The race closes the carry before it races.** It compares each raw value and each route value of the baseline arm, and each score of the audit. The compare has no tolerance.
+5. The night has one of the results of the table, and its page states the counts.
+
+| Result | When | Then |
+|---|---|---|
+| `carried` | No value moved | Each old config goes on with its status, label, values, times and rows of the summary |
+| `moved` | One value or more moved | The new epoch starts alone, as before |
+| `no read` | Fewer than 30 audit pairs, or less than 90 % of the arm, gave a value | The next night tries again, on the first 3 nights of the epoch |
+
+- A config that went on has the field `carried` with the epoch that measured it. The name of that epoch has its engine versions, and its `state.json` has the values. Each other value of the config is from the new epoch.
+- New configs of the first night are not configs of the old epoch. Thus a carry repeats no work.
+- The state has scores only, so the audit compares scores. A pair with the score 0 is not in the audit, because each config that misses the floor has this score.
+- With 300 reads and no difference, the upper bound of the rate of a difference is 1.3 % (Wilson, 95 %).
+- A design night opens no carry.
+
+A replay on the branch `sweep-data` of 2026-12-22 gives the first part of the rule for the 10 changes of epoch:
+
+- In 4 changes the space has another fingerprint, or the old state has none. No carry opens.
+- In 5 of the other 6 changes, 0 of 909 pairs of the arm moved, so the audit decides. Those 5 old epochs have 32,537 values.
+- In the change to `highways` 0.19.3, 37 pairs moved, and the carry stops.
+- The planned time of the audit is 29 to 65 real minutes. The replay cannot read the audit, because no night ran it.
+
+**The prediction, before the first carry:** the first engine release after 2026-12-22 that keeps the space gives the result `carried` (p 0.7).
 
 ### The check of each night
 

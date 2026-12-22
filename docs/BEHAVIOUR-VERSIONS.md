@@ -1,6 +1,6 @@
 # Behaviour versions: a carry for the records of the sweep
 
-This note gives the shape and the cost of a design. No code of the design exists, and this note does not start it.
+This note gives the shape and the cost of a design. Only step 1 of the recommendation has code: `packages/joint/src/epoch-carry.ts` ("The carry of an epoch" of `docs/SWEEP.md`).
 
 The idea: a new version of an engine keeps the records of each strategy that did not change. Each strategy of the catalog holds a behaviour version. The version goes up when a frozen golden read of the strategy changes, and a gate checks this. A record then stays valid until a component that it uses changes its behaviour.
 
@@ -144,10 +144,10 @@ The largest risk is a change that the golden read misses. The old values then mi
 
 Do not build the versions for each strategy at this time. Do these steps in order, and stop when the gain is sufficient:
 
-1. **A carry of a full epoch.** The first night of an epoch already compares the baseline arm. If no pair moved and the audit of 300 pairs has no difference, the old epoch goes on under the new engines. If not, a new epoch starts, as today. This step has no golden set and no change in an engine. It covers the 6 changes with no move, if the audit agrees.
+1. **A carry of a full epoch (done).** The first night of an epoch already compares the baseline arm. If no pair moved and the audit of 300 pairs has no difference, the old epoch goes on under the new engines. If not, a new epoch starts, as today. This step has no golden set and no change in an engine. It covers the 6 changes with no move, if the audit agrees.
 2. **The `probeSet` of `packing`, and a catalog of `highways` with fingerprints.** The joint bench uses these fields too, so they have a value without this design.
 3. **The versions for each strategy and each measure.** They help only in a release that changes some strategies and not the others.
 
-Start step 1 when an epoch ends before its efficacy maps have 100 configs with full reads. Start step 3 when step 1 fails on 3 releases in sequence. The audits must also show that most strategies did not change.
+Step 1 runs on the first night of each new epoch. Start step 3 when step 1 fails on 3 releases in sequence. The audits must also show that most strategies did not change.
 
 At this time there is no pressure: the newest epoch has 18 nights and 150 configs with full reads.

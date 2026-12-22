@@ -13,6 +13,7 @@ export * from "./shard-run.ts";
 export * from "./one-run.ts";
 export * from "./bench-stamp.ts";
 export * from "./carry.ts";
+export * from "./epoch-carry.ts";
 export * from "./carry-sources.ts";
 export * from "./carry-probe.ts";
 export * from "./staleness.ts";
