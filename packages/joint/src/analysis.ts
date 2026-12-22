@@ -693,7 +693,10 @@ export interface RecordIndex {
   readonly pack: ReadonlyMap<string, ReadonlyMap<string, LayoutRecord>>;
 }
 
-/** This function makes the index of the records. A skipped record is not in the index. */
+/**
+ * This function makes the index of the records. A skipped record is not in the index.
+ * A second record of one input and pair throws a `RangeError`, as in `verdict` of the contract. Without this rule, the name of a file decides which record a table reads.
+ */
 export function indexRecords(records: readonly LayoutRecord[]): RecordIndex {
   const pairs = new Set<string>();
   const at = new Map<string, Map<string, LayoutRecord>>();
@@ -702,6 +705,7 @@ export function indexRecords(records: readonly LayoutRecord[]): RecordIndex {
     pairs.add(r.strategy);
     if (r.skipped !== undefined) continue;
     const byPair = at.get(r.input) ?? new Map<string, LayoutRecord>();
+    if (byPair.has(r.strategy)) throw new RangeError(`There are 2 records or more of the pair ${r.strategy} on the input ${r.input}. A set of records has one record of each pair on each input.`);
     byPair.set(r.strategy, r);
     at.set(r.input, byPair);
     const byPack = pack.get(r.input) ?? new Map<string, LayoutRecord>();

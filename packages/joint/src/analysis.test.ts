@@ -107,6 +107,16 @@ describe("analyze", () => {
     expect(r.skipped).toEqual({ "error: no": 1 });
     expect(r.pairs).toBe(4);
   });
+
+  it("refuses two records of one input and pair, in each order", () => {
+    const later = rec("p/s1", "a+r", { "joint.fill": 0.4, "pack.overflow.excessArea": 0.3 });
+    const message = "2 records or more of the pair a+r on the input p/s1";
+    expect(() => analyze([...records(), later], inputs, { resamples: 1 })).toThrow(message);
+    expect(() => analyze([later, ...records()], inputs, { resamples: 1 })).toThrow(RangeError);
+    expect(() => indexRecords([later, later])).toThrow(message);
+    // A skipped record holds no measures, so it does not count.
+    expect(() => indexRecords([later, rec("p/s1", "a+r", {}, { skipped: "error: no" })])).not.toThrow();
+  });
 });
 
 describe("the record count check and the subset headline", () => {

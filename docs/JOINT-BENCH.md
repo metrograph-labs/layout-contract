@@ -349,6 +349,7 @@ The analysis counts the inputs from the records, not from the manifest. The func
 - The line "Inputs" of the report gives the count of the inputs with records, and the count of the manifest: the specs times the seeds.
 - The section "The missing inputs" lists each missing input.
 - `pnpm bench analyze` writes the report, and then fails on a missing input.
+- Each pair has one record on each input. A second record that is not skipped stops the analysis with an error (`indexRecords`).
 - The option `--allow-missing <file>` gives a list of input ids. The check does not fail on a missing input of the list.
 
 ### The headline on a subset
