@@ -1,5 +1,6 @@
 // The shared corpus generator (`docs/CORPUS.md`): the dimension schema, the family registry and the seeded random numbers.
 // An engine owns its families and gives them to a registry. This file imports no engine and no API of Node, so a browser can run it.
+import type { DistributionSpec } from "@mark1russell7/rigor-generators";
 import type { FamilyBy } from "./corpus.ts";
 import { EDGE_KEY_STEP_VERSION, edgeKeyStep, edgeStep, type EdgeKey, type EdgeStepParams } from "./edges.ts";
 import { documentHash } from "./hash.ts";
@@ -36,6 +37,11 @@ export interface CorpusDimension extends SpaceParam {
    * The cells, the cell keys, `rngOf` and the value that `generate` gets do not change.
    */
   readonly precision?: number;
+  /**
+   * The distribution of each value of an `enum` that names a distribution of sizes or aspects, as a `DistributionSpec` of `rigor-generators`.
+   * Each key is a value of the dimension. A value with no key draws nothing.
+   */
+  readonly distributions?: Readonly<Record<string, DistributionSpec>>;
 }
 
 /**
@@ -68,6 +74,20 @@ export type CrossEngine = "exact" | "libm-dependent";
 
 /** The random numbers of the default factory: `mulberry32` of `random.ts`. Its stream is pinned in `families.test.ts`. */
 export const DEFAULT_RNG: RngFactory = mulberry32;
+
+/** The distribution of the uniform draws of a family: `beta(1, 1)` gives each number from 0 to 1 with the same density. */
+export const UNIFORM_DRAW: DistributionSpec = /* @__PURE__ */ Object.freeze({ family: "beta", a: 1, b: 1 });
+
+/**
+ * The distribution of one size of the items of a family, as a fact about the generator. The registry does not draw from it.
+ * A size is `min + (max - min) * x`, where `x` has the distribution. A family of whole sizes rounds it.
+ */
+export interface SizeDraw {
+  readonly of: "width" | "height" | "radius";
+  readonly min: number;
+  readonly max: number;
+  readonly distribution: DistributionSpec;
+}
 
 /** The context that a registry gives to `generate`. */
 export interface GenerateContext {
@@ -105,6 +125,8 @@ export interface CorpusFamily<O = LayoutInput> {
   readonly rngSeed?: (seed: number, dims: DimensionValues) => number;
   /** The dimensions of the family key of `familyBy`, after the kind of the cell. A dimension with `when` is not permitted. The default is no dimension. */
   readonly familyBy?: readonly string[];
+  /** The distribution of each size that the family draws. A family that reads its sizes from a dimension states them in `distributions` of that dimension. */
+  readonly sizes?: readonly SizeDraw[];
   /**
    * This function gives the hash of an output after the registry removes the fields of `invalidates`. The default is `documentHash` of `hash.ts`.
    * The registry uses it only for an output with a `hash` field of text. The registry gives it an output of the family.
@@ -236,13 +258,13 @@ export const CORPUS_DIMENSIONS: Readonly<Record<string, CorpusDimension>> = /* @
 
 /**
  * This function gives a dimension of `CORPUS_DIMENSIONS`, with the fields of `patch` over it. It throws a `RangeError` for an unknown name.
- * With `supported`, `invalidates` or `precision` in the patch, it also throws a `RangeError` for a bad dimension, as `ownerDimension` does.
+ * With `supported`, `invalidates`, `precision` or `distributions` in the patch, it also throws a `RangeError` for a bad dimension, as `ownerDimension` does.
  */
 export function sharedDimension(name: string, patch: Partial<CorpusDimension> = {}): CorpusDimension {
   const base = Object.hasOwn(CORPUS_DIMENSIONS, name) ? CORPUS_DIMENSIONS[name] : undefined;
   if (base === undefined) throw new RangeError(`The shared dimension table has no dimension "${name}".`);
   const dim: CorpusDimension = Object.freeze({ ...base, ...patch, name });
-  if (patch.supported !== undefined || patch.invalidates !== undefined || patch.precision !== undefined)
+  if (patch.supported !== undefined || patch.invalidates !== undefined || patch.precision !== undefined || patch.distributions !== undefined)
     throwProblems(`sharedDimension: the dimension "${name}"`, ownProblems(dim));
   return dim;
 }
@@ -311,7 +333,17 @@ function ownProblems(d: CorpusDimension): string[] {
   out.push(...supportProblems(d, bad === undefined));
   out.push(...invalidatesProblems(d));
   out.push(...precisionProblems(d));
+  out.push(...distributionProblems(d));
   return out;
+}
+
+/** This function gives the problems of the `distributions` of a dimension: a dimension that is not an `enum`, and a key that is not a value. */
+function distributionProblems(d: CorpusDimension): string[] {
+  if (d.distributions === undefined) return [];
+  if (d.kind !== "enum") return [`the distributions of "${d.name}" are for an enum, but the dimension is a ${d.kind}`];
+  return Object.keys(d.distributions)
+    .filter((key) => paramProblem(d, key) !== undefined)
+    .map((key) => `the distributions of "${d.name}" have the key "${key}", which is not a value`);
 }
 
 /** This function gives the problems of the `supported` values of a dimension. `goodDefault` tells that the default is a good value. */
@@ -744,6 +776,7 @@ export function composeFamily(base: CorpusFamily<LayoutInput>, steps: readonly C
     ...(base.rng === undefined ? {} : { rng: base.rng }),
     ...(base.rngSeed === undefined ? {} : { rngSeed: (seed: number, full: DimensionValues) => base.rngSeed!(seed, pick(base.dimensions, full)) }),
     ...(base.familyBy === undefined ? {} : { familyBy: base.familyBy }),
+    ...(base.sizes === undefined ? {} : { sizes: base.sizes }),
     ...(options.hash === undefined ? {} : { hash: options.hash }),
     generate(seed: number, full: DimensionValues, context: GenerateContext): LayoutInput {
       let input = base.generate(seed, pick(base.dimensions, full), context);
@@ -825,6 +858,9 @@ export const EDGE_KEY_STEP: CorpusStep = /* @__PURE__ */ Object.freeze({
   apply: (input: LayoutInput, seed: number, d: DimensionValues) => edgeKeyStep(input, { edgeKey: edgeKeyOf(d) }, seed),
 });
 
+/** This function gives the statement of a size that a family draws as a uniform whole number from `min` to `max`. */
+const uniformSize = (of: SizeDraw["of"], min: number, max: number): SizeDraw => Object.freeze({ of, min, max, distribution: UNIFORM_DRAW });
+
 /** The set of `CIRCLE_SCATTERED` when the caller gives no set. */
 const CIRCLE_SET = "circle-v1";
 
@@ -844,6 +880,7 @@ export const CIRCLE_SCATTERED: CorpusFamily<LayoutInput> = /* @__PURE__ */ Objec
   dimensions: /* @__PURE__ */ Object.freeze([/* @__PURE__ */ sharedDimension("count", { default: 40 }), /* @__PURE__ */ sharedDimension("containerShape", { supported: ["rect", "circle"] })]),
   seeding: "stepRandom(seed, items) gives the radius of each item. stepRandom(seed, container) gives the width over the side of a rectangle, in hundredths.",
   crossEngine: "exact",
+  sizes: /* @__PURE__ */ Object.freeze([/* @__PURE__ */ uniformSize("radius", 8, 40)]),
   generate(seed: number, dims: DimensionValues, context: GenerateContext): LayoutInput {
     const count = dims["count"];
     if (typeof count !== "number" || !Number.isInteger(count) || count < 0) throw new RangeError(`circle-scattered: the count is a whole number of 0 or more, not ${String(count)}.`);
@@ -897,6 +934,7 @@ export const RECT_SCATTERED: CorpusFamily<LayoutInput> = /* @__PURE__ */ Object.
   dimensions: /* @__PURE__ */ Object.freeze([/* @__PURE__ */ sharedDimension("count", { default: 40 })]),
   seeding: "stepRandom(seed, container) gives w and h. stepRandom(seed, obstacles) gives n, then ow, oh, x and y of each obstacle. stepRandom(seed, boxes) gives bw and bh of each box.",
   crossEngine: "exact",
+  sizes: /* @__PURE__ */ Object.freeze([/* @__PURE__ */ uniformSize("width", 20, 120), /* @__PURE__ */ uniformSize("height", 20, 80)]),
   generate(seed: number, dims: DimensionValues, context: GenerateContext): LayoutInput {
     const count = dims["count"];
     if (typeof count !== "number" || !Number.isInteger(count) || count < 0) throw new RangeError(`rect-scattered: the count is a whole number of 0 or more, not ${String(count)}.`);

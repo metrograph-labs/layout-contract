@@ -157,6 +157,7 @@ The comments of the source name each doc as `docs/<NAME>.md`. The docs are in th
 | [`docs/PORTFOLIO.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/PORTFOLIO.md) | The portfolio and its pick rule |
 | [`docs/PROMOTION.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/PROMOTION.md) | The promotion guards |
 | [`docs/SHAPES.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/SHAPES.md) | The shape kinds, the levels of a rule and what a bound value proves |
+| [`docs/SOLVED.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/SOLVED.md) | The rule of a solved region of the input space, and its proof in a record |
 | [`docs/STRATEGY-SPACE.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/STRATEGY-SPACE.md) | The strategy space |
 | [`docs/VERDICT.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/VERDICT.md) | The verdict over families |
 
