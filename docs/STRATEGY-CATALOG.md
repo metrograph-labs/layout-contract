@@ -4,7 +4,7 @@ The schema `strategy-catalog/4` gives each strategy and each option of one engin
 
 ## The file
 
-Each engine exports the file `./strategy-catalog.json` at a package path. The file is the main form, because a reader of the catalog does not run engine code. The engine also exports the same data as a constant `strategyCatalog`, at its root or at a subpath. A subpath keeps the declarations out of the root bundle. The package `@layout-contract/joint` has the same file for the pairs of a pack entry and a router, and its options name the entries of its steps `pack` and `route`.
+Each engine exports the file `./strategy-catalog.json` at a package path. The file is the main form, because a reader of the catalog does not run engine code. The engine also exports the same data as a constant `strategyCatalog`, at its root or at a subpath. A subpath keeps the declarations out of the root bundle. The package `@layout-contract/joint` has the same file for the pairs of a pack entry and a router. Its options name the entries of its steps `pack` and `route`.
 
 ```json
 {

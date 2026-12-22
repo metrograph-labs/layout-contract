@@ -88,7 +88,7 @@ function whenOf(strategy: string, param: SpaceParam | undefined): Pick<OptionSpe
 }
 
 /**
- * This function gives the facts of one option of a strategy of `packing` from its declaration in the strategy catalog: its range, its default and its text.
+ * This function gives the facts of one option of a strategy of `packing` from its declaration in the strategy catalog. The declaration has its range, its default and its text.
  * An option with a table or a list as its value gets the names that `packSpace` gives to its values. The condition of an option also comes from `packSpace`.
  */
 function packOption(strategy: string, key: string, declaration: OptionDeclaration): OptionSpec {
