@@ -843,7 +843,7 @@ if (command === "check") {
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "confirm.json"), JSON.stringify(report, null, 2) + "\n");
   writeFileSync(join(out, "confirm.md"), confirmMarkdown(report));
-  console.log(`The confirmation: ${report.confirmed ? "confirmed" : "not confirmed"}, the chosen cap ${report.chosen}.`);
+  console.log(`The confirmation: ${report.confirmed ? "confirmed" : "not confirmed"}, the chosen pair ${report.chosen}.`);
   // Each no-read is a warning annotation, so it shows on the check and not only in this log.
   for (const text of confirmNoReads(report, cpuModels(confirmRecords))) console.log(`::warning::${text}`);
 } else if (command === "analyze") {

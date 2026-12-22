@@ -9,12 +9,13 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { CARRY_PROBE_SCHEMA, packKey } from "./carry.ts";
 import { CONFIG_COST, CONFIG_COST_ID } from "./config-cost.ts";
+import { CONFIRM_GUARDS, CONFIRM_INCUMBENT, CONFIRM_ITER2, CONFIRM_ITER3, CONFIRM_PAIRS, CONFIRM_SEEDS } from "./confirm.ts";
 import { jointCorpus, SET_V2 } from "./corpus.ts";
 import { parseCostModel } from "./plan.ts";
 import type { EpochStep } from "./epoch-step.ts";
 import { NO_GATE_TODAY } from "./memory-gate.ts";
 import { PACK_ENTRIES, ROUTERS, runInput } from "./runner.ts";
-import { PRIOR_PAIRS_FILE } from "./shard-run.ts";
+import { PRIOR_PAIRS_FILE, shardEndFile } from "./shard-run.ts";
 
 const root = join(import.meta.dirname, "..");
 const dir = mkdtempSync(join(tmpdir(), "sweep-commands-"));
@@ -287,6 +288,70 @@ describe("the commands of the bench script that resume and carry a run", () => {
     expect(JSON.parse(readFileSync(report, "utf8")) as { pairs: number }).toMatchObject({ pairs: 1 });
     writeFileSync(join(measured, "records-0.jsonl"), `${JSON.stringify({ ...record, hard: { ...record.hard, "pack.overlap": 5 } })}\n`);
     expect(() => start("bench.mjs", ["carry-audit", "--audit", join(out, "carry-audit.jsonl"), "--records", measured])).toThrow();
+  });
+});
+
+describe("the commands of the bench script on a run that stopped", () => {
+  // The short run of `joint-bench.yml` with the inputs `pairs` and `slice`: 2 pairs on the inputs of the pull request.
+  const short = ["--slice", "pr", "--pairs", "rows+corners"];
+  const at = (name: string): string => join(dir, "stopped", name);
+  const linesOf = (file: string): string[] => readFileSync(file, "utf8").split("\n").filter((line) => line !== "");
+  const keysOf = (file: string): string[] => linesOf(file).map((line) => JSON.parse(line) as { input: string; strategy: string }).map((r) => `${r.input} ${r.strategy}`);
+  const endOf = (folder: string): unknown => JSON.parse(linesOf(at(join(folder, shardEndFile(0)))).at(-1)!);
+
+  it("run stops at its deadline, resume keeps its pairs, and the next run measures only the other pairs", { timeout: 120_000 }, () => {
+    // One shard of 8 ends, and one run stops at its deadline before its first pair.
+    start("bench.mjs", ["run", ...short, "--shards", "8", "--shard", "0", "--out", at("records/first")]);
+    expect(start("bench.mjs", ["run", ...short, "--deadline-minutes", "0", "--out", at("records/late")])).toContain("stopped at the deadline of 0 minutes");
+    const late = endOf("records/late") as { pairsMissing: number };
+    expect(late).toMatchObject({ state: "ended", pairsDone: 0, stopped: true });
+    const first = keysOf(at("records/first/records-0.jsonl"));
+    expect(first.length).toBeGreaterThan(0);
+    expect(first.length).toBeLessThan(late.pairsMissing);
+
+    expect(start("bench.mjs", ["resume", ...short, "--records", at("records"), "--out", at("prior")])).toContain(`${first.length} of ${late.pairsMissing} pairs kept.`);
+    const prior = ["--prior", at(join("prior", PRIOR_PAIRS_FILE))];
+    expect(start("bench.mjs", ["plan", ...short, "--shards", "2", ...prior])).toContain(`${first.length} pairs of ${late.pairsMissing} have records. The plan holds only the missing pairs.`);
+
+    // The second run ends with no missing pair. The two runs together have each pair one time.
+    start("bench.mjs", ["run", ...short, ...prior, "--out", at("next")]);
+    expect(endOf("next")).toMatchObject({ state: "ended", pairsDone: late.pairsMissing - first.length, pairsMissing: 0, stopped: false });
+    const all = [...first, ...keysOf(at("next/records-0.jsonl"))];
+    expect(all).toHaveLength(late.pairsMissing);
+    expect(new Set(all).size).toBe(all.length);
+
+    // The margin set of a run reads the same pair files.
+    const margins = JSON.parse(start("bench.mjs", ["margins", "--slice", "pr", "--records", at("next"), "--run", "7", "--commit", "abc", "--engines", "packing=1.0.0,highways=2.0.0"])) as { specs: Record<string, number> };
+    expect(margins).toMatchObject({ corpus: SET_V2, run: 7, commit: "abc", engines: { packing: "1.0.0", highways: "2.0.0" }, pairs: ["rows+corners", "rows+portfolio"] });
+    expect(Object.keys(margins.specs).length).toBeGreaterThan(0);
+  });
+
+  it("carry-probe writes a probe that the command carry reads, with the engines of this process", { timeout: 60_000 }, () => {
+    // Shard 1 has one input and no routers. The routers of shard 0 take 40 s, and `carry.test.ts` examines them on one input.
+    const file = at("probe/1.json");
+    expect(start("bench.mjs", ["carry-probe", "--slice", "pr", "--shards", "30", "--shard", "1", "--out", file])).toContain(`Probe of shard 1 of 30: ${PACK_ENTRIES.length} pack probes, 0 routers`);
+    const probe = JSON.parse(readFileSync(file, "utf8")) as { schema: string; engines: Record<string, string>; packs: Record<string, string> };
+    expect(probe).toMatchObject({ schema: CARRY_PROBE_SCHEMA, corpus: SET_V2, routers: {} });
+    expect(Object.keys(probe.engines).sort()).toEqual(["highways", "layout-contract", "packing"]);
+    const input = Object.keys(probe.packs)[0]!.split("\n")[1]!;
+    expect(Object.keys(probe.packs)).toEqual(PACK_ENTRIES.map((p) => packKey(p.id, input)));
+    expect(() => start("bench.mjs", ["carry-probe"])).toThrow();
+  });
+
+  it("confirm writes the decision of the first default from the records of the fresh seeds", { timeout: 120_000 }, () => {
+    // Made-up records on the true inputs of the run: the pairs of the candidates have the best fill on each input.
+    const fills: Readonly<Record<string, number>> = { [CONFIRM_ITER3]: 0.8, [CONFIRM_ITER2]: 0.8, [CONFIRM_INCUMBENT]: 0.7 };
+    const guards = Object.fromEntries(CONFIRM_GUARDS.map((g) => [g.id, 0]));
+    const made = jointCorpus(SET_V2, { seeds: CONFIRM_SEEDS }).manifest.inputs.flatMap((e, i) =>
+      CONFIRM_PAIRS.map((strategy) => JSON.stringify({ strategy, input: e.id, seed: Number(/\d+$/.exec(e.id)![0]), hard: {}, measures: { ...guards, "joint.fill": (fills[strategy] ?? 0.5) + (i % 3) * 1e-4 }, ms: 10 })));
+    mkdirSync(at("confirm"), { recursive: true });
+    writeFileSync(at("confirm/records-0.jsonl"), `${made.join("\n")}\n`);
+    expect(start("bench.mjs", ["confirm", "--confirm", "on", "--records", at("confirm"), "--out", at("decision")])).toContain(`The confirmation: confirmed, the chosen pair ${CONFIRM_ITER2}.`);
+    const report = JSON.parse(readFileSync(at("decision/confirm.json"), "utf8")) as { confirmed: boolean };
+    expect(report.confirmed).toBe(true);
+    expect(readFileSync(at("decision/confirm.md"), "utf8")).toContain(CONFIRM_ITER2);
+    // The records of another run cannot give the decision by mistake.
+    expect(() => start("bench.mjs", ["confirm", "--records", at("confirm")])).toThrow();
   });
 });
 
