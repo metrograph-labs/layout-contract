@@ -1,4 +1,5 @@
 import { isRecord } from "@mark1russell7/optional/read";
+import { countAnchorBreaks } from "./anchor.ts";
 import {
   boundsOf,
   convexCorners,
@@ -444,6 +445,11 @@ export interface PackHard {
    * `packHard` gives it only when a box has `resize`, a placement has `w`, `h` or `shape`, or a placement turns a box without `turnable`. Thus the counts of the other files do not change.
    */
   readonly "size-kept"?: number;
+  /**
+   * The count of the boxes that do not keep their side anchor (`countAnchorBreaks`).
+   * `packHard` gives it only when a box of the input has `anchor`. Thus the counts of the other inputs do not change.
+   */
+  readonly "anchor-kept"?: number;
 }
 
 /**
@@ -662,6 +668,7 @@ export function countResizeBreaks(input: LayoutInput, output: PackOutput): numbe
  * A locked box without a position in the input is a bad input, not a break. `checkInput` finds it.
  * Another box without a placement that is not in `overflow` breaks `complete`.
  * `countResizeBreaks` gives `size-kept`. The result has it only for a box with `resize`, a placement with `w`, `h` or `shape`, or a turn of a box without `turnable`.
+ * `anchor-kept` is in the result only when a box has `anchor` (`countAnchorBreaks`).
  *
  * The counts read the input, not the claims of the output:
  * - A fixed side of the container comes from the input. Only a free side comes from `size`.
@@ -679,7 +686,9 @@ export function packHard(input: LayoutInput, output: PackOutput, tolerance: numb
   const bad = new Set(given.placements.filter((p) => !isPlace(p)).map((p) => p.id));
   const placements = given.placements.filter((p) => !bad.has(p.id));
   const movable = new Set((input.obstacles ?? []).filter((o) => o.move !== undefined).map((o) => o.id));
-  const after = applyPack(input, { ...output, placements, moved: output.moved.filter((m) => isPoint(m) && movable.has(m.id)) });
+  const good = { placements, moved: output.moved.filter((m) => isPoint(m) && movable.has(m.id)) };
+  const after = applyPack(input, { ...output, ...good });
+  const container = containerOf(input, output);
   const placed = new Set(placements.map((p) => p.id));
   const out = new Set(output.overflow);
   const was = new Map(input.boxes.map((b) => [b.id, b]));
@@ -701,10 +710,11 @@ export function packHard(input: LayoutInput, output: PackOutput, tolerance: numb
   }
   return {
     "no-overlap": countOverlaps(kept, tolerance, input.pairGaps) + countObstacleHits(kept, after.obstacles, tolerance),
-    "in-container": countOutside({ ...after, container: containerOf(input, output), boxes: kept }, tolerance, options) + (Number.isFinite(output.size.w) && Number.isFinite(output.size.h) ? 0 : 1),
+    "in-container": countOutside({ ...after, container, boxes: kept }, tolerance, options) + (Number.isFinite(output.size.w) && Number.isFinite(output.size.h) ? 0 : 1),
     "locked-kept": lockedMoved,
     complete: incomplete,
     ...(resizes(input, given) ? { "size-kept": countResizeBreaks(input, given) } : {}),
+    ...(input.boxes.some((b) => b.anchor !== undefined) ? { "anchor-kept": countAnchorBreaks(input, { ...output, ...good, size: { w: container.w!, h: container.h! } }) } : {}),
   };
 }
 

@@ -11,6 +11,7 @@ export * from "./rules.ts";
 export * from "./input-check.ts";
 export * from "./turn.ts";
 export * from "./resize.ts";
+export * from "./anchor.ts";
 export * from "./measures.ts";
 export * from "./balance.ts";
 export * from "./cell.ts";

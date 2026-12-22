@@ -58,6 +58,18 @@ export interface Resize {
   readonly reshape?: boolean;
 }
 
+/**
+ * The side anchor of a box: the box touches one side of the container at a fixed place along that side.
+ * The place is `at`, a share of the free length from 0 to 1, or `offset`, a distance from the start of the side. Give one of the two.
+ * The start of `left` and `right` is the top end. The start of `top` and `bottom` is the left end.
+ * The place reads the final size of the container, so an anchor on a free side moves with that side. `anchorPoint` gives the point.
+ */
+export interface BoxAnchor {
+  readonly side: Side;
+  readonly at?: number;
+  readonly offset?: number;
+}
+
 /** A box of an input. In the packer, its name is item. */
 export interface LayoutBox {
   readonly id: string;
@@ -86,6 +98,8 @@ export interface LayoutBox {
   readonly turnable?: boolean;
   /** The packer can give the box another size in these bounds. The placement has the new size. Only a `rect` box without a shape can have it. */
   readonly resize?: Resize;
+  /** The box touches a side of the container. The hard rule `anchor-kept` counts a break. A locked box cannot have an anchor. */
+  readonly anchor?: BoxAnchor;
   /** The free data of the node. The grouping rule `keys` of `highways` reads `data.group`. */
   readonly data?: Readonly<Record<string, unknown>>;
 }

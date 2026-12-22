@@ -1,5 +1,6 @@
 // The check of an input file. A file of another program can have a value of each type in each field, so no check throws.
 import { isRecord } from "@mark1russell7/optional/read";
+import { anchorProblems } from "./anchor.ts";
 import { SIDES } from "./geometry.ts";
 import type { LayoutBox, LayoutInput, PairGap, Port } from "./input.ts";
 import { numberProblems, regionProblems } from "./output-check.ts";
@@ -43,6 +44,7 @@ function entriesOf(list: unknown, name: string, entry: string, problems: string[
  * - **The ports.** Each port has a string id. A `side` is one of `SIDES`, and a fixed port is on the border of its box.
  *   A port with `along` and no `side`, with `x` or `y`, or with a value outside [0, 1] is a problem.
  * - **The container.** `fixed` is `size`, `width`, `height` or `none`. Each fixed side of a container without a shape has a value. The sizes are over 0, and the inset is 0 or more.
+ * - **The anchors.** Each anchor of a box is good (`anchorProblems`).
  * - **The edges.** The two boxes of an edge are in the input, and each port that the edge names is on its box.
  * - **The obstacles.** Each obstacle has a string id of its own and a region. The cost of a move is 0 or more.
  * - **The gaps.** `gap` is 0 or more. In `pairGaps`, an unknown box, a pair of one box, a repeated pair in either order, a bad `gap` and bad `lanes` are problems.
@@ -56,7 +58,8 @@ export function checkInput(input: LayoutInput): readonly string[] {
   const ports = new Map<string, ReadonlySet<string>>();
   /** The boxes with good ports and a good size. Only their fixed ports can be on a border. */
   const bordered: LayoutBox[] = [];
-  for (const box of entriesOf(file["boxes"], "boxes", "box", problems)) {
+  const boxes = entriesOf(file["boxes"], "boxes", "box", problems);
+  for (const box of boxes) {
     const at = `box ${box.id}`;
     if (ports.has(box.id)) problems.push(`${at}: the id is not unique`);
     const sized = numberProblems(box, ["w", "h"], "positive", at).length === 0;
@@ -87,7 +90,7 @@ export function checkInput(input: LayoutInput): readonly string[] {
     if (isRecord(move)) problems.push(...numberProblems(move, ["cost"], "zero", `${at} move`));
     else if (move !== undefined) problems.push(`${at}: the move is not an object`);
   }
-  problems.push(...pairGapProblems(input.pairGaps, ports));
+  problems.push(...pairGapProblems(input.pairGaps, ports), ...anchorProblems({ ...input, boxes: boxes as unknown as readonly LayoutBox[] }));
   return problems;
 }
 
