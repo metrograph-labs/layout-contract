@@ -119,6 +119,16 @@ describe("cellsOf", () => {
     expect(both.compactness).toBeCloseTo((1 + 100 / (16 * Math.PI)) / 2, 12);
   });
 
+  it("holds the compactness of a circle at 1 or more, and normalizeMeasure accepts it", () => {
+    const [, compact] = cellMeasureEntries("pack");
+    // The float ratio of the circle with the radius 15 is 0.9999999999999998, as it is for the radii 23, 30, 31 and 35.
+    for (const r of [15, 23, 30, 31, 35, 41, 45, 46, 57, 59, 60]) {
+      const { compactness } = cellsOf([{ target: 1, cell: { kind: "circle", cx: 0, cy: 0, r } }], 100_000);
+      expect(compactness, `radius ${r}`).toBe(1);
+      expect(normalizeMeasure(compactness, compact!), `radius ${r}`).toBe(0);
+    }
+  });
+
   it("gives Infinity for a cell with the area 0, and the best values for no items", () => {
     expect(cellsOf([{ target: 1, cell: rect(0, 0, 10, 0) }], 100).compactness).toBe(Infinity);
     expect(cellsOf([], 100)).toEqual({ areaError: 0, compactness: 1 });
