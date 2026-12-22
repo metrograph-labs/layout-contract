@@ -236,6 +236,9 @@ importers:
       '@mark1russell7/layout-contract':
         specifier: workspace:*
         version: link:../layout-contract
+      '@mark1russell7/optional':
+        specifier: ^1.6.0
+        version: 1.6.0
       '@mark1russell7/packing':
         specifier: ^0.20.0
         version: 0.20.0
@@ -248,6 +251,9 @@ importers:
       '@mark1russell7/rigor-statistics':
         specifier: ^0.2.19
         version: 0.2.45
+      '@mark1russell7/strategy-search':
+        specifier: ^0.1.4
+        version: 0.1.4
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -842,6 +848,10 @@ packages:
     resolution: {integrity: sha512-zeD3SmwOtjOyM3BEfL2h1ltyU4BkYcZ4YoFgciHf/CgChaoCO74uUIjho3YKBC4agWrqiuQwrv91AvL3LeKu3g==}
     engines: {node: '>=22'}
     hasBin: true
+
+  '@mark1russell7/strategy-search@0.1.4':
+    resolution: {integrity: sha512-uJxrjHYNUVFiBIhCjsKHgt8PYWqzqsAvZSSRU9BSFdY7Lrc3iEfBpPf+fs7p5CrLya8crn9DFeIgn//pNDtBOA==}
+    engines: {node: '>=22'}
 
   '@mark1russell7/strategy-space@0.1.2':
     resolution: {integrity: sha512-wCwXgvwm2bj4axw/VSiLapEc6pK9lFSdpf8e5hQlsVp68Lj5zRB4DTZJ7LRooAXOtG3JMHyQ3mH3JdbJdswlJQ==}
@@ -2428,6 +2438,11 @@ snapshots:
     dependencies:
       '@mark1russell7/files': 0.0.13
       typescript: 6.0.3
+
+  '@mark1russell7/strategy-search@0.1.4':
+    dependencies:
+      '@mark1russell7/rigor-generators': 0.2.10
+      '@mark1russell7/strategy-space': 0.1.2
 
   '@mark1russell7/strategy-space@0.1.2':
     dependencies:

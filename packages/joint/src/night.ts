@@ -230,6 +230,11 @@ export interface SweepState {
   readonly configs: Record<string, ConfigEntry>;
   /** The `sweep.score` of each config with the status `baseline`, `screened` or `alive` on each input. `null` is no run. */
   readonly values: Record<string, (number | null)[]>;
+  /**
+   * The time of each value in milliseconds, in the order of `values`. A value with no time has `null`, for example a kept record or a value from before this field.
+   * The times are from the machines of many nights, so a time is a noisy read. A state from before this field gets it at its first record.
+   */
+  times?: Record<string, (number | null)[]>;
   /** The pick values of the baseline arm on each input, as the last night gave them. */
   readonly reference: (Reference | null)[];
   /** The route values of the baseline arm on each input, for the step between two epochs. No verdict reads them. A state from before this field gets it at its first record. */
@@ -748,6 +753,7 @@ export function planDesign(state: SweepState, inputs: readonly SweepInput[], opt
     if (known === undefined || known.status === "dropped" || known.status === "halved") {
       state.configs[id] = { ...(known ?? {}), config, status: "design", first: known?.first ?? options.date };
       state.values[id] = state.inputs.map(() => null);
+      delete state.times?.[id];
     }
     for (const i of missingOf(state, id, screen, at)) jobs.push({ config: id, input: i.id });
   }
@@ -815,6 +821,8 @@ export function applyRecords(state: SweepState, records: readonly LayoutRecord[]
         continue;
       }
       arr[i] = stored;
+      // A skip has no time of a layout, so its place stays empty.
+      if (!v.skipped) ((state.times ??= {})[id] ??= state.inputs.map(() => null))[i] = Number(v.ms.toFixed(1));
       addToSummary(rows, id, input, v, baseline);
       added++;
     }
@@ -906,7 +914,10 @@ export function raceNight(state: SweepState, inputs: readonly SweepInput[], opti
     c.pooled = Number(o.pooled.toFixed(6));
     c.agree = o.agree;
     c.signs = { ...o.signs, p: Number(o.signs.p.toFixed(6)) };
-    if (o.status !== "alive" && !designed.has(o.config)) delete state.values[o.config];
+    if (o.status !== "alive" && !designed.has(o.config)) {
+      delete state.values[o.config];
+      delete state.times?.[o.config];
+    }
   }
   nightOf(state, options.date).race = {
     raced: first.length,

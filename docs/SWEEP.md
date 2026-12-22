@@ -650,14 +650,23 @@ The maps read the headline inputs. The stress inputs stay apart, as in the verdi
 
 ### The rule of a win region
 
-The config with the best mean in a region is always a little lucky, because the same inputs choose it and measure it. So the rule does not measure a choice on the specs that made it:
+The config with the best mean in a region is always a little lucky, because the same inputs choose it and measure it. So the rule corrects for the choice of the config, and also for the count of the regions:
 
-1. The specs go into 5 folds. For each fold, the other 4 folds choose the best config of the region and the best single config of all inputs.
-2. The held-out specs give the difference of the two choices, and the difference from the incumbent. Each spec of the region thus gives one held-out difference.
-3. The sign-flip test over these differences gives a p for each region and each reference. `holm` corrects the p over the whole family of the read regions and the 2 references.
-4. The bootstrap over the specs gives the interval at the level `1 - 0.05 / m`, for the `m` tests of the family.
+1. The config of a region is the config with the best mean on its specs. The two references are the best single config of all inputs and the incumbent.
+2. `bestOfMany` (`src/best-of-many.ts`) gives the p. Each draw flips the sign of all differences of a spec together, and it reads the largest standardized mean over all configs. Thus the p is also correct for a config that the same specs choose.
+3. `holm` corrects the p over the whole family of the read regions and the 2 references.
+4. The bootstrap over the specs gives the interval at the level `1 - 0.05 / m`, for the `m` tests of the family. Its width comes from the largest standardized distance over all configs. Thus the interval holds for each config at the same time.
+5. The specs also go into 5 folds. For each fold, the other 4 folds choose a config again. This gives the held-out gain, which is what a selector gets on new inputs.
 
-A region is a win when three conditions are true. Its corrected p is below 0.05, and its corrected interval is above 0. Also, more than half of the folds choose one config. A gain with no such config reads "no one config". A region with fewer than 12 specs reads "no read". The smallest p of a sign-flip test on `n` specs is `2^(1 - n)`. So a smaller region cannot pass the correction. Each win has its interval, and the parser of the file refuses a win with none.
+A region is a win when three conditions are true. Its corrected p is below 0.05, and its corrected interval is above 0. Also, more than half of the folds choose the config of the region. A gain with no such agreement reads "no one config". A region with fewer than 12 specs reads "no read". The smallest p on `n` specs is `2^-n`, so a much smaller region cannot pass the correction. Each win has its interval, and the parser of the file refuses a win with none.
+
+The family also has one test over all inputs: the best single config against the incumbent.
+
+#### A correction before the first run
+
+The first form of this rule was in the commit before the code. It tested the held-out differences of the folds, with a plain sign-flip test. A test on noise showed that the form is wrong. When the folds agree on one config, the held-out differences are together the same differences that chose the config. So the luck comes back.
+
+A simulation gave the size of the fault. Each of its families had 60 configs of noise, 72 specs, 13 regions and one fixed reference. The rate of a false win for each family was 7 of 100 with normal noise, and 16 of 100 with 15 % zeros. The rule above had 0 of 100 in the two cases. The 95 % interval on 24 specs held the true value in 95.3 % of the reads. The prediction below did not change, because no map of the sweep existed at that time.
 
 ### The prediction
 
