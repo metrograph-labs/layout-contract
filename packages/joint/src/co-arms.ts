@@ -3,6 +3,7 @@
 import { EPS, type LayoutInput, type PackOutput } from "@mark1russell7/layout-contract";
 import { inputGraph } from "@mark1russell7/highways";
 import { bootstrap, holm, mean, signTest } from "@mark1russell7/rigor-statistics";
+import placerWeights from "../data/placer-weights.json" with { type: "json" };
 import { type LayoutFacts, layoutFacts } from "./compact-run.ts";
 import { ALIGN_MOVE, ALIGN_TERM, DEMAND_TERM, PORTS_TERM, WIRE_TERM } from "./co-terms.ts";
 import { CROSSINGS_TERM, OVERLAP_TERM, type WeightedTerm } from "./energy.ts";
@@ -11,6 +12,7 @@ import { searchJoint } from "./joint-search.ts";
 import { HEADLINE, lexicographic, PICK_LEVELS, pickValues } from "./pick.ts";
 import { PHYSICS_METHODS, physicsLayout, STRESS_METHOD } from "./physics.ts";
 import { PACK_ENTRIES, type PackEntry, packedInput, packEntry, packInputOf, readsLinks, routerEntryOf, routerOf } from "./runner.ts";
+import { type PlacerModel, placerEnergy, weightsFor } from "./placer-weights.ts";
 import { refineFacts } from "./refine.ts";
 import { turnPass } from "./turn-pass.ts";
 
@@ -141,6 +143,16 @@ export function pullAfterPack(input: LayoutInput, start: PackOutput, pack: PackE
 /** The room of the arm `physics-room`, as a share of each free side of the packed layout. */
 export const PHYSICS_ROOM = 1.25;
 
+/** The learned weights of the arms `proxy` and `objective`, from the script `scripts/placer-weights.ts`. */
+export const PLACER_MODELS: { readonly proxy: PlacerModel; readonly objective: PlacerModel } = { proxy: placerWeights.proxy, objective: placerWeights.objective };
+
+/** This function gives an arm that moves the boxes with learned weights. An input of the training gets the weights that did not see its family. */
+const learnedArm = (id: keyof typeof PLACER_MODELS, does: string): CoArm => ({
+  id,
+  does,
+  run: ({ input, start, steps }) => ({ output: optimizePack(input, start, { terms: placerEnergy(weightsFor(PLACER_MODELS[id], input.family ?? input.id)), moves: LOCAL_MOVES, steps }).output }),
+});
+
 /** The arms of the read, in their order. */
 export const CO_ARMS: readonly CoArm[] = Object.freeze([
   {
@@ -174,6 +186,8 @@ export const CO_ARMS: readonly CoArm[] = Object.freeze([
     does: "It is the arm `wire` with the alignment of the linked boxes, so an edge can be one straight line.",
     run: ({ input, start, steps }) => ({ output: optimizePack(input, start, { terms: ALIGN_ENERGY, moves: [...LOCAL_MOVES, ALIGN_MOVE], steps }).output }),
   },
+  learnedArm("proxy", "It is the arm `wire` with a model of the route cost as its energy. The model learned the cost from the routes of many placements."),
+  learnedArm("objective", "It is the arm `wire` with the weights of a search. The search scored each objective by the real routes of its layouts."),
   {
     id: "search",
     does: "It searches the packer, the moves and their weights with the router in the loop, and scores each try with the joint measures.",
@@ -280,11 +294,19 @@ export interface CoResult {
   readonly pHolm: number;
   /** The hard breaks of the base and of the arm over the inputs. */
   readonly hard: readonly [number, number];
+  /**
+   * The inputs where the gaps of the arm vary less than the gaps of the base (`pack.balance.gapCv`), and where they vary more.
+   * This measure has no ratio, because the base is 0 on an even row.
+   */
+  readonly gaps: readonly [number, number];
   readonly ratios: Readonly<Record<string, CoRatio>>;
 }
 
 /** The measures that get a ratio. A ratio of a count has no meaning at 0, so a family with a 0 in one of the two layouts does not count. */
-const RATIO_MEASURES = ["joint.fill", "joint.route.length", "route.crossings.pairs", "route.turn.mean", "pack.balance.gapCv"] as const;
+const RATIO_MEASURES = ["joint.fill", "joint.route.length", "route.crossings.pairs", "route.turn.mean"] as const;
+
+/** The smallest change of the variation of the gaps that counts. The variation of an even row is 0, but rounding gives a value near `1e-16`. */
+const GAP_CHANGE = 1e-9;
 
 /** This function gives the results of the rows, one for each base and arm, in the order of the rows. `seed` is the seed of the intervals. */
 export function coResults(rows: readonly CoRow[], seed = 1): CoResult[] {
@@ -310,6 +332,7 @@ export function coResults(rows: readonly CoRow[], seed = 1): CoResult[] {
       const interval = bootstrap(logs, (sample) => mean(sample), { seed });
       ratios[measure] = { ratio: Math.exp(mean(logs)), low: Math.exp(interval.low), high: Math.exp(interval.high), families: logs.length };
     }
+    const gapChange = group.map((r) => (r.measures["pack.balance.gapCv"] ?? 0) - (baseOf(r).measures["pack.balance.gapCv"] ?? 0));
     const sum = (values: readonly number[]): number => values.reduce((s, v) => s + v, 0);
     return {
       base: group[0]!.base,
@@ -322,6 +345,7 @@ export function coResults(rows: readonly CoRow[], seed = 1): CoResult[] {
       losses,
       p: signTest(wins, losses, 2),
       hard: [sum(group.map((r) => baseOf(r).hard)), sum(group.map((r) => r.hard))] as const,
+      gaps: [gapChange.filter((d) => d < -GAP_CHANGE).length, gapChange.filter((d) => d > GAP_CHANGE).length] as const,
       ratios,
     };
   });

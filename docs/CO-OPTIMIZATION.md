@@ -51,6 +51,25 @@ The arm `align` adds the term `align` to the energy of `wire`, and a move with t
 - The move takes one end of an edge that is not straight, and moves it by that distance along one axis. The optimizer refuses a try with a new overlap.
 - The term does not read the boxes between the two ends. The terms `crossings` and `demand` do that.
 
+### The learned weights
+
+The weights of `wire` are a guess. Two arms get their weights from the routes of a real router. The terms are `wire`, `ports`, `align`, `crossings`, `demand` and `stress`, so a person can read each energy.
+
+The cost of a layout has one definition for the two arms. It is the mean route length in length units, plus 0.5 for each crossing of an edge.
+
+- The arm `proxy` uses a model of the route cost. The training has 20 placements of each input: four packers, and four runs of the optimizer from each. The router gives the cost of each placement.
+- The model is a ridge regression with weights of 0 or more. It reads the differences inside an input, because the placer compares only the layouts of one input.
+- A weighted sum of terms is an energy. So the optimizer reads only the parts of the boxes that move, and no router runs.
+- The arm `objective` uses a search of the weights. The search is `evolve` of `strategy-search`. It gives each weight one of the values 0, 0.1, 0.3, 1 and 3.
+- The score of an objective is the route cost of its layouts against the packed start. The search takes the fewest terms with a score inside one standard error of the best. It then takes out each term that has no effect above that error.
+
+The families are in five folds. The weights of a fold do not see its families, and the arms use these weights. So each input of the read is new for its weights.
+
+```sh
+cd packages/joint
+node scripts/placer-weights.ts --out data/placer-weights.json
+```
+
 ### The joint search
 
 `searchJoint` has the router in the loop. A try chooses the packer of the start, the moves with their weights, and the router. Then it routes the boxes and scores the drawn layout with the joint measures.
@@ -138,12 +157,18 @@ Each prediction was in this file before the first run of its arm.
 | A1 | 0.6 | On the two bases, `align` has a lower `route.turn.mean` ratio than `wire`. |
 | A2 | 0.4 | On the two bases, the `route.turn.mean` ratio of `align` is 0.95 or less. |
 | A3 | 0.65 | On the two bases, `align` has a higher route length ratio than `wire`. |
+| M1 | 0.75 | The held-out R² of the proxy is higher than the R² of `wire` alone. |
+| M2 | 0.5 | On the two bases, `proxy` has a lower route length ratio than `wire`. |
+| M3 | 0.55 | On the two bases, `proxy` has a lower crossings ratio than `wire`. |
+| O1 | 0.5 | On `maxrects-cp+corners`, `objective` has a lower route length ratio than `wire`. |
+| O2 | 0.4 | On the two bases, `objective` has a lower route length ratio than `proxy`. |
+| O3 | 0.6 | The search gives an objective with three terms or fewer on all the families. |
 | Y1 | 0.75 | On `maxrects-cp+corners`, the route length ratio of `physics-stress` is 0.85 or less. |
 | Y2 | 0.5 | On `maxrects-cp+corners`, `physics-stress` has a lower route length ratio than `wire`. |
 | Y3 | 0.35 | On `maxrects-cp+corners`, each of the six methods has a lower gap CV than its base on 80 % of the inputs. |
 | Y4 | 0.6 | `physics-room` has a lower crossings ratio than `physics-stress` on the two bases. |
 | Y5 | 0.45 | With the warm start of `stress`, the median move is under half of the median move with the cold start. |
 
-The author of the predictions L, A and Y saw the energy terms of the 40 inputs first, and the routes of one small input. The claims Y3 and Y5 are older than the code.
+The author of the predictions M and O saw a short training on 11 small inputs first. The author of the predictions L, A and Y saw the energy terms of the 40 inputs first, and the routes of one small input. The claims Y3 and Y5 are older than the code.
 
 The author of the predictions of `refine` saw the route lengths of 26 small layouts before the predictions.

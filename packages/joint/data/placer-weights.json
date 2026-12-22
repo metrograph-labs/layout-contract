@@ -1,0 +1,284 @@
+{
+ "schema": "joint-placer-weights/1",
+ "epoch": "joint-v2_packing-0.20.0_highways-0.20.0_space-bench-3",
+ "corpus": "joint-v2",
+ "seeds": [
+  1
+ ],
+ "base": "maxrects-cp+corners",
+ "maxBoxes": 100,
+ "steps": 500,
+ "evaluations": 40,
+ "proxy": {
+  "lambda": 0.0001,
+  "samples": 570,
+  "inputs": 30,
+  "heldOut": {
+   "r2": 0.9322183713417507,
+   "rank": 0.8107557032742185
+  },
+  "wireAlone": {
+   "r2": 0.7969567194310687,
+   "rank": 0.7126681423200374
+  },
+  "folds": [
+   {
+    "families": [
+     "cards.fixed.n100.e-sparse.hubs.none.free.sp-gap",
+     "dashboard.freeAspect.n10.e-medium.hubs.flat.fixed.sp-both",
+     "dashboard.freeWidth.n10.e-dense.clustered.flat.fixed.sp-margin",
+     "gallery.freeHeight.n100.e-dense.tree.none.sides.sp-gap",
+     "word-cloud.freeAspect.n100.e-dense.hubs.none.sides.sp-margin",
+     "word-cloud.freeAspect.n100.e-medium.longRange.nested.sides.sp-margin"
+    ],
+    "weights": {
+     "wire": 0.165999,
+     "ports": 0.802166,
+     "align": 0,
+     "crossings": 0.356793,
+     "demand": 0.00317903,
+     "stress": 0
+    }
+   },
+   {
+    "families": [
+     "cards.freeArea.n100.e-sparse.random.flat.free.sp-gap",
+     "cards.freeAspect.n100.e-dense.clustered.flat.fixed.sp-gap",
+     "cards.freeWidth.n100.e-sparse.longRange.none.sides.sp-both",
+     "dashboard.fixed.n10.e-sparse.longRange.flat.sides.sp-gap",
+     "dashboard.freeAspect.n10.e-sparse.bundled.none.free.sp-both",
+     "edge-cases.oversize.n12.e-medium.random.none.free.sp-gap"
+    ],
+    "weights": {
+     "wire": 0,
+     "ports": 1.01308,
+     "align": 0,
+     "crossings": 0.33973,
+     "demand": 0.00337452,
+     "stress": 0.000641877
+    }
+   },
+   {
+    "families": [
+     "cards.fixed.n100.e-dense.random.flat.free.sp-both",
+     "cards.freeAspect.n100.e-sparse.hubChain.nested.fixed.sp-margin",
+     "cards.freeWidth.n100.e-dense.bundled.flat.sides.sp-gap",
+     "dashboard.freeArea.n10.e-sparse.bundled.nested.sides.sp-both",
+     "dashboard.freeHeight.n10.e-sparse.random.none.sides.sp-margin",
+     "gallery.freeAspect.n100.e-medium.random.nested.free.sp-gap"
+    ],
+    "weights": {
+     "wire": 0,
+     "ports": 0.915568,
+     "align": 0,
+     "crossings": 0.404937,
+     "demand": 0.00434018,
+     "stress": 0
+    }
+   },
+   {
+    "families": [
+     "edge-cases.oversize.n12.e-medium.random.none.free.sp-both",
+     "edge-cases.oversize.n12.e-medium.random.none.free.sp-margin",
+     "gallery.fixed.n100.e-medium.clustered.nested.fixed.sp-margin",
+     "gallery.freeWidth.n100.e-sparse.tree.none.fixed.sp-both",
+     "word-cloud.fixed.n100.e-medium.bundled.none.fixed.sp-margin",
+     "word-cloud.freeArea.n100.e-medium.hubChain.none.fixed.sp-gap"
+    ],
+    "weights": {
+     "wire": 0,
+     "ports": 0.947148,
+     "align": 0,
+     "crossings": 0.366369,
+     "demand": 0.00352134,
+     "stress": 0
+    }
+   },
+   {
+    "families": [
+     "cards.freeArea.n100.e-medium.tree.flat.sides.sp-margin",
+     "cards.freeHeight.n100.e-medium.hubChain.nested.fixed.sp-both",
+     "dashboard.fixed.n10.e-dense.tree.flat.free.sp-both",
+     "dashboard.freeWidth.n10.e-dense.hubChain.nested.free.sp-margin",
+     "gallery.freeArea.n100.e-dense.longRange.none.free.sp-both",
+     "word-cloud.freeHeight.n100.e-dense.clustered.flat.free.sp-both"
+    ],
+    "weights": {
+     "wire": 0,
+     "ports": 0.945567,
+     "align": 0,
+     "crossings": 0.440805,
+     "demand": 0.00134454,
+     "stress": 0.00366684
+    }
+   }
+  ],
+  "all": {
+   "wire": 0,
+   "ports": 0.944254,
+   "align": 0,
+   "crossings": 0.377805,
+   "demand": 0.00359223,
+   "stress": 0
+  }
+ },
+ "objective": {
+  "folds": [
+   {
+    "families": [
+     "cards.fixed.n100.e-sparse.hubs.none.free.sp-gap",
+     "dashboard.freeAspect.n10.e-medium.hubs.flat.fixed.sp-both",
+     "dashboard.freeWidth.n10.e-dense.clustered.flat.fixed.sp-margin",
+     "gallery.freeHeight.n100.e-dense.tree.none.sides.sp-gap",
+     "word-cloud.freeAspect.n100.e-dense.hubs.none.sides.sp-margin",
+     "word-cloud.freeAspect.n100.e-medium.longRange.nested.sides.sp-margin"
+    ],
+    "weights": {
+     "wire": 0.3,
+     "ports": 0,
+     "align": 0.3,
+     "crossings": 0,
+     "demand": 0,
+     "stress": 0.3
+    }
+   },
+   {
+    "families": [
+     "cards.freeArea.n100.e-sparse.random.flat.free.sp-gap",
+     "cards.freeAspect.n100.e-dense.clustered.flat.fixed.sp-gap",
+     "cards.freeWidth.n100.e-sparse.longRange.none.sides.sp-both",
+     "dashboard.fixed.n10.e-sparse.longRange.flat.sides.sp-gap",
+     "dashboard.freeAspect.n10.e-sparse.bundled.none.free.sp-both",
+     "edge-cases.oversize.n12.e-medium.random.none.free.sp-gap"
+    ],
+    "weights": {
+     "wire": 0.3,
+     "ports": 0,
+     "align": 0.3,
+     "crossings": 0,
+     "demand": 0,
+     "stress": 0.3
+    }
+   },
+   {
+    "families": [
+     "cards.fixed.n100.e-dense.random.flat.free.sp-both",
+     "cards.freeAspect.n100.e-sparse.hubChain.nested.fixed.sp-margin",
+     "cards.freeWidth.n100.e-dense.bundled.flat.sides.sp-gap",
+     "dashboard.freeArea.n10.e-sparse.bundled.nested.sides.sp-both",
+     "dashboard.freeHeight.n10.e-sparse.random.none.sides.sp-margin",
+     "gallery.freeAspect.n100.e-medium.random.nested.free.sp-gap"
+    ],
+    "weights": {
+     "wire": 0.3,
+     "ports": 0,
+     "align": 0.3,
+     "crossings": 0,
+     "demand": 0,
+     "stress": 0.3
+    }
+   },
+   {
+    "families": [
+     "edge-cases.oversize.n12.e-medium.random.none.free.sp-both",
+     "edge-cases.oversize.n12.e-medium.random.none.free.sp-margin",
+     "gallery.fixed.n100.e-medium.clustered.nested.fixed.sp-margin",
+     "gallery.freeWidth.n100.e-sparse.tree.none.fixed.sp-both",
+     "word-cloud.fixed.n100.e-medium.bundled.none.fixed.sp-margin",
+     "word-cloud.freeArea.n100.e-medium.hubChain.none.fixed.sp-gap"
+    ],
+    "weights": {
+     "wire": 0,
+     "ports": 0.1,
+     "align": 0,
+     "crossings": 1,
+     "demand": 0,
+     "stress": 0
+    }
+   },
+   {
+    "families": [
+     "cards.freeArea.n100.e-medium.tree.flat.sides.sp-margin",
+     "cards.freeHeight.n100.e-medium.hubChain.nested.fixed.sp-both",
+     "dashboard.fixed.n10.e-dense.tree.flat.free.sp-both",
+     "dashboard.freeWidth.n10.e-dense.hubChain.nested.free.sp-margin",
+     "gallery.freeArea.n100.e-dense.longRange.none.free.sp-both",
+     "word-cloud.freeHeight.n100.e-dense.clustered.flat.free.sp-both"
+    ],
+    "weights": {
+     "wire": 0,
+     "ports": 0.1,
+     "align": 0,
+     "crossings": 0,
+     "demand": 0,
+     "stress": 0
+    }
+   }
+  ],
+  "all": {
+   "wire": 0,
+   "ports": 1,
+   "align": 0,
+   "crossings": 0.1,
+   "demand": 0,
+   "stress": 0
+  },
+  "scores": [
+   {
+    "trained": -0.5539124909666547,
+    "heldOut": {
+     "dashboard.freeAspect.n10.e-medium.hubs.flat.fixed.sp-both": -0.4107661120501579,
+     "cards.fixed.n100.e-sparse.hubs.none.free.sp-gap": 0,
+     "word-cloud.freeAspect.n100.e-dense.hubs.none.sides.sp-margin": -0.04226824385913506,
+     "gallery.freeHeight.n100.e-dense.tree.none.sides.sp-gap": -0.2825370847606548,
+     "word-cloud.freeAspect.n100.e-medium.longRange.nested.sides.sp-margin": -0.13970715001134903,
+     "dashboard.freeWidth.n10.e-dense.clustered.flat.fixed.sp-margin": 0.013494994140697355
+    }
+   },
+   {
+    "trained": -0.4587353331150849,
+    "heldOut": {
+     "dashboard.fixed.n10.e-sparse.longRange.flat.sides.sp-gap": -1.2859321128176535,
+     "cards.freeAspect.n100.e-dense.clustered.flat.fixed.sp-gap": -0.05459867005091318,
+     "cards.freeArea.n100.e-sparse.random.flat.free.sp-gap": 0,
+     "dashboard.freeAspect.n10.e-sparse.bundled.none.free.sp-both": -0.22045743029410328,
+     "cards.freeWidth.n100.e-sparse.longRange.none.sides.sp-both": -0.5575558371035689,
+     "edge-cases.oversize.n12.e-medium.random.none.free.sp-gap": -1.0274913347120345
+    }
+   },
+   {
+    "trained": -0.5021487887793831,
+    "heldOut": {
+     "cards.freeWidth.n100.e-dense.bundled.flat.sides.sp-gap": -0.17130645165077765,
+     "dashboard.freeHeight.n10.e-sparse.random.none.sides.sp-margin": -0.8064295377957525,
+     "dashboard.freeArea.n10.e-sparse.bundled.nested.sides.sp-both": -0.048655817205503056,
+     "gallery.freeAspect.n100.e-medium.random.nested.free.sp-gap": -0.4107106633846023,
+     "cards.fixed.n100.e-dense.random.flat.free.sp-both": -0.5556325766970558,
+     "cards.freeAspect.n100.e-sparse.hubChain.nested.fixed.sp-margin": -0.11137740230142752
+    }
+   },
+   {
+    "trained": -0.40293445171774017,
+    "heldOut": {
+     "gallery.fixed.n100.e-medium.clustered.nested.fixed.sp-margin": -1.7062858675745816,
+     "word-cloud.freeArea.n100.e-medium.hubChain.none.fixed.sp-gap": -0.0534357369357333,
+     "word-cloud.fixed.n100.e-medium.bundled.none.fixed.sp-margin": -0.29938009322676573,
+     "gallery.freeWidth.n100.e-sparse.tree.none.fixed.sp-both": 0.07831487266754857,
+     "edge-cases.oversize.n12.e-medium.random.none.free.sp-margin": -1.3207200746999017,
+     "edge-cases.oversize.n12.e-medium.random.none.free.sp-both": -1.3283919937199982
+    }
+   },
+   {
+    "trained": -0.44884491964159484,
+    "heldOut": {
+     "gallery.freeArea.n100.e-dense.longRange.none.free.sp-both": -0.2782784081638286,
+     "dashboard.freeWidth.n10.e-dense.hubChain.nested.free.sp-margin": -0.2470738877130757,
+     "word-cloud.freeHeight.n100.e-dense.clustered.flat.free.sp-both": -0.10255238829959384,
+     "cards.freeArea.n100.e-medium.tree.flat.sides.sp-margin": 0,
+     "cards.freeHeight.n100.e-medium.hubChain.nested.fixed.sp-both": -0.0031570744019345735,
+     "dashboard.fixed.n10.e-dense.tree.flat.free.sp-both": -1.095182163726426
+    }
+   }
+  ]
+ }
+}

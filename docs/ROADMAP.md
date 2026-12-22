@@ -132,9 +132,9 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L87 | later | P3 | Move the boxes and the bend points in one pass |
 | L88 | in progress | P3 | Compact the layout after the route |
 | L89 | later | P3 | A route demand map in the cost of the packer |
-| L90 | later | P3 | Search the objective against real routes |
+| L90 | code done 12-22 | P3 | Search the objective against real routes: `searchPlacerObjective`, five folds of families and the arm `objective` (`docs/CO-OPTIMIZATION.md`, "The learned weights") |
 | L91 | code done 12-22 | P3 | Align linked boxes so that the edges are straight: the term, the move and the arm `align` (`docs/CO-OPTIMIZATION.md`, "The alignment") |
-| L92 | later | P3 | A learned route proxy for the placer |
+| L92 | code done 12-22 | P3 | A learned route proxy for the placer: `fitRouteProxy` and the arm `proxy` (`docs/CO-OPTIMIZATION.md`, "The learned weights"). The held-out R² is 0.93, and the term `wire` alone has 0.80 |
 | L121 | later | P3 | The local `permutation` of the strategy space uses `Random.shuffle` of `@mark1russell7/rigor-generators`, after a byte-equal read. |
 | L106 | later | P2 | One name for routes through a shape: `route.through` takes the true shape when the measure of the router is on npm, and the extra key stops |
 | L107 | later | P2 | An exact rule for a circle beside another shape kind, an obstacle or a polygon container, due 2026-11-28 |

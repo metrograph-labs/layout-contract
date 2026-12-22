@@ -76,4 +76,13 @@ describe("coResults", () => {
     expect(r!.ratios["joint.route.length"]).toMatchObject({ families: 2 });
     expect(r!.ratios["joint.route.length"]!.ratio).toBeCloseTo(1, 12);
   });
+
+  it("count the inputs with more even gaps, and give no ratio for the gaps", () => {
+    const row = (input: string, arm: string, gapCv: number): CoRow => ({ base: "p+r", arm, input, family: input, hard: 0, verdict: arm === BASE_ARM ? "base" : "tie", measures: { "pack.balance.gapCv": gapCv } }) as unknown as CoRow;
+    // The input "even" has a base of 0 with a rounding error. A ratio of it has no meaning.
+    const rows = [row("even", BASE_ARM, 1e-16), row("even", "arm", 0.2), row("same", BASE_ARM, 0), row("same", "arm", 1e-15), row("odd", BASE_ARM, 0.5), row("odd", "arm", 0.1)];
+    const [r] = coResults(rows);
+    expect(r!.gaps).toEqual([1, 1]);
+    expect(r!.ratios["pack.balance.gapCv"]).toBeUndefined();
+  });
 });

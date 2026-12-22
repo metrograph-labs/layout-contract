@@ -28,5 +28,7 @@ export * from "./turn-pass.ts";
 export * from "./joint-search.ts";
 export * from "./refine.ts";
 export * from "./physics.ts";
+export * from "./placer-weights.ts";
 export * from "./co-arms.ts";
+export * from "./placer-train.ts";
 export * from "./reader-measures.ts";
