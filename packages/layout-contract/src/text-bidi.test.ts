@@ -1,10 +1,10 @@
 // The visual order of the lines of `layoutText`, by UAX #9.
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
+import { readFileSync } from "node:fs";
 import { bidiClass, resolveText, visualIndexes, visualOrder } from "@mark1russell7/typeset/bidi";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { BIDI_CHARACTER_SOURCE } from "../scripts/unicode-file.ts";
 import { canReorder } from "./text-bidi.ts";
 import { createMeasurer, createTextLayoutCache, layoutText, type TextDirection, type TextLayout, type TextLayoutOptions } from "./text.ts";
 
@@ -211,11 +211,8 @@ function compare(cases: readonly Case[]): { compared: number; failed: number[] }
   return { compared, failed };
 }
 
-/** The file of the Unicode Character Database, compressed with gzip, as `LineBreakTest`. It is not in the repository at this time. */
-const FILE = new URL("../test/fixtures/BidiCharacterTest-17.0.0.txt.gz", import.meta.url);
-
-/** The SHA-256 of the file before the compression: the pin of the conformance gate of `@mark1russell7/typeset`. */
-const SHA256 = "a3e6e905ab5afbe318a96df5401d0372a04cd73ef139ab5e3cf0ae241c255488";
+/** The path of the file of the Unicode Character Database. The job `bidi` of the CI downloads the file (`scripts/unicode-file.ts`) and sets this variable. */
+const FILE = process.env["BIDI_CHARACTER_TEST"];
 
 describe("BidiCharacterTest through the layout", () => {
   // Texts in the format of the file, with the results of the rules by hand.
@@ -233,13 +230,14 @@ describe("BidiCharacterTest through the layout", () => {
     expect(compare(parse(SAMPLE))).toEqual({ compared: 8, failed: [] });
   });
 
-  it.skipIf(!existsSync(FILE))("agrees with each line of the file that keeps its white space", { timeout: 60_000 }, () => {
-    const source = gunzipSync(readFileSync(FILE)).toString("utf8");
-    expect(createHash("sha256").update(source).digest("hex")).toBe(SHA256);
-    const cases = parse(source);
+  it.skipIf(FILE === undefined)("agrees with each line of the file that keeps its white space", { timeout: 60_000 }, () => {
+    const bytes = readFileSync(FILE!);
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe(BIDI_CHARACTER_SOURCE.sha256);
+    const cases = parse(bytes.toString("utf8"));
     expect(cases).toHaveLength(91_707);
     const { compared, failed } = compare(cases);
     expect(failed).toEqual([]);
+    process.stdout.write(`The layout agrees with ${compared} of ${cases.length} lines. White space collapses in the other lines.\n`);
     expect(compared).toBeGreaterThan(0);
   });
 });
