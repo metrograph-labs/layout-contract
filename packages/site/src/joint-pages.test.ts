@@ -8,7 +8,7 @@ import { pairSvg } from "./draw.ts";
 import { configOfState, formHtml, parseValue, stateOfConfig } from "./form.ts";
 import { boxesOf, parsePicked, pickedText, pickerHtml, PRESETS, refOf, type Picked } from "./inputs.ts";
 import { inputOf, laneRuns, operate } from "./jobs.ts";
-import type { WorkerMessage } from "./protocol.ts";
+import { crossingsText, VIEW_MEASURES, type RunJob, type WorkerMessage } from "./protocol.ts";
 
 const catalog = buildCatalog(manifestText, { packing: "test", highways: "test", contract: "test" });
 const facts = (engine: string) => ({ controls: catalog.controls.filter((c) => c.engine === engine), about: {} });
@@ -76,6 +76,25 @@ describe("the input picker", () => {
     for (const p of choices) expect(parsePicked(catalog, pickedText(p))).toEqual(p);
   });
 
+  it("reads back each value that the build form offers", () => {
+    const first = Object.fromEntries(Object.entries(catalog.grid).map(([name, values]) => [name, values[0]!]));
+    const lost = Object.entries(catalog.grid).flatMap(([name, values]) =>
+      values.filter((value) => {
+        const text = pickedText({ kind: "build", dims: { ...first, [name]: value }, count: 20, seed: 4 });
+        const back = parsePicked(catalog, text);
+        return back?.kind !== "build" || back.dims[name] !== value;
+      }),
+    );
+    expect(lost).toEqual([]);
+  });
+
+  it("refuses a build text with a dimension that is not known, absent or in a bad form", () => {
+    const pairs = Object.entries(catalog.grid).map(([name, values]) => `${name}=${values[0]!}`);
+    expect(parsePicked(catalog, `build:20:4:${pairs.join(",")}`)).toBeDefined();
+    for (const bad of [[...pairs, "nope=x"], pairs.slice(1), [`${pairs[0]!}=x`, ...pairs.slice(1)], [`${pairs[0]!}-`, ...pairs.slice(1)]])
+      expect(parsePicked(catalog, `build:20:4:${bad.join(",")}`), bad.join(",")).toBeUndefined();
+  });
+
   it("refuses a bad text", () => {
     for (const t of ["", "preset:nope", "corpus:joint-v2/nope", "build:7:1:a=b", "javascript:alert(1)"]) expect(parsePicked(catalog, t)).toBeUndefined();
   });
@@ -120,6 +139,27 @@ describe("the drawing", () => {
     expect(svg).toContain('class="boxes"');
     expect(svg).toContain('class="routes"');
     expect(svg).not.toContain("<b>");
+  });
+});
+
+describe("the crossings of a pair", () => {
+  it("shows the partners beside the count, so a low count of a shared line does not read as a win", () => {
+    expect(crossingsText({ "route.crossings": 3, "route.crossings.pairs": 41, "route.overlap.peak": 12 })).toBe("3, 41 between pairs of routes, at most 12 on one line");
+    expect(crossingsText({ "route.crossings": 0 })).toBe("0");
+    expect(crossingsText({})).toBe("–");
+    for (const id of ["route.crossings", "route.crossings.pairs", "route.overlap.peak"]) expect(VIEW_MEASURES).toContain(id);
+  });
+
+  it("states the key of the edges of the input", () => {
+    const keyOf = (edgeShape: string, sizes: string): string => {
+      const dims = { ...Object.fromEntries(Object.entries(catalog.grid).map(([k, v]) => [k, v[0]!])), edgeShape, sizes };
+      const messages: WorkerMessage[] = [];
+      operate({ job: 1, input: { kind: "build", dims, count: 10, seed: 1 }, packs: [], routers: [] } as unknown as RunJob, (m) => messages.push(m));
+      const first = messages[0]!;
+      return first.type === "input" ? first.input.edgeKey : first.type;
+    };
+    expect([keyOf("bundled", "uniform"), keyOf("random", "uniform")]).toEqual(["cluster", "random"]);
+    expect([keyOf("bundled", "recorded-git-blobs"), keyOf("random", "recorded-git-blobs")]).toEqual(["cluster", "random"]);
   });
 });
 

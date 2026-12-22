@@ -1,10 +1,9 @@
 import { readFileSync } from "node:fs";
 import { checkInput } from "@mark1russell7/layout-contract";
 import { generator } from "@mark1russell7/packing";
+import { coveringRows, random, tupleCoverage } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { GRID_DIMENSIONS, hashOf, jointCorpus, manifestJson, SET, UI_DIMENSIONS, type JointManifest } from "./corpus.ts";
-import { coverage } from "./coverage.ts";
-import { pairwise } from "./pairwise.ts";
 
 const corpus = jointCorpus();
 const { manifest, inputs } = corpus;
@@ -50,7 +49,7 @@ describe("jointCorpus", () => {
 
   it("covers each pair of values of the array of rect-grid", () => {
     const cells = manifest.inputs.filter((e) => baseFamily(e.id) === "rect-grid").map((e) => e.cell);
-    const c = coverage(cells, GRID_DIMENSIONS);
+    const c = tupleCoverage(cells, GRID_DIMENSIONS);
     expect(c.missing).toEqual([]);
     expect(c.share).toBe(1);
   });
@@ -58,7 +57,7 @@ describe("jointCorpus", () => {
   it("covers each pair of values of the array of the families of a user interface", () => {
     const families = new Set(UI_DIMENSIONS["family"]);
     const cells = manifest.inputs.filter((e) => families.has(baseFamily(e.id))).map((e) => ({ ...e.cell, family: baseFamily(e.id) }));
-    const c = coverage(cells, UI_DIMENSIONS);
+    const c = tupleCoverage(cells, UI_DIMENSIONS);
     expect(c.missing).toEqual([]);
     expect(c.share).toBe(1);
   });
@@ -76,23 +75,32 @@ describe("jointCorpus", () => {
   });
 });
 
-describe("pairwise", () => {
+/** This function gives the rows of the covering array of the corpus for a seed: the stream `pairwise` of `rigor-generators`. */
+const pairwiseRows = (dims: Record<string, readonly string[]>, seed: number, candidates?: number) => coveringRows(dims, random(seed).fork("pairwise"), candidates === undefined ? {} : { candidates });
+
+describe("the covering array of the corpus", () => {
   it("covers each pair, and gives the same rows for the same seed", () => {
     const dims = { a: ["1", "2", "3"], b: ["x", "y"], c: ["p", "q", "r", "s"], d: ["u", "v"] };
-    const rows = pairwise(dims, 7);
-    expect(pairwise(dims, 7)).toEqual(rows);
-    expect(coverage(rows, dims).share).toBe(1);
+    const rows = pairwiseRows(dims, 7);
+    expect(pairwiseRows(dims, 7)).toEqual(rows);
+    expect(tupleCoverage(rows, dims).share).toBe(1);
     expect(rows.length).toBeGreaterThanOrEqual(12);
   });
 
   it("refuses a dimension with no values", () => {
-    expect(() => pairwise({ a: [] }, 1)).toThrow(RangeError);
+    expect(() => pairwiseRows({ a: [] }, 1)).toThrow(RangeError);
+  });
+
+  it("refuses a count of candidates that is not a whole number of 1 or more, and does not loop", () => {
+    const dims = { a: ["1", "2"], b: ["x", "y"] };
+    for (const candidates of [0, -1, Number.NaN, 1.5, Number.POSITIVE_INFINITY]) expect(() => pairwiseRows(dims, 1, candidates), String(candidates)).toThrow(RangeError);
+    expect(tupleCoverage(pairwiseRows(dims, 1, 1), dims).share).toBe(1);
   });
 });
 
-describe("coverage", () => {
+describe("the coverage of the pairs", () => {
   it("counts the pairs, the covered pairs and the share", () => {
-    const c = coverage([{ a: "1", b: "x" }], { a: ["1", "2"], b: ["x"] });
-    expect(c).toEqual({ pairs: 2, covered: 1, share: 0.5, missing: ["a=2&b=x"] });
+    const c = tupleCoverage([{ a: "1", b: "x" }], { a: ["1", "2"], b: ["x"] });
+    expect(c).toEqual({ tuples: 2, covered: 1, share: 0.5, missing: ["a=2&b=x"] });
   });
 });

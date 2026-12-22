@@ -1,0 +1,69 @@
+// The tests of the counts of the compare page.
+import { readdirSync, readFileSync } from "node:fs";
+import { coverEntries, PACK_ENTRIES } from "@layout-contract/joint/browser";
+import { describe, expect, it } from "vitest";
+import { compareCountsHtml } from "./compare-counts.ts";
+import type { JointData } from "./data.ts";
+import { keyedRouterNames, registryIds } from "./engines.ts";
+import { countSources } from "./kpi.ts";
+import { compareCounts, type PinnedEngines } from "./run-counts.ts";
+
+const run = (more: Partial<JointData> & { packers: readonly string[]; routers: readonly string[] }): JointData =>
+  ({ run: "42", date: "2026-11-22", corpus: "joint-v2", cover: true, pairs: 1690, versions: { packing: "0.19.0", highways: "0.19.3" }, headline: { inputs: 0, ranking: [] }, stress: { inputs: 0, ranking: [], byPacker: more.packers.map((id) => ({ id })), byRouter: more.routers.map((id) => ({ id })) }, ...more }) as unknown as JointData;
+const entries = ["rows", "shelf", "beam"].map((id) => ({ id, strategy: id }));
+const pinned: PinnedEngines = { names: { packing: ["rows", "shelf", "beam"], highways: ["corners", "trunks", "steiner"] }, versions: { packing: "0.19.0", highways: "0.20.0" } };
+const counts = (files: readonly JointData[], pins = pinned) => compareCounts(files, countSources(files, { about: { packing: Object.fromEntries(pins.names.packing.map((n) => [n, ""])), highways: {} } }, entries, pins.names.highways), pins);
+
+describe("compareCounts", () => {
+  it("counts the strategies with a row, over the registry of the pinned engine", () => {
+    const all = counts([run({ packers: ["rows", "shelf"], routers: ["corners", "shared-p2"] })])!;
+    expect(all).toMatchObject({ run: "42", date: "2026-11-22", pairs: 1690 });
+    expect(all.engines.map((e) => [e.engine, e.measured, e.of, e.used, e.pinned])).toEqual([["packing", 2, 3, "0.19.0", "0.19.0"], ["highways", 1, 3, "0.19.3", "0.20.0"]]);
+  });
+
+  it("follows the rows: one less row is one less result and one more name with a reason", () => {
+    const names = (routers: readonly string[]) => counts([run({ packers: ["rows"], routers })])!.engines[1]!;
+    expect(names(["corners", "trunks", "steiner"]).excluded).toEqual([]);
+    expect(names(["corners", "steiner"])).toMatchObject({ measured: 2, of: 3, excluded: [{ name: "trunks" }] });
+  });
+
+  it("tells if the run and the site have the same engine version", () => {
+    const [packing, highways] = counts([run({ packers: ["rows"], routers: ["corners"] })])!.engines;
+    expect(packing!.excluded[0]!.reason).toBe("The run has the same version of packing, and it has no row of this strategy.");
+    expect(highways!.excluded[0]!.reason).toBe("The run used highways 0.19.3, and this site uses 0.20.0. The run has no row of this strategy.");
+  });
+
+  it("gives nothing with no run", () => {
+    expect(counts([])).toBeUndefined();
+    expect(compareCountsHtml(undefined)).toBe("");
+  });
+
+  it("agrees with the rows of the newest cover run of the site", () => {
+    const dir = new URL("../data/joint/", import.meta.url);
+    const files = readdirSync(dir).filter((n) => n.endsWith(".json")).map((n) => JSON.parse(readFileSync(new URL(n, dir), "utf8")) as JointData);
+    const names = { packing: registryIds().packing, highways: keyedRouterNames() };
+    const about = { packing: Object.fromEntries(names.packing.map((n) => [n, ""])), highways: {} };
+    const all = compareCounts(files, countSources(files, { about }, [...PACK_ENTRIES, ...coverEntries()], names.highways), { names, versions: {} })!;
+    for (const e of all.engines) {
+      expect(e.of).toBe(names[e.engine].length);
+      expect(e.measured + e.excluded.length).toBe(e.of);
+      expect(e.measured).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("compareCountsHtml", () => {
+  it("states each count, the two versions and each name with no result", () => {
+    const html = compareCountsHtml(counts([run({ packers: ["rows", "shelf", "beam"], routers: ["corners"] })]));
+    expect(html).toContain("cover run of 2026-11-22</a> raced 1,690 pairs");
+    expect(html).toContain("<li><strong>3</strong> of the 3 packers of <code>packing</code> 0.19.0.</li>");
+    expect(html).toContain("<strong>1</strong> of the 3 routers of <code>highways</code> 0.20.0. The run used 0.19.3.");
+    expect(html).toContain("<summary>2 routers with no result</summary>");
+    expect(html).toContain("<code>trunks</code>, <code>steiner</code>");
+  });
+
+  it("escapes a name", () => {
+    const pins = { ...pinned, names: { ...pinned.names, highways: ["<b>"] } };
+    expect(compareCountsHtml(counts([run({ packers: ["rows"], routers: [] })], pins))).toContain("<code>&lt;b&gt;</code>");
+  });
+});

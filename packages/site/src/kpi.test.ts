@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { spaceSize, STRATEGY_SPACE_SCHEMA, type StrategySpace } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
 import { latestFull, shownAge, shownRuns, type JointData } from "./data.ts";
-import { COUNT_SOURCES_SCHEMA, countOverRuns, countSources, coverageRun, coverageRuns, enginesCurrent, enginesOnNpm, failedReadStops, type KpiCatalog, type NpmRead, packersMeasured, routersOnCompare, siteKpiInput, SPACE_LEVELS, type SpaceFile, spaceConfigMeasures } from "./kpi.ts";
+import { COUNT_SOURCES_SCHEMA, countOverRuns, countSources, coverageRun, coverageRuns, enginesCurrent, enginesOnNpm, failedReadStops, type KpiCatalog, type NpmRead, packersMeasured, routersOnCompare, siteKpiInput, SPACE_LEVELS, type SpaceFile, spaceConfigMeasures, START_MEASURE_FROM, startRead } from "./kpi.ts";
 
 /** A run of the fixture. Its id comes from its date, and its rankings have one group for each pair of a packer and a router. */
 const run = (date: string, pairs: number, versions: Record<string, string>, packers: readonly string[] = ["shelf", "rows"], routers: readonly string[] = ["corners", "trunks"]): JointData => {
@@ -26,8 +26,8 @@ const commitAt = "2026-11-04T12:00:00Z";
 const npm: NpmRead = {
   at: "2026-11-05T05:40:00Z",
   engines: [
-    { engine: "highways", used: "0.14.0", latest: "0.14.0", behind: 0 },
-    { engine: "packing", used: "0.7.0", latest: "0.8.0", behind: 2 },
+    { engine: "highways", used: "0.14.0", latest: "0.14.0", behind: 0, minors: 0 },
+    { engine: "packing", used: "0.7.0", latest: "0.8.0", behind: 2, minors: 1 },
   ],
 };
 
@@ -43,7 +43,7 @@ describe("enginesOnNpm", () => {
   const times = ["0.6.0", "0.7.0", "0.7.1", "0.10.0", "0.11.0-rc.1"].map((version) => ({ name: "@mark1russell7/packing", version }));
 
   it("takes the newest stable version in version order, not in text order", () => {
-    expect(enginesOnNpm({ packing: "0.7.0" }, times)).toEqual([{ engine: "packing", used: "0.7.0", latest: "0.10.0", behind: 2 }]);
+    expect(enginesOnNpm({ packing: "0.7.0" }, times)).toEqual([{ engine: "packing", used: "0.7.0", latest: "0.10.0", behind: 2, minors: 3 }]);
   });
 
   it("gives no releases behind for the newest version", () => {
@@ -52,6 +52,42 @@ describe("enginesOnNpm", () => {
 
   it("does not read the versions of another package", () => {
     expect(() => enginesOnNpm({ highways: "0.14.0" }, times)).toThrow("npm has no stable version of @mark1russell7/highways");
+  });
+});
+
+describe("startRead and the measure engines-current-at-start", () => {
+  const at = "2026-11-22T06:10:50Z";
+  const version = (name: string, v: string, date: string) => ({ name: `@mark1russell7/${name}`, version: v, date });
+  const times = [
+    version("packing", "0.18.0", "2026-11-15T00:00:00Z"),
+    version("packing", "0.19.0", "2026-11-20T00:00:00Z"),
+    version("packing", "0.20.0-rc.1", "2026-11-21T00:00:00Z"),
+    version("packing", "0.22.0", "2026-11-23T00:00:00Z"),
+    version("highways", "0.19.3", "2026-11-21T00:00:00Z"),
+  ];
+  const versions = { packing: "0.19.0", highways: "0.19.3" };
+  const measureOf = (start: ReturnType<typeof startRead>) => siteKpiInput([run("2026-11-22", 130, {})], catalog, { ...npm, ...(start === undefined ? {} : { start }) }, entries, commitAt, keyed)?.measures.find((m) => m.id === "engines-current-at-start");
+
+  it("reads npm at the start of the run, so a release after the start does not change the count", () => {
+    const start = startRead({ at, versions }, times);
+    expect(start).toEqual({ at, engines: [{ engine: "packing", used: "0.19.0", latest: "0.19.0" }, { engine: "highways", used: "0.19.3", latest: "0.19.3" }], within: 2 });
+    expect(measureOf(start)).toEqual({ id: "engines-current-at-start", value: 2, unit: "engines", at });
+  });
+
+  it("counts an engine at 1 minor version behind, and does not count one at 2", () => {
+    expect(startRead({ at, versions: { ...versions, packing: "0.18.0" } }, times)?.within).toBe(2);
+    expect(startRead({ at, versions: { ...versions, packing: "0.17.3" } }, times)?.within).toBe(1);
+  });
+
+  it("gives no value for a run that started before the measure, and no value that takes its place", () => {
+    const before = new Date(Date.parse(START_MEASURE_FROM) - 1000).toISOString();
+    expect(startRead({ at: before, versions: { packing: "0.18.0" } }, times)).toBeUndefined();
+    expect(startRead({ at: START_MEASURE_FROM, versions: { packing: "0.18.0" } }, times)?.within).toBe(1);
+    expect(measureOf(undefined)).toBeUndefined();
+  });
+
+  it("gives no value when npm had no version of an engine at the start", () => {
+    expect(startRead({ at: "2026-11-20T12:00:00Z", versions }, times)).toBeUndefined();
   });
 });
 
@@ -85,7 +121,7 @@ describe("enginesCurrent", () => {
   });
 
   it("does not count a run on a prerelease as the newest stable version", () => {
-    expect(enginesCurrent([{ engine: "packing", used: "0.9.0-rc.1", latest: "0.8.0", behind: 0 }])).toBe(0);
+    expect(enginesCurrent([{ engine: "packing", used: "0.9.0-rc.1", latest: "0.8.0", behind: 0, minors: 0 }])).toBe(0);
   });
 });
 

@@ -639,6 +639,28 @@ export function pointRegionDistance(p: Point, region: Region): number {
 }
 
 /**
+ * This function gives the shortest distance between a rectangle and a polyline. The rectangle is its area, so a polyline that touches it or goes through it gives 0.
+ * A polyline of one point is that point, and an empty polyline gives `Infinity`. The test of a crossing uses exact signs, so it has no tolerance.
+ */
+export function rectPolylineDistance(rect: Rect, points: readonly Point[]): number {
+  const region: Region = { kind: "rect", ...rect };
+  const first = points[0];
+  if (first === undefined) return Infinity;
+  const right = rect.x + rect.w;
+  const bottom = rect.y + rect.h;
+  const corners: readonly Point[] = [{ x: rect.x, y: rect.y }, { x: right, y: rect.y }, { x: right, y: bottom }, { x: rect.x, y: bottom }];
+  let best = pointRegionDistance(first, region);
+  for (let i = 1; i < points.length && best > 0; i++) {
+    const a = points[i - 1]!;
+    const b = points[i]!;
+    // A segment through the rectangle with its two ends outside crosses a diagonal, or it goes through a corner.
+    if (segmentsCross(a, b, corners[0]!, corners[2]!) || segmentsCross(a, b, corners[1]!, corners[3]!)) return 0;
+    best = Math.min(best, pointRegionDistance(b, region), ...corners.map((c) => pointSegmentDistance(c, a, b)));
+  }
+  return best;
+}
+
+/**
  * This function gives the centroid of the area of a ring, by the shoelace formula. The order of the corners can be
  * clockwise or counterclockwise. A ring with the area 0 gives the mean of its corners. An empty ring is a `RangeError`.
  * The sums use the corners relative to the first corner. Thus a small ring far from the origin keeps its digits.

@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   CELL_MEASURE_SUFFIXES,
@@ -117,6 +118,31 @@ describe("cellsOf", () => {
       100,
     );
     expect(both.compactness).toBeCloseTo((1 + 100 / (16 * Math.PI)) / 2, 12);
+  });
+
+  it("holds the compactness of a circle at 1 or more, and normalizeMeasure accepts it", () => {
+    const [, compact] = cellMeasureEntries("pack");
+    // The float ratio of the circle with the radius 15 is 0.9999999999999998, as it is for the radii 23, 30, 31 and 35.
+    for (const r of [15, 23, 30, 31, 35, 41, 45, 46, 57, 59, 60]) {
+      const { compactness } = cellsOf([{ target: 1, cell: { kind: "circle", cx: 0, cy: 0, r } }], 100_000);
+      expect(compactness, `radius ${r}`).toBe(1);
+      expect(normalizeMeasure(compactness, compact!), `radius ${r}`).toBe(0);
+    }
+  });
+
+  it("gives the compactness 1 for each circle, 4 over PI or more for each rectangle, and no change with the scale", () => {
+    const size = fc.double({ min: 1e-3, max: 1e6, noNaN: true });
+    const compactnessOf = (cell: Region): number => cellsOf([{ target: 1, cell }], 100).compactness;
+    fc.assert(
+      fc.property(size, size, size, (r, w, h) => {
+        // The four products of the ratio round on their own, so the ratio is 1 to some steps of a float.
+        expect(Math.abs(compactnessOf({ kind: "circle", cx: 0, cy: 0, r }) - 1)).toBeLessThanOrEqual(4 * Number.EPSILON);
+        const strip = compactnessOf(rect(0, 0, w, h));
+        expect(strip).toBeGreaterThanOrEqual(SQUARE_COMPACTNESS * (1 - 4 * Number.EPSILON));
+        expect(compactnessOf(rect(0, 0, h, w))).toBe(strip);
+        expect(compactnessOf(rect(0, 0, 2 * w, 2 * h))).toBe(strip);
+      }),
+    );
   });
 
   it("gives Infinity for a cell with the area 0, and the best values for no items", () => {

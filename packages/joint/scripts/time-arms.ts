@@ -16,7 +16,7 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { LayoutInput } from "@mark1russell7/layout-contract";
 import { freshRun, type ChildLine, type FreshSkip } from "@mark1russell7/rigor-bench/fresh";
-import { jointCorpus, plannedCost, runEnv, runInput, SET_V2, SETS, type JointSet } from "../src/index.ts";
+import { jointCorpus, parseCliOptions, plannedCost, runEnv, runInput, SET_V2, SETS, type JointSet } from "../src/index.ts";
 import { timeNoReads } from "../src/no-read.ts";
 import { JOINT_TIME, jointTimeVerdict, TIME_DEFAULT, TIME_MODE, timeCases, timeFreshOptions, timeMarkdown, timeRecords, timeRunOptions, type TimeJob, type TimeRecord } from "../src/time-arms.ts";
 
@@ -25,8 +25,8 @@ const SELF = fileURLToPath(import.meta.url);
 const [command, ...rest] = process.argv.slice(2);
 /** The names of the options of the commands. */
 type Option = "pair" | "input" | "corpus" | "candidate" | "default" | "cases" | "inputs" | "rounds" | "job" | "out" | "max-boxes" | "records";
-const args: Partial<Record<Option, string>> = {};
-for (let i = 0; i < rest.length; i += 2) args[rest[i]!.replace(/^--/, "") as Option] = rest[i + 1] ?? "";
+const OPTIONS: Record<Option, object> = { pair: {}, input: {}, corpus: {}, candidate: {}, default: {}, cases: {}, inputs: {}, rounds: {}, job: {}, out: {}, "max-boxes": {}, records: {} };
+const args: Partial<Record<Option, string>> = parseCliOptions(OPTIONS, rest);
 
 /** This function reads a whole number of `min` or more from an option, or gives its default. */
 function whole(name: Option, fallback: number, min: number): number {

@@ -62,6 +62,26 @@ describe("clipRing", () => {
     expect(ringCentroid(half)).toEqual({ x: 1, y: 2 });
   });
 
+  it("gives the corners of a cut that is not at the middle, in the order of the ring", () => {
+    // The line x = 1 crosses the bottom side at 1 of 4 and the top side at 3 of 4 of its way.
+    expect(clipRing(square, 1, 0, 1)).toEqual([[0, 0], [1, 0], [1, 4], [0, 4]]);
+    // The line x = 3 keeps three quarters, so a wrong cut point moves the new corners.
+    expect(clipRing(square, 1, 0, 3)).toEqual([[0, 0], [3, 0], [3, 4], [0, 4]]);
+    // The other half-plane of the line x = 1 gives the other part, with the corners in the order of the ring.
+    expect(clipRing(square, -1, 0, -1)).toEqual([[1, 0], [4, 0], [4, 4], [1, 4]]);
+  });
+
+  it("gives the corners of a diagonal cut that keeps 3 corners and of a cut that keeps 4", () => {
+    expect(clipRing(square, 1, 1, 1)).toEqual([[0, 0], [1, 0], [0, 1]]);
+    // x + y <= 5 cuts the corner (4, 4) off. The 4 corners that stay keep their place, and the two new corners come after (4, 0) and (4, 4).
+    expect(clipRing(square, 1, 1, 5)).toEqual([[0, 0], [4, 0], [4, 1], [1, 4], [0, 4]]);
+  });
+
+  it("keeps the corners of a ring that starts outside the half-plane, and a ring in the other direction", () => {
+    expect(clipRing([...square].reverse(), 1, 0, 1)).toEqual([[0, 4], [1, 4], [1, 0], [0, 0]]);
+    expect(clipRing([...square.slice(2), ...square.slice(0, 2)], 1, 0, 1)).toEqual([[1, 4], [0, 4], [0, 0], [1, 0]]);
+  });
+
   it("keeps the whole ring when it is inside, and gives an empty ring when it is outside", () => {
     expect(clipRing(square, 1, 0, 10)).toEqual(square);
     expect(clipRing(square, 1, 0, -1)).toEqual([]);

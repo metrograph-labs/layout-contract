@@ -17,11 +17,14 @@ import {
   toPackInput,
   turnBox,
   turnMargin,
+  turnPoint,
   turnPort,
   turnRegion,
   type LayoutBox,
   type LayoutInput,
+  type PackOutput,
   type Port,
+  type Region,
 } from "./index.ts";
 
 const input = (boxes: LayoutBox[], extra: Partial<LayoutInput> = {}): LayoutInput => ({
@@ -73,6 +76,36 @@ describe("turn", () => {
 
   it("turns a rectangle shape inside the turned box", () => {
     expect(turnRegion({ kind: "rect", x: 0, y: 0, w: 40, h: 4 }, 10)).toEqual({ kind: "rect", x: 6, y: 0, w: 4, h: 40 });
+  });
+
+  it("moves a point (px, py) of a box of height h to (h - py, px)", () => {
+    expect(turnPoint(3, 1, 10)).toEqual([9, 3]);
+    // The corners of a box of 40 by 10: top-left to top-right, and so on, clockwise.
+    expect([turnPoint(0, 0, 10), turnPoint(40, 0, 10), turnPoint(40, 10, 10), turnPoint(0, 10, 10)]).toEqual([[10, 0], [10, 40], [0, 40], [0, 0]]);
+  });
+
+  // Each region is in a box of 40 by 10 and has no symmetry, so a wrong value of one field gives another result.
+  it.each<[string, Region, Region]>([
+    ["a rect", { kind: "rect", x: 30, y: 1, w: 8, h: 4 }, { kind: "rect", x: 5, y: 30, w: 4, h: 8 }],
+    ["a circle", { kind: "circle", cx: 30, cy: 4, r: 3 }, { kind: "circle", cx: 6, cy: 30, r: 3 }],
+    ["an ellipse", { kind: "ellipse", cx: 15, cy: 4, rx: 12, ry: 3 }, { kind: "ellipse", cx: 6, cy: 15, rx: 3, ry: 12 }],
+    [
+      "a polygon with a hole",
+      { kind: "polygon", points: [[0, 0], [40, 0], [0, 10]], holes: [[[2, 1], [6, 1], [2, 3]]] },
+      { kind: "polygon", points: [[10, 0], [10, 40], [0, 0]], holes: [[[9, 2], [9, 6], [7, 2]]] },
+    ],
+  ])("turns %s inside the turned box", (_name, region, turned) => {
+    expect(turnRegion(region, 10)).toEqual(turned);
+  });
+
+  it("gives the hard rules the turned shape of a box", () => {
+    const shape: Region = { kind: "polygon", points: [[0, 0], [40, 0], [0, 10]] };
+    const file = input([{ id: "a", w: 40, h: 10, turnable: true, shape }, { id: "b", w: 4, h: 8 }], { container: { w: 10, h: 40, fixed: "size" } });
+    const output = (x: number, y: number): PackOutput => ({ placements: [{ id: "a", x: 0, y: 0, turn: 90 }, { id: "b", x, y }], overflow: [], size: { w: 10, h: 40 }, moved: [] });
+    expect(applyPack(file, output(0, 32)).boxes[0]).toMatchObject({ w: 10, h: 40, shape: { kind: "polygon", points: [[10, 0], [10, 40], [0, 0]] } });
+    // The turned triangle leaves the bottom left corner free. A mirror image fills that corner and leaves the bottom right corner free.
+    expect(packHard(file, output(0, 32))).toMatchObject({ "no-overlap": 0, "in-container": 0 });
+    expect(packHard(file, output(6, 32))).toMatchObject({ "no-overlap": 1, "in-container": 0 });
   });
 });
 
@@ -129,6 +162,23 @@ describe("rules", () => {
     expect(countObstacleHits([{ id: "a", w: 10, h: 10, x: 0, y: 0 }], [{ id: "o", region: { kind: "rect", x: 9.9995, y: 0, w: 5, h: 5 } }])).toBe(0);
   });
 
+  it("counts the margin of a box beside an obstacle", () => {
+    const obstacle = { id: "o", region: { kind: "rect" as const, x: 12, y: 0, w: 5, h: 10 } };
+    const at = (margin: number | undefined) => [{ id: "a", w: 10, h: 10, x: 0, y: 0, ...(margin === undefined ? {} : { margin }) }];
+    // The box ends at x = 10 and the obstacle starts at x = 12: they do not meet without a margin.
+    expect(countObstacleHits(at(undefined), [obstacle])).toBe(0);
+    expect(countObstacleHits(at(1), [obstacle])).toBe(0);
+    // A margin of 2 touches the obstacle, and a margin of 5 reaches into it.
+    expect(countObstacleHits(at(2), [obstacle])).toBe(0);
+    expect(countObstacleHits(at(5), [obstacle])).toBe(1);
+    expect(countObstacleHits([{ id: "a", w: 10, h: 10, x: 0, y: 0, margin: { top: 0, right: 5, bottom: 0, left: 0 } }], [obstacle])).toBe(1);
+    // A margin on the side that the obstacle does not face has no effect.
+    expect(countObstacleHits([{ id: "a", w: 10, h: 10, x: 0, y: 0, margin: { top: 5, right: 0, bottom: 5, left: 5 } }], [obstacle])).toBe(0);
+    // The rule `no-overlap` counts the hit of the margin.
+    const packed = input(at(5), { obstacles: [obstacle] });
+    expect(packHard(packed, { placements: [{ id: "a", x: 0, y: 0 }], overflow: [], size: { w: 100, h: 100 }, moved: [] })["no-overlap"]).toBe(1);
+  });
+
   it("gives grow a rectangle with each side of the margin", () => {
     expect(grow({ x: 10, y: 10, w: 5, h: 5 }, { top: 1, right: 2, bottom: 3, left: 4 })).toEqual({ x: 6, y: 9, w: 11, h: 9 });
   });
@@ -137,10 +187,17 @@ describe("rules", () => {
 describe("locked boxes and bad inputs", () => {
   const out = { overflow: [], size: { w: 100, h: 100 }, moved: [] };
 
-  it("uses RECORD_EPS for the move of a locked box, not the overlap tolerance", () => {
-    const i = input([{ id: "pin", w: 10, h: 10, x: 50, y: 50, locked: true }]);
-    expect(packHard(i, { ...out, placements: [{ id: "pin", x: 50.01, y: 50 }] }, 0.1)["locked-kept"]).toBe(1);
-    expect(packHard(i, { ...out, placements: [{ id: "pin", x: 50.0005, y: 50 }] }, 0.1)["locked-kept"]).toBe(0);
+  it("uses RECORD_EPS for the move of a locked box, not the overlap tolerance, on each axis", () => {
+    // The x and the y of the box differ, so a read of the wrong axis finds no move.
+    const i = input([{ id: "pin", w: 10, h: 10, x: 30, y: 60, locked: true }]);
+    const kept = (x: number, y: number): number => packHard(i, { ...out, placements: [{ id: "pin", x, y }] }, 0.1)["locked-kept"];
+    expect(kept(30.01, 60)).toBe(1);
+    expect(kept(30, 60.01)).toBe(1);
+    expect(kept(30.0005, 60)).toBe(0);
+    expect(kept(30, 60.0005)).toBe(0);
+    expect(kept(30, 60)).toBe(0);
+    // The place with the x and the y swapped is a move on both axes.
+    expect(kept(60, 30)).toBe(1);
   });
 
   it("gives one break for a locked box without a placement", () => {

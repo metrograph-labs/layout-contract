@@ -8,7 +8,7 @@ const pages = readdirSync(root).filter((f) => f.endsWith(".html"));
 
 describe("the links to the sites of the engines", () => {
   it("finds the pages of the site", () => {
-    expect(pages.sort()).toEqual(["compare.html", "index.html", "playground.html"]);
+    expect(pages.sort()).toEqual(["compare.html", "index.html", "playground.html", "response.html"]);
   });
 
   it("puts both links in the navigation of each page", () => {

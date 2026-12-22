@@ -8,16 +8,10 @@
 // <state.json> is the state of one epoch of the sweep (`epochs/<epoch>/state.json` of the branch `sweep-data`).
 // The script writes the Markdown table to the output, and the result as JSON to <file> when --json is given.
 import { readFileSync, writeFileSync } from "node:fs";
-import { firstOrder, firstOrderMarkdown, JOINT_GROUPS, totalOrder, totalOrderMarkdown } from "../src/index.ts";
+import { firstOrder, firstOrderMarkdown, JOINT_GROUPS, parseCliOptions, totalOrder, totalOrderMarkdown } from "../src/index.ts";
 
 const rest = process.argv.slice(2);
-const args = {};
-for (let i = 0; i < rest.length; i++) {
-  const name = rest[i].replace(/^--/, "");
-  // A flag with no value (--total with no date) gets the value "".
-  if (rest[i + 1] === undefined || rest[i + 1].startsWith("--")) args[name] = "";
-  else args[name] = rest[++i];
-}
+const args = parseCliOptions({ state: {}, within: {}, draws: { type: "integer", min: 1 }, seed: { type: "number" }, json: {}, total: { optionalValue: true } }, rest);
 if (args.state === undefined) throw new RangeError("The script needs --state.");
 const state = JSON.parse(readFileSync(args.state, "utf8"));
 const draws = {

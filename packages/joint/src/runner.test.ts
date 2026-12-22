@@ -1,10 +1,10 @@
-import type { LayoutInput } from "@mark1russell7/layout-contract";
+import { segmentsCross, type LayoutInput } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
 import { BASELINE, GRAPH_COMPARE, packOf, routerOfPair } from "./analysis.ts";
 import { jointCorpus } from "./corpus.ts";
 import { ITER_VARIANTS, iterEntries } from "./lanes.ts";
-import { insideLength, jointMeasures, placementFacts, segmentsCross, spearman } from "./joint-measures.ts";
-import { factMeasures, GRAPH_BFS, HIGHWAY_ROUTERS, jointHash, OPEN_ROUTERS, packedInput, packInputOf, PACK_ENTRIES, pairId, pairRuns, PORTFOLIO_ROUTER, readsLinks, ROUTERS, runInput, shardOf } from "./runner.ts";
+import { insideLength, jointMeasures, placementFacts, spearman } from "./joint-measures.ts";
+import { factMeasures, GRAPH_BFS, HIGHWAY_ROUTERS, jointHash, OPEN_ROUTERS, packedInput, packInputOf, PACK_ENTRIES, pairId, pairRuns, PORTFOLIO_ROUTER, readsLinks, ROUTERS, routerOf, routerEntryOf, runInput, shardOf } from "./runner.ts";
 
 const fixed = (w: number, h: number) => ({ fixed: "size" as const, w, h });
 
@@ -315,5 +315,12 @@ describe("the joint measures", () => {
     expect(spearman([1, 2, 3], [10, 20, 30])).toBeCloseTo(1, 9);
     expect(spearman([1, 2, 3], [30, 20, 10])).toBeCloseTo(-1, 9);
     expect(spearman([1, 1, 1], [1, 2, 3])).toBeUndefined();
+  });
+});
+
+describe("the router of a name", () => {
+  it("refuses a name that the routers do not have, also a name of the prototype of an object", () => {
+    expect(() => routerOf(routerEntryOf("nowhere"))).toThrow(/There is no router "nowhere"/);
+    for (const name of ["constructor", "toString", "hasOwnProperty", "__proto__"]) expect(() => routerOf(routerEntryOf(name))).toThrow(RangeError);
   });
 });

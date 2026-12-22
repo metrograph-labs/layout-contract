@@ -7,6 +7,7 @@ A joint input has boxes and edges, but no positions. The packer places the boxes
 - The joint corpus `joint-v1` has 2 pairwise covering arrays over the 10 dimensions of the cells, with the seeds 1 to 3.
 - The joint corpus `joint-v2` adds the step `spacing` and its dimension `spacing`. Thus its cells have 11 dimensions.
 - The joint corpus `joint-v3` adds the step `open-sizes` and 6 open values of the dimension `sizes`.
+- The joint corpus `joint-v4` adds 2 recorded tables to the values of `sizes`.
 - The families of the joint corpora are on the shared family registry of `docs/CORPUS.md`. The manifests do not change.
 - The decision is `d14` of the tracker of `layout-stack`.
 
@@ -32,7 +33,7 @@ The parameters:
 
 `hubs` is not a value of `LayoutCell.edgeShape` yet. It becomes a value at the next breaking change of the contract.
 
-The step `edges` sets the key `data.collection` by shape. The shape `bundled` has a name for each cluster. Each other shape has a random name for each target box, so its key has no meaning. The step `edge-key` (`EDGE_KEY_STEP`) states the key as a dimension with the values `none`, `random` and `cluster`. It does not change the edges in any other way. No set uses this step at this time.
+The step `edges` sets the key `data.collection` by shape. The shape `bundled` has a name for each cluster. Each other shape has a random name for each target box, so its key has no meaning. The step `edge-key` (`EDGE_KEY_STEP`) states the key as a dimension with the values `none`, `random` and `cluster`. It does not change the edges in any other way. The corpus `joint-v3` uses this step.
 
 ## The step `spacing` (version 1)
 
@@ -140,13 +141,13 @@ A pairwise covering array has each pair of values of 2 different dimensions in o
 | `grid` | `rect-grid` | `containerSize` 5, `containerShape` 6, `obstacles` 7, `sizes` 6, `count` 3, `edgeDensity` 3, `edgeShape` 7, `groups` 3, `ports` 3 | 55 |
 | `ui` | `gallery`, `dashboard`, `cards`, `word-cloud` | the family 4, `containerSize` 5, `edgeDensity` 3, `edgeShape` 7, `groups` 3, `ports` 3 | 37 |
 
-- The function `pairwise` of the package makes each array with a greedy AETG algorithm. Its random numbers come from the step `pairwise` of the seed 1.
+- The function `coveringRows` of `@mark1russell7/rigor-generators` makes each array with a greedy AETG algorithm. Its random numbers come from the stream `pairwise` of the seed 1.
 - For each row, the algorithm makes 50 candidate rows and keeps the row that covers the most new pairs.
 - The least possible count of rows is 49 for `grid` (7 obstacle layouts by 7 edge shapes) and 35 for `ui`.
 - The counts of `grid` are 10, 100 and 1000. The count 1 gives no routes, and 10000 boxes are more than the limit.
 - Each family of `ui` has its default count: 10 for `dashboard`, and 100 for the other families.
 - `mode` has one value, thus the arrays do not include it.
-- The function `coverage` gives the pairs of a set of cells, the covered pairs and the share. The test gets a share of 1 for each array.
+- The function `tupleCoverage` of `@mark1russell7/rigor-generators` gives the pairs of a set of cells, the covered pairs and the share. The test gets a share of 1 for each array.
 
 ### The fixed inputs
 
@@ -172,7 +173,7 @@ Thus the corpus has 95 specs (55, 37 and 3) and 285 inputs.
 `jointCorpus("joint-v2")` gives the second corpus. The corpus `joint-v1` stays frozen: its manifest, its inputs and its tests do not change.
 
 - The specs are the specs of `joint-v1`, with `spacing` as the 11th dimension of the 2 arrays.
-- The function `pairwise` makes each array again, with the same seed. The test gets a share of 1 for each array.
+- The function `coveringRows` makes each array again, with the same seed. The test gets a share of 1 for each array.
 - `spacing` is a dimension of the cell types of the joint package, not of `LayoutCell` of the contract.
 - After `edgeStep`, the step `spacing` sets the margins and the gap of each input. The hash comes from the file after the 2 steps.
 
@@ -199,21 +200,34 @@ Thus the corpus has 95 specs (55, 37 and 3) and 285 inputs.
 `jointCorpus("joint-v3")` gives the third corpus. The corpora `joint-v1` and `joint-v2` stay frozen. Their manifests and their inputs do not change.
 
 - The closed list of `joint-v2` has 6 names of sizes. The corpus `joint-v3` adds 6 named points of the open families of `@mark1russell7/rigor-generators`.
-- The dimension `sizes` of the array `grid` has the 12 names. The array `ui` keeps its dimensions.
-- The function `pairwise` makes each array again, with the same seed. The test gets a share of 1 for each array.
+- The dimension `sizes` of the array `grid` has the 12 names. The array `ui` keeps its families and container sizes.
+- The 2 arrays have the dimension `edgeKey`, with the values `none`, `random` and `cluster`. The section "The key of the edges in `joint-v3`" tells the reason.
+- The function `coveringRows` makes each array again, with the same seed. The test gets a share of 1 for each array.
 - A row with an open name uses the generator `rect-grid` with the name `uniform`. Then the step `open-sizes` gives each box a new area.
 - The value `sizes` of the cell of such a row is the open name.
-- The corpus has no recorded sizes at this time. L96 adds two tables of the family `recorded`, with the names `recorded-diagram-boxes` and `recorded-git-blobs`. The site offers them as size choices, with the label that they have no bench result. A later corpus `joint-v4` takes them.
+- The corpus has no recorded sizes. The corpus `joint-v4` has them.
 - The bench runs `joint-v3` only on a dispatch. The default stays `joint-v2`, and the nightly sweep does not change.
 
 | Array | Rows |
 |---|---|
-| `grid` | 88: 43 with a closed name and 45 with an open name |
+| `grid` | 90: 45 with a closed name and 45 with an open name |
 | `ui` | 36 |
 | fixed cases | 6 |
 | `shapes` | 8: 4 with circle items, 4 small strips (L94) |
 
-Thus the corpus has 138 specs and 414 inputs. The claims are the claims of `joint-v2`.
+Thus the corpus has 140 specs and 420 inputs. The claims are the claims of `joint-v2`.
+
+### The key of the edges in `joint-v3`
+
+The step `edges` gives the edges a key by their shape. Thus the shape and the key change together in `joint-v1` and `joint-v2`, and a comparison cannot read them apart.
+
+- The step `edge-key` of the contract states the key. It comes directly after the step `edges`, and it changes only `data.collection`.
+- `none` gives no key, `random` gives a random name for each target box, and `cluster` gives a name for each cluster of boxes.
+- 132 inputs have the value `none`, 165 `random` and 123 `cluster`. The arrays `grid` and `ui` cover each pair of a key and a shape.
+- The fixed cases and the array `shapes` have the value `random`, because the shape of their edges is `random`.
+- The spec has the stamp in the field `edgeKey`, the cell has the value `edgeKey`, and the family has the part `key-<edgeKey>`.
+- A family of `highways` keeps the keys of its board, so it does not get the step.
+- The cells of `joint-v1` and `joint-v2` do not state the key. The function `edgeKeyOfShape` gives it from the shape: `cluster` for `bundled`, and `random` for each other shape.
 
 ### The array `shapes` of `joint-v3` (L94)
 
@@ -256,3 +270,23 @@ The array `shapes` gives inputs to the 3 strategies with no cover entry in `join
 - The id of an input is `joint-v3/<family>/s<seed>`. The family of `joint-v2` gets the part `.sz-<openSize>` before the part of the edges, and a closed name gets `.sz-none`.
 - The manifest is `packages/joint/corpus/joint-v3/corpus.json`. The field `openSizes` of a spec has the stamp of the step. A spec with a closed name has no such field.
 - The manifests of `joint-v1` and `joint-v2` have no such field, so they keep their bytes.
+
+## The corpus `joint-v4`
+
+`jointCorpus("joint-v4")` gives the fourth corpus. It is `joint-v3` with recorded sizes and with no dimension `edgeKey`. Each edge keeps the key that `edgeStep` gives by shape. The 3 older corpora keep their manifests and their inputs.
+
+- A recorded size is a value from a table of real data, not from a formula. The tables are in the family `recorded` of `@mark1russell7/rigor-generators`. Each table has its source, its license and its date.
+- The names are `recorded-diagram-boxes` (`DIAGRAM_BOX_AREA`) and `recorded-git-blobs` (`GIT_BLOB_BYTES`).
+- The dimension `sizes` of the array `grid` has 14 names: the 12 names of `joint-v3` and the 2 recorded names. The other dimensions are the dimensions of `joint-v2`.
+- The step `open-sizes` gives the areas, as for an open name. The value `sizes` of the cell is the recorded name.
+- The site offers the 2 names as size choices, with the label that they have no bench result. The label goes when a run of `joint-v4` gives results.
+- The bench runs `joint-v4` only on a dispatch.
+
+| Array | Rows |
+|---|---|
+| `grid` | 100: 44 with a closed name, 42 with an open name and 14 with a recorded name |
+| `ui` | 36 |
+| fixed cases | 6 |
+| `shapes` | 8, as in `joint-v3` with no stated key |
+
+Thus the corpus has 150 specs and 450 inputs, and 42 inputs have recorded sizes. The claims are the claims of `joint-v2`. The id of an input is `joint-v4/<family>/s<seed>`.

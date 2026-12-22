@@ -1,6 +1,7 @@
 // The cost claim of a sweep night (L111): the bands come from past nights of one model, and each miss has a side.
 import { describe, expect, it } from "vitest";
 import { type BudgetFacts, budgetLine, COST_INTERVAL, costBand, costClaimScore, costHistory, type CostNight, plannedWall, roundWallsOf } from "./cost-claim.ts";
+import { NO_GATE_TODAY } from "./memory-gate.ts";
 
 const M = "model-a";
 const shard = (round: number, planned: number, real: number, extra: { stopped?: boolean; plannedDone?: number } = {}) => ({ round, planned, real, costModel: M, ...extra });
@@ -50,25 +51,14 @@ describe("costHistory", () => {
     expect(h.wall).toEqual({ lo: 2, hi: 2, width: 1, n: 3 });
   });
 
-  it("takes the wall of a past night from the dated table when its record has none", () => {
+  it("gives no wall band when no record has a wall", () => {
     const nights: CostNight[] = [
       { date: "2026-01-01", shards: [shard(1, 30, 60), shard(2, 30, 60)] },
       { date: "2026-01-02", shards: [shard(1, 30, 60)] },
     ];
-    const h = costHistory(nights, M, "2026-02-01", { "2026-01-01": { "1": 90, "2": 60 }, "2026-01-02": { "1": 30 } });
-    expect(h.wall).toMatchObject({ n: 3 });
-    expect(costHistory(nights, M, "2026-02-01", {}).wall).toBeNull();
-  });
-
-  it("has a wall band for the first scored night, from the table of the nights of one model", () => {
-    const nights: CostNight[] = [
-      { date: "2026-11-03", shards: [shard(1, 48, 100), shard(1, 48, 100), shard(1, 48, 148), shard(2, 11, 5)] },
-      { date: "2026-11-05", shards: [shard(1, 13, 24), shard(1, 13, 24), shard(1, 14, 24), shard(2, 12, 12), shard(2, 12, 12), shard(2, 11, 12)] },
-    ];
-    const h = costHistory(nights, M, "2026-11-06");
-    expect(h.wall!.n).toBe(4);
-    expect(h.wall!.lo).toBeGreaterThan(0.5);
-    expect(h.wall!.hi).toBeLessThan(3.8);
+    const h = costHistory(nights, M, "2026-02-01");
+    expect(h.round).toMatchObject({ n: 3 });
+    expect(h.wall).toBeNull();
   });
 });
 
@@ -166,6 +156,10 @@ describe("budgetLine", () => {
 
   it("does not state a time for a gate that already ran on this commit", () => {
     expect(budgetLine({ ...facts, gateMinutes: 0 })).toBe("The gate already ran on this commit, so the budget holds no time for it.");
+  });
+
+  it("states the day of the weekly gate when the night holds no time for it", () => {
+    expect(budgetLine({ ...facts, gateMinutes: 0, estimate: NO_GATE_TODAY })).toBe("The memory gate does not run after this night, because it runs only on a Sunday (UTC). Thus the budget holds no time for it.");
   });
 
   it("states the fallback", () => {

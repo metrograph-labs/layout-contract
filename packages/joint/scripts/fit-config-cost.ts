@@ -10,10 +10,9 @@
 // `fitConfigCost` does the fit. `costScale` of `sweep.mjs` uses its scale until the sweep has shards of the new model.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { configRun, fitConfigCost, jobCost, JOINT_SPACE, jointCorpus, type ConfigRun, type CostRecord, type FitPlan, type FitShard } from "../src/index.ts";
+import { configRun, fitConfigCost, jobCost, JOINT_SPACE, jointCorpus, parseCliOptions, type ConfigRun, type CostRecord, type FitPlan, type FitShard } from "../src/index.ts";
 
-const args: Record<string, string> = {};
-for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i]!.replace(/^--/, "")] = process.argv[i + 1]!;
+const args = parseCliOptions(Object.fromEntries(["night", "out", "plans", "records", "run", "state"].map((name) => [name, {}])), process.argv.slice(2));
 for (const name of ["records", "state", "plans", "run", "night"]) if (args[name] === undefined) throw new Error(`give --${name}`);
 const out = args["out"] ?? "data/config-cost.json";
 

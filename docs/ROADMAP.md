@@ -2,6 +2,36 @@
 
 This file lists the items of the roadmap of this repository. The status page of the site reads it.
 
+## Targets of the measures of the site
+
+The file `kpi.json` of the site gives each measure. This table gives the target of three measures at each rung, with its date. A rung ends when the live `kpi.json` reads its target.
+
+This plan is of 2026-11-06, and each of its dates is past. The current age limits and engine limits are in `docs/SITE.md`. The item L131 has the state of the targets.
+
+| Measure | 2026-11-06 | Rung 1 | Rung 2 | Rung 3 |
+| --- | --- | --- | --- | --- |
+| `routers-on-compare` of `routers-keyed` | 9 of 75 | 75 of 75 at `highways` 0.14.0, by 2026-11-07 12:00Z | A gate: the data of a run lands only with each keyed router on compare, or with an exception that names its roadmap item. With L129, by 2026-11-17 | Each keyed router of the pinned `highways` after the switch of 2026-11-17, by 2026-11-20 |
+| The date of the newest joint run | 2026-10-28 | At most 3 days old, by 2026-11-07 12:00Z | At most 3 days old at each daily read, from 2026-11-07 | At most 3 days old after the switch of 2026-11-17, by 2026-11-20 |
+| `engines-current` of 2 | 0 | 0, because the hold of L124 keeps `packing` 0.7.0 and `highways` 0.14.0 to 2026-11-17. The page says so next to the 0. `engines-behind-unheld` of #230 reads 0, by 2026-11-07 12:00Z | 2, by 2026-11-20 | 2: the newest release of each engine has a short run within 3 days, from 2026-11-20 |
+
+The dates come from these facts:
+
+- The joint run 41898523423 started on 2026-11-04 at 19:36Z on the held versions. At 01:24Z on 2026-11-06, 32 of its 64 shards were complete.
+- In the last 7 hours, the shards ended at approximately 1.5 an hour. Over the whole run, the rate was 1.1 an hour. So the last shard ends between 2026-11-06 22:00Z and 2026-11-07 07:00Z.
+- The job decide and the pull request of the data add approximately 3 hours.
+- The freshness gate fails a run in flight after 3 days. For this run, that time is 2026-11-07 19:36Z.
+- Shard 31 of this run has a row of each of the 75 keyed routers of `highways` 0.14.0.
+- A full run on new engines has approximately 64 shards. At 1.1 to 1.5 shards an hour, it takes 43 to 58 hours. So a run that starts on 2026-11-17 ends by 2026-11-20.
+- On the first night after the switch, the memory gate makes the refit of its limits (L81).
+
+Rung 3 of `engines-current` uses a short run of chosen rows (L98) between the full runs of the epochs:
+
+- Each engine gets at most one short run a day, on its newest release. Thus 4 releases in 2 days give 2 short runs.
+- An engine is current when its newest release has a short run of at most 3 days ago.
+- The full run of each epoch (L124) stays the source of the whole compare.
+- The page marks each row as a row of a short run or of a full run, with its run id.
+- The first short run gives its cost. L98 states that cost next to the 43 to 58 hours of a full run.
+
 ## In progress
 
 A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until that date, the work goes to the measures of the targets of the site.
@@ -11,21 +41,19 @@ A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until th
 | L129 | in progress | P1 | The joint bench and the site use `packing` 0.17.3 and `highways` 0.17.1 (L163), and read the routers of `KEYED_STRATEGIES` (90 names) |
 | L5 | later (parked to 11-11) | P2 | highways reads the contract |
 | L34 | in progress | P1 | The strategy space as data |
-| L52 | in progress | P1 | Measure joint space coverage, with a weekly trend that rises |
-| L81 | later (parked to 11-11) | P2 | Memory gate over each family of the bench, then the dense-hubs peak (3.4-4.3 GB) |
+| L52 | in progress | P1 | Measure joint space coverage, with a weekly trend that rises. The page gives the coverage of the whole space and its weekly change. Next: a design night on the current engines |
+| L81 | done | P2 | Memory gate over each family of the bench, then the dense-hubs peak (3.4-4.3 GB) |
 | L82 | later (parked to 11-11) | P2 | The bench scripts in TypeScript (rule typed-scripts of conventions 0.5.0) |
-| L132 | in progress | P1 | A short run of chosen rows on each engine release, at most one a day. Part 1: the site reads a short run, opens on the newest full run, and the age of the data is the age of the oldest shown pair |
-| L96 | later (parked to 11-11) | P2 | Two named tables of the family `recorded` in `rigor-generators`, with source, license and date, as joint inputs and size choices of the site |
+| L132 | in progress | P1 | A short run of chosen rows on each engine release, at most one a day. The page reads short runs, and a rule starts them. Next: the workflow that starts the rule |
+| L96 | in progress | P2 | Two named tables of the family `recorded` in `rigor-generators`, with source, license and date, as joint inputs (`joint-v4`) and size choices of the site. Left: a run of `joint-v4`, then the site drops the label "no bench result" |
 | L98 | done | P2 | Bench: run only chosen rows of the cover |
 | L94 | in progress | P1 | Circle items in the joint bench: one shared family and an exact hard rule in the contract (0.4.0), then the joint corpus. Part 1: the array `shapes` of `joint-v3` gives inputs to `hole-degree`, `circle-quasi-physical` and `exact-strip`. Part 2: a cover run of `joint-v3` removes the 3 cover exceptions. Routes read the box until highways routes around the true shape |
 | L158 | in progress | P1 | A packer can give a box another size: `resize` bounds on a box, `w` and `h` on a placement, and the optional hard rule `size-kept` (0.9.6) |
-| L108 | later (parked to 11-11) | P2 | The news of the site holds no typed version. The release page is the one list of versions |
-| L111 | later (parked to 11-11) | P2 | The cost claim of the sweep is an interval for the whole night, then for each shard, and the night record states the inputs of its budget |
-| L110 | later (parked to 11-11) | P2 | The step between two sweep nights reads route values: detour, routed crossings and the route length of the contract (`joint.route.length`) |
+| L108 | done | P2 | The news of the site holds no typed version. The release page is the one list of versions |
 | L109 | later (parked to 11-11) | P2 | The point where two segments cross has its home in the contract, beside `segmentsCross`, and gives a point exactly when that function is true |
-| L105 | later (parked to 11-11) | P2 | State the key of the edges as a dimension (`edgeKey`), and do not read crossings alone across routers that share segments |
+| L105 | done 12-22 | P2 | State the key of the edges as a dimension (`edgeKey`), and do not read crossings alone across routers that share segments. `joint-v3` states the key (140 specs, 420 inputs), and the report reads the crossings with 2 partners, 2 control routers and by edge key ("The crossings with their partners" of `docs/JOINT-BENCH.md`) |
 | L103 | later (parked to 11-11) | P2 | A load factor for each shard from the router `straight`, so a time limit does not depend on the runner |
-| L104 | in progress | P1 | A response explorer on the site, from the records of a joint run: the builder first, the page with the data of the cover run |
+| L104 | in progress | P1 | A response explorer on the site, from the records of a joint run. The builder, the sample of `response.json` and the page are done. The data file of a cover run on current engines is open |
 | L102 | later (parked to 11-11) | P2 | The strategy catalog: each strategy and option of an engine as JSON (`docs/STRATEGY-CATALOG.md`) |
 | L101 | in progress | P0 | Bench: a shard with a deadline, a record for each pair, and a resume of a run |
 | L147 | in progress | P1 | After an engine release, the joint bench measures again only the pairs whose engine output fingerprint changed. Part 3: the carry in `joint-bench.yml` (the input `carry`) |
@@ -36,8 +64,7 @@ A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until th
 | L163 | in progress | P1 | The joint bench and the site use `highways` 0.17 and `packing` 0.17, then a carry run from 42428038369 gives new site data. The data of 42428038369 stays in the age limit until 2026-11-22 00:03 UTC |
 | L166 | in progress | P2 | The site data of joint run 44992565150 (2026-11-22), and run 47658453700 on the 0.20 engines in flight, so the freshness gate passes |
 | L162 | in progress | P2 | The data of a finished weekly run goes to the site without a person: before each build, the script `data:weekly` makes the data file and the stamps from the artifacts of the run |
-| L100 | later (parked to 11-11) | P2 | The step between two epochs: raw values of the baseline arm, with a marked step on the charts |
-| L122 | later (parked to 11-11) | P2 | A floor per option for a walk sample: the count per option beside uniform, a floor with its reason, a stratum if an option falls under it, and a test that pins the smallest count. By 2026-11-17. Part 1, the sample option `fixed`, is in version 0.5.4. |
+| L122 | in progress | P2 | A floor per option for a walk sample: the count per option beside uniform, a floor with its reason, and a test that pins the smallest count. Part 1 is in version 0.5.4. Parts 3a and 3b give the floors (`option-floor.ts`), the stratum of a sample and its replay. A night does not use the stratum on the joint space, because the coverage need already keeps each option near its uniform count |
 | L99 | later (parked to 11-11) | P2 | A night with no result shows: `night-check.yml`, a line on the site, retries on API reads, and no green skip after a failed gate |
 | L131 | in progress | P1 | Targets per rung for the routers on the compare view, the date of the run and the current engines. Rung 1: the site data of the cover run 41898523423 |
 
@@ -70,7 +97,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L66 | blocked by L65 | P1 | An objective spec with one evaluator |
 | L72 | later (parked to 11-11) | P2 | Neat is a family of objectives, not one |
 | L73 | later (parked to 11-11) | P2 | Clarity of structure: macro and micro measures |
-| L127 | next | P1 | The page says that the data is current at the start of a run, and what it does not know |
+| L127 | done | P1 | The page says that the data is current at the start of a run, and what it does not know |
 | L156 | next | P1 | Custom terms of the objective spec as Vex formulas over the measure record of one layout, after a bench of the cost of the evaluator (after L66, 11-18) |
 | L157 | next | P1 | A distribution axis for the shared layout families: a `DistributionSpec` for each size and aspect dimension, drawn with `sampler()` of `rigor-generators` (11-20) |
 
@@ -84,36 +111,39 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L16 | blocked by L36 | P1 | A learned selector over the pair |
 | L25 | later | P3 | A cooperative time budget for portfolio() members |
 | L38 | later | P2 | A select rule learned on the joint records |
-| L48 | later (parked to 11-11) | P2 | Route-first skeleton |
+| L48 | in progress (the run of the 14 pairs is open) | P2 | Route-first skeleton |
 | L50 | blocked by the order after L101 | P1 | Force-directed refinement after pack |
 | L53 | blocked by the full cover run | P1 | Mark solved regions in the atlas |
 | L67 | later | P2 | Any objective, answered post hoc by the atlas |
 | L68 | later | P2 | One optimizer with pluggable energy terms |
-| L146 | later | P2 | `layoutText` gives the visual order of each line from the UAX #9 levels of `@mark1russell7/typeset` |
+| L146 | in progress | P2 | `layoutText` gives the visual order of each line from the UAX #9 levels of `@mark1russell7/typeset` |
 | L69 | later | P1 | Learned preferences from pairwise choices |
 | L74 | later | P2 | Forces you compose from queries (ghost edges) |
 | L75 | later | P2 | Objectives under an interaction |
 | L76 | later | P2 | The orbit of a node: a soft keep-out margin |
-| L80 | later | P3 | Site forms for packSpace of packing and routeSpace of highways, then drop PACK_EXTRAS |
+| L80 | in progress | P3 | Site forms for packSpace of packing and routeSpace of highways, then drop PACK_EXTRAS |
 | L87 | later | P3 | Move the boxes and the bend points in one pass |
-| L88 | later | P3 | Compact the layout after the route |
+| L88 | in progress | P3 | Compact the layout after the route |
 | L89 | later | P3 | A route demand map in the cost of the packer |
 | L90 | later | P3 | Search the objective against real routes |
 | L91 | later | P3 | Align linked boxes so that the edges are straight |
 | L92 | later | P3 | A learned route proxy for the placer |
-| L93 | later | P3 | An exact joint reference for small inputs |
 | L121 | later | P3 | The local `permutation` of the strategy space uses `Random.shuffle` of `@mark1russell7/rigor-generators`, after a byte-equal read. |
 | L106 | later | P2 | One name for routes through a shape: `route.through` takes the true shape when the measure of the router is on npm, and the extra key stops |
 | L107 | later | P2 | An exact rule for a circle beside another shape kind, an obstacle or a polygon container, due 2026-11-28 |
-| L112 | later (parked to 11-11) | P2 | A flip test for each gate check of a measure: an injected fault turns the check red, with a clean copy green in the same job |
-| L117 | later (parked to 11-11) | P2 | One timed run over 60 s on the joint runner, with a same-twice check that can go red and its flip, in the engine epoch of 2026-11-15 |
-| L116 | later (parked to 11-11) | P2 | A held config cannot stay out of the full race for ever: a censored row after 2 planned nights with a miss, a limit of 0.5 % of the inputs, a plan in part, and kept records that give a value once their reference returns. By 2026-11-12 |
-| L133 | later | P2 | The epoch key changes when the joint space changes |
+| L117 | in progress | P2 | One timed run over 60 s on the joint runner, with a same-twice check that can go red and its flip. The check, the plan and the sentinels are ready. Next: the workflow options and the first run with a plan |
+| L133 | done | P2 | The epoch key changes when the joint space changes |
 
 ## Done
 
 | ID | Status | Priority | Title |
 | --- | --- | --- | --- |
+| L93 | done | P3 | An exact joint reference for small inputs |
+| L111 | done | P2 | The cost claim of the sweep is an interval for the whole night, then for each shard. The reading of 46 scored nights is in `docs/SWEEP.md` |
+| L110 | done | P2 | The step between two sweep nights and between two epochs reads the route length of the contract (`joint.route.length`), the detour and the crossings between routes |
+| L100 | done | P2 | The step between two epochs: raw values of the baseline arm, with a marked step on the charts (#187) |
+| L112 | done | P2 | A flip test for each gate check of a measure: an injected fault turns the check red, with a clean copy green in the same job (`gate-flip.test.ts`) |
+| L116 | done | P2 | A held config cannot stay out of the full race for ever (#228) |
 | L113 | done | P2 | A CI read of the wait of each pull request gate and release gate, by UTC hour. Ended on 2026-11-17, past its end date of 2026-11-14: the queue record of the CI slots reads each owner |
 | L161 | done | P1 | Voronoi treemap cells: a shape on a placement (part 1, #312), the cell measures `cell.areaError` and `cell.compactness` (part 2, #316), and exact counts of a convex polygon in the hard rules, `HARD_RULE_VERSION` 3 (part 3, #313) |
 | L154 | done | P1 | A start frame and the frames of a run in `packing`: a fixed-point start gives the move 0 (`packing` 0.15.0) |

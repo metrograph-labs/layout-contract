@@ -2,12 +2,14 @@
 import { marked } from "marked";
 import aboutText from "../content/compare.md?raw";
 import { followAddress } from "./address.ts";
-import { exceptionNote, VARIANT_TEXT, type JointPair, type PackChoice, type RouterChoice } from "./catalog.ts";
+import { exceptionNote, skipNote, skipTag, skipText, VARIANT_TEXT, type JointPair, type PackChoice, type RouterChoice } from "./catalog.ts";
 import { initBuild, initTheme } from "./chrome.ts";
+import { compareCountsHtml } from "./compare-counts.ts";
+import runCounts from "virtual:compare-counts";
 import { pairSvg } from "./draw.ts";
 import { boxesOf, parsePicked, pickedText, pickerHtml, PRESETS, readPicker, refOf, shortId, type Picked } from "./inputs.ts";
 import { catalog } from "./joint-catalog.ts";
-import type { PairView, RankView, RunJob, WorkerMessage } from "./protocol.ts";
+import { crossingsText, type PairView, type RankView, type RunJob, type WorkerMessage } from "./protocol.ts";
 import "./style.css";
 import { byId, esc, f3 } from "./ui.ts";
 
@@ -52,13 +54,17 @@ function writeHash(): void {
 }
 
 /**
- * This function gives the tag of a pack entry with no bench result. The entry is an exception, or its strategy waits for the first cover run, or it is newer than the newest run.
+ * This function gives the tag of a pack entry with no bench result.
+ * The entry is an exception, or its strategy waits for the first cover run.
+ * Or the newest run skipped each of its inputs, or the entry is newer than that run.
  * Each other entry has no tag.
  */
 function resultTag(strategy: string, id: string): string {
   const exception = catalog.packExceptions[strategy];
   if (exception !== undefined) return ` <span class="tag" title="${esc(exception.reason)}">no joint input</span>`;
   if (catalog.packWaiting.includes(strategy)) return ` <span class="tag" title="This strategy has no bench result at this time. You can run it here on one input.">waiting for the first cover run</span>`;
+  const skip = catalog.packSkips.find((s) => s.id === id);
+  if (skip !== undefined) return ` <span class="tag" title="${esc(skipText(skip))}">${esc(skipTag(skip))}</span>`;
   if (catalog.packNoResult.includes(id)) return ` <span class="tag" title="The newest published run does not hold this entry. You can run it here on one input.">no result in the newest run</span>`;
   return "";
 }
@@ -142,9 +148,11 @@ root.innerHTML = `
     <div class="filter"><button type="button" data-all="packs">All</button><button type="button" data-bench="packs">Default bench</button><button type="button" data-none="packs">None</button></div>
     <div id="setup-packs" class="strategy-rows"></div>
     ${exceptionNote(catalog.packExceptions)}
+    ${skipNote(catalog.packSkips)}
     <h2 class="panel-title">3. The routers <span class="count-note">(${routers.length})</span></h2>
     <div class="filter"><button type="button" data-all="routers">All</button><button type="button" data-none="routers">None</button></div>
     <div id="setup-routers" class="chips"></div>
+    ${compareCountsHtml(runCounts)}
     <h2 class="panel-title">4. The joint pairs <span class="count-note">(${joints.length}: ${joints.filter((j) => j.kind === "lanes").length} lane pairs, ${joints.filter((j) => j.kind === "iter").length} iteration pairs)</span></h2>
     <p class="hint">A joint pair packs, routes, then packs again with more space where the routes are crowded. Each chip is one pack entry and one router.</p>
     <div class="filter"><button type="button" data-all="joint">All</button><button type="button" data-none="joint">None</button></div>
@@ -206,6 +214,7 @@ function cardHtml(view: PairView): string {
       <dt><code>joint.fill</code></dt><dd>${m["joint.fill"] === undefined ? "–" : f3(m["joint.fill"])}</dd>
       <dt>pass-through</dt><dd class="${pass > 0 ? "bad" : ""}">${pass}</dd>
       <dt>overflow</dt><dd>${m["pack.overflow"] ?? 0} boxes, ${m["joint.overflow.edges"] ?? 0} edges</dd>
+      <dt>crossings</dt><dd>${crossingsText(m)}</dd>
       <dt>time</dt><dd>${Math.round(view.ms)} ms</dd>
     </dl>
     ${others.length === 0 ? "" : `<p class="pc-breaks">Other hard breaks: ${others.map(([k, v]) => `<code>${esc(k)}</code> ${v}`).join(", ")}</p>`}
@@ -274,7 +283,7 @@ function onMessage(m: WorkerMessage): void {
   if (m.job !== job) return;
   const status = byId("status");
   if (m.type === "input") {
-    status.dataset["input"] = `${shortId(m.input.id)}: ${m.input.boxes} boxes, ${m.input.edges} edges`;
+    status.dataset["input"] = `${shortId(m.input.id)}: ${m.input.boxes} boxes, ${m.input.edges} edges, edge key ${m.input.edgeKey}`;
     return;
   }
   if (m.type === "error") {

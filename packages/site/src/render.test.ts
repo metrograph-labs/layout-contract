@@ -49,7 +49,17 @@ describe("the sections", () => {
     // The newest data file can be a carry run, so this case removes the carry.
     const noCarry = Object.fromEntries(Object.entries(newest).filter(([k]) => k !== "carry")) as unknown as JointData;
     renderJoint(asElement(root), [noCarry]);
-    expect(root.innerHTML).not.toContain("measured ");
+    expect(root.innerHTML).not.toContain("(measured ");
+  });
+
+  it("states the newest run that measured each of its records, and a carry does not move it", () => {
+    const root = fakeRoot();
+    const full = { ...Object.fromEntries(Object.entries(newest).filter(([k]) => k !== "carry")), run: "42428038369", date: "2026-11-08", short: false } as unknown as JointData;
+    const carried = { ...newest, run: "50000000000", date: "2026-11-22", carry: { run: full.run, date: full.date, kept: 6500 } };
+    renderJoint(asElement(root), [carried, full]);
+    expect(root.innerHTML).toMatch(/The newest run that measured each of its records is <a [^>]*>run 42428038369<\/a> of 2026-11-08/);
+    renderJoint(asElement(root), [carried]);
+    expect(root.innerHTML).toContain("No run on this page measured each of its records.");
   });
 
   it(" with its run, its date and its versions", () => {

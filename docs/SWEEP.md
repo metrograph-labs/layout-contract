@@ -93,6 +93,8 @@ The epoch key has the version of the space, not the space. Thus a change of the 
 - The state of an epoch keeps the fingerprint of its space. Before each plan, `checkStateSpace` gives the fingerprint to a state from before the field. A state with another fingerprint stops the plan.
 - PR 157 added the pack entries `rows-graph-bfs` and `maxrects-bl-graph-bfs` on 2026-11-03 and kept `bench-3`. The 3 nights of the epoch `joint-v2_packing-0.4.1_highways-0.10.0_space-bench-3` ran on the space before PR 157, with the fingerprint `730c0332fd30835c`. The epoch `joint-v2_packing-0.6.1_highways-0.13.0_space-bench-3` has only the new space. Thus no epoch has two spaces. But a replay of the epoch of 0.4.1 on the space of today gave only 12 of the 85 configs of its first round.
 
+The stamp of a run of the joint bench also holds the fingerprint (`spaceStamp`). Thus a record of another space does not join a run, also when the two spaces have one version.
+
 ## The plan of a night
 
 The date of the night in UTC gives the seed `YYYYMMDD`. Thus a rerun of a night has the same plan. A second run of a date that the state has already does nothing.
@@ -157,12 +159,46 @@ The coverage need of a config is the sum of `1 / (1 + count)` over its strata. `
 
 Thus the sample goes first to the options, the pairs and the param bins with the fewest configs.
 
+### The floor per option and the stratum
+
+A walk sample balances only the largest stage. Thus an option of a small stage can get too few configs for a comparison. The joint package gives a floor for each stage, a count for each option and a stratum of the sample. `src/option-floor.ts` has the functions.
+
+- `stageFloors` gives the floor of each stage: the smallest count of configs for each option. The count comes from `optionFloor` of `rigor-statistics`, by the Student t law, with power 0.8 and a family level of 0.05. The family of a stage has one test for each option of the stage.
+- The spread is 0.0243 and the smallest difference is 0.0389. The paired read of 2026-11-05 gave both values, on the 216 configs of the epoch `packing-0.4.1`. Read them again on the first 3 nights of a new epoch.
+- The floors of the joint space are 14 for `packing.entry`, 14 for `highways.router` and 10 for `lanes.mode`.
+- `optionCounts` gives the count of each option beside the uniform count and the floor of its stage. The uniform count is the count of each option if the configs that set the stage have each option equally often.
+- With the option `stratum`, the first `round(share * n)` picks of `sampleConfigs` go to the options under their floor. The share of the strategist is 0.25 (`STRATUM_SHARE`).
+- The stratum takes the stage nearest to full first: the stage with the smallest sum of `floor - count`. In that stage, the option with the smallest count is the target.
+- When the pool has no config with the target option, the stratum draws new configs with the sample option `fixed` of the contract. It skips an option that the contract refuses, for example a meta option.
+
+The pin of `src/option-floor.test.ts` reads a routeSpace sample of 216 picks with the seed 20261105 and the walk draw, on `highways` 0.20.0:
+
+| Stage | Floor | Smallest count, no stratum | Smallest count, stratum 0.25 |
+| --- | --- | --- | --- |
+| levels | 10 | 4 | 10 |
+| grouping | 11 | 3 | 8 |
+
+A night does not use the stratum on the joint space. A replay of the epoch `packing-0.4.1` gave this result on 2026-11-06.
+
+- `scripts/stratum-replay.ts` samples each round of each night again, with no stratum and with the stratum. Both arms start from the configs of the epoch before the round. The arm with the stratum takes the configs that fit the screen cost of the other arm.
+- The option `picks` of the stratum gives the count of its picks. A night takes only a prefix of its sample, so the replay gives `round(share * taken)`.
+- The replay is faithful only with the space before PR 157. That PR added two pack entries and kept the version `bench-3`. `--space-from` takes the file `space.ts` of a commit.
+- With no stratum, the replay gave the 216 configs of the 3 nights. The coverage need kept each option near its uniform count. An entry had 11 to 13 configs and a router 12 to 15, with a floor of 14.
+- With the stratum, the same budget took 183 configs, and the count of each option fell (7 to 13 for an entry). Only 2 of the 10 best alive configs stayed in the sample of their night.
+
+Thus the stratum costs the race on the joint space and gives no gain. It stays for a walk sample, for example `routeSpace`. There, it lifts the smallest count of `levels` from 4 to 10.
+
+| Arm | Configs | Same as the night | Smallest count, entry | Smallest count, router | Best 10 alive kept |
+| --- | --- | --- | --- | --- | --- |
+| No stratum | 216 | 216 | 11 | 12 | 10 |
+| Stratum 0.25 | 183 | 50 | 7 | 10 | 2 |
+
 ### The budget of a night (L81)
 
 Since L81, a night uses its measured cost, a budget of wall time, a rotation and a clean stop.
 
 1. The scale is the median of real minutes over planned minutes of the shards of the last 5 nights. The plan divides the target by the scale, so a shard has `target-minutes` real minutes. A new epoch takes the scale of the epoch with the latest night. The scale of the shards of 2026-11-01 is 1.64.
-2. The window of a scheduled night ends at 14:00 UTC. The budget is the time to the end of the window, minus the expected minutes of the gate. The gate counts only when main changed since the last nightly gate. Its expected minutes come from the jobs of the last 3 nightly gates (`gateEstimate`). Each gate gives the larger of its longest job and its job minutes over the lanes, and the estimate is the median. Until 2026-11-05, this number was the median wall time of these gates. Wall time mixes in the wait of a run in its concurrency group, and the old count of lanes. The hard end at 14:00 UTC has a stated cause, the PR hours, with no measure. A read of the queue of PR and release gates by hour decides if it stays.
+2. The window of a scheduled night ends at 14:00 UTC. The budget is the time to the end of the window, minus the expected minutes of the gate. The gate counts only on a Sunday (UTC), and only when main changed since the last gate. It is weekly since 2026-12-03, and `gateRunsOn` has its day. A night of another day has the full window. Until 2026-12-22, each night gave the gate its minutes, also with no gate to run. Its expected minutes come from the jobs of the last 3 nightly gates (`gateEstimate`). Each gate gives the larger of its longest job and its job minutes over the lanes, and the estimate is the median. Until 2026-11-05, this number was the median wall time of these gates. Wall time mixes in the wait of a run in its concurrency group, and the old count of lanes. The hard end at 14:00 UTC has a stated cause, the PR hours, with no measure. A read of the queue of PR and release gates by hour decides if it stays.
 3. Round 1 gets half of the budget. Round 2 gets the time that is left at the race. A round has at most `lanes × floor(budget / (target + overhead))` shards, with 3 lanes and 6 minutes of setup for each job.
 4. A config with no record goes first, and then the config with the oldest record (`ran` of its entry). Thus each config gets a run in some nights. The field `ran` gives the age of each result for the atlas.
 5. A shard stops before a unit that does not end 90 minutes after the start of the shard. It keeps the records of the units that it ran. The first unit does not get this stop. The shard file gives `stopped`, the count of the units that ran, and their planned minutes.
@@ -321,11 +357,12 @@ A new engine version starts a new epoch, and the trend of each epoch starts agai
 - A pair counts only when the input id, the input hash, the config id and `BENCH_SPACE_VERSION` are equal. Each other pair drops, and the step states the count.
 - The field `inputHashes` of a state has the hash of each input. An older state has no such field, so `LEGACY_INPUT_LISTS` has the hash of its list, from the manifest at its last night.
 - The step is a measure of the engines. It does not extend the skill line, and the charts stop that line at the step.
-- The step also reads route values: `route.detour.mean`, `route.detour.q95` and `route.crossings`. The field `stepValues` of a state keeps them apart from the pick values. The 5 levels of the pick stay as they are, so no verdict moves.
+- The step also reads route values: `route.detour.mean`, `route.detour.q95`, `joint.route.length`, `route.crossings` and `route.crossings.pairs`. The field `stepValues` of a state keeps them apart from the pick values. The 5 levels of the pick stay as they are, so no verdict moves.
 - A pair with no old value reads "no old value", and it does not read as a pass. Old nights are not filled, so a state from before the field reads this on each pair. The step then states that it reads routes only by violation and cap counts.
 - A pack change also moves a detour, because the straight length is its denominator. A move in a detour alone does not read as a change of a router.
-- A router that shares segments cuts `route.crossings`, so that count alone is no win.
-- A ratio of `route.crossings` needs the same method on both sides. A sample on one side and a full count on the other side gives no ratio, and the step counts the pair.
+- A router that shares segments cuts `route.crossings`, so that count alone is no win. Its partner `route.crossings.pairs` counts the crossings between two routes, also at a shared stretch. Read the two values together.
+- `joint.route.length` is a mean over the routes. The length of `highways` is a sum over the routes. In each of them, a shared stretch counts one time for each route.
+- A ratio of `route.crossings` or `route.crossings.pairs` needs the same method on both sides. A sample on one side and a full count on the other side gives no ratio, and the step counts the pair.
 
 ### The check of each night
 
@@ -346,6 +383,16 @@ The check has three parts:
 - The section "Sweep coverage" of the site reads `index.json` when the page opens, and applies the same rule. It states the date of the last night, and a late or partial night has its own badge.
 - A failed read of the GitHub API in the plan of the sweep or the memory probe has 4 tries with a backoff. Then the plan states the failure and goes on. The budget uses a gate of 360 minutes, and the gate of the probe runs.
 
+The night also counts the check "same twice" (`docs/JOINT-BENCH.md`, "The check same twice"):
+
+- `applyRecords` adds the counts of the records of each round to the field `sameTwice` of the night.
+- The summary of the night states them in one line, with the first pairs that differ.
+- The entry of the epoch in `index.json` holds the count `differ` of the last night.
+- `night-check.yml` fails when that count is above 0. A night from before this check has no count, and the check does not fail on it.
+- The night does not stop on a record that differs, so the data of the night stays.
+- With `--one-run-over`, a slow pack or a slow route has one timed run. These records carry no read of the check. The sentinels come from the planned times, so a round with no planned time over the limit has none. The summary then says that it has no read of the second run. Else it states the times of the sentinels ("One timed run for a slow stage" of `docs/JOINT-BENCH.md`).
+- The cost model plans two runs for each stage. A night with one run for the slow stages thus ends earlier than its plan, and its cost claim reads too high.
+
 A skipped gate is green only after a pass on the same commit. When the last nightly gate failed and main did not change, the plan of the memory probe fails at no heavy cost. A new commit or a rerun of the failed run ends it.
 
 ## The sensitivity
@@ -355,10 +402,10 @@ A skipped gate is green only after a pass on the same commit. When the last nigh
 - The groups of `JOINT_GROUPS` are the router, the lane mode (`none` without lanes) and the pack entry.
 - The response of a config is its mean score over the inputs where each config has a value. The race drops a config before it has each input, so only the shared inputs count. Thus the race gives no bias.
 - The index is the bias-corrected correlation ratio (`eps2`). A group with many levels gets a part of the noise in `eta2`, and `eps2` removes that part.
-- A bootstrap over the shared inputs gives the intervals, and the interval of the difference of each pair of groups.
+- A bootstrap over the shared inputs gives the intervals, and the interval of the difference of each pair of groups. It is `bootstrap` of `@mark1russell7/rigor-statistics`, with its linear quantile rule.
 - The configs are a sample of the space, not a full design. A group that the sample confounds with another group shares its index. The total indices need the design of Saltelli.
 
-The first night (L52) gives these values. The sample has 124 configs on 101 shared inputs, with 2000 draws.
+The first night (L52) gives these values. The sample has 124 configs on 101 shared inputs, with 2000 draws. An earlier bootstrap with another stream of draws gave these intervals, so a new table of the same state can differ in the last digit.
 
 | Group | Levels | `eps2` | 95% interval |
 |---|---|---|---|
@@ -568,6 +615,7 @@ The script writes `surrogate.json`, the record on one line, and `surrogate.md`, 
 | `skill` | The main line: the held-out skill inside the cells, as q10, median and q90 |
 | `inSampleSkill` | The in-sample skill of the same cells. The gap to `skill` is the overfit. |
 | `covered`, `share`, `withRows`, `eligible` | The guard lines: the covered cells, their share of the cells with rows, the cells with rows and the cells with 20 rows or more |
+| `total` | The count of all cells of the space, with the cells that have no rows. Records from before this field have none. |
 | `lambda`, `lambdaAtEdge` | The chosen penalty, and `true` when it is the smallest or the largest value of the list |
 
 A skill is `null` when no cell has 20 rows or more.
@@ -584,6 +632,8 @@ A skill is `null` when no cell has 20 rows or more.
 The record of the variant `blocks` on the state after the night 2026-11-02 has the held-out skill 0.141 (q10 -0.502, q90 0.432) and 141 covered cells. These are the values of the section "Folds by input and the wider λ list".
 
 The project site shows the trend in its section "Sweep coverage and efficacy maps". The page reads the file from the branch `sweep-data` when it opens. A change of the held-out median skill below 0.01 in one week is a flat week, and the site labels it as a finding to explain. `docs/SITE.md` tells the details.
+
+The space coverage is `covered` over `total`: the share of the whole space with a stated error. The site shows its change over the week next to the skill. It also gives the cause when the skill did not rise.
 
 ## The cost model
 
@@ -634,7 +684,7 @@ The rules of the claim:
 - A band has at least 3 ratios. With fewer, the claim reads "no history" and has no score.
 - Each miss states its side, high or low, for each night. A miss on one side is a bias that a change can repair.
 - The wall of a round is the first start to the last end of its jobs. The wall of a night is the sum of its rounds, so it does not count the jobs between two rounds. If the read of the jobs fails, the wall reads "not read" and has no score.
-- `PAST_ROUND_WALLS` gives the walls of 11-03 and 11-05, so that the wall has a band on the first nights.
+- A night with no wall in its record gives no ratio for the wall band.
 - The planned value of round 2 comes after the race. So the night claim is known in full only after the plan of round 2.
 - The night record keeps the facts of its budget (`budget`): the gate minutes, the gates that it read, a failed read and the fallback. The page shows a thin budget with a warning.
 
@@ -645,6 +695,17 @@ The limits of the claim, stated before the first scored night:
 - **A wider interval buys hits.** So each night reports the width and the hits together. The partner of the width is a control: the q10 to the q90 of real shard minutes with the plan ignored. The control held on 28 of 47, at a mean width of x4.43, with 16 low and 3 high.
 - **The control tests the fill, not the model.** The planner fills each shard to the target, so the plan varies little inside a night. On units, the Spearman correlation of plan cost and real time reads 0.84 to 0.92. The model ranks units well, and does not tell one shard's time.
 - **Three nights are few.** The back-test of the night claim holds on 2 of 3 nights for job minutes (931 to 1,219 against 1,125, 211 to 320 against 354, 69 to 169 against 108). The first of these has a history of 2 rounds, so it proves almost nothing. A pass on the next 3 nights is reported as read.
+
+The reading of the first 46 scored nights, from 2026-11-06 to 2026-12-21, with `costClaimScore` on the records of `sweep-data`:
+
+| Claim | In the interval | Low | High |
+|---|---|---|---|
+| Job minutes of the night | 36 of 46 (78%) | 3 | 7 |
+| Wall of the night | 34 of 46 (74%) | 4 | 8 |
+
+- The first 3 scored nights have a Brier score of 0.04 on the job minutes. Their shard scores are 0.229, 0.100 and 0.095. So the claim passes the line of 0.25 that the change set.
+- The claim of the job minutes holds at 78%, close to its p of 0.8. The misses are more on the high side, so a night takes longer than its plan more often than shorter.
+- The width of the shard interval is over the provisional cap x5 on 44 of the 46 nights, and it goes up to x31.5. The night is the claim to plan with. The shard interval is too wide to plan one shard.
 
 ## The settings of the repository
 

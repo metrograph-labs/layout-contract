@@ -243,11 +243,14 @@ importers:
         specifier: ^0.3.2
         version: 0.3.38(esbuild@0.28.2)
       '@mark1russell7/rigor-generators':
-        specifier: ^0.2.0
+        specifier: ^0.2.10
         version: 0.2.10
       '@mark1russell7/rigor-statistics':
         specifier: ^0.2.19
         version: 0.2.45
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.1.1
@@ -258,6 +261,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^5.0.3
         version: 5.1.2(vitest@5.1.2)
+      fast-check:
+        specifier: ^4.10.2
+        version: 4.11.0
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -270,6 +276,9 @@ importers:
       '@mark1russell7/collections':
         specifier: ^0.12.0
         version: 0.12.5
+      '@mark1russell7/optional':
+        specifier: ^1.6.0
+        version: 1.6.0
       '@mark1russell7/predicates':
         specifier: ^0.1.1
         version: 0.1.6
@@ -704,10 +713,6 @@ packages:
 
   '@mark1russell7/layout-contract@0.2.21':
     resolution: {integrity: sha512-Mls2V7uo5zGS6o5apBCJAKN3T4oZ3A2yuxUJUBzICDzIWT+YiIP+yOcBfVpjf22cPG5GMr+/abC7UJ4u4bXTlA==}
-    engines: {node: '>=22.12'}
-
-  '@mark1russell7/optional@1.5.1':
-    resolution: {integrity: sha512-UoxSaeYsIr1sf6KHFwdNZiweD9scysg0Gip5UD01qwcPjtQz+9q6sUahY0UESVJCljrhTQJTOQFT449VWVrXDQ==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/optional@1.6.0':
@@ -2124,7 +2129,7 @@ snapshots:
   '@mark1russell7/collections@0.12.4':
     dependencies:
       '@mark1russell7/algebra': 0.9.13
-      '@mark1russell7/optional': 1.5.1
+      '@mark1russell7/optional': 1.6.0
       '@mark1russell7/rigor-statistics': 0.2.45
     transitivePeerDependencies:
       - zod
@@ -2132,7 +2137,7 @@ snapshots:
   '@mark1russell7/collections@0.12.5':
     dependencies:
       '@mark1russell7/algebra': 0.9.13
-      '@mark1russell7/optional': 1.5.1
+      '@mark1russell7/optional': 1.6.0
       '@mark1russell7/rigor-statistics': 0.2.45
     transitivePeerDependencies:
       - zod
@@ -2169,8 +2174,6 @@ snapshots:
       - zod
 
   '@mark1russell7/layout-contract@0.2.21': {}
-
-  '@mark1russell7/optional@1.5.1': {}
 
   '@mark1russell7/optional@1.6.0': {}
 

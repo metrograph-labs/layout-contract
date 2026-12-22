@@ -1,6 +1,6 @@
 import { leaveOneSeedOut, type LayoutRecord } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
-import { analyze, bootstrap, hardOf, indexRecords, packOf, rankPacks, reportMarkdown, routerOfPair, throughCounts, type AnalysisInput } from "./analysis.ts";
+import { analyze, bootstrap, cellValues, hardOf, indexRecords, packOf, portfolioPick, rankPacks, reportMarkdown, routerOfPair, throughCounts, type AnalysisInput } from "./analysis.ts";
 
 /** This function makes a fake record of one pair on one input. */
 function rec(input: string, strategy: string, measures: Record<string, number>, options: { hard?: Record<string, number>; hash?: string; skipped?: string } = {}): LayoutRecord {
@@ -107,6 +107,16 @@ describe("analyze", () => {
     expect(r.skipped).toEqual({ "error: no": 1 });
     expect(r.pairs).toBe(4);
   });
+
+  it("refuses two records of one input and pair, in each order", () => {
+    const later = rec("p/s1", "a+r", { "joint.fill": 0.4, "pack.overflow.excessArea": 0.3 });
+    const message = "2 records or more of the pair a+r on the input p/s1";
+    expect(() => analyze([...records(), later], inputs, { resamples: 1 })).toThrow(message);
+    expect(() => analyze([later, ...records()], inputs, { resamples: 1 })).toThrow(RangeError);
+    expect(() => indexRecords([later, later])).toThrow(message);
+    // A skipped record holds no measures, so it does not count.
+    expect(() => indexRecords([later, rec("p/s1", "a+r", {}, { skipped: "error: no" })])).not.toThrow();
+  });
 });
 
 describe("the record count check and the subset headline", () => {
@@ -122,6 +132,29 @@ describe("the record count check and the subset headline", () => {
     expect(analyze(records(), inputs, { resamples: 50 }).count).toMatchObject({ recorded: 6, missing: [], ok: true });
   });
 
+  it("fails on the missing pairs of an input, and names them and each shard with missing pairs", () => {
+    const list = records().filter((r) => !(r.input === "q/s3" && r.strategy === "b+r"));
+    const shardEnds = { shards: 2, open: [{ shard: 1, reason: "deadline", pairsDone: 7, pairsMissing: 1 }] } as const;
+    const r = analyze(list, inputs, { resamples: 50, shardEnds });
+    expect(r.count).toMatchObject({ recorded: 6, missing: [], holes: [{ input: "q/s3", pair: "b+r" }], ok: false });
+    const md = reportMarkdown(r);
+    expect(md).toContain("| q/s3 | 1 | b+r |");
+    expect(md).toContain("| 1 | deadline | 7 | 1 |");
+    expect(analyze(list, inputs, { resamples: 50, allowPartial: true }).count.ok).toBe(true);
+    expect(reportMarkdown(analyze(records(), inputs, { resamples: 50 }))).not.toContain("missing pairs");
+  });
+
+  it("counts the check same twice over all records, also an excluded pack, and states it in the report", () => {
+    const r = analyze(records(), inputs, { resamples: 50 });
+    expect(r.sameTwice).toMatchObject({ twice: 18, differ: 0 });
+    expect(reportMarkdown(r)).toContain("Same twice: 18 records, 0 differ,");
+    // Flip: a record of an excluded pack with two different hashes still makes the check fail.
+    const list = records().map((x) => (x.strategy === "c+r" && x.input === "q/s2" ? { ...x, deterministic: false } : x));
+    const bad = analyze(list, inputs, { resamples: 50, excludePacks: ["c"] });
+    expect(bad.sameTwice).toMatchObject({ twice: 17, differ: 1, differs: [{ strategy: "c+r", input: "q/s2" }] });
+    expect(reportMarkdown(bad)).toContain("The check fails. The first pairs that differ: c+r on q/s2.");
+  });
+
   it("gives the headline cell on the subset next to the full headline cell", () => {
     const r = analyze(records(), inputs, { resamples: 50, subset: ["p/s1", "p/s2", "p/s3", "x/s1"] });
     expect(r.subset).toMatchObject({ ids: 4, inputs: 3 });
@@ -133,6 +166,35 @@ describe("the record count check and the subset headline", () => {
     expect(md).toContain("| all (6) | b+r |");
     expect(md).toContain("| subset (3) | a+r |");
     expect(analyze(records(), inputs, { resamples: 50 }).subset).toBeUndefined();
+  });
+});
+
+describe("the pick of a portfolio", () => {
+  // The excess of b+r ties with a+r, and the excess of c+r ties with b+r, but c+r is worse than a+r. A scan of pairs ends at c+r, off the floor.
+  const drift = (input: string): LayoutRecord[] => [
+    rec(input, "a+r", { "pack.overflow.excessArea": 0, "joint.fill": 0.5 }),
+    rec(input, "b+r", { "pack.overflow.excessArea": 0.004, "joint.fill": 0.6 }),
+    rec(input, "c+r", { "pack.overflow.excessArea": 0.008, "joint.fill": 0.7 }),
+  ];
+  const orders = [["a+r", "b+r", "c+r"], ["a+r", "c+r", "b+r"], ["b+r", "a+r", "c+r"], ["b+r", "c+r", "a+r"], ["c+r", "a+r", "b+r"], ["c+r", "b+r", "a+r"]];
+
+  it("gives the same pick on the floor for each order of the members", () => {
+    const cell = cellValues(indexRecords(drift("p/s1")), inputs.slice(0, 1), "all", 1.25);
+    expect([...cell.floor.get("p/s1")!].sort()).toEqual(["a+r", "b+r"]);
+    for (const members of orders) expect(portfolioPick(cell, "p/s1", members), members.join()).toBe("b+r");
+  });
+
+  it("gives no pick without a record, and leaves out a member without a record", () => {
+    const cell = cellValues(indexRecords(drift("p/s1")), inputs.slice(0, 2), "all", 1.25);
+    expect(portfolioPick(cell, "p/s2", ["a+r"])).toBeUndefined();
+    expect(portfolioPick(cell, "p/s1", ["none+r", "a+r"])).toBe("a+r");
+    expect(portfolioPick(cell, "p/s1", [])).toBeUndefined();
+  });
+
+  it("does not make a larger portfolio miss the floor of its smaller part", () => {
+    const report = analyze(inputs.flatMap((i) => drift(i.id)), inputs, { resamples: 50, baseline: "a+r" });
+    const cell = report.cells.find((c) => c.rule === "all" && c.cap === 1.25)!;
+    for (const p of cell.baseline!.portfolios) expect(p).toMatchObject({ misses: 0, score: expect.closeTo(0.6, 9) });
   });
 });
 
@@ -278,6 +340,36 @@ describe("the folds of a split file", () => {
     const ids = new Set(slice.map((i) => i.id));
     const list = records().filter((r) => ids.has(r.input));
     expect(analyze(list, slice, { resamples: 200, folds })).toEqual(analyze(list, slice, { resamples: 200 }));
+  });
+
+  it("gives no portfolio for inputs of one seed, in place of the first groups of the list", () => {
+    const slice = inputs.filter((i) => i.seed === 1);
+    const list = records().filter((r) => slice.some((i) => i.id === r.input));
+    for (const options of [{ folds }, {}]) {
+      const report = analyze(list, slice, { resamples: 50, baseline: ["a+r"], ...options });
+      for (const c of report.cells) {
+        for (const p of c.portfolios) {
+          expect(p.folds).toEqual([]);
+          expect(p.share).toMatchObject({ mean: Number.NaN, n: 0, open: true });
+        }
+        for (const p of c.baselines![0]!.portfolios) expect(p.gain).toMatchObject({ mean: Number.NaN, n: 0 });
+      }
+      const verdict = (id: string): unknown => report.predictions.find((p) => p.id === id);
+      expect(verdict("P3")).toMatchObject({ held: false, noRead: true });
+      expect(verdict("P3b")).toMatchObject({ held: false, noRead: true });
+      expect(verdict("P2")).not.toHaveProperty("noRead");
+      expect(reportMarkdown(report)).toContain("| P3 | no read |");
+    }
+    const v2 = analyze(list, slice, { resamples: 50, folds, predictions: "joint-v2" });
+    expect(v2.predictions.find((p) => p.id === "Q5")).toMatchObject({ held: false, noRead: true });
+  });
+
+  it("skips only the fold with no training input, and reads the gain on the inputs of the other folds", () => {
+    const one = { train: [1], heldOut: [2] };
+    const report = analyze(records(), inputs, { resamples: 50, baseline: ["a+r"], folds: [{ train: [9], heldOut: [1] }, one] });
+    expect(report).toEqual(analyze(records(), inputs, { resamples: 50, baseline: ["a+r"], folds: [one] }));
+    for (const c of report.cells) for (const p of c.baselines![0]!.portfolios) expect(p.gain.n).toBe(2);
+    expect(report.predictions.find((p) => p.id === "P3")).not.toHaveProperty("noRead");
   });
 
   it("uses the seeds of the folds, and lists the held-out seeds of a fold with more than one", () => {

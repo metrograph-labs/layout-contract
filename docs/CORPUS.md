@@ -112,6 +112,7 @@ The values of `shape` are `SHAPE_KIND_IDS` of `shapes.ts` (`L46`).
 | `rng` | The random factory. The default is `DEFAULT_RNG`, the `mulberry32` of `random.ts`. |
 | `rngSeed` | The function that gives the seed of the stream from the input seed and the full dimensions. The default gives the input seed. |
 | `familyBy` | The dimensions of the family key after the kind of the cell. A dimension with `when` is not permitted. The default is no dimension. |
+| `sizes` | The distribution of each size that the family draws: a list of `SizeDraw`. It is a statement about the generator. |
 | `hash` | The hash of an output after the registry removes the fields of `invalidates`. The default is `documentHash`. |
 | `generate` | The function `generate(seed, dims, context)` that gives the input or the board. |
 
@@ -124,7 +125,7 @@ The rules of the registry:
    The one exception is a dimension with `invalidates` at a value other than its default. The rules of `invalidates` tell the change.
 5. Without a version, `family(name)` gives the first version that the registry got, as `generator(name)` of `packing`.
 6. `cells(name, options)` gives the cells of a sweep, and `cellCount(name, options)` counts them with no list. The last dimension changes first.
-7. `boundaryCells(name)` gives the defaults and each end of each range. A dimension with `when` gets the first value of its `when` at each end. The other dimensions keep their defaults.
+7. `boundaryCells(name)` gives the defaults and each end of each range. A dimension with `when` gets the first supported value of its `when` at each end. The other dimensions keep their defaults.
 8. `rngOf(name)(seed, dims)` gives the stream of an input. A test of each family pins its first values.
 9. `cellOf(name, dims, version)` gives the `kind` `<name>@<version>` of `familyKind`, for example `rect-grid@2`. Thus the cells of two versions do not share a key.
    `generate`, `resolve`, `cellOf` and `rngOf` accept a cell of `cellOf` as `dims`. They ignore a `kind` of the family, and refuse another `kind`.
@@ -142,6 +143,21 @@ A `CorpusStep` changes an input after its base family, with the same seed. `comp
 - The composed family is `libm-dependent` when the base or a step is `libm-dependent`.
 - `EDGES_STEP` is the step `edges` of `edgeStep`. Its family part is `e-<edgeDensity>.<edgeShape>.<groups>.<ports>`. The value `random` of `hubBy` adds `.hub-random`. The step is `libm-dependent`, because the shape `hubs` uses `**`.
 - `EDGE_KEY_STEP` is the step `edge-key` of `edgeKeyStep`. It comes directly after `EDGES_STEP`, and it changes only `data.collection`. Its family part is `key-<edgeKey>`. The step is `exact`.
+
+## The distribution axis of the sizes
+
+Real sizes have heavy tails, and a uniform range has none. So each family states the distribution of its sizes, and one step gives a family other distributions.
+
+- A family that draws a size states it in `sizes`. A `SizeDraw` has the size (`width`, `height` or `radius`), its `min`, its `max` and a `DistributionSpec` of `@mark1russell7/rigor-generators`. `UNIFORM_DRAW` is the uniform distribution, as `beta(1, 1)`.
+- A dimension whose values name distributions states them in `distributions`: one `DistributionSpec` for each name. The dimension is an `enum`, and each key is one of its values.
+- `SIZE_SPREAD_STEP` is the step `size-spread`. Put it before `EDGES_STEP`. Its family part is `sz-<sizeSpread>.asp-<aspectSpread>`.
+- The dimension `sizeSpread` has the names of `SIZE_SPREADS`: two lognormal points, a Pareto point, a Zipf point, a beta point and a mixture. The total area of the boxes stays the same.
+- The dimension `aspectSpread` has the names of `ASPECT_SPREADS`: the width over the height of each box. The area of each box stays the same.
+- The value `none` of both dimensions keeps each box. `RECT_SCATTERED` and `CIRCLE_SCATTERED` have no new dimension, so their inputs keep their bytes.
+- A side stays in 60 % of the same side of the container. A circle stays a circle. A box with another shape causes a `RangeError`.
+- The step is `libm-dependent`, because its distributions use `Math.exp`, `Math.log` or `Math.pow`.
+
+The step `open-sizes` of `joint-v3` uses the same table and the same function `spreadBoxes`, with its own random streams. Its inputs do not change.
 
 ## The manifest of a corpus
 
@@ -172,17 +188,17 @@ The tests pin the writer to the bytes of 5 corpus files of `packing` in `test/fi
 The code path of the registry uses no API of Node: no `fs`, no `crypto` of Node and no `worker_threads`. The SHA-256 and the canonical form come from `@mark1russell7/rigor-generators`, which is plain code with no API of Node.
 
 - The test `browser safety` of `families.test.ts` reads the import closure of `families.ts` and of the package root. It finds no external import and no global of Node.
-- The joint test `families.test.ts` examines `families.ts`, `spacing.ts` and `pairwise.ts` of the joint package.
+- The joint test `families.test.ts` examines `families.ts` and `spacing.ts` of the joint package.
 - The minified bundle of the registry is approximately 18 KB, and approximately 8 KB with gzip. The bundle of the package root is approximately 59 KB.
 
 ## The joint corpus on the registry
 
-`jointRegistry(set)` of `packages/joint/src/families.ts` gives the families of a joint corpus. Each family is a generator of `packing`, then `EDGES_STEP`, then `SPACING_STEP` in `joint-v2`. The corpus `joint-v3` puts `OPEN_SIZES_STEP` before `EDGES_STEP`.
+`jointRegistry(set)` of `packages/joint/src/families.ts` gives the families of a joint corpus. Each family is a generator of `packing`, then `EDGES_STEP`, then `SPACING_STEP` in `joint-v2`. The corpora `joint-v3` and `joint-v4` put `OPEN_SIZES_STEP` before `EDGES_STEP`.
 
 - `packingFamily(gen)` gives a family for a generator of `packing`. It changes nothing in the output. When `packing` registers its own families, the joint package uses them, and the function goes.
 - `jointCorpus(set)` makes each input with `jointRegistry(set)`. The manifests `corpus/joint-v1/corpus.json` and `corpus/joint-v2/corpus.json` do not change, byte for byte. The manifest of `joint-v3` is new.
 - The joint test `families.test.ts` compares the registry with the path before `L45`, with each seed. It reads 19 specs of `joint-v1`, 20 specs of `joint-v2` and 25 specs of `joint-v3`. The manifest tests compare all the inputs.
-- The same test counts 285 inputs of `joint-v1`, 303 inputs of `joint-v2` and 414 inputs of `joint-v3`. The full sweep of the family `rect-grid` of `joint-v2` has 6123600 cells. The test counts them with no input.
+- The same test counts 285 inputs of `joint-v1`, 303 inputs of `joint-v2`, 420 inputs of `joint-v3` and 450 inputs of `joint-v4`. The full sweep of the family `rect-grid` of `joint-v2` has 6123600 cells. The test counts them with no input.
 - A `rect-grid` input of `joint-v2` with 1000 boxes and 4000 edges takes approximately 90 ms in Node on a loaded machine. It ran in one process after other inputs, so this time is not the cost of an input alone. A site makes such an input in the browser with no worker.
 
 ## The coverage
@@ -204,10 +220,11 @@ Each cell tells the family that reads the dimension in each engine. "Own" tells 
 | `edgeDensity` | none | own: `edgesPerNode` of the fixtures | `EDGES_STEP` |
 | `edgeShape` | none | own: the fixture kind | `EDGES_STEP` |
 | `ports` | none | own: `fixedPorts` of the fixtures | `EDGES_STEP` |
-| `edgeKey` | none | none at this time | `EDGE_KEY_STEP`, not in a set at this time |
+| `edgeKey` | none | the 3 values, in `joint-v3` | `EDGE_KEY_STEP`, directly after `EDGES_STEP` |
 | `hubBy` | none | none | `EDGES_STEP` |
 | `spacing` | none | none | `SPACING_STEP` of `joint-v2` |
-| `openSize` | none | none | `OPEN_SIZES_STEP` of `joint-v3` |
+| `openSize` | none | none | `OPEN_SIZES_STEP` of `joint-v3` and `joint-v4` |
+| `sizeSpread`, `aspectSpread` | none at this time | none at this time | `SIZE_SPREAD_STEP`, not in a set at this time |
 | `margin` | none: a knob of the site | none | through `spacing` |
 | `gap` | none: a knob of the site | own: `gap` of `hub-chain`, with a different meaning | through `spacing` |
 
@@ -218,7 +235,7 @@ Each cell tells the family that reads the dimension in each engine. "Own" tells 
 | `corpus-v1`, `xcheck-v1` and the portfolio sets | `packing` | The registrations of its 7 generators (`k73`), with `crossEngine`, and `RECT_SCATTERED` of the contract. The knobs `margin`, `gap`, `shape` and a log slider of `count` for its site. |
 | The screen sets (74 boards) | `highways` | The registrations of its 6 families. A new name for its fixture dimension `kind`, for example `layout`. Its own `documentHash`, with no number grid. |
 | The other sets of fixtures | `highways` | The same registrations, after the screen sets. |
-| `joint-v1`, `joint-v2` and `joint-v3` | `joint` | It uses the registry at this time, through the adapter `packingFamily`. It changes to the families of `packing` after `k73`. |
+| `joint-v1`, `joint-v2`, `joint-v3` and `joint-v4` | `joint` | It uses the registry at this time, through the adapter `packingFamily`. It changes to the families of `packing` after `k73`. |
 
 ### The owners of the families today
 

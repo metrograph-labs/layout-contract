@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { mulberry32, stepRandom, verdict, VERDICT_EXACT_MAX, type VerdictOptions, type VerdictRecord } from "./index.ts";
 
@@ -297,5 +298,104 @@ describe("verdict: the functions of rigor-statistics give the numbers of the ear
     // The screens test the two kinds of the permutation test.
     expect(drawn).toBeGreaterThan(0);
     expect(drawn).toBeLessThan(24);
+  });
+});
+
+describe("verdict: the signs of the two means", () => {
+  /** The records of a screen from its differences in grid steps. One side of each pair has the value 0, and the other side has the size of the difference over `scale`. */
+  const screen = (families: Record<string, readonly number[]>, scale: number): VerdictRecord[] =>
+    Object.entries(families).flatMap(([family, steps]) =>
+      steps.flatMap((d, seed) => {
+        const input = `set/${family}/s${seed}`;
+        return [
+          { strategy: "base", input, seed, measures: { [M]: Math.max(d, 0) / scale } },
+          { strategy: "cand", input, seed, measures: { [M]: Math.max(-d, 0) / scale } },
+        ];
+      }),
+    );
+
+  it("gives no verdict when the pooled mean is 0 only without the rounding of its sum", () => {
+    // 0.1 + 0.2 - 0.3 is 5.6e-17 in floats, and the stratified mean is -0.075.
+    const v = verdict(screen({ A: [100, 200], B: [-300] }, 1000), options());
+    expect(v.stratified.mean).toBeCloseTo(-0.075, 12);
+    expect(Math.abs(v.pooled.mean)).toBeLessThan(1e-15);
+    expect(v.label).toBe("no verdict");
+    expect(verdict(screen({ A: [100, 200], B: [-300] }, 1), options()).label).toBe("no verdict");
+  });
+
+  it("gives no side to a stratified mean that is 0 only without the rounding of its sum", () => {
+    const v = verdict(screen({ A: [100], B: [200], C: [-300], D: [100, 100, -100, -100] }, 1000), options());
+    expect(v.breadth.against).toBe(0);
+    expect(v.summary).toContain("the family mean is 0");
+  });
+
+  it("keeps the sign of a mean of one grid step at a large value", () => {
+    const records = recordsOf({ X: [0.001], Y: [0.001] }).map((r) => ({ ...r, measures: { [M]: r.measures[M]! + 1e9 } }));
+    const v = verdict(records, options());
+    expect(v.summary).toContain("better on the family mean");
+  });
+});
+
+describe("verdict: the laws for each screen", () => {
+  /** One pair of a screen: the values of the two sides in grid steps, from 0 to 2 units. */
+  const pair = fc.record({ a: fc.integer({ min: 0, max: 2000 }), b: fc.integer({ min: 0, max: 2000 }) });
+  /** A screen of 1 to 4 families with 1 to 5 seeds. A part of the screens has equal and opposite differences, so a mean can be 0. */
+  const free = fc.array(fc.array(pair, { minLength: 1, maxLength: 5 }), { minLength: 1, maxLength: 4 });
+  const balanced = free.map((screen) => [...screen, ...screen.map((list) => list.map((p) => ({ a: p.b, b: p.a })))]);
+  const screens = fc.oneof(free, balanced);
+  type Screen = readonly (readonly { readonly a: number; readonly b: number }[])[];
+  const recordsAt = (screen: Screen, scale: number): VerdictRecord[] =>
+    screen.flatMap((list, f) =>
+      list.flatMap((p, seed) => [
+        { strategy: "base", input: `set/F${f}/s${seed}`, seed, measures: { [M]: p.a / scale } },
+        { strategy: "cand", input: `set/F${f}/s${seed}`, seed, measures: { [M]: p.b / scale } },
+      ]),
+    );
+  const small = options({ runs: 60, draws: 60, exactMax: 6 });
+  const mirror = { better: "worse", worse: "better", "depends on the mix": "depends on the mix", "no verdict": "no verdict" } as const;
+
+  it("gives the negative of each mean and the mirror of the label after a swap of the sides", () => {
+    fc.assert(
+      fc.property(screens, (screen) => {
+        const records = recordsAt(screen, 1000);
+        const v = verdict(records, small);
+        const w = verdict(records, { ...small, a: "cand", b: "base" });
+        expect(w.label).toBe(mirror[v.label]);
+        expect(w.agree).toBe(v.agree);
+        expect(w.permutation).toEqual(v.permutation);
+        expect(w.breadth).toEqual(v.breadth);
+        expect(w.signTest).toEqual({ ...v.signTest, wins: v.signTest.losses, losses: v.signTest.wins });
+        for (const key of ["stratified", "pooled"] as const) {
+          expect(w[key].mean).toBeCloseTo(-v[key].mean, 12);
+          expect(w[key].lo).toBeCloseTo(-v[key].hi, 12);
+          expect(w[key].hi).toBeCloseTo(-v[key].lo, 12);
+        }
+        w.families.forEach((f, i) => expect(f.sign + v.families[i]!.sign).toBe(0));
+      }),
+    );
+  });
+
+  it("gives the same result for each order of the records", () => {
+    const shuffled = screens.chain((screen) => {
+      const records = recordsAt(screen, 1000);
+      return fc.record({ records: fc.constant(records), order: fc.shuffledSubarray(records, { minLength: records.length, maxLength: records.length }) });
+    });
+    fc.assert(
+      fc.property(shuffled, ({ records, order }) => {
+        expect(verdict(order, small)).toEqual(verdict(records, small));
+      }),
+    );
+  });
+
+  // The family signs are not in this law: `compareMeasure` puts each family mean on the grid of `RECORD_EPS`, so a part of a step can be a tie in units only.
+  it("gives the same label for whole grid steps and for the same values in units", () => {
+    fc.assert(
+      fc.property(screens, (screen) => {
+        const steps = verdict(recordsAt(screen, 1), { ...small, tie: 1 });
+        const units = verdict(recordsAt(screen, 1000), { ...small, tie: 0.001 });
+        expect(units.label).toBe(steps.label);
+        expect(units.agree).toBe(steps.agree);
+      }),
+    );
   });
 });

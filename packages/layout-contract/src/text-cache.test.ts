@@ -134,6 +134,7 @@ describe("createTextLayoutCache: two different options do not share an entry", (
     charset: { text: "aaaa", a: { sizing: "bound", charset: createTextCharset("a") }, b: { sizing: "bound", charset: createTextCharset("a", { pairMargin: 0.5 }) } },
     justify: { text: "aaa aaa aaa aaa a", a: { wrapWidth: 100, breaker: "total-fit", justify: { stretch: 0.5, shrink: 1 / 3 } }, b: { wrapWidth: 100, breaker: "total-fit", justify: { stretch: 1, shrink: 1 / 3 } } },
     hyphenate: { text: WORDS, a: { wrapWidth: 60, hyphenate: () => [] }, b: { wrapWidth: 60, hyphenate: () => [2] } },
+    direction: { text: "abc.", a: { direction: "ltr" }, b: { direction: "rtl" } },
   };
 
   for (const [field, { text, a, b }] of Object.entries(CASES)) {
@@ -168,7 +169,7 @@ describe("createTextLayoutCache: two different options do not share an entry", (
       ["x", { font: "a", lineHeight: 16, maxLines: 5 }, "x", { font: "a", lineHeight: 16, maxChars: 5 }],
       ["x", { font: "a", lineHeight: 16, minWidth: 5 }, "x", { font: "a", lineHeight: 16, padding: 5 }],
       // Zero and negative zero: `Object.is` shows the difference in the result.
-      ["long text", { font: "a", lineHeight: 16, wrapWidth: 0 }, "long text", { font: "a", lineHeight: 16, wrapWidth: -0 }],
+      ["long text", { font: "a", lineHeight: 16, padding: 0 }, "long text", { font: "a", lineHeight: 16, padding: -0 }],
     ];
     for (const [t1, o1, t2, o2] of pairs) {
       const cache = createTextLayoutCache();

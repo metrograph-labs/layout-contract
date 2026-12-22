@@ -1,7 +1,7 @@
 // The section "Sweep coverage": the trend of the coverage surrogate, read from the branch `sweep-data` when the page opens.
 // The build does not read the branch, so the page reads it at runtime. A failed read shows a link to the data.
 import { LOST_METHOD_NOTE, nightDue, nightVerdict } from "@layout-contract/joint/browser";
-import { chainLine, checkSweepIndex, epochStarts, type CostClaimFacts, type CostFacts, dayOf, FLAT_WEEK, mainLine, parseTrend, type StepFacts, type StepMove, type StepRouteFacts, type SweepIndex, type TrendRecord, WEEK_DAYS, type WeekView, weekView } from "./coverage.ts";
+import { chainLine, checkSweepIndex, type CoverageWeek, coverageWeek, epochStarts, spaceCoverage, type SpaceCoverage, type CostClaimFacts, type CostFacts, dayOf, FLAT_WEEK, mainLine, parseTrend, type StepFacts, type StepMove, type StepRouteFacts, type SweepIndex, type TrendRecord, WEEK_DAYS, type WeekView, weekView } from "./coverage.ts";
 import { esc, pct } from "./ui.ts";
 
 const REPO = "https://github.com/metrograph-labs/layout-contract";
@@ -57,9 +57,12 @@ export async function loadSweep(get: Fetch): Promise<SweepState> {
     const file = parseTrend(await trend.text());
     const line = mainLine(file.records.filter((r) => r.epoch === index.latest));
     const from = index.entry.step?.from;
-    const prior = await priorLine(get, from, init);
-    const chained = await weekLine(get, index.chain, [line, ...(from !== undefined && from === index.chain[1] ? [prior] : [])], init);
-    return { kind: "ready", index, line, prior, weekLine: chained, bad: file.bad, week: weekView(chained) };
+    // A failed read of the epoch before the step is no failure of the section. The chain of the week view ends there, because a gap in the middle gives a wrong change.
+    const prior = await priorLine(get, from, init).catch(() => undefined);
+    const inChain = from !== undefined && from === index.chain[1];
+    const chain = inChain && prior === undefined ? index.chain.slice(0, 1) : index.chain;
+    const chained = await weekLine(get, chain, [line, ...(inChain && prior !== undefined ? [prior] : [])], init);
+    return { kind: "ready", index, line, prior: prior ?? [], weekLine: chained, bad: file.bad, week: weekView(chained) };
   } catch (error) {
     return { kind: "failed", message: error instanceof Error ? error.message : String(error) };
   }
@@ -85,7 +88,7 @@ async function weekLine(get: Fetch, chain: readonly string[], have: readonly (re
   return chainLine(lines);
 }
 
-/** This function reads the line of the epoch before the step. With no such line the charts show only the latest epoch, so a failure here is no failure of the section. */
+/** This function reads the line of an older epoch. An HTTP error gives no records. A read that the network cuts rejects, and each caller decides what the page shows then. */
 async function priorLine(get: Fetch, epoch: string | undefined, init: Parameters<Fetch>[1]): Promise<readonly TrendRecord[]> {
   if (epoch === undefined) return [];
   const res = await get(`${SWEEP_RAW}/epochs/${segment(epoch)}/surrogate-trend.jsonl`, init);
@@ -312,12 +315,39 @@ export function guardChart(line: readonly TrendRecord[], width: number, stepsAt:
 const tile = (label: string, value: string, hint: string): string =>
   `<div class="tile"><div class="tile-label">${esc(label)}</div><div class="tile-value">${value}</div><div class="tile-hint">${hint}</div></div>`;
 
-function tiles(r: TrendRecord): string {
+const grouped = (v: number): string => v.toLocaleString("en");
+/** This function gives a count with its sign, for example `+133`. */
+const signedCount = (v: number): string => `${v > 0 ? "+" : ""}${grouped(v)}`;
+/** This function gives a share of the whole space with 1 decimal, because the first shares are only a few percent. */
+const spaceShare = (share: number): string => `${(100 * share).toFixed(1)}%`;
+/** This function gives the covered cells of a night, with their share of the whole space when the record states the space. */
+const spaceText = (c: SpaceCoverage): string => (c.total === null || c.share === null ? grouped(c.covered) : `${grouped(c.covered)} (${spaceShare(c.share)} of the space)`);
+
+/** The words of each cause of a skill that did not rise (`CoverageWeek`). */
+const CAUSE_TEXT: Readonly<Record<NonNullable<CoverageWeek["cause"]>, string>> = {
+  "new-engines": "The engines changed in this week, so the sweep started its counts again.",
+  "no-rows": "The sweep added no rows, so the fit has no new data.",
+  wider: "The sweep covered new cells, and the skill is a median over all of them. So the model is wider, and it is not better inside one cell.",
+  "same-cells": "The sweep added rows, but no new covered cell. More rows of the same cells do not make the model better.",
+};
+
+/** This function gives the line on the coverage of the whole space over the week, and the cause of a skill that did not rise. */
+export function coverageNote(week: WeekView, line: readonly TrendRecord[]): string {
+  const c = coverageWeek(week, line);
+  if (c === null) return "";
+  const [badge, word] = c.covered > 0 ? ["good", "Coverage up"] : ["warn", c.covered === 0 ? "Coverage flat" : "Coverage down"];
+  const cause = c.cause === null ? "" : ` <strong>Why the skill did not rise:</strong> ${CAUSE_TEXT[c.cause]}`;
+  return `<p class="week-note"><span class="badge ${badge}">${word}</span> The covered cells went from ${spaceText(c.prior)} to ${spaceText(c.latest)}: ${signedCount(c.covered)}. The cells with rows changed by ${signedCount(c.withRows)}, and the rows by ${signedCount(c.rows)}.${cause}</p>`;
+}
+
+function tiles(r: TrendRecord, line: readonly TrendRecord[]): string {
+  const space = spaceCoverage(r, line);
   const gap = r.skill && r.inSampleSkill ? r.inSampleSkill.median - r.skill.median : null;
   return `<div class="tiles trend-tiles">
     ${tile("Held-out median skill", r.skill ? f3(r.skill.median) : "none", r.skill ? `q10 ${f3(r.skill.q10)} to q90 ${f3(r.skill.q90)}, over ${r.eligible} cells` : "No cell has 20 rows or more")}
     ${tile("Overfit gap", gap === null ? "none" : f3(gap), r.inSampleSkill ? `In-sample median ${f3(r.inSampleSkill.median)} minus held-out` : "No in-sample skill")}
     ${tile("Covered share", pct(r.share), `${r.covered} of ${r.withRows} cells with rows`)}
+    ${space.share === null || space.total === null ? "" : tile("Share of the whole space", spaceShare(space.share), `${grouped(space.covered)} of ${grouped(space.total)} cells`)}
     ${tile("λ (penalty)", `${esc(r.lambda)}${r.lambdaAtEdge ? ` <span class="badge warn">at the edge</span>` : ""}`, r.lambdaAtEdge ? "The smallest or largest value of the list" : "Inside the list of the fit")}
     ${tile("Rows", r.rows.toLocaleString("en"), "One config on one input, with a score")}
     ${tile("Configs", r.configs.toLocaleString("en"), `With ${r.withRows} cells with rows`)}
@@ -439,7 +469,8 @@ export function sweepHtml(state: SweepState, width: number = START_WIDTH, now: D
     <p class="dataline"><span class="badge">L52</span> Data of ${source}, night ${esc(latest.night)} · <a href="${runUrl(latest.run)}">CI run ${esc(latest.run)}</a> · epoch <code>${esc(index.latest)}</code> · ${line.length} trend ${line.length === 1 ? "record" : "records"} in ${index.entry.nights} ${index.entry.nights === 1 ? "night" : "nights"}</p>
     ${night}
     ${weekNote(week)}
-    ${tiles(latest)}
+    ${coverageNote(week, joined)}
+    ${tiles(latest, joined)}
     <div class="two trend-charts">
       <figure class="chart"><figcaption>Skill inside the cells, each night</figcaption>
         <div class="legend"><span class="item"><span class="key s1"></span>Held-out median</span><span class="item"><span class="key band"></span>q10 to q90</span><span class="item"><span class="key s2"></span>In-sample median</span></div>

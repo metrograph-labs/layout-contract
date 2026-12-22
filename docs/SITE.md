@@ -34,22 +34,38 @@ The data folder has these files:
 | Path | Schema | What it holds |
 |---|---|---|
 | `data/joint/<run>.json` | `site-joint/1` | One result of the joint benchmark, from the `report.json` of the CI run `<run>`. |
+| `data/response/<run>.json` | `site-response/1` | The record of the response explorer, from the `response.json` of the same report, with the facts of its sample. |
 | `data/spaces/<engine>.json` | `site-space/1` | The strategy space of an engine, with its source and its date. |
 | `data/examples/<name>.json` | `site-space/1` | An example space. The site labels it as an example. |
 | `data/news.json` | `site-news/1` | The news, from the newest item to the oldest. |
+| `data/joint-exact.json` | `joint-exact/1` | The exact reference on small inputs, from `packages/joint/scripts/exact-reference.ts`. |
 | `data/stamps.json` | `data-stamp/1` | The runs of each measured page, with their dates and engine versions, and a run in flight. |
 
 The time `at` of `kpi.json` is the date of the oldest pair that the page shows, and the age of the data reads it (L132). The page shows the newest full run, and each short run of its date or later. The date of a pair is the date of the newest shown run that has it. So a short run refreshes only its own pairs, and old pairs do not read as new. The measure `pairs-shown` counts the shown pairs, with the date of the median pair. The measure `pairs-in-run` counts the newest cover run, with the date of that run. When no run is a cover run, it counts the newest full run. The measures `packers-measured` and `routers-on-compare` count each run with the versions of `packing` and `highways` of that run. Thus a run of some pairs of the cover adds its strategies. The date of such a count is the oldest of the newest dates of its names. So a default run after a cover run does not lower the coverage, and a new date does not make old coverage look new.
+
+A run can have rows of a packer and no result of it, because the run skipped each of its inputs. Such a packer does not count in `packers-measured`. The function `skippedPacks` of `src/data.ts` finds it: all its pairs are in one output group of different routers, with the score 0 on each input. The compare page gives it the tag "no input in the newest run". A list below the packers gives the reason and the last result.
+
+The packers `hole-degree`, `circle-quasi-physical` and `exact-strip` have no input in `joint-v2`, and the weekly run uses `joint-v2`. A short run on `joint-v3` at the engines of the weekly run gives them a result. Start the workflow with `corpus` set to `joint-v3`, `pair-budget` set to `5`, and these `pairs`:
+
+```text
+exact-strip+corners,exact-strip+portfolio,hole-degree+corners,hole-degree+portfolio,circle-quasi-physical+corners,circle-quasi-physical+portfolio
+```
+
+Then add its data file with `--short on` and `--corpus joint-v3`. The tag changes to "result on joint-v3", and the count includes the three packers.
 
 The measure `coverage-shown` of `kpi.json` is 1 when the page shows a week view with its engine steps, and 0 when it does not. The build reads `sweep-data` at its start, as the page does, and the daily build reads it again. Its time is the latest night of the trend. A failed read gives a warning and no measure.
 
 The measure `engines-current` of `kpi.json` counts the engines of the newest run that have the newest stable version on npm. The measure `engine-releases-behind-<engine>` counts the stable versions after the run. The build reads npm, and the daily build reads it again, so these numbers fall when an engine has a release. This limit is stricter than the freshness gate, on purpose. If npm does not answer, the file has no such measures, and each stamped page says that the gap is unknown. So the reading ages, and the KPI rules see it. A scheduled build stops when the last deploy also has no read of npm.
 
+The measure `engines-current-at-start` counts the engines that were at most 1 minor version behind npm at the start of the newest run. Its time is the start of the run, and a later release does not change it. It reads only runs that started on 2026-11-17 or later. An earlier run gives no measure, and no other value takes its place. The page shows the same count beside the count of minor versions between each engine and npm at the build. It also says that it does not know if those versions change the result, because a count of versions is not a size of error.
+
 The measure `routers-on-compare` counts the routers with a row in the newest joint run. Each one is a router or highway entry of the registry of the pinned `highways`. A router in a list of the site with no row does not count, because a list is not a comparison. A row of a router outside the registry, for example a member form of the portfolio, does not count. The measure `routers-keyed` gives the count of these registry entries, so a reader sees the count beside its denominator. The other families of the registry are parts of a router, so neither measure counts them.
+
+The compare page shows the same counts below its routers, for the packers and the routers. It gives the count of pairs of the cover run, and each denominator from the registry of the pinned engine. It also gives the engine versions of the run and of the site. A strategy with no row in the run is in a list with its reason. `src/run-counts.ts` makes these counts at build time from the same names as `kpi-sources.json`.
 
 The measure `space-configs-<engine>` of `kpi.json` counts the configs of the stored space of an engine in `data/spaces/` (L148). It is the count `base` of `spaceSize` with 3 levels of each numeric param, so it has no meta option. The measure `space-configs-product` counts the pairs of the two spaces. Its time is the date of the older file. A new release of an engine changes the count only after `scripts/engine-spaces.ts` writes the new space.
 
-A run changes `data/stamps.json`. Set `inFlight` when a run starts on newer engines. Move the run to `runs` in the pull request of its data file. The `runs` of a page name only the newest joint run, because the figures of the page come from it. An older result shows its own date in the list of results. The build stops when the stamp does not agree with the newest joint run. The Pages workflow runs the freshness gate on this file at each build and each morning. The limits are 14 days of age, and 1 minor version behind npm at the start of the run. A run in flight for more than 14 days fails the gate, also when it is complete. So move it to `runs`, or remove it.
+A run changes `data/stamps.json`. Set `inFlight` when a run starts on newer engines. Move the run to `runs` in the pull request of its data file. While a run is in flight, a test refuses another version of `packing` or `highways` in the joint benchmark (`inFlightFaults`). So a raise of an engine lands between two runs. The `runs` of a page name only the newest joint run, because the figures of the page come from it. An older result shows its own date in the list of results. The build stops when the stamp does not agree with the newest joint run. The Pages workflow runs the freshness gate on this file at each build and each morning. The age limit is the field `limit` (14 days), or a newer run in flight. The engine limit is 1 minor version behind npm at the start of the run. A run in flight for more than 14 days fails the gate, also when it is complete. So move it to `runs`, remove it, or put a resume run in its place in `inFlight`. The text `reason` of the limit states its arithmetic: 7 days between two starts, 2 days for the run, and 5 days for a repeat.
 
 `src/data.ts` holds the formats and their checks:
 
@@ -75,6 +91,35 @@ The files are in the checkout of the build only. The next weekly run carries fro
 
 The joint bench starts each Monday at 04:14 UTC (L160). The scheduled run is a carry run from the newest run of `data/stamps.json`, with the cover and a pair budget of 5. Give the input `weekly` to a manual run for the same run. The stamps of the measured pages have an age limit of 14 days, and the freshness gate reads this schedule against the limit.
 
+#### The run after a release of an engine
+
+An engine is current when its newest release has a run in 3 days. The weekly run alone does not give that. So the workflow `release-run.yml` reads npm each day, and it starts the same carry run after a release. The probes of the carry leave only the pairs whose output changed, so a release that changes few strategies gives a short run.
+
+The rule is in `src/release-run.ts`, and `scripts/release-run.ts` reads its facts. A run starts when each of these facts is true:
+
+- The newest release of an engine is in the lock file of main. A run measures the engines of the lock file.
+- No data file has the release, and no run ended with success after the release came into the lock file.
+- No full run is active, and no full run started in the last 24 hours. So 4 releases in 2 days give at most 2 runs.
+
+A run that failed also counts for the 24 hours. The next day gives the release a second try. The script prints the state of each engine, and it gives a warning for a release with no run after 3 days. A failed read of npm stops the script.
+
+The home page states the newest run that measured each of its records, next to the age of the data. A carry and a short run do not move that date.
+
+#### The check of the weekly run
+
+The freshness gate reads only `data/stamps.json`. It does not see a weekly run that ended without success until the age limit passes. On 2026-11-18, GitHub cancelled one shard of the weekly run of 2026-11-16 after 184 minutes. The job limit did not stop the shard, and the other 63 shards and the job `analyze` passed. The run thus ended as cancelled, and its data did not go to the site. The gate went red 4 days later.
+
+The workflow `weekly-check.yml` reads the runs of Joint bench on main from GitHub. It starts when a run of Joint bench on main ends, on a push that changes the stamps, and each day. The rule is in `src/weekly-check.ts`, and `scripts/weekly-check.ts` starts it. The check fails in these cases:
+
+- The run in flight or the newest scheduled run ended without success. The message names each shard that ended badly. It also tells if the job `analyze` passed, because then the report of the run can still give the site data.
+- A shard of one of these runs ended badly before the end of the run.
+- The run in flight is not one of the 20 newest runs of Joint bench on main.
+- The run in flight ended with success more than 3 days ago, and its stamp is still in `inFlight`. Until 3 days, the check gives a warning.
+
+A later scheduled or manual run that ended with success replaces a failed scheduled run. The check gives a warning when no scheduled or manual run started in 9 days.
+
+#### The data file of a result
+
 The steps below are for a manual run. The records of a run are CI artifacts, and the repository does not keep them. Thus each result adds one compact file, made from the `report.json` of the run.
 
 1. Download the report of the run: `gh run download <run> -R metrograph-labs/layout-contract -n joint-report -D <dir>`. A later analysis of the records of `<run>` keeps its report as the artifact `joint-report-of-<run>` of the later run.
@@ -85,6 +130,8 @@ The steps below are for a manual run. The records of a run are CI artifacts, and
    ```
 
 3. Commit `packages/site/data/joint/<run>.json`. The site shows the newest result first, and a list gives the other results. Give `--cover on` for a cover run. The site marks that result and tells that its floors do not compare with older runs. Give `--short on` for a short run of some chosen pairs (the workflow input `pairs`). The site marks it, and opens on the newest full run. A short run is not a cover run, so the script refuses both flags on one file. Until a cover run is in `data/joint/`, each covered entry has the tag "waiting for the first cover run". The next build removes the tag when that file lands.
+
+The option `--response <dir>/response.json` also writes `data/response/<run>.json`, the record of the response explorer. `bench.mjs analyze` puts `response.json` beside `report.json`. Keep only the newest file, because each file has approximately 5 MB.
 
 A run that kept records of an earlier run (a carry, L147) gives three more options:
 
@@ -133,6 +180,8 @@ The week view compares the latest record with the newest record of at least `WEE
 
 Each engine release starts a new epoch, and an epoch is often shorter than a week. So the week view reads across epochs (L52). The index gives a chain of the epochs through `step.from`, newest first, with at most `MAX_CHAIN` (8) epochs. The page reads back along the chain until the line covers a week, or until the chain ends. A failed read of an older epoch gives a shorter line, not a failed section.
 
+The week view also has a line on the coverage of the whole space. It gives the covered cells over all cells of the space, at the two nights. When the skill did not rise, the line gives the cause from the counts (`coverageWeek`). The cause is new engines, no new rows, new covered cells, or more rows of the same cells.
+
 The charts draw this line, with a mark at each engine step. When the two nights of the week are in different epochs, the note gives the move of the skill at each step. It also gives the sum of these moves, and the part of the change inside the epochs. Each step fits the surrogate on new data, so only the part inside the epochs is a change of the sweep.
 
 The items L35 and L36 add the efficacy maps below the trend. Until then, that part shows no data.
@@ -160,19 +209,30 @@ The Vite plugin `jointCatalog` makes the module `virtual:joint-catalog` at build
 |---|---|
 | The packers | `strategies`, `composites` and `shapeStrategies` of `@mark1russell7/packing`. The entries are `PACK_ENTRIES` of `@layout-contract/joint`. Each other strategy gets one entry. |
 | The routers | `listStrategies(STRATEGIES, "router")` of `@mark1russell7/highways`, the highway strategies of `HIGHWAY_ROUTERS`, then `portfolio`. They are `ROUTERS` of the joint benchmark. The list then has the open routers of `OPEN_ROUTERS`. The benchmark does not race those routers, and only the playground uses them. |
-| The options of a router | The field `schema` of each strategy, with `optionDefaults`. `portfolio` has no schema, so the site makes one from `PORTFOLIO_RULES`, `PORTFOLIO_CAPS`, `PORTFOLIO_KS_API` and `PORTFOLIO_HASHES`. |
-| The options of a packer | The field `defaults` of each strategy. `packing` declares no schema, so the site makes a range from each default and tags it "site range". `PACK_EXTRAS` in `src/engines.ts` lists the options without a default. |
+| The options of a router | The field `schema` of each strategy, with `optionDefaults`. An option with no declaration stops the build. The strategy catalog of `highways` takes the place of this list after its release. |
+| The options of a packer | The strategy catalog of `packing` (`@mark1russell7/packing/strategy-catalog`): the line of each strategy, and the range, the default and the text of each option. An option without a default starts on "default", so the engine keeps its own rule. `PACK_SPACE_OPTIONS` and `packSpace` give the members, the conditions, and the names of the tables of `select`, `portfolio`, `restarts` and `side-anchors`. |
 | The joint pairs | `laneEntries()` and `iterEntries()` of `@layout-contract/joint`: 18 lane pairs and 18 iteration pairs. They are the named configs of `JOINT_SPACE` after the pairs of the product. |
 | The joint options | `laneSpace()` of `@layout-contract/joint`. |
 | The inputs | `jointCorpus("joint-v2")`. The build compares each hash with the committed manifest. |
 
-The spaces come from `packSpace` and `routeSpace` when an engine exports them. Until then, the site makes the two spaces from the lists.
+The site makes the two spaces from the lists, with one option for each strategy and each router. A record names a strategy and its options, so the forms do too.
+
+The forms do not use the stages of `packSpace` and `routeSpace`. `routeSpace` of `highways` 0.20.0 has no point for 15 of the 164 routers of the page, and `portfolio` is one of them.
 
 The joint space is `jointSpace(pack, route)` of `@layout-contract/joint`, the function that also makes `JOINT_SPACE`. Thus the site and the benchmark have one joint space. Its named pairs are each pack entry of the site with each router of `ROUTERS`, then the joint pairs. The playground gives the current counts.
 
 The worker gives the joint pairs to `pairRuns` as `lanes` and `iterate`. For a lane choice of the playground, `configRun` gives the lane entry or the iteration entry.
 
 The test `src/completeness.test.ts` fails when a strategy, a router or an option has no place on the pages.
+
+## The response explorer
+
+The page `response.html` mounts the explorer of `site-pages` on the newest file of `data/response/`. A visitor chooses a measure, varies one or two dimensions, and sees the points, the fit and the held-out error.
+
+- The page states the sample, the run and the versions of the engines above the explorer.
+- The build examines each file, and a bad file stops the build. The limit of a file is 6 million characters.
+- Only this page loads the file. The other pages have a link to the page, and the link comes with the first file.
+- The first view shows the fill over the packers on one spec, because each packer of the sample ran on that spec.
 
 ## Local commands
 

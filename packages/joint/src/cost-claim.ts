@@ -1,7 +1,7 @@
 // The cost claim of a sweep night (roadmap item L111, `docs/SWEEP.md`, "The cost claim").
 // The claim is an interval from past nights of the same cost model. The whole night comes first, because a plan decides by the night. The shards come second.
 import { brier, quantileSorted } from "@mark1russell7/rigor-statistics";
-import { jobSpan, type GateJobTime } from "./memory-gate.ts";
+import { jobSpan, NO_GATE_TODAY, type GateJobTime } from "./memory-gate.ts";
 import { shardWallMinutes } from "./shard-stop.ts";
 
 /**
@@ -16,17 +16,6 @@ export const COST_CAP_NOTE = "The cap of the width is provisional, and it was ch
 
 /** The count of the runners of a round of the sweep. */
 export const SWEEP_LANES = 3;
-
-/**
- * The real wall minutes of the rounds of the nights before the night record had a wall. Each value is the first start to the last end of the jobs of the round.
- * The nights leave the history after 5 nights of the model, and this table then has no effect.
- */
-export const PAST_ROUND_WALLS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
-  // Run 41573500756.
-  "2026-11-03": { "1": 179, "2": 6 },
-  // Run 41962938304.
-  "2026-11-05": { "1": 31, "2": 17 },
-};
 
 /** One shard of a night, as the night record keeps it. */
 export interface CostShard {
@@ -131,9 +120,9 @@ export function costBand(ratios: readonly number[]): CostBand | null {
 
 /**
  * This function gives the history of the night `date`: only nights before it, and only shards of the model `model`.
- * A stopped shard counts with the planned minutes of the units that it ran. A wall comes from the night record, or from `PAST_ROUND_WALLS`.
+ * A stopped shard counts with the planned minutes of the units that it ran. A night with no wall in its record gives no ratio for the wall band.
  */
-export function costHistory(nights: readonly CostNight[], model: string, date: string, walls: Readonly<Record<string, Readonly<Record<string, number>>>> = PAST_ROUND_WALLS): CostHistory {
+export function costHistory(nights: readonly CostNight[], model: string, date: string): CostHistory {
   const prior = nights
     .filter((n) => n.date < date && n.shards.some((s) => s.costModel === model))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
@@ -153,7 +142,7 @@ export function costHistory(nights: readonly CostNight[], model: string, date: s
       const real = inRound.reduce((sum, s) => sum + s.real, 0);
       if (!(planned > 0)) continue;
       if (real > 0) roundRatios.push(real / planned);
-      const wall = night.wall?.rounds[String(round)] ?? walls[night.date]?.[String(round)];
+      const wall = night.wall?.rounds[String(round)];
       if (wall !== undefined && wall > 0) wallRatios.push(wall / plannedWall(Math.max(...inRound.map((s) => s.planned)), planned));
     }
   }
@@ -234,8 +223,9 @@ export interface BudgetFacts {
 
 /** This function gives the sentences of the budget of a night. A thin budget states what it lacks. */
 export function budgetLine(budget: BudgetFacts): string {
-  // A gate that already ran on this commit does not run again, so the plan holds no time for it.
-  const read = budget.gateMinutes === 0 ? "The gate already ran on this commit, so the budget holds no time for it." : `The budget of the gate is ${budget.gateMinutes} minutes, from ${budget.runsRead} ${budget.runsRead === 1 ? "gate" : "gates"}.`;
+  // A gate that already ran on this commit does not run again, and the gate is weekly. In both cases, the plan holds no time for it.
+  const none = budget.estimate === NO_GATE_TODAY ? "The memory gate does not run after this night, because it runs only on a Sunday (UTC). Thus the budget holds no time for it." : "The gate already ran on this commit, so the budget holds no time for it.";
+  const read = budget.gateMinutes === 0 ? none : `The budget of the gate is ${budget.gateMinutes} minutes, from ${budget.runsRead} ${budget.runsRead === 1 ? "gate" : "gates"}.`;
   const failed = budget.failedRead === null ? "" : ` The read of ${budget.failedRead} failed after 4 tries, so the budget uses only the runs that it read.`;
   const fallback = budget.fallback ? " The estimate is the fallback, because no gate has job times." : "";
   return `${read}${failed}${fallback}`;

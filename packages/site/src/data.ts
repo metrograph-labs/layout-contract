@@ -1,6 +1,8 @@
 // The formats of the data files of the site (`docs/SITE.md`), and their checks.
 // The Vite config and the tests use the checks. Thus a bad data file stops the build.
 
+import { checkExactReference } from "./exact-reference.ts";
+
 /** The schema of a joint benchmark file in `data/joint/`. */
 export const JOINT_SCHEMA = "site-joint/1";
 /** The schema of a strategy-space file in `data/spaces/` or `data/examples/`. */
@@ -87,6 +89,8 @@ export interface CellView {
 export interface Prediction {
   readonly id: string;
   readonly held: boolean;
+  /** The value is `true` when the run has no value for the prediction. */
+  readonly noRead?: true;
   readonly detail: string;
 }
 
@@ -402,6 +406,7 @@ export function checkDataFile(path: string, text: string): Problems {
   }
   if (path.startsWith("spaces/") || path.startsWith("examples/")) return checkSpaceFile(value);
   if (path === "news.json") return checkNews(value);
+  if (path === "joint-exact.json") return checkExactReference(value);
   if (path === "stamps.json") return isObj(value) && value["schema"] === "data-stamp/1" ? [] : ["the file does not have the schema data-stamp/1"];
   return [`the path ${path} is not a known data file`];
 }
@@ -431,6 +436,11 @@ export function shownRuns(files: readonly JointData[]): JointData[] {
   return [full, ...files.filter((file) => file.short === true && file.run !== full.run && file.date >= full.date)];
 }
 
+/** This function gives the newest run that measured each of its records: not a short run, and not a carry. It gives undefined when each run is one of them. */
+export function lastMeasured(files: readonly JointData[]): JointData | undefined {
+  return latestJoint(files.filter((file) => file.short !== true && file.carry === undefined));
+}
+
 /** The age of the data that the page shows. It has the dates of the oldest pair and of the median pair, and the count of the pairs. */
 export interface ShownAge {
   readonly oldest: string;
@@ -453,4 +463,28 @@ export function shownAge(files: readonly JointData[]): ShownAge | undefined {
   const dates = [...newest.values()].sort();
   if (dates.length === 0) return undefined;
   return { oldest: dates[0]!, median: dates[Math.floor((dates.length - 1) / 2)]!, pairs: dates.length };
+}
+
+/** This function tells what a view has of one packer: no pair of it, only skipped pairs, or a result. */
+function packerInView(view: CellView, id: string): "none" | "skipped" | "ran" {
+  const rows = view.ranking.filter((row) => row.members.some((pair) => pair.split("+")[0] === id));
+  const row = rows[0];
+  if (row === undefined) return "none";
+  const routers = new Set(row.members.map((pair) => pair.split("+")[1]));
+  return rows.length === 1 && row.misses === view.inputs && row.score === 0 && routers.size > 1 ? "skipped" : "ran";
+}
+
+/**
+ * This function gives the packers that have rows in the run, but no result: the run skipped each of their inputs.
+ * The ranking puts the pairs with the same output on each input in one group, and a skip is an output too.
+ * Thus all the pairs of such a packer are in one group of different routers, which misses each input with the score 0.
+ * A packer that ran and missed each input is not in the list, because its routers gave different outputs.
+ */
+export function skippedPacks(run: JointData): string[] {
+  return run.stress.byPacker
+    .map((packer) => packer.id)
+    .filter((id) => {
+      const seen = [run.headline, run.stress].map((view) => packerInView(view, id));
+      return seen.includes("skipped") && !seen.includes("ran");
+    });
 }

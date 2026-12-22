@@ -1,5 +1,6 @@
 import type { Tolerance } from "./tolerance.ts";
 import type { LayoutInput } from "./input.ts";
+import type { StageTrace } from "./output.ts";
 import { isShapeKind, shapeKindsOf, type ShapeKind } from "./shapes.ts";
 
 /** The stage of a record: the packer, the router, or both together. */
@@ -55,6 +56,12 @@ export interface LayoutRecord {
   readonly budgetMs?: number;
   /** The lower limit of the time of a pair that a stop ended, in milliseconds. This time is censored, so a mean does not read it. */
   readonly msAtLeast?: number;
+  /** The bytes that one more pass allocates, after the timed repeats of the pair. Only a run that asks for the memory has it. */
+  readonly allocBytes?: number;
+  /** The times of a second checkout on the same pair, in the same process. Only a run with a baseline arm has it. */
+  readonly baseline?: RecordBaseline;
+  /** The facts of the layout that a control or a composite chose, for example the member and its width. */
+  readonly choice?: Readonly<Record<string, string | number>>;
   /** The pairs that caused a skip, for example the pairs over budget that stopped the larger inputs of a strategy. */
   readonly because?: readonly string[];
   /**
@@ -62,6 +69,11 @@ export interface LayoutRecord {
    * The packer hashes its placements by the order of the ids. The router hashes its routes by the order of the edge ids.
    */
   readonly outputHash?: string;
+  /**
+   * The facts of each stage of the strategy, in the order of the run. The trace of a `PackOutput` has the same form.
+   * A move count of a stage is the measure `move.<name>`, and `exercised` reads it (`docs/PROMOTION.md`).
+   */
+  readonly trace?: readonly StageTrace[];
   /** The facts of the computer of the run. */
   readonly env?: RunEnv;
   /** The reason when the strategy did not run, for example an input over its `maxNodes`. Then the record has no measures. */
@@ -73,6 +85,23 @@ export interface LayoutRecord {
    * The measures, the hashes and the times stay the values of the versions of `carried.from`.
    */
   readonly carried?: Carried;
+}
+
+/**
+ * The baseline arm of a record: the times of another commit of the engine on the same input.
+ * The timed repeats of the two arms alternate, so a drift of the computer cancels in `ratio`.
+ */
+export interface RecordBaseline {
+  /** The commit of the baseline. */
+  readonly commit: string;
+  /** The median of `msRuns` of the baseline, in milliseconds. */
+  readonly ms: number;
+  /** The time of each timed repeat of the baseline, in milliseconds. */
+  readonly msRuns: readonly number[];
+  /** The median over the repeats of the time of the record over the time of the baseline. A value below 1 is faster than the baseline. */
+  readonly ratio: number;
+  /** The value is `true` when the two arms give the same output. Only then does `ratio` compare the same work. */
+  readonly sameOutput: boolean;
 }
 
 /**
@@ -158,19 +187,42 @@ const isFields = (v: unknown): v is Fields => typeof v === "object" && v !== nul
 
 const STAGES: readonly string[] = ["pack", "route", "joint"];
 const RECORD_STRINGS = ["step", "strategy", "corpus", "input", "inputHash", "set"] as const;
-const RECORD_NUMBERS = ["seed", "nodes", "edges", "ms"] as const;
+/** The number fields of a record, each with its rule. A number that is not finite is not a good value. */
+const RECORD_NUMBERS: readonly (readonly [string, (n: number) => boolean, string])[] = [
+  ["seed", (n) => Number.isInteger(n), "a whole number"],
+  ["nodes", (n) => Number.isInteger(n) && n >= 0, "a count"],
+  ["edges", (n) => Number.isInteger(n) && n >= 0, "a count"],
+  ["ms", (n) => Number.isFinite(n) && n >= 0, "a finite number of 0 or more"],
+];
 const RECORD_OPTIONAL_STRINGS = ["prediction", "outputHash", "skipped", "commit"] as const;
-const RECORD_OPTIONAL_NUMBERS = ["budgetMs", "msAtLeast", "hardRule"] as const;
+const RECORD_OPTIONAL_NUMBERS: readonly (readonly [string, (n: number) => boolean, string])[] = [
+  ["budgetMs", (n) => Number.isFinite(n) && n >= 0, "a finite number of 0 or more"],
+  ["msAtLeast", (n) => Number.isFinite(n) && n >= 0, "a finite number of 0 or more"],
+  ["hardRule", (n) => Number.isInteger(n) && n >= 1, "a whole number of 1 or more"],
+];
 const ENV_STRINGS = ["node", "os", "arch", "runner", "cpu"] as const;
 const ENV_OPTIONAL_STRINGS = ["mode", "context"] as const;
 
-/** This function adds a problem for each value of a map that is not a number. */
-function numberMap(out: string[], v: unknown, name: string): void {
+/** This function tells if a value is a number that is not `NaN` and not infinite. */
+const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/** This function adds a problem for a field that is not a number, or that is a number outside its rule. */
+function numberProblem(out: string[], key: string, value: unknown, ok: (n: number) => boolean, what: string): void {
+  if (typeof value !== "number") out.push(`${key} is not a number`);
+  else if (!ok(value)) out.push(`${key} is not ${what}`);
+}
+
+/** This function adds a problem for each value of a map that is not a finite number. A count of a rule break is also 0 or more, with `counts`. */
+function numberMap(out: string[], v: unknown, name: string, counts = false): void {
   if (!isFields(v)) {
     out.push(`${name} is not an object`);
     return;
   }
-  for (const [key, n] of Object.entries(v)) if (typeof n !== "number") out.push(`${name}.${key} is not a number`);
+  for (const [key, n] of Object.entries(v)) {
+    if (typeof n !== "number") out.push(`${name}.${key} is not a number`);
+    else if (!Number.isFinite(n)) out.push(`${name}.${key} is not a finite number`);
+    else if (counts && n < 0) out.push(`${name}.${key} is below 0`);
+  }
 }
 
 /** This function tells if a value is an object whose values are strings. */
@@ -206,12 +258,44 @@ function carriedProblems(carried: unknown): string[] {
   return out;
 }
 
+/** This function tells if a value is a finite number that is 0 or more. */
+const isAmount = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
+
+/** This function gives the problems of the field `baseline` of a record. */
+function baselineProblems(baseline: unknown): string[] {
+  if (!isFields(baseline)) return ["baseline is not an object"];
+  const out: string[] = [];
+  if (typeof baseline["commit"] !== "string" || baseline["commit"] === "") out.push("baseline.commit is not a commit");
+  for (const key of ["ms", "ratio"] as const) if (!isAmount(baseline[key])) out.push(`baseline.${key} is not a number of 0 or more`);
+  const runs = baseline["msRuns"];
+  if (!Array.isArray(runs) || runs.length === 0 || !runs.every(isAmount)) out.push("baseline.msRuns is not a list of numbers");
+  if (typeof baseline["sameOutput"] !== "boolean") out.push("baseline.sameOutput is not a boolean");
+  return out;
+}
+
+/** This function gives the problems of the field `trace` of a record. */
+function traceProblems(trace: unknown): string[] {
+  if (!Array.isArray(trace)) return ["trace is not a list"];
+  const out: string[] = [];
+  trace.forEach((stage: unknown, i) => {
+    if (!isFields(stage)) {
+      out.push(`trace[${i}] is not an object`);
+      return;
+    }
+    if (typeof stage["id"] !== "string") out.push(`trace[${i}].id is not a string`);
+    if (stage["ms"] !== undefined && typeof stage["ms"] !== "number") out.push(`trace[${i}].ms is not a number`);
+    if (stage["measures"] !== undefined) numberMap(out, stage["measures"], `trace[${i}].measures`);
+  });
+  return out;
+}
+
 /** This function gives the problems of the field `env` of a record. */
 function envProblems(env: unknown): string[] {
   if (!isFields(env)) return ["env is not an object"];
   const out: string[] = [];
   for (const key of ENV_STRINGS) if (typeof env[key] !== "string") out.push(`env.${key} is not a string`);
   if (typeof env["cpus"] !== "number") out.push("env.cpus is not a number");
+  else if (!Number.isInteger(env["cpus"]) || env["cpus"] < 1) out.push("env.cpus is not a count of 1 or more");
   for (const key of ENV_OPTIONAL_STRINGS) if (env[key] !== undefined && typeof env[key] !== "string") out.push(`env.${key} is not a string`);
   return out;
 }
@@ -236,20 +320,26 @@ export function checkLayoutRecord(value: unknown): string[] {
   if (v["schema"] !== "layout-record/1") out.push("schema is not layout-record/1");
   if (typeof v["stage"] !== "string" || !STAGES.includes(v["stage"])) out.push("stage is not pack, route or joint");
   for (const key of RECORD_STRINGS) if (typeof v[key] !== "string") out.push(`${key} is not a string`);
-  for (const key of RECORD_NUMBERS) if (typeof v[key] !== "number") out.push(`${key} is not a number`);
+  for (const [key, ok, what] of RECORD_NUMBERS) numberProblem(out, key, v[key], ok, what);
   for (const key of RECORD_OPTIONAL_STRINGS) if (v[key] !== undefined && typeof v[key] !== "string") out.push(`${key} is not a string`);
   if (!isFields(v["options"])) out.push("options is not an object");
   numberMap(out, v["measures"], "measures");
-  numberMap(out, v["hard"], "hard");
+  numberMap(out, v["hard"], "hard", true);
   if (v["tolerance"] !== undefined) numberMap(out, v["tolerance"], "tolerance");
   const shapes = v["shapes"];
   if (shapes !== undefined && (!Array.isArray(shapes) || !shapes.every(isShapeKind))) out.push("shapes is not a list of shape kinds");
   const msRuns = v["msRuns"];
   if (msRuns !== undefined && (!Array.isArray(msRuns) || !msRuns.every((n) => typeof n === "number"))) out.push("msRuns is not a list of numbers");
+  else if (Array.isArray(msRuns) && !msRuns.every((n) => isFiniteNumber(n) && n >= 0)) out.push("msRuns is not a list of finite numbers of 0 or more");
   if (v["oneRun"] !== undefined && typeof v["oneRun"] !== "boolean") out.push("oneRun is not a boolean");
-  for (const key of RECORD_OPTIONAL_NUMBERS) if (v[key] !== undefined && typeof v[key] !== "number") out.push(`${key} is not a number`);
+  for (const [key, ok, what] of RECORD_OPTIONAL_NUMBERS) if (v[key] !== undefined) numberProblem(out, key, v[key], ok, what);
   const because = v["because"];
   if (because !== undefined && (!Array.isArray(because) || !because.every((s) => typeof s === "string"))) out.push("because is not a list of strings");
+  if (v["allocBytes"] !== undefined && !isAmount(v["allocBytes"])) out.push("allocBytes is not a number of 0 or more");
+  if (v["baseline"] !== undefined) out.push(...baselineProblems(v["baseline"]));
+  const choice = v["choice"];
+  if (choice !== undefined && (!isFields(choice) || !Object.values(choice).every((x) => typeof x === "string" || typeof x === "number"))) out.push("choice is not a map of strings and numbers");
+  if (v["trace"] !== undefined) out.push(...traceProblems(v["trace"]));
   if (v["env"] !== undefined) out.push(...envProblems(v["env"]));
   if (v["carried"] !== undefined) {
     out.push(...carriedProblems(v["carried"]));

@@ -100,6 +100,22 @@ describe("promoteConfigs", () => {
     expect(row.passed).toBe(true);
   });
 
+  it("does not pass a config with a hard break on an input where the incumbent has none", () => {
+    // The incumbent also misses the floor there by its excess area, so its score is 0 too, and the score does not show the break.
+    const at = INPUTS[0]!.id;
+    const made = [...records, ...INPUTS.map((input) => record("clean", input, 0.1))].map((r) => {
+      if (r.input !== at) return r;
+      if (r.strategy === incumbent) return { ...r, measures: { ...r.measures, "pack.overflow.excessArea": 0.02 } };
+      return r.strategy === rows[0]!.id ? { ...r, hard: { ...r.hard, "pack.no-overlap": 1 } } : r;
+    });
+    const report = promoteConfigs(made, INPUTS, rows, incumbent);
+    const row = report.rows[0]!;
+    expect(row).toMatchObject({ incomplete: 0, overAa: true, worseGuards: [], unreadGuards: [], hardBreaks: [at] });
+    expect(row.compare?.better).toBe(true);
+    expect(row.passed).toBe(false);
+    expect(promoteMarkdown(report)).toContain("| More breaks |");
+  });
+
   it("gives the changes in the units of a reader", () => {
     const row = promoteConfigs(records, INPUTS, rows, incumbent).rows[0]!;
     expect(row.units.find((u) => u.id === "crossings")?.change).toBeCloseTo(-30);
@@ -126,6 +142,36 @@ describe("promoteConfigs", () => {
 
   it("does not pass a config with no gain", () => {
     expect(promoteConfigs(records, INPUTS, rows, incumbent).rows[1]!.passed).toBe(false);
+  });
+
+  it("counts each pair of seeds of the A/A spread and gives the seeds of the inputs", () => {
+    const report = promoteConfigs(records, INPUTS, rows, incumbent);
+    expect(report.aa.pairs).toBe(10);
+    expect(report.seeds).toEqual(PROMOTE_SEEDS);
+  });
+
+  it("passes no config on one seed, because the A/A spread has no pair", () => {
+    const one = INPUTS.filter((i) => i.seed === 7);
+    const report = promoteConfigs(records, one, rows, incumbent);
+    expect(report.seeds).toEqual([7]);
+    expect(report.aa).toMatchObject({ pairs: 0, score: 0 });
+    expect(report.rows[0]!.compare?.mean).toBeGreaterThan(0);
+    expect(report.rows[0]!.overAa).toBe(false);
+    expect(report.passed).toEqual([]);
+    expect(promoteMarkdown(report)).toContain("over 0 of 10 pairs of seeds. That is no read");
+  });
+
+  it("counts no pair for a seed on which the incumbent lost each record", () => {
+    const lost = records.filter((r) => !(r.strategy === incumbent && r.seed === 11));
+    const report = promoteConfigs(lost, INPUTS, rows, incumbent);
+    expect(report.aa.pairs).toBe(6);
+    expect(report.rows[0]!.overAa).toBe(false);
+  });
+
+  it("refuses an input with a seed outside the test", () => {
+    const old = { ...INPUTS[0]!, id: "joint-v2/rect-grid.f0.n0/s1", seed: 1 };
+    expect(() => promoteConfigs(records, [...INPUTS, old], rows, incumbent)).toThrow(RangeError);
+    expect(() => promoteConfigs(records, [...INPUTS, old], rows, incumbent)).toThrow("have the seeds 1.");
   });
 
   it("gives a line of text for each config", () => {

@@ -2,17 +2,20 @@
 //
 //   pnpm --filter @layout-contract/site run data:joint -- <report.json> --run <id> --date <YYYY-MM-DD> --item <id>
 //        --versions highways=<v>,packing=<v> [--corpus <set>] [--cover on] [--short on]
+//        [--response <response.json>]
 //        [--carry <carry.json> --measured-run <id> --measured-date <YYYY-MM-DD>]
 //
 // It writes packages/site/data/joint/<run>.json, and it fails when the result does not pass checkJoint.
 // The corpus is joint-v2 by default. Each new result adds one file. The site shows the newest result that is not short, and it marks a cover run.
 // Give --short on for a run of some chosen pairs (the workflow input pairs, L132). Such a run refreshes only its own pairs.
+// Give --response with the response.json of the same report to write packages/site/data/response/<run>.json too, the record of the explorer.
 // Give --carry for a run that kept records of an earlier run (L147), with the id and the date of that run. The page shows both dates.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkJoint } from "../src/data.ts";
 import { jointData } from "../src/joint-data.ts";
+import { responseFile } from "../src/response-data.ts";
 
 const args = process.argv.slice(2).filter((a) => a !== "--");
 const flags = new Map();
@@ -71,8 +74,26 @@ const data = jointData(report, {
 const problems = checkJoint(data);
 if (problems.length > 0) fail(`the result is not good: ${problems.join("; ")}`);
 
+// The response file comes first. A bad file stops the script before it writes a result.
+const responsePath = flags.get("response");
+let response;
+if (responsePath !== undefined) {
+  try {
+    response = responseFile(JSON.parse(readFileSync(responsePath, "utf8")), { run: data.run, date: data.date, versions: data.versions });
+  } catch (error) {
+    fail(`${responsePath}: ${error.message}`);
+  }
+}
+
 const out = join(dirname(fileURLToPath(import.meta.url)), "..", "data", "joint", `${data.run}.json`);
 mkdirSync(dirname(out), { recursive: true });
 const text = `${JSON.stringify(data, null, 1)}\n`;
 writeFileSync(out, text);
 console.log(`joint-data: wrote data/joint/${data.run}.json (${Math.round(text.length / 1024)} KB).`);
+if (response !== undefined) {
+  const file = join(dirname(out), "..", "response", `${data.run}.json`);
+  mkdirSync(dirname(file), { recursive: true });
+  const body = JSON.stringify(response);
+  writeFileSync(file, body);
+  console.log(`joint-data: wrote data/response/${data.run}.json (${Math.round(body.length / 1024)} KB).`);
+}

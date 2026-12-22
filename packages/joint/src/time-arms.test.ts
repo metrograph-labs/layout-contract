@@ -109,8 +109,28 @@ describe("the time verdict of the joint bench (L84)", () => {
     expect(result.trimmed).toBe(2 * 20);
     expect(result.rounds).toEqual({ min: 19, max: 19 });
     expect(result.jobs).toEqual(["0", "2", "3", "4"]);
-    expect(result.outcome).toBe("faster");
+    // The plan has 5 jobs, so the missing job is part of the verdict. The pooled records alone still read faster.
+    expect(result.outcome).toBe("cannot decide");
+    expect(result.pooledOutcome).toBe("faster");
+    expect(jointTimeVerdict(jobs, { timeMargin: JOINT_TIME.timeMargin }).outcome).toBe("faster");
     expect(jointTimeVerdict(bench("complete", 0.7), JOINT_TIME).trimmed).toBe(0);
+  });
+
+  it("compares the jobs with the plan: a missing job and a job outside the plan give cannot decide", () => {
+    const full = jointTimeVerdict(bench("plan", 0.7), JOINT_TIME);
+    expect([full.outcome, full.missingJobs, full.unplannedJobs]).toEqual(["faster", [], []]);
+    expect(full.derivation.join(" ")).toContain("The plan has 5 jobs, and each job gave its records.");
+    const three = jointTimeVerdict(bench("plan", 0.7).filter((j) => !["2", "4"].includes(j.job)), JOINT_TIME);
+    expect([three.outcome, three.decided, three.missingJobs, three.unplannedJobs]).toEqual(["cannot decide", false, ["2", "4"], []]);
+    expect(three.reason).toBe("The run has not all jobs of the plan: no records from the jobs 2, 4.");
+    const extra = jointTimeVerdict(bench("plan", 0.7, 20, 5, 6), JOINT_TIME);
+    expect([extra.outcome, extra.missingJobs, extra.unplannedJobs]).toEqual(["cannot decide", [], ["5"]]);
+    expect(extra.reason).toBe("The run has not all jobs of the plan: the jobs 5 are not in the plan.");
+    expect(timeMarkdown(three)).toContain("cannot decide");
+    // A job with an empty list of records is a missing job too.
+    const empty = bench("plan", 0.7).map((j) => (j.job === "3" ? { ...j, records: [] } : j));
+    expect(jointTimeVerdict(empty, JOINT_TIME).missingJobs).toEqual(["3"]);
+    expect(jointTimeVerdict(empty, JOINT_TIME).outcome).toBe("cannot decide");
   });
 
   it("gives pooledVerdict the records of each job, its skipped cases and the margin", () => {

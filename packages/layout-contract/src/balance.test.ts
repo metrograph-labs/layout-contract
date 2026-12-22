@@ -19,6 +19,45 @@ describe("nearestGaps", () => {
     }
   });
 
+  it("gives the gaps of a scan of all pairs on columns, rows, one wide box, equal boxes and overlaps", () => {
+    const r = mulberry32(11);
+    const brute = (boxes: Rect[]): number[] => boxes.map((a, i) => Math.min(...boxes.filter((_, j) => j !== i).map((b) => distance(a, b))));
+    const layouts: Rect[][] = [];
+    for (let t = 0; t < 60; t++) {
+      const n = 2 + Math.floor(r() * 40);
+      // A column: the same x, so the distance on x alone never grows.
+      layouts.push(Array.from({ length: n }, () => ({ x: 10, y: r() * 500, w: 5 + r() * 20, h: 1 + r() * 10 })));
+      // A row, with the same y.
+      layouts.push(Array.from({ length: n }, () => ({ x: r() * 500, y: 10, w: 1 + r() * 10, h: 5 + r() * 20 })));
+      // Small boxes and one box that is wider than the layout, at a random place.
+      const small = Array.from({ length: n }, () => ({ x: r() * 200, y: r() * 200, w: 1 + r() * 8, h: 1 + r() * 8 }));
+      small.splice(Math.floor(r() * n), 0, { x: -5000, y: r() * 200, w: 10_000, h: 3 });
+      layouts.push(small);
+      // Boxes on a grid of whole numbers, with equal boxes, touches and overlaps.
+      layouts.push(Array.from({ length: n }, () => ({ x: Math.floor(r() * 6) * 5, y: Math.floor(r() * 6) * 5, w: 5, h: 5 })));
+    }
+    for (const boxes of layouts) expect(nearestGaps(boxes)).toEqual(brute(boxes));
+  });
+
+  it("gives Infinity for fewer than 2 boxes, and 0 for two equal boxes", () => {
+    expect(nearestGaps([])).toEqual([]);
+    expect(nearestGaps([{ x: 0, y: 0, w: 1, h: 1 }])).toEqual([Infinity]);
+    expect(nearestGaps([{ x: 0, y: 0, w: 1, h: 1 }, { x: 0, y: 0, w: 1, h: 1 }])).toEqual([0, 0]);
+  });
+
+  // A scan of all pairs of 30000 boxes takes about 4.5e8 distances, which is many seconds. The tree takes a few milliseconds, so the limit of the test has a wide margin.
+  it("does not measure each pair of boxes for a column of boxes, a row of boxes and a layout with one wide box", { timeout: 4000 }, () => {
+    const n = 30_000;
+    const column = Array.from({ length: n }, (_, i) => ({ x: 0, y: i * 12, w: 10, h: 10 }));
+    expect(nearestGaps(column).every((g) => g === 2)).toBe(true);
+    const row = Array.from({ length: n }, (_, i) => ({ x: i * 12, y: 0, w: 10, h: 10 }));
+    expect(nearestGaps(row).every((g) => g === 2)).toBe(true);
+    const wide = [{ x: -1e7, y: -50, w: 2e7, h: 10 }, ...Array.from({ length: n }, (_, i) => ({ x: (i % 200) * 12, y: Math.floor(i / 200) * 12, w: 10, h: 10 }))];
+    const gaps = nearestGaps(wide);
+    expect(gaps[0]).toBe(40);
+    expect(gaps.slice(1).every((g) => g === 2)).toBe(true);
+  });
+
   it("finds a nearest box that is only to the left", () => {
     // The box c has its nearest box a to the left. b touches a, so a and b stop their scans early.
     const boxes = [

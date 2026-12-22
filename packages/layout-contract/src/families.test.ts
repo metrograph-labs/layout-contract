@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { familyOf } from "./corpus.ts";
+import { DEFAULT_FAMILY_BY, familyOf } from "./corpus.ts";
 import { edgeKeyStep, edgeStep } from "./edges.ts";
 import {
   composeFamily,
   CORPUS_DIMENSIONS,
   createFamilyRegistry,
-  DEFAULT_FAMILY_BY,
   DEFAULT_RNG,
   dimensionAt,
   dimensionSupports,
@@ -284,13 +284,13 @@ describe("composeFamily", () => {
 const NODE_IMPORT = /^(node:|fs$|path$|os$|crypto$|worker_threads$|child_process$|module$|url$)/;
 const NODE_GLOBAL = /\b(process\.|Buffer\.|require\(|__dirname|__filename)/;
 /** The runtime dependencies of the package. Each one is the home of an area in the map of homes. The test examines its build too. */
-const RUNTIME_DEPENDENCIES = ["@mark1russell7/collections", "@mark1russell7/predicates", "@mark1russell7/rigor-generators", "@mark1russell7/rigor-statistics", "@mark1russell7/strategy-space", "@mark1russell7/typeset"];
+const RUNTIME_DEPENDENCIES = ["@mark1russell7/collections", "@mark1russell7/optional", "@mark1russell7/predicates", "@mark1russell7/rigor-generators", "@mark1russell7/rigor-statistics", "@mark1russell7/strategy-space", "@mark1russell7/typeset"];
 /**
  * The packages that the builds of the runtime dependencies import, and that the package itself does not import.
  * Each one is the home of an area in the map of homes. The test examines its build too.
- * `@mark1russell7/collections` imports `@mark1russell7/algebra` and `@mark1russell7/optional`. The grid walk imports `@mark1russell7/collections`, so it is a runtime dependency.
+ * `@mark1russell7/collections` imports `@mark1russell7/algebra`. The grid walk imports `@mark1russell7/collections`, so it is a runtime dependency.
  */
-const TRANSITIVE_DEPENDENCIES = ["@mark1russell7/algebra", "@mark1russell7/optional"];
+const TRANSITIVE_DEPENDENCIES = ["@mark1russell7/algebra"];
 
 /** This function gives the local files of the import closure of a module, and the external imports. */
 function closure(entry: URL): { files: string[]; external: string[] } {
@@ -350,7 +350,7 @@ describe("browser safety", () => {
       const { files, external } = closure(new URL(entry, import.meta.url));
       expect(files.length).toBeGreaterThan(3);
       expect(external.filter((s) => NODE_IMPORT.test(s)), entry).toEqual([]);
-      expect(external.filter((s) => !RUNTIME_DEPENDENCIES.includes(s)), entry).toEqual([]);
+      expect(external.filter((s) => !RUNTIME_DEPENDENCIES.includes(packageOf(s))), entry).toEqual([]);
       for (const f of files) {
         const code = readFileSync(new URL(f), "utf8").replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "");
         expect(NODE_GLOBAL.test(code), f).toBe(false);
@@ -363,7 +363,9 @@ describe("browser safety", () => {
     expect(Object.keys(pkg.dependencies ?? {})).toEqual(RUNTIME_DEPENDENCIES);
     const require = createRequire(import.meta.url);
     const seen = new Set<string>();
-    for (const dep of RUNTIME_DEPENDENCIES) examineBuild(dep, require, seen);
+    // The package imports some entries of a dependency by their subpath, for example `@mark1russell7/optional/read`.
+    const { external } = closure(new URL("./index.ts", import.meta.url));
+    for (const dep of new Set([...RUNTIME_DEPENDENCIES, ...external])) examineBuild(dep, require, seen);
     expect(seen.size).toBeGreaterThanOrEqual(RUNTIME_DEPENDENCIES.length);
   });
 
@@ -520,6 +522,23 @@ describe("the supported values of a dimension", () => {
     expect(ends).not.toContain(32);
   });
 
+  /** The family `cut` with a dimension that is active for the shapes of `shapes`. Only the shape `rect` is supported. */
+  const deepFamily = (shapes: readonly string[]): CorpusFamily<KnownInput> => ({
+    ...knobFamily(),
+    dimensions: [...knobFamily().dimensions, ownerDimension("depth", { kind: "int", min: 0, max: 10, default: 5, when: { param: "shape", in: shapes }, meaning: "The depth of a cut.", engines: ["test"] })],
+  });
+
+  it("takes the first supported value of a when in boundaryCells", () => {
+    const cells = createFamilyRegistry([deepFamily(["circle", "rect"])]).boundaryCells("cut");
+    expect(cells.map((c) => c["shape"])).toEqual(cells.map(() => "rect"));
+    expect(cells.map((c) => c["depth"])).toEqual(expect.arrayContaining([0, 5, 10]));
+  });
+
+  it("refuses a when with no supported value, because its dimension is never active", () => {
+    expect(() => createFamilyRegistry([deepFamily(["circle", "polygon"])])).toThrow(/the when of "depth" has no supported value of "shape", so the dimension is never active/);
+    expect(() => createFamilyRegistry([deepFamily(["star"])])).toThrow(/the when of "depth" has a value that "shape" does not have/);
+  });
+
   it("refuses a bad supported list or range, and a default or a level outside it", () => {
     expect(() => sharedDimension("shape", { supported: [] })).toThrow(/an empty list/);
     expect(() => sharedDimension("shape", { supported: ["star"] })).toThrow(/a supported value of "shape" is bad/);
@@ -636,5 +655,77 @@ describe("the precision of a dimension (L57)", () => {
     expect(ownerDimension("depth", { kind: "real", min: 0, max: 1, default: 0, meaning: "A test.", engines: ["test"], precision: 2 }).precision).toBe(2);
     const bad: CorpusFamily<KnownInput> = { ...knobFamily(), dimensions: [{ ...CORPUS_DIMENSIONS["margin"]!, precision: "3" as never }] };
     expect(() => createFamilyRegistry([bad])).toThrow(/the precision of "margin" is "3"/);
+  });
+});
+
+describe("the laws of a family for each list of dimensions", () => {
+  const VALUES = ["a", "b", "c", "d"];
+  /** The plan of one dimension: its kind, its supported part and the `when` on an earlier dimension. */
+  const plan = fc.record({
+    kind: fc.constantFrom("enum", "int", "bool" as const),
+    supported: fc.option(fc.subarray(VALUES, { minLength: 1 }), { nil: undefined }),
+    ends: fc.tuple(fc.integer({ min: 0, max: 9 }), fc.integer({ min: 0, max: 9 })),
+    span: fc.boolean(),
+    when: fc.option(fc.record({ at: fc.nat(), values: fc.shuffledSubarray(VALUES, { minLength: 1 }) }), { nil: undefined }),
+  });
+  type Plan = typeof plan extends fc.Arbitrary<infer T> ? T : never;
+  /** This function gives the dimensions of the plans. A `when` names an earlier `enum`, and it can name values that are not supported. */
+  const dimensionsOf = (plans: readonly Plan[]): CorpusDimension[] => {
+    const out: CorpusDimension[] = [];
+    plans.forEach((p, i) => {
+      const enums = out.filter((d) => d.kind === "enum");
+      const when = p.when === undefined || enums.length === 0 ? {} : { when: { param: enums[p.when.at % enums.length]!.name, in: p.when.values } };
+      const own = { name: `d${i}`, meaning: "A made-up dimension.", engines: ["test"], ...when };
+      const min = Math.min(...p.ends);
+      const max = Math.max(...p.ends);
+      if (p.kind === "enum") out.push({ ...own, kind: "enum", values: VALUES, default: p.supported?.[0] ?? "a", ...(p.supported === undefined ? {} : { supported: p.supported }) });
+      else if (p.kind === "bool") out.push({ ...own, kind: "bool", default: false });
+      else out.push({ ...own, kind: "int", min: 0, max: 9, default: min, levels: [...new Set([min, max])], ...(p.span ? { supported: { min, max } } : {}) });
+    });
+    return out;
+  };
+  const familyWith = (dimensions: readonly CorpusDimension[]): CorpusFamily<unknown> => ({
+    name: "made",
+    version: 1,
+    owner: "test",
+    meaning: "A made-up family.",
+    dimensions,
+    seeding: "The default stream.",
+    crossEngine: "exact",
+    generate: (seed, dims, context) => ({ seed, dims, draws: [context.random(), context.random()] }),
+  });
+  const lists = fc.array(plan, { minLength: 1, maxLength: 5 }).map(dimensionsOf);
+
+  it("resolves each cell of boundaryCells and of cells, and counts the cells, for each list that register accepts", () => {
+    let accepted = 0;
+    let refused = 0;
+    fc.assert(
+      fc.property(lists, fc.nat(), (dimensions, seed) => {
+        const never = dimensions.some((d) => d.when !== undefined && !d.when.in.some((v) => dimensionSupports(dimensions.find((q) => q.name === d.when!.param)!, v)));
+        if (never) {
+          refused += 1;
+          expect(() => createFamilyRegistry([familyWith(dimensions)])).toThrow(/is never active/);
+          return;
+        }
+        accepted += 1;
+        const reg = createFamilyRegistry([familyWith(dimensions)]);
+        const ends = reg.boundaryCells("made");
+        const cells = [...reg.cells("made")];
+        for (const cell of [...ends, ...cells]) expect(reg.resolve("made", cell)).toEqual(cell);
+        expect(reg.cellCount("made")).toBe(cells.length);
+        expect(new Set(cells.map((c) => JSON.stringify(c))).size).toBe(cells.length);
+        // Each dimension with a range is active in one cell or more, so its two ends are in the cells.
+        for (const d of dimensions) {
+          if (d.kind !== "int") continue;
+          const span = (d.supported ?? d) as { readonly min: number; readonly max: number };
+          for (const end of [span.min, span.max]) expect(ends.map((c) => c[d.name])).toContain(end);
+        }
+        const last = cells.at(-1)!;
+        expect(reg.generate("made", seed, last)).toEqual(reg.generate("made", seed, reg.cellOf("made", last)));
+      }),
+    );
+    // The lists test the two results of `register`.
+    expect(accepted).toBeGreaterThan(0);
+    expect(refused).toBeGreaterThan(0);
   });
 });

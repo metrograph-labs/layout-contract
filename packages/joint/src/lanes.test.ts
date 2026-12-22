@@ -107,6 +107,13 @@ describe("laneMargins", () => {
     expect(laneMargins(boxes, placed, none, 0, "sides")).toEqual(boxes);
     expect(laneMargins(boxes, [], lanes, 0, "sides")).toEqual(boxes);
   });
+
+  it("keeps the margin of an overflow box and of a box without lanes with the mode max", () => {
+    const overflow = [...boxes, { id: "c", w: 20, h: 40 }, { id: "d", w: 20, h: 40, margin: 3 }];
+    expect(laneMargins(overflow, placed, lanes, 0, "max").map((b) => b.margin)).toEqual([7, 10, undefined, 3]);
+    const noLanes = [boxes[0]!, { id: "b", w: 20, h: 40 }];
+    expect(laneMargins(noLanes, placed, new Map([["a", lanes.get("a")!]]), 0, "max").map((b) => b.margin)).toEqual([7, undefined]);
+  });
 });
 
 describe("laneEntries", () => {
@@ -257,5 +264,23 @@ describe("laneRows", () => {
     expect(report.lanes).toHaveLength(2);
     expect(reportMarkdown(report)).toContain("### The lane pairs");
     expect(analyze(records.filter((r) => r.strategy !== lane), inputs, { resamples: 20 }).lanes).toBeUndefined();
+  });
+});
+
+describe("the time of the lane step of a lane pair", () => {
+  const packs = PACK_ENTRIES.filter((p) => p.id === "rows");
+  const lanes = laneEntries(LANE_VARIANTS, ["rows"], ["corners"]);
+
+  it("holds each count of the lanes and each turn of the margins, one tick of a counting clock for each", () => {
+    // A clock that adds 1 at each read gives each timed step the time 1, so `time.lanes.ms` counts the steps.
+    let n = 0;
+    const records = runInput(row, undefined, { packs, routers: ["corners"], lanes, now: () => n++ });
+    const laneTime = Object.fromEntries(records.slice(1).map((r) => [r.strategy, r.measures["time.lanes.ms"]]));
+    // One pass: the count of the base layout, the margins and the count of the final layout. Each more pass adds a count and a turn of the margins.
+    expect(laneTime).toEqual({
+      "lanes-max.rows.corners+corners": 3,
+      "lanes-sides.rows.corners+corners": 3,
+      "lanes-sides2.rows.corners+corners": 5,
+    });
   });
 });

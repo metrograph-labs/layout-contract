@@ -4,11 +4,24 @@ import { compareMeasure, type MeasureSpec } from "./measures.ts";
 /** The part of a `MeasureSpec` that a pick uses: the direction and the `minEffect`. */
 export type PickSpec = Pick<MeasureSpec, "direction" | "minEffect">;
 
+/** The time budget of the run of one member. A member that improves its output step by step reads it and stops early. */
+export interface MemberBudget {
+  /** The time on the clock `now` at which the budget ends. */
+  readonly deadline: number;
+  /** This function gives the time of the clock, in milliseconds. */
+  now(): number;
+  /** The member calls this function when it stops early and gives its best output so far. The trace then marks its output as partial. */
+  partial(): void;
+}
+
 /** A member of a portfolio: a function with an id. A portfolio is also a member. */
 export interface Member<I, O> {
   readonly id: string;
-  /** This function gives the output of the member for an input. */
-  run(input: I): O;
+  /**
+   * This function gives the output of the member for an input. A portfolio with a time limit gives the budget.
+   * A member can ignore the budget. Then it runs to its end.
+   */
+  run(input: I, budget?: MemberBudget): O;
 }
 
 /** One level of the key of a portfolio: a measure of an output. */
@@ -32,7 +45,10 @@ export interface PortfolioKey<I, O> {
 
 /** The options of a portfolio. */
 export interface PortfolioOptions {
-  /** The time limit in milliseconds, 0 or more. The first member always starts. A member that starts always finishes. */
+  /**
+   * The time limit in milliseconds, 0 or more. The first member always starts. The portfolio stops no member.
+   * Each member gets the limit as its `MemberBudget`, so a member can stop early.
+   */
   readonly budgetMs?: number;
   /** The largest count of members that run, a whole number of 1 or more. The other members are cut. */
   readonly maxMembers?: number;
@@ -54,6 +70,8 @@ export interface MemberTrace {
   readonly status: MemberStatus;
   /** The value of each level, with the key `hard` for the hard level. Only a member with the status `ran` has values. */
   readonly values?: Readonly<Record<string, number>>;
+  /** The value `true` tells that the member stopped early, at its time budget. Its output is the best output that it had at that time. */
+  readonly partial?: true;
   /** The time of the run of the member, in milliseconds. */
   readonly ms?: number;
   /**
@@ -80,7 +98,9 @@ export interface PortfolioTrace {
   readonly maxMembers?: number;
   /** The count of the cut members. */
   readonly cut: number;
-  /** The value `false` tells that the time limit cut one member or more. Then a run on a different computer can give a different pick. */
+  /** The count of the members that stopped early at the time budget. A trace with no such member has no field `partial`. */
+  readonly partial?: number;
+  /** The value `false` tells that the time limit cut one member or more, or that a member stopped early. Then a run on a different computer can give a different pick. */
   readonly deterministic: boolean;
   /** The ids of the members that stay in after each level of `selectBest`. The first list is for the hard level. */
   readonly kept: readonly (readonly string[])[];
@@ -95,8 +115,11 @@ export interface PortfolioPick<O> {
 
 /** A portfolio: a member that runs its members and gives the output of the best member. */
 export interface Portfolio<I, O> extends Member<I, O> {
-  /** This function starts the members on an input and gives the output of the winner with the trace. */
-  pick(input: I): PortfolioPick<O>;
+  /**
+   * This function starts the members on an input and gives the output of the winner with the trace.
+   * With a budget, the time limit of the portfolio is the smaller one of `budgetMs` and the time that the budget has left.
+   */
+  pick(input: I, budget?: MemberBudget): PortfolioPick<O>;
 }
 
 /** A candidate of `selectBest`: an id and the value of each level. */
@@ -246,15 +269,19 @@ export function portfolio<I, O>(
     }
   };
 
-  const pick = (input: I): PortfolioPick<O> => {
+  const pick = (input: I, budget?: MemberBudget): PortfolioPick<O> => {
     const list = typeof members === "function" ? members(input) : members;
     if (typeof members === "function") checkMembers(id, list);
+    // The clock of the budget can have a different zero, so the portfolio takes only the time that is left.
+    const left = budget === undefined ? undefined : Math.max(0, budget.deadline - budget.now());
+    const limitMs = left === undefined ? budgetMs : Math.min(left, budgetMs ?? Infinity);
     const start = now();
     const traces: MemberTrace[] = [];
     const outputs = new Map<string, O>();
     const ran: SelectCandidate[] = [];
     let firstError: { readonly error: unknown } | undefined;
     let cut = 0;
+    let partials = 0;
     let outOfTime = false;
     for (let i = 0; i < list.length; i++) {
       const m = list[i]!;
@@ -263,7 +290,7 @@ export function portfolio<I, O>(
         cut++;
         continue;
       }
-      if (i > 0 && budgetMs !== undefined && (outOfTime || now() - start >= budgetMs)) {
+      if (i > 0 && limitMs !== undefined && (outOfTime || now() - start >= limitMs)) {
         outOfTime = true;
         traces.push({ id: m.id, status: "cut" });
         cut++;
@@ -272,27 +299,32 @@ export function portfolio<I, O>(
       const t0 = now();
       let result: Ran<O>;
       let ms: number;
+      let partial = false;
       try {
-        const output = m.run(input);
+        const output = limitMs === undefined ? m.run(input) : m.run(input, { deadline: start + limitMs, now, partial: () => void (partial = true) });
         ms = now() - t0;
         result = evaluate(m, input, output);
       } catch (e) {
         ms = now() - t0;
         result = { ok: false, error: e };
       }
+      const mark = partial ? { partial } : {};
+      if (partial) partials++;
       if (result.ok) {
         traces.push(
           result.hash === undefined
-            ? { id: m.id, status: "ran", values: result.values, ms }
-            : { id: m.id, status: "ran", values: result.values, ms, outputHash: result.hash },
+            ? { id: m.id, status: "ran", values: result.values, ...mark, ms }
+            : { id: m.id, status: "ran", values: result.values, ...mark, ms, outputHash: result.hash },
         );
         outputs.set(m.id, result.output);
         ran.push({ id: m.id, values: result.values });
       } else {
-        traces.push({ id: m.id, status: "error", ms, error: messageOf(result.error) });
+        traces.push({ id: m.id, status: "error", ...mark, ms, error: messageOf(result.error) });
         firstError ??= { error: result.error };
       }
     }
+    // A nested portfolio tells its parent that the time changed its output.
+    if (outOfTime || partials > 0) budget?.partial();
     if (ran.length === 0) throw firstError!.error;
     const { winner, kept } = selectBest(ran, levels);
     const winnerIndex = traces.findIndex((t) => t.id === winner);
@@ -311,11 +343,12 @@ export function portfolio<I, O>(
       ...(budgetMs !== undefined ? { budgetMs } : {}),
       ...(maxMembers !== undefined ? { maxMembers } : {}),
       cut,
-      deterministic: !outOfTime,
+      ...(partials > 0 ? { partial: partials } : {}),
+      deterministic: !outOfTime && partials === 0,
       kept,
     };
     return { output: outputs.get(winner)!, winner, trace };
   };
 
-  return { id, pick, run: (input: I): O => pick(input).output };
+  return { id, pick, run: (input: I, budget?: MemberBudget): O => pick(input, budget).output };
 }

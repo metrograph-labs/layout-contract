@@ -5,10 +5,18 @@ import { type AnyOption, declarationIssues, type ListItem, type NoDefaultReason,
 import type { ParamValue, SpaceParam, StageOption, StrategySpace } from "./strategy-space.ts";
 
 /** The newest schema of a strategy catalog. A new field is a new version of the schema. */
-export const STRATEGY_CATALOG_SCHEMA = "strategy-catalog/3";
+export const STRATEGY_CATALOG_SCHEMA = "strategy-catalog/4";
 
-/** The schemas that `parseStrategyCatalog` reads, oldest first. Schema 2 adds the field `output` of an entry, and schema 3 adds the field `fingerprint`. */
-export const STRATEGY_CATALOG_SCHEMAS: readonly ["strategy-catalog/1", "strategy-catalog/2", "strategy-catalog/3"] = ["strategy-catalog/1", "strategy-catalog/2", STRATEGY_CATALOG_SCHEMA];
+/**
+ * The schemas that `parseStrategyCatalog` reads, oldest first.
+ * Schema 2 adds the field `output` of an entry, schema 3 adds the field `fingerprint`, and schema 4 adds the field `probeSet`.
+ */
+export const STRATEGY_CATALOG_SCHEMAS: readonly ["strategy-catalog/1", "strategy-catalog/2", "strategy-catalog/3", "strategy-catalog/4"] = [
+  "strategy-catalog/1",
+  "strategy-catalog/2",
+  "strategy-catalog/3",
+  STRATEGY_CATALOG_SCHEMA,
+];
 
 /** The form of the field `fingerprint` of an entry: the 16 lowercase hex digits that `fingerprintOf` gives. */
 const FINGERPRINT = /^[0-9a-f]{16}$/u;
@@ -46,6 +54,17 @@ export const OUTPUT_NEAR_WHOLE = 1e-9;
 
 /** The fewest packed inputs for the class `whole` or `near-whole`. A fraction needs no such count, because one counterexample is a proof. */
 export const OUTPUT_CLASS_MIN_INPUTS = 30;
+
+/**
+ * The name of the probe inputs of a fingerprint. Two fingerprints compare only when their probe sets are equal.
+ * The engine keeps the probe inputs. The version changes when a probe is new, gone or changed.
+ */
+export interface ProbeSet {
+  /** The id of the probe set, for example `packing-golden`. */
+  readonly id: string;
+  /** The version of the probe set, for example `2` or a hash of the inputs. */
+  readonly version: string;
+}
 
 /** What one read of an output covers. The row states no promise beyond this evidence. */
 export interface OutputEvidence {
@@ -116,8 +135,10 @@ export interface CatalogEntry {
   readonly baseline?: true;
   /** The reads of the output of the strategy. A file with this field has the schema 2. */
   readonly output?: readonly OutputRow[];
-  /** The fingerprint of the outputs of the strategy on the probes of its engine, from `fingerprintOf`. A file with this field has the schema 3. */
+  /** The fingerprint of the outputs of the strategy on the probes of its engine, from `fingerprintOf`. A file with this field has the schema 3 or 4. */
   readonly fingerprint?: string;
+  /** The probe set that made `fingerprint`. An entry with no fingerprint has no probe set. A file with this field has the schema 4. */
+  readonly probeSet?: ProbeSet;
   /** The declarations of the options, in the order of a form. */
   readonly options: Readonly<Record<string, AnyOption>>;
 }
@@ -215,13 +236,18 @@ export interface StrategyMember {
 export interface CatalogOptionsOptions {
   /** This function gives the key of a strategy from a default value of the type `strategy`. */
   readonly strategyKey?: (value: unknown) => string | undefined;
+  /**
+   * The entries that the members of a live default choose. With them, the options of a member go to the JSON form by the declarations of the chosen entry.
+   * Without them, a member keeps its live options, and the writer of the catalog gives them the JSON form.
+   */
+  readonly strategies?: readonly CatalogEntry[];
 }
 
 const STRATEGY_KINDS: readonly string[] = ["single", "composite", "shape"];
 const NO_DEFAULT_REASONS: readonly NoDefaultReason[] = ["unset", "required", "derived", "function"];
 const SCALES: readonly OptionScale[] = ["linear", "log"];
 const TOP_FIELDS: readonly string[] = ["schema", "engine", "version", "strategies"];
-const ENTRY_FIELDS: readonly string[] = ["key", "id", "step", "family", "kind", "describe", "supports", "limits", "deterministic", "determinismNote", "optIn", "baseline", "output", "fingerprint", "options"];
+const ENTRY_FIELDS: readonly string[] = ["key", "id", "step", "family", "kind", "describe", "supports", "limits", "deterministic", "determinismNote", "optIn", "baseline", "output", "fingerprint", "probeSet", "options"];
 const COMMON_FIELDS: readonly string[] = ["type", "describe", "default", "noDefault", "when"];
 const NUMBER_FIELDS: readonly string[] = /* @__PURE__ */ COMMON_FIELDS.concat(["min", "max", "step", "scale", "special", "marks", "values"]);
 const ENUM_FIELDS: readonly string[] = /* @__PURE__ */ COMMON_FIELDS.concat(["values", "custom"]);
@@ -249,6 +275,14 @@ const isMember = (v: unknown): v is StrategyMember =>
 /** This function gives the key of a strategy from its step and its id. */
 export function catalogKey(id: string, step?: string): string {
   return step === undefined ? id : `${step}/${id}`;
+}
+
+/**
+ * This function gives the value of an own key of a record, or `undefined`. The keys of `supports`, `needs` and `options` come from a file.
+ * A plain read of the name `constructor`, for example, gives a member of `Object.prototype`.
+ */
+function ownValue<T>(record: Readonly<Record<string, T>>, key: string): T | undefined {
+  return Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
 /** This function adds one fault for each field of `o` that is not in `allowed`. */
@@ -488,6 +522,17 @@ function checkEvidence(at: string, property: unknown, rowClass: unknown, raw: un
   if (rowClass !== expected) faults.push(`${at}: the evidence gives the class "${expected}".`);
 }
 
+/** This function adds the faults of the field `probeSet` of one entry. */
+function checkProbeSet(at: string, raw: unknown, fingerprint: unknown, schema: unknown, faults: string[]): void {
+  if (schema !== STRATEGY_CATALOG_SCHEMAS[3]) faults.push(`${at}: the field "probeSet" needs the schema ${STRATEGY_CATALOG_SCHEMAS[3]}.`);
+  if (fingerprint === undefined) faults.push(`${at}: "probeSet" has no "fingerprint".`);
+  if (!isFields(raw) || !isText(raw["id"]) || !isText(raw["version"])) {
+    faults.push(`${at}: "probeSet" does not have the texts "id" and "version".`);
+    return;
+  }
+  for (const field of Object.keys(raw)) if (field !== "id" && field !== "version") faults.push(`${at}: "probeSet" has the unknown field "${field}".`);
+}
+
 /** This function adds the faults of the field `output` of one entry. */
 function checkOutput(at: string, raw: unknown, schema: unknown, faults: string[]): void {
   if (schema === STRATEGY_CATALOG_SCHEMAS[0]) faults.push(`${at}: the field "output" needs the schema ${STRATEGY_CATALOG_SCHEMAS[1]} or a newer schema.`);
@@ -531,9 +576,10 @@ function readEntry(at: string, raw: unknown, schema: unknown, faults: string[]):
   checkLimits(at, raw["limits"], faults);
   if (raw["output"] !== undefined) checkOutput(at, raw["output"], schema, faults);
   if (raw["fingerprint"] !== undefined) {
-    if (schema !== STRATEGY_CATALOG_SCHEMAS[2]) faults.push(`${at}: the field "fingerprint" needs the schema ${STRATEGY_CATALOG_SCHEMAS[2]}.`);
+    if (schema === STRATEGY_CATALOG_SCHEMAS[0] || schema === STRATEGY_CATALOG_SCHEMAS[1]) faults.push(`${at}: the field "fingerprint" needs the schema ${STRATEGY_CATALOG_SCHEMAS[2]} or a newer schema.`);
     if (!isText(raw["fingerprint"]) || !FINGERPRINT.test(raw["fingerprint"])) faults.push(`${at}: "fingerprint" is not 16 lowercase hex digits.`);
   }
+  if (raw["probeSet"] !== undefined) checkProbeSet(at, raw["probeSet"], raw["fingerprint"], schema, faults);
   if (isText(raw["id"]) && raw["key"] !== catalogKey(raw["id"], raw["step"] as string | undefined)) faults.push(`${at}: the key does not follow from "step" and "id".`);
   if (!isFields(raw["options"])) {
     faults.push(`${at}: "options" is not an object.`);
@@ -543,6 +589,10 @@ function readEntry(at: string, raw: unknown, schema: unknown, faults: string[]):
   const earlier: string[] = [];
   for (const [key, value] of Object.entries(raw["options"])) {
     const place = `${at}: the option "${key}"`;
+    if (key === "__proto__") {
+      faults.push(`${place} has a name that a record cannot hold.`);
+      continue;
+    }
     const option = readOption(place, value, false, faults) as AnyOption | undefined;
     if (option !== undefined) {
       options[key] = option;
@@ -568,6 +618,7 @@ function readEntry(at: string, raw: unknown, schema: unknown, faults: string[]):
     ...(raw["baseline"] === true ? { baseline: true as const } : {}),
     ...(raw["output"] === undefined ? {} : { output: raw["output"] as readonly OutputRow[] }),
     ...(raw["fingerprint"] === undefined ? {} : { fingerprint: raw["fingerprint"] as string }),
+    ...(raw["probeSet"] === undefined ? {} : { probeSet: raw["probeSet"] as ProbeSet }),
     options,
   };
 }
@@ -589,50 +640,82 @@ export function catalogChoices(strategies: readonly CatalogEntry[], declaration?
       (d.step === undefined || e.step === d.step) &&
       (d.kinds === undefined || d.kinds.includes(e.kind)) &&
       (d.optIn === undefined || d.optIn === e.optIn) &&
-      needs.every(([dimension, value]) => e.supports[dimension]?.includes(value) !== false),
+      needs.every(([dimension, value]) => ownValue(e.supports, dimension)?.includes(value) !== false),
   );
 }
 
-/** This function adds one fault for each option of a member that its chosen strategy does not take. */
-function checkMember(at: string, member: StrategyMember, chosen: CatalogEntry, faults: string[]): void {
-  for (const [key, value] of Object.entries(member.options ?? {})) {
-    const declaration = chosen.options[key];
+/** This function tells if a declaration holds a strategy reference: a `strategy` option, or a list of them. */
+const holdsStrategy = (declaration: AnyOption | ListItem): boolean => (declaration.type === "list" ? declaration.of?.type === "strategy" : declaration.type === "strategy");
+
+/**
+ * This function adds one fault for each value of a `strategy` declaration that names no strategy that the declaration takes.
+ * A member with `inlineOptions` goes on: its options are examined against the chosen entry, at each depth.
+ */
+function checkStrategyValues(at: string, entries: readonly CatalogEntry[], declaration: AnyOption | ListItem, values: readonly unknown[], faults: string[]): void {
+  const choices = catalogChoices(entries, declaration);
+  if (choices.length === 0) faults.push(`${at} takes no strategy of the catalog.`);
+  const inlineOptions = ((declaration.type === "list" ? declaration.of : declaration) as ValueOption).inlineOptions === true;
+  for (const value of values) {
+    const inline = inlineOptions && isMember(value);
+    const key = inline ? value.strategy : value;
+    const chosen = choices.find((e) => e.key === key);
+    if (chosen === undefined) faults.push(`${at}: the default ${JSON.stringify(key)} is not a strategy that the option takes.`);
+    else if (inline) checkOptions(at, entries, chosen, value.options ?? {}, faults);
+  }
+}
+
+/**
+ * This function adds one fault for each option of a chosen strategy that it does not declare, or that has a value outside its declaration.
+ * The values have the JSON form of the declarations. A strategy reference inside them, and the object of an `optionsKey` option, go to the same walk.
+ */
+function checkOptions(at: string, entries: readonly CatalogEntry[], chosen: CatalogEntry, options: Readonly<Record<string, unknown>>, faults: string[]): void {
+  for (const [key, value] of Object.entries(options)) {
+    const declaration = ownValue(chosen.options, key);
     if (declaration === undefined) {
       faults.push(`${at}: the default gives "${key}", and ${chosen.key} has no such option.`);
       continue;
     }
-    const issue = declaration.type === "strategy" ? undefined : optionIssue(key, decodeOptionValue(value, declaration), declaration);
-    if (issue !== undefined) faults.push(`${at}: ${issue.message}`);
+    if (holdsStrategy(declaration)) {
+      const place = `${at}: the option "${key}" of ${chosen.key}`;
+      const values = declaration.type === "list" ? (Array.isArray(value) ? value : []) : [value];
+      checkStrategyValues(place, entries, declaration, values, faults);
+    } else {
+      const issue = optionIssue(key, decodeOptionValue(value, declaration), declaration);
+      if (issue !== undefined) faults.push(`${at}: ${issue.message}`);
+    }
+  }
+  checkOptionsKeys(at, entries, chosen, options, faults);
+}
+
+/** This function examines the object of each `optionsKey` option of a chosen strategy against the strategy that the sibling option names. */
+function checkOptionsKeys(at: string, entries: readonly CatalogEntry[], chosen: CatalogEntry, options: Readonly<Record<string, unknown>>, faults: string[]): void {
+  for (const [key, declaration] of Object.entries(chosen.options)) {
+    if (declaration.type !== "strategy" || declaration.optionsKey === undefined) continue;
+    const object = ownValue(options, declaration.optionsKey);
+    if (!isFields(object)) continue;
+    const name = Object.hasOwn(options, key) ? options[key] : declaration.default;
+    const inner = typeof name === "string" ? entries.find((e) => e.key === name) : undefined;
+    if (inner !== undefined) checkOptions(`${at}: the option "${declaration.optionsKey}" of ${chosen.key}`, entries, inner, object, faults);
   }
 }
 
 /** This function adds one fault for each reference that names no strategy of the catalog, or a strategy that the option does not take. */
 function checkReferences(entries: readonly CatalogEntry[], faults: string[]): void {
-  const check = (at: string, o: AnyOption | ListItem, values: readonly unknown[]): void => {
-    const choices = catalogChoices(entries, o);
-    if (choices.length === 0) faults.push(`${at} takes no strategy of the catalog.`);
-    for (const value of values) {
-      const inline = ((o.type === "list" ? o.of : o) as ValueOption).inlineOptions === true && isMember(value);
-      const key = inline ? value.strategy : value;
-      const chosen = choices.find((e) => e.key === key);
-      if (chosen === undefined) faults.push(`${at}: the default ${JSON.stringify(key)} is not a strategy that the option takes.`);
-      else if (inline) checkMember(at, value, chosen, faults);
-    }
-  };
   for (const entry of entries) {
     for (const [key, o] of Object.entries(entry.options)) {
       const at = `${entry.key}: the option "${key}"`;
       if (o.type === "strategy") {
-        check(at, o, o.default === undefined ? [] : [o.default]);
-        if (o.optionsKey !== undefined && (o.optionsKey === key || entry.options[o.optionsKey]?.type !== "object")) faults.push(`${at}: "optionsKey" does not name an object option.`);
+        checkStrategyValues(at, entries, o, o.default === undefined ? [] : [o.default], faults);
+        if (o.optionsKey !== undefined && (o.optionsKey === key || ownValue(entry.options, o.optionsKey)?.type !== "object")) faults.push(`${at}: "optionsKey" does not name an object option.`);
       } else if (o.type === "list" && o.of?.type === "strategy") {
-        check(at, o, Array.isArray(o.default) ? o.default : []);
+        checkStrategyValues(at, entries, o, Array.isArray(o.default) ? o.default : [], faults);
       }
       if (o.type === "list" && Array.isArray(o.default)) {
         if (o.min !== undefined && o.default.length < o.min) faults.push(`${at}: the default has fewer than ${o.min} items.`);
         if (o.max !== undefined && o.default.length > o.max) faults.push(`${at}: the default has more than ${o.max} items.`);
       }
     }
+    checkOptionsKeys(`${entry.key}`, entries, entry, catalogDefaults(entry), faults);
   }
 }
 
@@ -668,31 +751,77 @@ export function parseStrategyCatalog(value: unknown): StrategyCatalogParse {
 /** This function gives the file form of a number. A value that is not finite becomes its name, and `NaN` stays for the writer to refuse. */
 const writeNumber = (v: unknown): unknown => (v === Infinity ? "Infinity" : v === -Infinity ? "-Infinity" : v);
 
+/** The two ways of the walk over the options of a strategy: from the JSON form to the live form, and back. */
+type FormWay = "decode" | "encode";
+
+/**
+ * This function gives one value in the other form, by its declaration. A number and a list of numbers change, as in the JSON form of a catalog.
+ * With `strategies`, a member with `inlineOptions` goes on: its options change by the entry that it chooses.
+ */
+function convertValue(value: unknown, declaration: AnyOption | ListItem, strategies: readonly CatalogEntry[] | undefined, way: FormWay): unknown {
+  if (declaration.type === "number" || declaration.type === "integer") return way === "decode" ? (readNumber(value) ?? value) : writeNumber(value);
+  if (declaration.type === "list" && declaration.of !== undefined && Array.isArray(value)) {
+    const item = declaration.of;
+    return value.map((v: unknown) => convertValue(v, item, strategies, way));
+  }
+  if (declaration.type === "strategy" && declaration.inlineOptions === true && strategies !== undefined && isMember(value) && value.options !== undefined) {
+    const chosen = strategies.find((e) => e.key === value.strategy);
+    if (chosen !== undefined) return { ...value, options: convertOptions(strategies, chosen, value.options, way) };
+  }
+  return value;
+}
+
+/**
+ * This function gives the options of a chosen strategy in the other form. It reads each option by its declaration in `entry`, and it keeps an option with no declaration.
+ * The object of an `optionsKey` option changes by the entry that the sibling option names, or by its default.
+ */
+function convertOptions(strategies: readonly CatalogEntry[], entry: CatalogEntry, values: Readonly<Record<string, unknown>>, way: FormWay): Record<string, unknown> {
+  const out = new Map<string, unknown>(
+    Object.entries(values).map(([key, v]) => {
+      const declaration = ownValue(entry.options, key);
+      return [key, declaration === undefined ? v : convertValue(v, declaration, strategies, way)];
+    }),
+  );
+  for (const [name, declaration] of Object.entries(entry.options)) {
+    if (declaration.type !== "strategy" || declaration.optionsKey === undefined) continue;
+    const object = out.get(declaration.optionsKey);
+    const key = Object.hasOwn(values, name) ? values[name] : declaration.default;
+    const inner = typeof key === "string" ? strategies.find((e) => e.key === key) : undefined;
+    if (inner !== undefined && isFields(object)) out.set(declaration.optionsKey, convertOptions(strategies, inner, object, way));
+  }
+  return Object.fromEntries(out);
+}
+
 /**
  * This function gives the value of an option for a call of the engine, from its JSON form.
  * The strings `"Infinity"` and `"-Infinity"` become numbers in a number option, and in a list of numbers. Each other value stays as it is.
+ * With `strategies`, the options of a member that a `strategy` option holds change too, by the entry that the member chooses, at each depth.
  */
-export function decodeOptionValue(value: unknown, declaration: AnyOption | ListItem): unknown {
-  if (declaration.type === "number" || declaration.type === "integer") return readNumber(value) ?? value;
-  if (declaration.type === "list" && declaration.of !== undefined && Array.isArray(value)) {
-    const item = declaration.of;
-    return value.map((v: unknown) => decodeOptionValue(v, item));
-  }
-  return value;
+export function decodeOptionValue(value: unknown, declaration: AnyOption | ListItem, strategies?: readonly CatalogEntry[]): unknown {
+  return convertValue(value, declaration, strategies, "decode");
 }
 
-/** This function gives the JSON form of the value of an option. It is the inverse of `decodeOptionValue`. */
-export function encodeOptionValue(value: unknown, declaration: AnyOption | ListItem): unknown {
-  if (declaration.type === "number" || declaration.type === "integer") return writeNumber(value);
-  if (declaration.type === "list" && declaration.of !== undefined && Array.isArray(value)) {
-    const item = declaration.of;
-    return value.map((v: unknown) => encodeOptionValue(v, item));
-  }
-  return value;
+/** This function gives the JSON form of the value of an option. It is the inverse of `decodeOptionValue`, with the same `strategies`. */
+export function encodeOptionValue(value: unknown, declaration: AnyOption | ListItem, strategies?: readonly CatalogEntry[]): unknown {
+  return convertValue(value, declaration, strategies, "encode");
+}
+
+/**
+ * This function gives the options of a chosen entry for a call of the engine, from their JSON form. It is the one walk of this rule.
+ * Each option follows the declaration of the entry that it belongs to. This holds for a number option, a list of numbers, a member inside a `strategy` option and the object of an `optionsKey` option.
+ * An option that the entry does not declare stays as it is.
+ */
+export function decodeOptions(strategies: readonly CatalogEntry[], entry: CatalogEntry, values: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  return convertOptions(strategies, entry, values, "decode");
+}
+
+/** This function gives the JSON form of the options of a chosen entry. It is the inverse of `decodeOptions`. */
+export function encodeOptions(strategies: readonly CatalogEntry[], entry: CatalogEntry, values: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  return convertOptions(strategies, entry, values, "encode");
 }
 
 /** This function gives the file form of a declaration, with its fields in the order of the file. */
-function writeOption(option: AnyOption | ListItem): Fields {
+function writeOption(option: AnyOption | ListItem, strategies: readonly CatalogEntry[]): Fields {
   const o = option as unknown as Fields;
   for (const key of Object.keys(o)) if (!OPTION_ORDER.includes(key) && o[key] !== undefined) throw new Error(`The field "${key}" is not a field of a declaration.`);
   const numeric = o["type"] === "number" || o["type"] === "integer";
@@ -700,8 +829,8 @@ function writeOption(option: AnyOption | ListItem): Fields {
   for (const f of OPTION_ORDER) {
     const v = o[f];
     if (v === undefined) continue;
-    if (f === "of") out[f] = writeOption(v as ListItem);
-    else if (numeric && f === "default") out[f] = writeNumber(v);
+    if (f === "of") out[f] = writeOption(v as ListItem, strategies);
+    else if (f === "default") out[f] = encodeOptionValue(v, option, strategies);
     else if (numeric && (f === "special" || f === "marks")) out[f] = (v as readonly number[]).map(writeNumber);
     else out[f] = v;
   }
@@ -726,8 +855,8 @@ function writeRow(row: OutputRow): unknown {
 }
 
 /** This function gives the file form of an entry, with its fields in the order of the file. */
-function writeEntry(e: CatalogEntry): Fields {
-  const options = Object.fromEntries(Object.entries(e.options).map(([key, o]) => [key, writeOption(o)]));
+function writeEntry(e: CatalogEntry, strategies: readonly CatalogEntry[]): Fields {
+  const options = Object.fromEntries(Object.entries(e.options).map(([key, o]) => [key, writeOption(o, strategies)]));
   return {
     key: e.key,
     id: e.id,
@@ -743,6 +872,7 @@ function writeEntry(e: CatalogEntry): Fields {
     ...(e.baseline === true ? { baseline: true } : {}),
     ...(e.output === undefined ? {} : { output: e.output.map(writeRow) }),
     ...(e.fingerprint === undefined ? {} : { fingerprint: e.fingerprint }),
+    ...(e.probeSet === undefined ? {} : { probeSet: { id: e.probeSet.id, version: e.probeSet.version } }),
     options,
   };
 }
@@ -759,13 +889,13 @@ function unsafeValues(v: unknown, at: string): string[] {
 /**
  * This function gives the text of the catalog file, sorted by key. The same source and version give the same bytes.
  * The file has the oldest schema that holds it. A catalog with no `output` and no `fingerprint` stays valid for a reader of the schema 1.
- * A catalog with no `fingerprint` stays valid for a reader of the schema 2.
+ * A catalog with no `fingerprint` stays valid for a reader of the schema 2. One with no `probeSet` stays valid for a reader of the schema 3.
  * The caller gives the version from `package.json`. The function throws an error if the file breaks a rule of the format.
  */
 export function writeStrategyCatalog(source: StrategyCatalogSource, version: string): string {
-  const strategies = [...source.strategies].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)).map(writeEntry);
-  const has = (field: "output" | "fingerprint"): boolean => source.strategies.some((e) => e[field] !== undefined);
-  const schema = has("fingerprint") ? STRATEGY_CATALOG_SCHEMAS[2] : has("output") ? STRATEGY_CATALOG_SCHEMAS[1] : STRATEGY_CATALOG_SCHEMAS[0];
+  const strategies = [...source.strategies].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)).map((e) => writeEntry(e, source.strategies));
+  const has = (field: "output" | "fingerprint" | "probeSet"): boolean => source.strategies.some((e) => e[field] !== undefined);
+  const schema = STRATEGY_CATALOG_SCHEMAS[has("probeSet") ? 3 : has("fingerprint") ? 2 : has("output") ? 1 : 0];
   const doc = { schema, engine: source.engine, version, strategies };
   const unsafe = unsafeValues(doc, "catalog");
   if (unsafe.length > 0) throw new Error(`The catalog of ${source.engine} has values that JSON cannot hold: ${unsafe.join(" ")}`);
@@ -773,6 +903,58 @@ export function writeStrategyCatalog(source: StrategyCatalogSource, version: str
   const parsed = parseStrategyCatalog(JSON.parse(text));
   if (!parsed.ok) throw new Error(`The catalog of ${source.engine} breaks the format: ${parsed.faults.join(" ")}`);
   return text;
+}
+
+const isPlain = (v: unknown): v is Fields => isFields(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
+
+/**
+ * This function gives the first place where a value from the file differs from the source. It gives `undefined` when they are the same.
+ * A number needs `Object.is`, so `-0` and `NaN` count. A number that is not finite equals its name in the file.
+ * An object has the same own keys. Only a plain object and a list are the same as the JSON that they give.
+ */
+function firstDifference(source: unknown, read: unknown, at: string): string | undefined {
+  if (typeof source === "number" || typeof read === "number") {
+    const same = Object.is(source, read) || (typeof source === "number" && typeof read === "string" && Object.is(writeNumber(source), read)) || (typeof read === "number" && typeof source === "string" && Object.is(writeNumber(read), source));
+    return same ? undefined : at;
+  }
+  if (Array.isArray(source) || Array.isArray(read)) {
+    if (!Array.isArray(source) || !Array.isArray(read) || source.length !== read.length) return at;
+    for (let i = 0; i < source.length; i++) {
+      const found = firstDifference(source[i], read[i], `${at}[${i}]`);
+      if (found !== undefined) return found;
+    }
+    return undefined;
+  }
+  if (isFields(source) || isFields(read)) {
+    if (!isPlain(source) || !isPlain(read)) return at;
+    const keys = Object.keys(source);
+    if (keys.length !== Object.keys(read).length) return `${at} (the fields)`;
+    for (const key of keys) {
+      if (!Object.hasOwn(read, key)) return `${at}.${key}`;
+      const found = firstDifference(source[key], read[key], `${at}.${key}`);
+      if (found !== undefined) return found;
+    }
+    return undefined;
+  }
+  return Object.is(source, read) ? undefined : at;
+}
+
+/** This function gives the first place where the catalog that a file gives differs from its source, or `undefined`. */
+function catalogDifference(source: StrategyCatalogSource, read: StrategyCatalog): string | undefined {
+  const sorted = [...source.strategies].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  if (read.engine !== source.engine) return "the engine";
+  return firstDifference(sorted, read.strategies, "strategies");
+}
+
+/**
+ * This function tells if the outputs of a strategy changed between two catalogs. It compares the fingerprints of the two entries.
+ * It gives `undefined` when the entries do not compare: an entry has no fingerprint or no probe set, or the probe sets are different.
+ * A bench runs the strategy again for each answer that is not `false`.
+ */
+export function outputsChanged(from: Pick<CatalogEntry, "fingerprint" | "probeSet">, to: Pick<CatalogEntry, "fingerprint" | "probeSet">): boolean | undefined {
+  if (from.fingerprint === undefined || to.fingerprint === undefined || from.probeSet === undefined || to.probeSet === undefined) return undefined;
+  if (from.probeSet.id !== to.probeSet.id || from.probeSet.version !== to.probeSet.version) return undefined;
+  return from.fingerprint !== to.fingerprint;
 }
 
 /** This function gives the default of each option of an entry that has a default. */
@@ -787,9 +969,10 @@ export function catalogDefaults(entry: CatalogEntry): Record<string, unknown> {
 export function catalogOptions(defaults: Readonly<Record<string, unknown>>, schema: Readonly<Record<string, AnyOption>>, options: CatalogOptionsOptions = {}): Record<string, AnyOption> {
   const out: Record<string, AnyOption> = {};
   for (const [key, declaration] of Object.entries(schema)) {
-    const live = key in defaults ? defaults[key] : declaration.default;
+    const live = Object.hasOwn(defaults, key) ? defaults[key] : declaration.default;
     const object = declaration.type === "strategy" && typeof live === "object" && live !== null;
-    const value = object && !(declaration.inlineOptions === true && isMember(live)) ? options.strategyKey?.(live) : live;
+    const inline = declaration.type === "strategy" && declaration.inlineOptions === true && isMember(live);
+    const value = object && !inline ? options.strategyKey?.(live) : inline && options.strategies !== undefined ? encodeOptionValue(live, declaration, options.strategies) : live;
     const { default: _unused, ...rest } = declaration;
     out[key] = (value === undefined || typeof value === "function" ? rest : { ...rest, default: value }) as AnyOption;
   }
@@ -797,20 +980,20 @@ export function catalogOptions(defaults: Readonly<Record<string, unknown>>, sche
 }
 
 /** This function adds the faults of one entry against its live facts. */
-function checkLive(entry: CatalogEntry, live: RegistryEntry, faults: string[]): void {
+function checkLive(entry: CatalogEntry, live: RegistryEntry, strategies: readonly CatalogEntry[], faults: string[]): void {
   const defaults = catalogDefaults(entry);
   if (entry.optIn !== live.optIn) faults.push(`${entry.key}: "optIn" is ${entry.optIn}, and the engine gives ${live.optIn}.`);
   if ((entry.baseline === true) !== (live.baseline === true)) faults.push(`${entry.key}: "baseline" differs from the engine.`);
   const limits = Object.fromEntries(Object.entries(entry.limits).map(([name, { min, max }]) => [name, { min, max }]));
   if (canonicalJson(limits) !== canonicalJson(live.limits ?? {})) faults.push(`${entry.key}: "limits" differ from the limits of the engine.`);
   for (const [key, value] of Object.entries(live.defaults)) {
-    const option = entry.options[key];
+    const option = ownValue(entry.options, key);
     if (option === undefined) {
       faults.push(`${entry.key}: the default "${key}" has no declaration.`);
     } else if (typeof value === "function") {
       if (option.noDefault?.reason !== "function") faults.push(`${entry.key}: the default "${key}" is code, and its "noDefault" does not say it.`);
     } else if (option.type !== "strategy" || typeof value === "string" || (option.inlineOptions === true && isMember(value))) {
-      const same = Object.is(value, defaults[key]) || canonicalJson(value) === canonicalJson(defaults[key]);
+      const same = Object.is(value, defaults[key]) || canonicalJson(encodeOptionValue(value, option, strategies)) === canonicalJson(encodeOptionValue(defaults[key], option, strategies));
       if (!same) faults.push(`${entry.key}: the default "${key}" differs from the live default.`);
     }
   }
@@ -834,7 +1017,7 @@ function checkDeterminism(entry: CatalogEntry, live: RegistryEntry, faults: stri
 function checkProbes(entry: CatalogEntry, probes: readonly SupportProbe[], faults: string[], notRun: string[]): void {
   for (const probe of probes) {
     const name = `${entry.key} on ${probe.field} ${probe.value}`;
-    const declared = entry.supports[probe.field];
+    const declared = ownValue(entry.supports, probe.field);
     const takes = declared === undefined || declared.includes(probe.value);
     let refused: boolean | undefined;
     try {
@@ -869,6 +1052,8 @@ function checkChoices(entry: CatalogEntry, strategies: readonly CatalogEntry[], 
 /** The lists that the check of the spaces writes, and the routes that it reads. */
 interface SpaceCheck {
   readonly routes: Readonly<Record<string, ParamRoute>>;
+  /** The entries of the catalog, for the references inside a value. */
+  readonly strategies: readonly CatalogEntry[];
   /** The keys of the routes that matched a place. */
   readonly used: Set<string>;
   readonly faults: string[];
@@ -878,7 +1063,7 @@ interface SpaceCheck {
 
 /** This function examines each value of one param against the declaration of its option, through the route of the param. */
 function checkParamValues(entry: CatalogEntry, engine: string, place: string, option: string, values: readonly ParamValue[], route: ParamRoute | undefined, check: SpaceCheck): void {
-  const declaration = entry.options[option]!;
+  const declaration = ownValue(entry.options, option)!;
   const toOption = route !== undefined && "value" in route ? route.value : undefined;
   for (const value of values) {
     let mapped: unknown = value;
@@ -895,13 +1080,14 @@ function checkParamValues(entry: CatalogEntry, engine: string, place: string, op
 }
 
 /** This function examines each option that a `strategy` route fixes. A fixed option is declared, its value is inside the declaration, and no param has its name. */
-function checkFixed(entry: CatalogEntry, engine: string, name: string, fixed: Readonly<Record<string, unknown>>, params: readonly SpaceParam[], faults: string[]): void {
+function checkFixed(entry: CatalogEntry, strategies: readonly CatalogEntry[], engine: string, name: string, fixed: Readonly<Record<string, unknown>>, params: readonly SpaceParam[], faults: string[]): void {
   for (const [key, value] of Object.entries(fixed)) {
-    const declaration = entry.options[key];
+    const declaration = ownValue(entry.options, key);
     if (declaration === undefined) faults.push(`${entry.key}: the route "${name}" fixes "${key}", and the strategy has no such option.`);
     else {
-      const issue = optionIssue(key, value, declaration);
-      if (issue !== undefined) faults.push(`${entry.key}: the route "${name}" of the space ${engine} fixes a value outside the declaration. ${issue.message}`);
+      const own: string[] = [];
+      checkOptions(`${entry.key}: the route "${name}" of the space ${engine} fixes a value outside the declaration`, strategies, entry, { [key]: value }, own);
+      faults.push(...own);
     }
     if (params.some((p) => p.name === key)) faults.push(`${entry.key}: the route "${name}" fixes "${key}", and the stage option also has the param "${key}".`);
   }
@@ -925,7 +1111,7 @@ function stageEntry(space: StrategySpace, name: string, option: StageOption, ent
     check.faults.push(`The route "${name}" names the strategy "${route.strategy}", and the catalog has no such entry.`);
     return undefined;
   }
-  checkFixed(entry, space.engine, name, route.fixed ?? {}, option.params, check.faults);
+  checkFixed(entry, check.strategies, space.engine, name, route.fixed ?? {}, option.params, check.faults);
   return entry;
 }
 
@@ -956,7 +1142,7 @@ function checkSpaceParams(space: StrategySpace, entries: ReadonlyMap<string, Cat
         const place = `${name}.${param.name}`;
         const route = routeOf(place);
         if (route !== undefined && "spaceOnly" in route) {
-          if (entry.options[param.name] === undefined) spaceOnly.push(`${place}: ${route.spaceOnly}`);
+          if (ownValue(entry.options, param.name) === undefined) spaceOnly.push(`${place}: ${route.spaceOnly}`);
           else faults.push(`${entry.key}: the route "${place}" says that the param is only in the space, and the strategy has this option.`);
           continue;
         }
@@ -965,7 +1151,7 @@ function checkSpaceParams(space: StrategySpace, entries: ReadonlyMap<string, Cat
           continue;
         }
         const target = route?.option ?? param.name;
-        if (entry.options[target] === undefined) {
+        if (ownValue(entry.options, target) === undefined) {
           if (route === undefined) notMatched.push(place);
           else faults.push(`${entry.key}: the route "${place}" names "${target}", and the strategy has no such option.`);
           continue;
@@ -1004,6 +1190,10 @@ export function checkCatalog(source: StrategyCatalogSource, registry: readonly R
   if (text !== undefined) {
     const parsed = parseStrategyCatalog(JSON.parse(text));
     if (!parsed.ok || writeStrategyCatalog(parsed.catalog, "0.0.0") !== text) faults.push("A round trip through JSON changes the catalog.");
+    else {
+      const place = catalogDifference(source, parsed.catalog);
+      if (place !== undefined) faults.push(`A round trip through JSON changes the catalog at ${place}.`);
+    }
   }
   const entries = new Map(source.strategies.map((e) => [e.key, e]));
   const live = new Map(registry.map((e) => [e.key, e]));
@@ -1012,12 +1202,12 @@ export function checkCatalog(source: StrategyCatalogSource, registry: readonly R
   for (const [key, entry] of entries) {
     const facts = live.get(key);
     if (facts === undefined) continue;
-    checkLive(entry, facts, faults);
+    checkLive(entry, facts, source.strategies, faults);
     checkDeterminism(entry, facts, faults, notRun);
     checkProbes(entry, options.probes ?? [], faults, notRun);
     if (options.refusesChoice !== undefined) checkChoices(entry, source.strategies, options.refusesChoice, faults, notRun);
   }
-  const spaceCheck: SpaceCheck = { routes: options.paramRoutes ?? {}, used: new Set(), faults, notMatched, spaceOnly };
+  const spaceCheck: SpaceCheck = { routes: options.paramRoutes ?? {}, strategies: source.strategies, used: new Set(), faults, notMatched, spaceOnly };
   for (const space of options.spaces ?? []) checkSpaceParams(space, entries, spaceCheck);
   checkRoutes(spaceCheck);
   return { faults, notRun, notMatched, spaceOnly };

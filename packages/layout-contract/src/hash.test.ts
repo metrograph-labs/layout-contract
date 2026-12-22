@@ -119,6 +119,28 @@ describe("outputHash", () => {
     expect(() => outputHash(Number.NEGATIVE_INFINITY)).toThrow(RangeError);
   });
 
+  it("gives a Date the form of its toJSON, and refuses a Map, a Set, a Promise and a cycle", () => {
+    const date = new Date(Date.UTC(2026, 11, 22));
+    expect(outputHash({ at: date })).toBe(outputHash({ at: "2026-12-22T00:00:00.000Z" }));
+    expect(outputHash({ at: date })).not.toBe(outputHash({ at: {} }));
+    expect(outputHash({ at: { toJSON: () => ({ x: 0.0001 }) } })).toBe(outputHash({ at: { x: 0 } }));
+    for (const v of [new Map([["a", 1]]), new Set([1]), Promise.resolve(1), /x/u, new Uint8Array(2)]) expect(() => outputHash({ v }), String(Object.prototype.toString.call(v))).toThrow(TypeError);
+    const loop: Record<string, unknown> = { a: 1 };
+    loop["self"] = loop;
+    expect(() => outputHash(loop)).toThrow("cycle at $.self");
+    const shared = { x: 1 };
+    expect(outputHash({ a: shared, b: shared })).toBe(outputHash({ a: { x: 1 }, b: { x: 1 } }));
+  });
+
+  it("keeps a key named __proto__ in the form", () => {
+    const own = JSON.parse('{"__proto__": {"x": 1}, "y": 2}') as unknown;
+    const plain = { y: 2 };
+    expect(outputHash(own)).not.toBe(outputHash(plain));
+    expect(outputHash(own)).toBe(outputHash(JSON.parse('{"y": 2, "__proto__": {"x": 1}}')));
+    expect(outputHash(own)).not.toBe(outputHash(JSON.parse('{"__proto__": {"x": 2}, "y": 2}')));
+    expect(outputHash(own, { skip: ["__proto__"] })).toBe(outputHash(plain));
+  });
+
   it("throws on a grid that is negative or not finite", () => {
     for (const g of [-0.001, Number.NaN, Number.POSITIVE_INFINITY]) expect(() => outputHash(1, { grid: g })).toThrow(RangeError);
   });

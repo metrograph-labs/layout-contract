@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addDays, chainLine, checkSweepIndex, checkTrendRecord, epochStarts, FLAT_WEEK, MAX_CHAIN, mainLine, parseTrend, type TrendRecord, weekShown, weekView } from "./coverage.ts";
-import { costNote, type Fetch, guardChart, loadSweep, movesNote, nightNote, runUrl, skillChart, stepNote, SWEEP_RAW, sweepHtml, trendFileUrl } from "./sweep.ts";
+import { addDays, chainLine, checkSweepIndex, checkTrendRecord, coverageWeek, epochStarts, FLAT_WEEK, MAX_CHAIN, mainLine, parseTrend, spaceCoverage, type SweepIndex, type TrendRecord, weekShown, weekView } from "./coverage.ts";
+import { costNote, coverageNote, type Fetch, guardChart, loadSweep, movesNote, nightNote, runUrl, skillChart, stepNote, SWEEP_RAW, sweepHtml, trendFileUrl } from "./sweep.ts";
 
 const EPOCH = "joint-v2_packing-0.4.1_highways-0.10.0_space-bench-3";
 // The first record of the branch `sweep-data`, as the nightly sweep wrote it.
@@ -88,6 +88,48 @@ describe("the week view", () => {
 
   it("adds days across a month", () => {
     expect(addDays("2026-10-28", 7)).toBe("2026-11-04");
+  });
+});
+
+describe("the coverage of the whole space", () => {
+  const at = (night: string, median: number, facts: object) => rec(night, median, facts);
+
+  it("takes the count of all cells from another record of the epoch, and gives null with no such record", () => {
+    const line = [at("2026-11-03", 0.1, { covered: 50 }), at("2026-11-10", 0.2, { covered: 100, total: 1000 })];
+    expect(spaceCoverage(line[0]!, line)).toEqual({ covered: 50, total: 1000, share: 0.05 });
+    expect(spaceCoverage(line[0]!, [line[0]!])).toEqual({ covered: 50, total: null, share: null });
+    const other = at("2026-11-02", 0.1, { covered: 50, epoch: "old" });
+    expect(spaceCoverage(other, [other, ...line]).total).toBeNull();
+  });
+
+  it("gives the cause of a week in which the skill did not rise", () => {
+    const cause = (median: number, facts: object) => {
+      const line = [at("2026-11-03", 0.1, { covered: 100, rows: 500 }), at("2026-11-10", median, facts)];
+      return coverageWeek(weekView(line), line)?.cause;
+    };
+    expect(cause(0.104, { covered: 120, rows: 900 })).toBe("wider");
+    expect(cause(0.104, { covered: 100, rows: 900 })).toBe("same-cells");
+    expect(cause(0.104, { covered: 100, rows: 500 })).toBe("no-rows");
+    expect(cause(0.05, { covered: 40, rows: 100, epoch: "new" })).toBe("new-engines");
+    expect(cause(0.2, { covered: 120, rows: 900 })).toBeNull();
+    expect(coverageWeek(weekView([at("2026-11-03", 0.1, {})]), [])).toBeNull();
+  });
+
+  it("shows the share, its change and the cause", () => {
+    const line = [at("2026-11-03", 0.1, { covered: 502, rows: 36321, withRows: 666 }), at("2026-11-10", 0.104, { covered: 635, rows: 47554, withRows: 804, total: 6480 })];
+    const note = coverageNote(weekView(line), line);
+    expect(note).toContain("Coverage up");
+    expect(note).toContain("from 502 (7.7% of the space) to 635 (9.8% of the space): +133");
+    expect(note).toContain("The cells with rows changed by +138, and the rows by +11,233.");
+    expect(note).toContain("Why the skill did not rise");
+    const html = sweepHtml({ kind: "ready", index: checkSweepIndex(INDEX) as SweepIndex, line, bad: 0, week: weekView(line) }, 500);
+    expect(html).toContain("635 of 6,480 cells");
+    expect(html).toContain(note);
+  });
+
+  it("refuses a count of all cells below the count of the cells with rows", () => {
+    expect(checkTrendRecord(at("2026-11-03", 0.1, { withRows: 210, total: 209 }))).toEqual(["total is not a count of at least withRows"]);
+    expect(checkTrendRecord(at("2026-11-03", 0.1, { withRows: 210, total: 210 }))).toEqual([]);
   });
 });
 
@@ -203,6 +245,7 @@ describe("the step between two epochs", () => {
       "route.detour.mean": { ratio: { n: 900, median: 1.01, q10: 1, q90: 1.1 }, noOld: 9, noNew: 0, oldZero: 0, mixed: 0 },
       "route.detour.q95": { ratio: null, noOld: 909, noNew: 0, oldZero: 0, mixed: 0 },
       "route.crossings": { ratio: { n: 800 }, noOld: 0 },
+      "route.crossings.pairs": { ratio: { n: 900, median: 0.9, q10: 0.8, q90: 1 }, noOld: 0, noNew: 0, oldZero: 9, mixed: 0 },
     };
     const entry = { corpus: "joint-v2", nights: 1, last: "2026-11-05", configs: 9, step: { ...step, routes } };
     const read = checkSweepIndex({ schema: "sweep-index/1", latest: EPOCH, epochs: { [EPOCH]: entry } });
@@ -212,6 +255,7 @@ describe("the step between two epochs", () => {
           routes: [
             { label: "mean detour", median: 1.01, n: 900, noOld: 9 },
             { label: "q95 detour", median: null, n: 0, noOld: 909 },
+            { label: "crossings between routes", median: 0.9, n: 900, oldZero: 9 },
           ],
         },
       },
@@ -427,5 +471,28 @@ describe("the week view across epochs (L52)", () => {
     // A failed read of an older epoch gives a shorter line, not a failed section.
     const lost = await loadSweep(async (url, init) => (url === path(A) ? Promise.reject(new Error("offline")) : fake(files)(url, init)));
     expect(lost).toMatchObject({ kind: "ready", week: { kind: "young", steps: 1 } });
+  });
+
+  it("shows the latest epoch when the read of the epoch before the step fails", async () => {
+    const path = (e: string): string => `${SWEEP_RAW}/epochs/${e}/surrogate-trend.jsonl`;
+    const files = {
+      [`${SWEEP_RAW}/index.json`]: JSON.stringify(chained),
+      [path(C)]: `${JSON.stringify(at(C, "2026-11-10", 0.104))}\n`,
+      [path(A)]: `${JSON.stringify(at(A, "2026-11-03", 0.109))}\n`,
+    };
+    const cut: Fetch = async () => ({ ok: true, status: 200, text: async () => Promise.reject(new Error("the body was cut")) });
+    for (const bad of [async () => Promise.reject(new Error("offline")), cut] satisfies Fetch[]) {
+      const reads: string[] = [];
+      const state = await loadSweep(async (url, init) => {
+        reads.push(url);
+        return url === path(B) ? bad(url, init) : fake(files)(url, init);
+      });
+      expect(state).toMatchObject({ kind: "ready", prior: [] });
+      if (state.kind !== "ready") throw new Error("not ready");
+      // The chain ends at the epoch that the page did not read, so the week view has no gap in the middle.
+      expect(state.weekLine!.map((r) => r.night)).toEqual(["2026-11-10"]);
+      expect(reads.filter((u) => u === path(B))).toHaveLength(1);
+      expect(sweepHtml(state, 640)).toContain("<svg");
+    }
   });
 });

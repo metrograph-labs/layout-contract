@@ -21,7 +21,7 @@ export interface DeclaredClaim {
   readonly counts: Readonly<Record<string, number>>;
   /** The key of the family of an input. `familyOf` gives the key of one cell. The family is the unit of a verdict. */
   readonly familyBy?: FamilyBy;
-  /** The minimum count of the inputs of each family. Without it, `checkDeclared` does not count the families. */
+  /** The minimum count of the inputs of each family. Without it, `checkDeclared` does not count the families. Without `familyBy`, the key is `DEFAULT_FAMILY_BY`. */
   readonly familyMin?: number;
 }
 
@@ -38,6 +38,9 @@ export type FamilyCell = Readonly<Record<string, unknown>>;
 
 /** The entry of the map form of `FamilyBy` for each kind without its own entry. */
 export const FAMILY_ANY_KIND = "*";
+
+/** The default key of a family in a manifest: the kind of the cell alone. It is the map form of `FamilyBy` with the entry `"*"`. */
+export const DEFAULT_FAMILY_BY: FamilyBy = /* @__PURE__ */ Object.freeze({ "*": /* @__PURE__ */ Object.freeze([]) as readonly string[] });
 
 /** The separator of the parts of a family key. */
 const FAMILY_SEP = "/";
@@ -146,7 +149,8 @@ export function declaredClaimOf(manifest: object): DeclaredClaim | undefined {
  * - An id with a count below `minCount` is in `thin`. Each id of `thin` is an id of `ids`.
  * - Each id that `declares` gives is an id of `ids`.
  *
- * With `claim.familyBy`, the hook `cellOf` gives the cell of each input. The default reads the field `cell` of the input.
+ * With `claim.familyBy` or `claim.familyMin`, the hook `cellOf` gives the cell of each input. The default reads the field `cell` of the input.
+ * A claim with only `familyMin` has the key `DEFAULT_FAMILY_BY`: the kind of the cell.
  *
  * - Each cell has each dimension of its key. In the map form, each cell has a `kind`, and the kind has an entry or the entry `"*"` is there.
  * - Two cells with different dimension values do not give the same key.
@@ -174,7 +178,7 @@ export function checkDeclared<I>(
   for (const id of claim.thin) if (!ids.includes(id)) out.push(`"${id}" of thin is not a declared property`);
   for (const id of Object.keys(computed)) if (!ids.includes(id)) out.push(`${computed[id]} inputs declare "${id}", which is not a declared property`);
   const breaks: ClaimBreak[] = out.map((detail) => ({ claim: "declared", detail, inputs: [] }));
-  if (claim.familyBy !== undefined) breaks.push(...checkFamilies(list, claim.familyBy, claim.familyMin, cellOf));
+  if (claim.familyBy !== undefined || claim.familyMin !== undefined) breaks.push(...checkFamilies(list, claim.familyBy ?? DEFAULT_FAMILY_BY, claim.familyMin, cellOf));
   return breaks;
 }
 
@@ -270,6 +274,18 @@ export function splitFileName(corpus: string, hash: string): string {
 /** This function tells if a value is a list of whole numbers. */
 const isSeeds = (value: unknown): value is number[] => Array.isArray(value) && value.every((s) => Number.isInteger(s));
 
+/** This function gives the problems of one fold: a list that is not seeds, an empty list and a seed in the two lists. */
+function foldProblems(fold: Partial<SplitFold> | null): string[] {
+  const { train, heldOut } = fold ?? {};
+  const out: string[] = [];
+  if (!isSeeds(train) || train.length === 0) out.push("has no train seeds");
+  if (!isSeeds(heldOut) || heldOut.length === 0) out.push("has no heldOut seeds");
+  if (!isSeeds(train) || !isSeeds(heldOut)) return out;
+  const common = train.filter((s) => heldOut.includes(s));
+  if (common.length > 0) out.push(`has the seeds ${common.join(", ")} in train and in heldOut`);
+  return out;
+}
+
 /**
  * This function checks a split file against a manifest. It gives one break `split` for each problem. An empty list tells that the file is good.
  *
@@ -303,12 +319,9 @@ export function checkSplit(split: unknown, corpus: SplitCorpus, name?: string): 
     }
     folds.forEach((fold: Partial<SplitFold> | null, k) => {
       const at = `the fold ${k} of the split ${key}`;
+      out.push(...foldProblems(fold).map((p) => `${at} ${p}`));
       const { train, heldOut } = fold ?? {};
-      if (!isSeeds(train) || train.length === 0) out.push(`${at} has no train seeds`);
-      if (!isSeeds(heldOut) || heldOut.length === 0) out.push(`${at} has no heldOut seeds`);
       if (!isSeeds(train) || !isSeeds(heldOut)) return;
-      const common = train.filter((s) => heldOut.includes(s));
-      if (common.length > 0) out.push(`${at} has the seeds ${common.join(", ")} in train and in heldOut`);
       const unknown = [...train, ...heldOut].filter((s) => !seeds.has(s));
       if (unknown.length > 0) out.push(`${at} has the seeds ${unknown.join(", ")}, which are not in the corpus`);
     });
@@ -330,8 +343,15 @@ export function splitFolds(split: unknown, corpus: SplitCorpus, name: string, wh
   return found.folds.map((f) => ({ train: [...f.train], heldOut: [...f.heldOut] }));
 }
 
-/** This function gives the folds that hold out one seed each, in the order of the seeds. Each fold trains on the other seeds. */
+/**
+ * This function gives the folds that hold out one seed each, in the order of the seeds. Each fold trains on the other seeds.
+ * It throws a `RangeError` for a seed that is not a whole number, and for fewer than 2 different seeds.
+ * `checkSplit` refuses a fold with no train seed.
+ */
 export function leaveOneSeedOut(seeds: readonly number[]): SplitFold[] {
   const sorted = [...new Set(seeds)].sort((a, b) => a - b);
-  return sorted.map((s) => ({ train: sorted.filter((t) => t !== s), heldOut: [s] }));
+  const folds = sorted.map((s): SplitFold => ({ train: sorted.filter((t) => t !== s), heldOut: [s] }));
+  const problem = folds.length === 0 ? "has no seeds" : folds.flatMap(foldProblems)[0];
+  if (problem !== undefined) throw new RangeError(`leaveOneSeedOut: a fold of the seeds [${sorted.join(", ")}] ${problem}. The function needs 2 different whole seeds or more.`);
+  return folds;
 }

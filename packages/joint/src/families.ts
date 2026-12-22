@@ -6,6 +6,7 @@ import {
   composeFamily,
   CORPUS_DIMENSIONS,
   createFamilyRegistry,
+  EDGE_KEY_STEP,
   EDGES_STEP,
   familyKind,
   sharedDimension,
@@ -20,7 +21,8 @@ import {
 } from "@mark1russell7/layout-contract";
 import { graphInput, HIGHWAYS_FAMILIES, type HighwaysFamily } from "@mark1russell7/highways";
 import { generator, type CorpusGenerator } from "@mark1russell7/packing";
-import { NO_OPEN_SIZE, OPEN_SIZE_NAMES, OPEN_SIZES_STEP_VERSION, openSizesStep, RECORDED_SIZE_NAMES } from "./open-sizes.ts";
+import { recordedSpec } from "@mark1russell7/rigor-generators";
+import { NO_OPEN_SIZE, OPEN_SIZE_NAMES, OPEN_SIZES, OPEN_SIZES_STEP_VERSION, openSizesStep, RECORDED_SIZE_NAMES, RECORDED_SIZE_TABLES } from "./open-sizes.ts";
 import { spacingStep, SPACING_STEP_VERSION, type Spacing } from "./spacing.ts";
 
 /** The names of the generators of `packing` that the joint corpus uses. Only the small strip of `joint-v3` uses `perfect-cut` (L94). */
@@ -96,6 +98,7 @@ export const OPEN_SIZES_STEP: CorpusStep = Object.freeze({
       default: NO_OPEN_SIZE,
       meaning: "The open point of the areas of the boxes, or `none` for the sizes of the generator.",
       engines: Object.freeze(["joint"]),
+      distributions: Object.freeze({ ...OPEN_SIZES, ...Object.fromEntries(RECORDED_SIZE_NAMES.map((name) => [name, recordedSpec(RECORDED_SIZE_TABLES[name]!)])) }),
     }) as CorpusDimension,
   ],
   seeding: "random of rigor-generators from the text open-sizes/<point>/<seed>.",
@@ -104,11 +107,12 @@ export const OPEN_SIZES_STEP: CorpusStep = Object.freeze({
   apply: (input: LayoutInput, seed: number, d: DimensionValues) => openSizesStep(input, { point: String(d["openSize"]) }, seed),
 });
 
-/** The steps of each joint corpus: `edges` for `joint-v1`, `edges` then `spacing` for `joint-v2`, and `open-sizes` before them for `joint-v3`. */
-export const JOINT_STEPS: Readonly<Record<"joint-v1" | "joint-v2" | "joint-v3", readonly CorpusStep[]>> = Object.freeze({
+/** The steps of each joint corpus: `edges` for `joint-v1`, `edges` then `spacing` for `joint-v2`, and `open-sizes` before them for `joint-v3` and `joint-v4`. `joint-v3` also has `edge-key` directly after `edges`. */
+export const JOINT_STEPS: Readonly<Record<"joint-v1" | "joint-v2" | "joint-v3" | "joint-v4", readonly CorpusStep[]>> = Object.freeze({
   "joint-v1": [EDGES_STEP],
   "joint-v2": [EDGES_STEP, SPACING_STEP],
-  "joint-v3": [OPEN_SIZES_STEP, EDGES_STEP, SPACING_STEP],
+  "joint-v3": [OPEN_SIZES_STEP, EDGES_STEP, EDGE_KEY_STEP, SPACING_STEP],
+  "joint-v4": [OPEN_SIZES_STEP, EDGES_STEP, SPACING_STEP],
 });
 
 /**
@@ -137,13 +141,14 @@ export function highwaysFamily(family: HighwaysFamily): CorpusFamily<LayoutInput
 }
 
 /**
- * The steps of a highways family in each joint corpus: the steps of `JOINT_STEPS` without `EDGES_STEP`, because the board has its edges.
+ * The steps of a highways family in each joint corpus: the steps of `JOINT_STEPS` without `EDGES_STEP` and `EDGE_KEY_STEP`.
+ * The board has its edges and their keys, so it does not need the two steps.
  * A step with a dimension of the same name as a dimension of the family is not used.
  * For example, `sparse-long` of highways 0.9.4 and later has its own `spacing`: the size of the cell of each node.
  */
 function highwaysSteps(set: keyof typeof JOINT_STEPS, family: HighwaysFamily): readonly CorpusStep[] {
   const own = new Set(family.dimensions.map((d) => d.name));
-  return JOINT_STEPS[set].filter((s) => s !== EDGES_STEP && s !== OPEN_SIZES_STEP && s.dimensions.every((d) => !own.has(d.name)));
+  return JOINT_STEPS[set].filter((s) => s !== EDGES_STEP && s !== EDGE_KEY_STEP && s !== OPEN_SIZES_STEP && s.dimensions.every((d) => !own.has(d.name)));
 }
 
 /**
@@ -154,7 +159,7 @@ export const JOINT_HIGHWAYS_FAMILIES: readonly string[] = Object.freeze(HIGHWAYS
 
 /**
  * The shared families of the contract that a joint registry holds after the highways families (L94): `circle-scattered`, with circle items.
- * Only the specs of `joint-v3` use them, so they change no committed input of `joint-v1` and `joint-v2`.
+ * Only the specs of `joint-v3` and `joint-v4` use them, so they change no committed input of `joint-v1` and `joint-v2`.
  */
 export const JOINT_SHAPE_FAMILIES: readonly string[] = Object.freeze([CIRCLE_SCATTERED.name]);
 
@@ -182,7 +187,7 @@ function shapeSteps(set: keyof typeof JOINT_STEPS): readonly CorpusStep[] {
 
 /**
  * This function gives the registry of a joint corpus. It has one family for each name of `JOINT_BASES`: the generator of `packing`, then the steps of the corpus.
- * Then it has one family for each family of `HIGHWAYS_FAMILIES`: the board of `highways`, then the steps of the corpus without `EDGES_STEP`.
+ * Then it has one family for each family of `HIGHWAYS_FAMILIES`: the board of `highways`, then the steps of `highwaysSteps`.
  * A highways family does not get a step with a dimension of the family.
  * Then it has the families of `JOINT_SHAPE_FAMILIES`: `circleFamily`, then the steps of `shapeSteps`.
  * The name of each family is the name of its generator. A highways family with the kind of a family before it throws a `RangeError`.

@@ -343,6 +343,7 @@ describe("surrogateTrendRecord", () => {
       covered: r.cells.covered,
       share: r.cells.share,
       withRows: r.cells.withRows,
+      total: r.cells.total,
       eligible: r.cells.eligible,
       lambda: r.lambda,
       lambdaAtEdge: r.lambdaAtEdge,

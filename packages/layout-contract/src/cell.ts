@@ -61,7 +61,8 @@ export function cellsOf(items: readonly CellItem[], containerArea: number): Cell
     const area = regionArea(item.cell);
     error += Math.abs(area / containerArea - item.target / targets);
     const p = regionPerimeter(item.cell);
-    compact += area > 0 ? (p * p) / (4 * Math.PI * area) : Infinity;
+    // The isoperimetric ratio is 1 or more. The float value of a circle can be 1 less than 1 ulp, and the range of the measure starts at 1.
+    compact += area > 0 ? Math.max(1, (p * p) / (4 * Math.PI * area)) : Infinity;
   }
   return { areaError: Math.min(1, error / 2), compactness: compact / items.length };
 }

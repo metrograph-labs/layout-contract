@@ -1,5 +1,5 @@
 // The joint measures of `docs/JOINT-MEASURES.md`. They score a pack and a route of one input together.
-import { marginSides, type LayoutBox, type LayoutEdge } from "@mark1russell7/layout-contract";
+import { marginSides, segmentsCross, type LayoutBox, type LayoutEdge } from "@mark1russell7/layout-contract";
 import { spearman as rankCorrelation } from "@mark1russell7/rigor-statistics";
 
 /** A point of a route. */
@@ -66,24 +66,6 @@ function withMargin(box: Placed): JointRect {
   return { x: box.x - m.left, y: box.y - m.top, w: box.w + m.left + m.right, h: box.h + m.top + m.bottom };
 }
 
-/** The tolerance of `turn`. A turn value of this size or less gives the sign 0. */
-const TURN_EPS = 1e-12;
-
-/** This function gives the sign of the turn from `a` to `b` to `c`: 1, -1, or 0 for three points on one line. */
-function turn(a: JointPoint, b: JointPoint, c: JointPoint): number {
-  const v = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-  return v > TURN_EPS ? 1 : v < -TURN_EPS ? -1 : 0;
-}
-
-/** This function tells if two segments cross at one point inside the two segments. A touch at an end and a collinear overlap do not count. */
-export function segmentsCross(a: JointPoint, b: JointPoint, c: JointPoint, d: JointPoint): boolean {
-  const t1 = turn(a, b, c);
-  const t2 = turn(a, b, d);
-  const t3 = turn(c, d, a);
-  const t4 = turn(c, d, b);
-  return t1 * t2 < 0 && t3 * t4 < 0;
-}
-
 /**
  * This function gives the facts of a placement. The straight segment of an edge goes from the center of its source box to the center of its target box.
  * An edge with an end that has no position does not count. Two edges with a shared end box do not cross.
@@ -113,10 +95,9 @@ export interface StraightSegment {
 }
 
 /**
- * This function counts the pairs of segments that cross (`segmentsCross`). A pair with a shared end box does not count.
- * It examines each pair, as `segmentsCross` does, with the same arithmetic. Thus its count is equal to the count of `segmentsCross` for each input.
- * It keeps the coordinates in typed arrays and gives each box id a number. It stops the test of a pair after the first two turns when they do not change sign.
- * A filter by bounding boxes is not exact here: the turns of near-collinear segments with disjoint bounding boxes can have opposite signs after rounding.
+ * This function counts the pairs of segments that cross (`segmentsCross` of the contract, with exact signs). A pair with a shared end box does not count.
+ * It examines each pair that has no shared end box and whose bounding boxes meet. Two segments with disjoint bounding boxes cannot cross, and the comparison of two coordinates is exact.
+ * It keeps the ids and the bounding boxes in typed arrays and gives each box id a number. Thus its count is equal to the count of `segmentsCross` for each input.
  */
 export function straightCrossings(segments: readonly StraightSegment[]): number {
   const n = segments.length;
@@ -131,49 +112,32 @@ export function straightCrossings(segments: readonly StraightSegment[]): number 
   };
   const src = new Int32Array(n);
   const dst = new Int32Array(n);
-  const ax = new Float64Array(n);
-  const ay = new Float64Array(n);
-  const bx = new Float64Array(n);
-  const by = new Float64Array(n);
-  const dx = new Float64Array(n);
-  const dy = new Float64Array(n);
+  const minX = new Float64Array(n);
+  const maxX = new Float64Array(n);
+  const minY = new Float64Array(n);
+  const maxY = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     const s = segments[i]!;
     src[i] = idOf(s.source);
     dst[i] = idOf(s.target);
-    ax[i] = s.a.x;
-    ay[i] = s.a.y;
-    bx[i] = s.b.x;
-    by[i] = s.b.y;
-    // These are the differences `b.x - a.x` and `b.y - a.y` of `turn`, with the same rounding.
-    dx[i] = s.b.x - s.a.x;
-    dy[i] = s.b.y - s.a.y;
+    minX[i] = Math.min(s.a.x, s.b.x);
+    maxX[i] = Math.max(s.a.x, s.b.x);
+    minY[i] = Math.min(s.a.y, s.b.y);
+    maxY[i] = Math.max(s.a.y, s.b.y);
   }
   let crossings = 0;
   for (let i = 0; i < n; i++) {
     const si = src[i]!;
     const ti = dst[i]!;
-    const axi = ax[i]!;
-    const ayi = ay[i]!;
-    const bxi = bx[i]!;
-    const byi = by[i]!;
-    const dxi = dx[i]!;
-    const dyi = dy[i]!;
+    const { a, b } = segments[i]!;
     for (let j = i + 1; j < n; j++) {
       const sj = src[j]!;
       const tj = dst[j]!;
       if (si === sj || si === tj || ti === sj || ti === tj) continue;
-      const cx = ax[j]!;
-      const cy = ay[j]!;
-      // The value of `turn(a, b, c)` before its sign is `(b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)`.
-      const v1 = dxi * (cy - ayi) - dyi * (cx - axi);
-      const v2 = dxi * (by[j]! - ayi) - dyi * (bx[j]! - axi);
-      if (!((v1 > TURN_EPS && v2 < -TURN_EPS) || (v1 < -TURN_EPS && v2 > TURN_EPS))) continue;
-      const dxj = dx[j]!;
-      const dyj = dy[j]!;
-      const v3 = dxj * (ayi - cy) - dyj * (axi - cx);
-      const v4 = dxj * (byi - cy) - dyj * (bxi - cx);
-      if ((v3 > TURN_EPS && v4 < -TURN_EPS) || (v3 < -TURN_EPS && v4 > TURN_EPS)) crossings += 1;
+      // A NaN coordinate makes each comparison false, so the pair goes to `segmentsCross`, which gives false for it.
+      if (maxX[j]! < minX[i]! || maxX[i]! < minX[j]! || maxY[j]! < minY[i]! || maxY[i]! < minY[j]!) continue;
+      const t = segments[j]!;
+      if (segmentsCross(a, b, t.a, t.b)) crossings += 1;
     }
   }
   return crossings;

@@ -1,10 +1,10 @@
 # The strategy catalog
 
-The schema `strategy-catalog/3` gives each strategy and each option of one engine as JSON. The schema `strategy-catalog/2` adds the field `output` to the schema `strategy-catalog/1`, and the schema 3 adds the field `fingerprint`. A chooser renders it with no code for each strategy. The module `strategy-catalog.ts` of `layout-contract` has the format, the parser, the writer and the check. The declarations of the options have their home in `@mark1russell7/strategy-space`, and `layout-contract` exports them.
+The schema `strategy-catalog/4` gives each strategy and each option of one engine as JSON. The schema `strategy-catalog/2` adds the field `output` to the schema `strategy-catalog/1`. The schema 3 adds the field `fingerprint`, and the schema 4 adds the field `probeSet`. A chooser renders it with no code for each strategy. The module `strategy-catalog.ts` of `layout-contract` has the format, the parser, the writer and the check. The declarations of the options have their home in `@mark1russell7/strategy-space`, and `layout-contract` exports them.
 
 ## The file
 
-Each engine exports the file `./strategy-catalog.json` at a package path. The file is the main form, because a reader of the catalog does not run engine code. The engine also exports the same data as a constant `strategyCatalog`, at its root or at a subpath. A subpath keeps the declarations out of the root bundle.
+Each engine exports the file `./strategy-catalog.json` at a package path. The file is the main form, because a reader of the catalog does not run engine code. The engine also exports the same data as a constant `strategyCatalog`, at its root or at a subpath. A subpath keeps the declarations out of the root bundle. The package `@layout-contract/joint` has the same file for the pairs of a pack entry and a router. Its options name the entries of its steps `pack` and `route`.
 
 ```json
 {
@@ -20,8 +20,8 @@ Each engine exports the file `./strategy-catalog.json` at a package path. The fi
 - The file has no time, commit or run stamp. The same source and version give the same bytes.
 - The strategies are sorted by `key`. The options keep the order of the schema, because a form shows them in that order.
 - `parseStrategyCatalog` refuses each unknown field. A new field is a new version of the schema.
-- `parseStrategyCatalog` reads the three schemas. It refuses `output` in a file of the schema 1, and `fingerprint` in a file of the schema 1 or 2. So an older file stays valid, and each engine moves at its own time.
-- `writeStrategyCatalog` writes the oldest schema that holds the file. A catalog with no `output` and no `fingerprint` keeps the schema 1 and its bytes. A catalog with `output` and no `fingerprint` keeps the schema 2.
+- `parseStrategyCatalog` reads the four schemas. It refuses a field in a file of a schema that is older than the field. So an older file stays valid, and each engine moves at its own time.
+- `writeStrategyCatalog` writes the oldest schema that holds the file. A catalog with no `output` and no `fingerprint` keeps the schema 1 and its bytes. A catalog with `output` and no `fingerprint` keeps the schema 2. A catalog with `fingerprint` and no `probeSet` keeps the schema 3.
 - A reader with an older contract refuses a file of a newer schema.
 - An engine test fails if the file differs from the writer output, or if `version` differs from `package.json`.
 
@@ -41,9 +41,12 @@ Each engine exports the file `./strategy-catalog.json` at a package path. The fi
 | `determinismNote` | Optional: one sentence on what can change the claim, for example a clock. |
 | `optIn` | `true` when the strategy is outside the default set of the engine, and a caller asks for it by name. |
 | `baseline` | Optional, and only the value `true`: the strategy is a baseline of a bench, and a screen compares with it. It has `optIn: true`, and a chooser does not offer it. |
-| `output` | Optional, in the schema 2 or 3: the reads of the output of the strategy, as rows. Each pair of `property` and `optionSet` has one row. |
-| `fingerprint` | Optional, in the schema 3: the fingerprint of the outputs of the strategy on the probes of its engine. It is the value of `fingerprintOf`, 16 lowercase hex digits. A bench runs again only the entries with a changed fingerprint. |
+| `output` | Optional, from the schema 2: the reads of the output of the strategy, as rows. Each pair of `property` and `optionSet` has one row. |
+| `fingerprint` | Optional, from the schema 3: the fingerprint of the outputs of the strategy on the probes of its engine. It is the value of `fingerprintOf`, 16 lowercase hex digits. A bench runs again only the entries with a changed fingerprint. |
+| `probeSet` | Optional, from the schema 4: the `id` and the `version` of the probe set that made the fingerprint. An entry with no `fingerprint` cannot have it. |
 | `options` | The declarations. |
+
+Two fingerprints compare only on one probe set. `outputsChanged(from, to)` gives `undefined` when a probe set is missing or different, so a bench measures that strategy again. The engine keeps the probe inputs and gives the set a new version when a probe changes.
 
 The entry has no `defaults` field, because two places can disagree. The default is on the declaration, and `catalogDefaults(entry)` gives the record.
 

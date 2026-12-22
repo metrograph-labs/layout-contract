@@ -1,7 +1,9 @@
 import { adjustmentRatios, breakers, linesOf, type Box, type Glue, type Item, type Penalty } from "@mark1russell7/typeset/breaking";
-import { graphemes, lineBreaks } from "@mark1russell7/typeset/segmentation";
-import { partsOfWords } from "./word-parts.ts";
+import { graphemes, lineBreaks, wordBreaksOf } from "@mark1russell7/typeset/segmentation";
 import type { MeasureSpec } from "./measures.ts";
+import { canReorder, orderLines, type AddedLine, type TextBidi, type TextDirection } from "./text-bidi.ts";
+
+export type { TextBidi, TextDirection, TextLineOrder } from "./text-bidi.ts";
 
 /**
  * The advance function of a host: the width of a run of text in a font, in pixels.
@@ -154,7 +156,8 @@ function splitWords(text: string): Word[] {
     const piece = text.slice(start, place.offset);
     start = place.offset;
     const body = piece.replace(TRAILING_SPACE, "").replace(SPACES, " ");
-    const spaced = body.length < piece.length;
+    // Only white space at the end of the piece is a gap after the word. White space inside the piece collapses and stays in the word.
+    const spaced = TRAILING_SPACE.test(piece);
     // White space at the start of a piece, for example after a line feed, is the gap after the word before it. A piece of only white space adds no word.
     const word = body.startsWith(" ") ? body.slice(1) : body;
     if (word.length < body.length || body === "") {
@@ -164,14 +167,39 @@ function splitWords(text: string): Word[] {
     if (word === "") continue;
     words.push({ text: word, spaced });
   }
-  // One call of `wordBreaks` gives the segments of all the words of the text.
-  const parts = partsOfWords(words.map((w) => w.text));
-  return words.map((w, i) => ({ text: w.text, parts: parts[i]!, spaced: w.spaced }));
+  // One call of `wordBreaksOf` gives the segments of all the words of the text.
+  const ends = wordBreaksOf(words.map((w) => w.text));
+  return words.map((w, i) => ({ text: w.text, parts: ends[i]!.map((end, k) => w.text.slice(k === 0 ? 0 : ends[i]![k - 1]!, end)), spaced: w.spaced }));
 }
 
 /** This function gives the grapheme clusters of a text by UAX #29 (`graphemes` of `@mark1russell7/typeset`), with no locale. */
 export function graphemesOf(text: string): string[] {
   return [...graphemes(text)];
+}
+
+/** The count of the clusters that the cut drops one at a time, before it doubles the drop. */
+const SINGLE_DROPS = 4;
+
+/**
+ * This function gives the count of clusters to drop from the end of a line, so that `fits(kept)` is true. `count` is the count of the clusters of the line.
+ * It drops one cluster at a time for the first `SINGLE_DROPS` tests, because most cuts drop few clusters.
+ * Then it doubles the drop until the line fits, and it halves the range between the last two drops. Thus a long word needs few tests.
+ * With no kept cluster, it does not test the line.
+ */
+function clustersToDrop(count: number, fits: (kept: number) => boolean): number {
+  let misses = -1;
+  let drop = 0;
+  while (drop < count && !fits(count - drop)) {
+    misses = drop;
+    drop = Math.min(count, drop < SINGLE_DROPS ? drop + 1 : 2 * drop);
+  }
+  // The line does not fit after a drop of `misses` clusters, and it fits after a drop of `drop` clusters.
+  while (drop - misses > 1) {
+    const middle = Math.floor((misses + drop) / 2);
+    if (fits(count - middle)) drop = middle;
+    else misses = middle;
+  }
+  return drop;
 }
 
 /** This function gives the count of the gaps of one space between the words: one after each spaced word but the last. */
@@ -325,6 +353,11 @@ export interface TextLayoutOptions {
    * layout-contract imports no pattern set. Without the option, a word does not break at a hyphen.
    */
   readonly hyphenate?: (word: string) => readonly number[];
+  /**
+   * The direction of the text for the visual order of its lines. `auto` (the default) takes the direction of the first strong character, as `dir="auto"` in HTML.
+   * `ltr` and `rtl` set the direction. The option does not change the lines or the widths.
+   */
+  readonly direction?: TextDirection;
 }
 
 /** The stretch and the shrink of each space of a justified layout, as a share of the width of a space. */
@@ -357,6 +390,13 @@ export interface TextLayout {
    * A layout without `justify`, or a text that fits on one line at its natural width, does not have this field.
    */
   readonly ratios?: readonly number[];
+  /**
+   * The direction of the text, and the levels and the visual order of each line by UAX #9.
+   * The text of `lines` stays in its logical order, because a canvas and a browser put it in the visual order.
+   * A renderer that draws each character or each run at its own place reads this field.
+   * A text with no right-to-left character and no bidirectional control keeps its logical order. It does not have this field, except with the direction `rtl`.
+   */
+  readonly bidi?: TextBidi;
 }
 
 /** A forced break: a penalty with no text, no width and the cost `-Infinity`. */
@@ -394,6 +434,24 @@ function boxOf(part: { readonly text: string; readonly width: number }): Box {
 interface Line {
   text: string;
   units: number;
+  /** The count of the UTF-16 units at the end that the layout added, and if they are a hyphen. */
+  added: number;
+  hyphen: boolean;
+}
+
+/** This function throws a `RangeError` for a number option of `layoutText` that has no sense. Such a number gives `NaN`, an infinite box, a negative box, or a cut that does not happen. */
+function checkNumbers(options: TextLayoutOptions): void {
+  const bad = (name: string, rule: string, value: unknown): never => {
+    throw new RangeError(`layoutText: ${name} is ${rule}, not ${String(value)}.`);
+  };
+  const { wrapWidth, padding, minWidth, maxWidth, maxLines, maxChars } = options;
+  if (wrapWidth !== undefined && !(Number.isFinite(wrapWidth) && wrapWidth > 0)) bad("wrapWidth", "a finite number above 0", wrapWidth);
+  if (padding !== undefined && !(Number.isFinite(padding) && padding >= 0)) bad("padding", "a finite number of 0 or more", padding);
+  if (minWidth !== undefined && !(Number.isFinite(minWidth) && minWidth >= 0)) bad("minWidth", "a finite number of 0 or more", minWidth);
+  if (maxWidth !== undefined && !(typeof maxWidth === "number" && maxWidth >= 0)) bad("maxWidth", "a number of 0 or more", maxWidth);
+  // Infinity is the default of each: it means no limit.
+  if (maxLines !== undefined && !(maxLines === Infinity || (Number.isInteger(maxLines) && maxLines >= 1))) bad("maxLines", "a whole number of 1 or more", maxLines);
+  if (maxChars !== undefined && !(maxChars === Infinity || (Number.isInteger(maxChars) && maxChars >= 1))) bad("maxChars", "a whole number of 1 or more", maxChars);
 }
 
 /**
@@ -408,6 +466,7 @@ interface Line {
 export function layoutText(text: string, options: TextLayoutOptions): TextLayout {
   const { font, measurer, lineHeight } = options;
   if (!(Number.isFinite(lineHeight) && lineHeight > 0)) throw new RangeError(`layoutText: lineHeight is a finite number above 0, not ${lineHeight}.`);
+  checkNumbers(options);
   const ellipsis = options.ellipsis ?? "…";
   const padding = options.padding ?? 0;
   const keep = (options.wordBreak ?? "keep") === "keep";
@@ -418,6 +477,8 @@ export function layoutText(text: string, options: TextLayoutOptions): TextLayout
   if (sizing !== "exact" && sizing !== "bound-first" && sizing !== "bound") throw new RangeError(`layoutText: sizing is "exact", "bound-first" or "bound", not ${String(sizing)}.`);
   const charset = sizing === "exact" ? undefined : options.charset;
   const { justify, hyphenate } = options;
+  const direction = options.direction ?? "auto";
+  if (direction !== "auto" && direction !== "ltr" && direction !== "rtl") throw new RangeError(`layoutText: direction is "ltr", "rtl" or "auto", not ${String(direction)}.`);
   if (justify !== undefined && !(Number.isFinite(justify.stretch) && justify.stretch >= 0 && Number.isFinite(justify.shrink) && justify.shrink >= 0 && justify.shrink <= 1)) {
     throw new RangeError(`layoutText: justify has a finite stretch of 0 or more and a shrink from 0 to 1, not ${String(justify.stretch)} and ${String(justify.shrink)}.`);
   }
@@ -435,12 +496,15 @@ export function layoutText(text: string, options: TextLayoutOptions): TextLayout
   }
 
   const words = wordsOf(source);
+  const reorders = canReorder(source, direction);
+  /** This function gives the field `bidi` of a layout with these lines, or no field for a text that keeps its logical order. */
+  const bidiOf = (lines: readonly AddedLine[]): { bidi?: TextBidi } => (reorders ? { bidi: orderLines(joinWords(words), lines, direction) } : {});
   const maxWidth = options.maxWidth ?? (options.wrapWidth === undefined ? Infinity : options.wrapWidth + padding);
   const oneLine = (natural: number, bounded: boolean): TextLayout => {
     const one = joinWords(words);
     const px = natural / TEXT_UNITS;
     const box = Math.min(maxWidth, Math.max(options.minWidth ?? 0, px + padding));
-    const layout: TextLayout = { lines: [one], widths: [px], lineCount: 1, width: box, height: lineHeight, truncated };
+    const layout: TextLayout = { lines: [one], widths: [px], lineCount: 1, width: box, height: lineHeight, truncated, ...bidiOf([{ text: one, added: 0, hyphen: false }]) };
     return bounded ? { ...layout, bounded } : layout;
   };
 
@@ -453,8 +517,9 @@ export function layoutText(text: string, options: TextLayoutOptions): TextLayout
   const bound = sizing === "bound" ? unit : undefined;
   const space = advanceOf(" ", font, measurer, bound);
   const width = (w: Word): number => w.parts.reduce((s, p) => s + advanceOf(p, font, measurer, bound), 0);
+  // The memo of `wordsOf` is for labels. The cut measures parts of a line, so it does not write them to the memo.
   const lineUnits = (line: string): number => {
-    const ws = wordsOf(line);
+    const ws = splitWords(line);
     return ws.reduce((s, w) => s + width(w), 0) + space * spacesOf(ws);
   };
   const widths = words.map(width);
@@ -517,10 +582,15 @@ export function layoutText(text: string, options: TextLayoutOptions): TextLayout
   });
   const paragraph = { items };
   const broken = linesOf(paragraph, breaker.breaks(paragraph, limit));
-  const lines: Line[] = broken.map((l) => ({ text: l.text, units: l.width }));
+  const lines: Line[] = broken.map((l) => {
+    // A line that ends at a hyphen penalty has a hyphen that is not in the source.
+    const end = items[l.end];
+    const added = end?.type === "penalty" ? end.text.length : 0;
+    return { text: l.text, units: l.width, added, hyphen: added > 0 };
+  });
   const ratios = justify === undefined ? undefined : adjustmentRatios(paragraph, broken, limit);
   if (lines.length === 0) {
-    lines.push({ text: "", units: 0 });
+    lines.push({ text: "", units: 0, added: 0, hyphen: false });
     ratios?.push(0);
   }
 
@@ -529,9 +599,15 @@ export function layoutText(text: string, options: TextLayoutOptions): TextLayout
     lines.length = Math.max(1, maxLines);
     const last = lines[lines.length - 1]!;
     const tail = measurer.advance(ellipsis, font);
-    const clusters = graphemesOf(last.text);
-    while (clusters.length > 0 && lineUnits(clusters.join("")) + tail > limit) clusters.pop();
-    const kept = clusters.join("").replace(/\s+$/u, "");
+    // The end offset of each count of clusters in the text of the line.
+    const ends = [0];
+    for (const cluster of graphemesOf(last.text)) ends.push(ends[ends.length - 1]! + cluster.length);
+    const count = ends.length - 1;
+    const drop = clustersToDrop(count, (n) => lineUnits(last.text.slice(0, ends[n]!)) + tail <= limit);
+    const kept = last.text.slice(0, ends[count - drop]!).replace(/\s+$/u, "");
+    // The kept text can hold the hyphen of the line. It then goes with the ellipsis, because it is not in the source.
+    last.added = ellipsis.length + Math.max(0, kept.length - (last.text.length - last.added));
+    last.hyphen = false;
     last.text = kept + ellipsis;
     last.units = lineUnits(kept) + tail;
     truncated = true;
@@ -551,6 +627,7 @@ export function layoutText(text: string, options: TextLayoutOptions): TextLayout
     wrapWidth: options.wrapWidth,
     truncated,
     ...(ratios === undefined ? {} : { ratios }),
+    ...bidiOf(lines),
   };
   return bound === undefined ? layout : { ...layout, bounded: true };
 }
@@ -590,7 +667,7 @@ function numberKey(value: number | undefined): string {
  */
 function optionsKey(o: TextLayoutOptions): string {
   const numbers = `${numberKey(o.lineHeight)},${numberKey(o.wrapWidth)},${numberKey(o.maxLines)},${numberKey(o.maxChars)},${numberKey(o.padding)},${numberKey(o.minWidth)},${numberKey(o.maxWidth)},${numberKey(o.justify?.stretch)},${numberKey(o.justify?.shrink)}`;
-  return `${numbers},${(o.wordBreak ?? "keep") === "keep"},${o.breaker},${o.sizing ?? "exact"},${o.font.length},${o.ellipsis?.length},${o.font}${o.ellipsis ?? ""}`;
+  return `${numbers},${(o.wordBreak ?? "keep") === "keep"},${o.breaker},${o.sizing ?? "exact"},${o.direction ?? "auto"},${o.font.length},${o.ellipsis?.length},${o.font}${o.ellipsis ?? ""}`;
 }
 
 /** This function tells if two sets of options are the same. It uses `Object.is`, so 0 and -0 are different. It makes no string, so it is cheap on each hit. */
@@ -609,6 +686,7 @@ function sameOptions(a: TextLayoutOptions, b: TextLayoutOptions): boolean {
     a.wordBreak === b.wordBreak &&
     a.breaker === b.breaker &&
     a.sizing === b.sizing &&
+    a.direction === b.direction &&
     a.charset === b.charset &&
     a.hyphenate === b.hyphenate &&
     Object.is(a.justify?.stretch, b.justify?.stretch) &&
@@ -690,6 +768,15 @@ export function createTextLayoutCache(options: TextLayoutCacheOptions = {}): Tex
       Object.freeze(layout.lines);
       Object.freeze(layout.widths);
       if (layout.ratios !== undefined) Object.freeze(layout.ratios);
+      if (layout.bidi !== undefined) {
+        for (const line of layout.bidi.lines) {
+          Object.freeze(line.levels);
+          Object.freeze(line.order);
+          Object.freeze(line);
+        }
+        Object.freeze(layout.bidi.lines);
+        Object.freeze(layout.bidi);
+      }
       Object.freeze(layout);
       if (max > 0) {
         if (size >= max) evict();

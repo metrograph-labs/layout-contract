@@ -10,6 +10,7 @@ import spaceText from "../content/space.md?raw";
 import sweepText from "../content/sweep.md?raw";
 import { initBuild, initTheme } from "./chrome.ts";
 import { checkJoint, checkNews, checkSpaceFile, type JointData, type NewsData, type SpaceFile } from "./data.ts";
+import { checkExactReference, exactReferenceHtml, type ExactReferenceData } from "./exact-reference.ts";
 import { renderJoint } from "./joint.ts";
 import { renderNews } from "./news.ts";
 import { renderSpace, type SpaceEntry } from "./space.ts";
@@ -20,6 +21,7 @@ import { byId, esc } from "./ui.ts";
 // The Vite config examines each file at build time. The page examines them again, and it shows a bad file.
 const jointFiles = import.meta.glob<unknown>("../data/joint/*.json", { eager: true, import: "default" });
 const spaceFiles = import.meta.glob<unknown>(["../data/spaces/*.json", "../data/examples/*.json"], { eager: true, import: "default" });
+const exactFiles = import.meta.glob<unknown>("../data/joint-exact.json", { eager: true, import: "default" });
 const newsFiles = import.meta.glob<unknown>("../data/news.json", { eager: true, import: "default" });
 
 const problems: string[] = [];
@@ -41,6 +43,7 @@ byId("sweep").innerHTML = md(sweepText);
 byId("coverage-about").innerHTML = md(coverageText);
 
 renderJoint(byId("joint"), good<JointData>(jointFiles, checkJoint).map(([, v]) => v), countSources);
+byId("joint-exact").innerHTML = good<ExactReferenceData>(exactFiles, checkExactReference).map(([, data]) => exactReferenceHtml(data)).join("");
 renderSpace(
   byId("space"),
   good<SpaceFile>(spaceFiles, checkSpaceFile).map(([path, file]): SpaceEntry => ({ path, file })),

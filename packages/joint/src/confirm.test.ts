@@ -97,6 +97,7 @@ describe("confirmDefault", () => {
       "not worse than the base pair": true,
       "no worse guard": true,
       "each guard read": true,
+      "no new hard break": true,
     });
     expect(report.confirmed).toBe(true);
     expect(report.headline.inputs).toBe(FAMILIES * 3);
@@ -122,6 +123,26 @@ describe("confirmDefault", () => {
     expect(report.confirmed).toBe(false);
   });
 
+  it("does not confirm on a loss that is significant alone and not after the Holm correction", () => {
+    // The incumbent (or the base pair) gains on one seed of 6 of the 12 families. Its p is near 0.03, and the correction over 9 comparisons takes it over 0.05.
+    for (const [rival, condition] of [
+      [CONFIRM_INCUMBENT, "not worse than the incumbent"],
+      [CONFIRM_BASE, "not worse than the base pair"],
+    ] as const) {
+      const made = records(inputs, { ...CLEAR, [CONFIRM_INCUMBENT]: 0.8, [CONFIRM_BASE]: 0.8 }).map((r) => {
+        const wins = r.strategy === rival && r.seed === CONFIRM_SEEDS[0] && Number(/\.f(\d+)\//.exec(r.input)![1]) < 6;
+        return wins ? { ...r, measures: { ...r.measures, "joint.fill": r.measures["joint.fill"]! + 0.1 } } : r;
+      });
+      const report = confirmDefault(made, inputs);
+      const compare = report.headline.compares.find((c) => c.a === rival && c.b === CONFIRM_ITER2)!;
+      expect(compare.label).toBe("worse");
+      expect(compare.p).toBeLessThan(0.05);
+      expect(compare.adjusted).toBeGreaterThan(0.05);
+      expect(report.conditions[condition]).toBe(false);
+      expect(report.confirmed).toBe(false);
+    }
+  });
+
   it("does not confirm when a shard lost the records of an input", () => {
     const lost = records(inputs, CLEAR).filter((r) => !(r.input === inputs[0]!.id && r.strategy === CONFIRM_ITER2));
     const report = confirmDefault(lost, inputs);
@@ -140,6 +161,26 @@ describe("confirmDefault", () => {
     expect(chosen.guardCount).toBe(1);
     expect(chosen.conditions["no worse guard"]).toBe(false);
     expect(chosen.confirmed).toBe(false);
+  });
+
+  it("does not confirm when the chosen cap has more hard breaks than the incumbent on one input", () => {
+    // The incumbent misses the floor by its excess area, so its score is 0. The candidate breaks a hard rule, so its score is also 0, and no comparison shows the break.
+    const at = inputs[0]!.id;
+    const made = records(inputs, CLEAR).map((r) => {
+      if (r.input !== at) return r;
+      if (r.strategy === CONFIRM_INCUMBENT) return { ...r, measures: { ...r.measures, "pack.overflow.excessArea": 0.02 } };
+      return r.strategy === CONFIRM_ITER2 ? { ...r, hard: { "pack.no-overlap": 1 } } : r;
+    });
+    const report = confirmDefault(made, inputs);
+    expect(report.hardBreaks).toEqual([at]);
+    expect(Object.entries(report.conditions).filter(([, holds]) => !holds).map(([name]) => name)).toEqual(["no new hard break"]);
+    expect(report.confirmed).toBe(false);
+    expect(confirmMarkdown(report)).toContain(`The headline inputs with more hard breaks than the incumbent: 1 (${at}).`);
+  });
+
+  it("does not count a break that the incumbent also has", () => {
+    const made = records(inputs, CLEAR).map((r) => (r.strategy === CONFIRM_ITER2 || r.strategy === CONFIRM_INCUMBENT ? { ...r, hard: { "pack.no-overlap": 1 } } : r));
+    expect(confirmDefault(made, inputs).hardBreaks).toEqual([]);
   });
 
   it("does not confirm when a guard has no values", () => {

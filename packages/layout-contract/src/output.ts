@@ -28,6 +28,39 @@ export interface StageTrace {
   readonly measures?: Readonly<Record<string, number>>;
 }
 
+/**
+ * The reason of a fallback.
+ *
+ * - `cap`: the input is larger than a limit of the strategy.
+ * - `start`: the strategy cannot start from the layout of its member.
+ * - `no-layout`: no try of the strategy gave a layout.
+ * - `hard-breaks`: the layout of the strategy has more hard breaks than the layout of its member.
+ */
+export type PackFallbackReason = "cap" | "start" | "no-layout" | "hard-breaks";
+
+/** A strategy that gave the layout of another strategy, because it had no layout of its own. */
+export interface PackFallback {
+  /** The id of the strategy that the caller chose. */
+  readonly from: string;
+  /** The id of the strategy that gave the layout. */
+  readonly to: string;
+  readonly reason: PackFallbackReason;
+}
+
+/**
+ * The reason that an item is in the overflow.
+ *
+ * - `too-large`: the item with its margin does not fit in the empty container in a permitted turn. No packer can place it.
+ * - `no-place`: the item fits in the empty container, but the packer found no free place. Another strategy or order can place it.
+ */
+export type OverflowReason = "too-large" | "no-place";
+
+/** The reason of one item of the overflow. */
+export interface OverflowItem {
+  readonly id: string;
+  readonly reason: OverflowReason;
+}
+
 /** The output of a packer. It does not change the input. */
 export interface PackOutput {
   readonly placements: readonly Placement[];
@@ -38,6 +71,10 @@ export interface PackOutput {
   /** The new top-left corner of the bounding box of each obstacle that moved. */
   readonly moved: readonly { readonly id: string; readonly x: number; readonly y: number }[];
   readonly trace?: readonly StageTrace[];
+  /** The fallback of the strategy. An output without it is the layout of the chosen strategy. */
+  readonly fallback?: PackFallback;
+  /** The reason of each item of `overflow`, in the order of `overflow`. An output without it gives no reason. */
+  readonly overflowReasons?: readonly OverflowItem[];
 }
 
 /** This function gives a box with the shape `shape` and without its `shapeKind`. */

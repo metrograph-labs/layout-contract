@@ -39,6 +39,10 @@ describe("spacingStep", () => {
   it("refuses an unknown value", () => {
     expect(() => spacingStep(base, { spacing: "wide" as never })).toThrow(RangeError);
   });
+
+  it("refuses a name of the prototype of an object, as it refuses an unknown name", () => {
+    for (const name of ["constructor", "toString", "hasOwnProperty", "__proto__"]) expect(() => spacingStep(base, { spacing: name as never })).toThrow(RangeError);
+  });
 });
 
 /** This function gives the space between two rectangles: the largest of the x space and the y space. A negative value is an overlap. */

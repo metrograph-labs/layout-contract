@@ -27,14 +27,14 @@ The subpath `@mark1russell7/layout-contract/text` lays out the text of a label: 
    - The other mandatory breaks of UAX #14 (the classes `BK` and `NL`) also collapse.
    - A no-break space and an ideographic space are not white space of CSS. They stay in their word.
    - A line feed in the text is white space, as in CSS. Only the end of the text ends the last line.
-3. The width of a word is the sum of the advances of its word segments (`wordBreaks` of `@mark1russell7/typeset`, UAX #29). Labels that share words thus share cache entries.
+3. The width of a word is the sum of the advances of its word segments (`wordBreaksOf` of `@mark1russell7/typeset`, UAX #29). Labels that share words thus share cache entries.
 4. When the line fits in `maxWidth`, the text stays on one line. The box is the text plus `padding`, clamped to `minWidth` and `maxWidth`.
 5. Else the breaker breaks the text into lines of `wrapWidth`. The box has the width `wrapWidth` plus `padding`. The option `breaker` selects the breaker:
    - `greedy` (the default) adds each word to the current line while the line stays in `wrapWidth`. Its lines are the lines of 0.2.21 when the break places of the text are at its white space only.
    - `total-fit` is the total fit breaker of Knuth and Plass. It makes the sum of the demerits of all lines as small as possible, so the lines have more equal widths.
    - `balanced` keeps the line count of `greedy`. It finds the smallest width with that count, as `text-wrap: balance` in CSS.
 6. A word that is wider than `wrapWidth` stays whole with `wordBreak: "keep"`. With `wordBreak: "anywhere"`, it breaks between grapheme clusters, as `overflow-wrap: anywhere` in CSS. Each breaker keeps these forced breaks.
-7. With `maxLines`, a longer text keeps `maxLines` lines. The last line drops clusters until the line and the ellipsis fit in `wrapWidth`.
+7. With `maxLines`, a longer text keeps `maxLines` lines. The last line drops clusters until the line and the ellipsis fit in `wrapWidth`. The first four clusters drop one at a time. Then the search doubles the drop, and it halves the last range. Thus the cut of a word of 5000 letters measures fewer than 40 texts.
 
 ## Justified lines and hyphens
 
@@ -47,6 +47,28 @@ Two options of a text that wraps come from typeset 0.3.0 and later (typeset T14)
 - **The cache.** `createTextLayoutCache` keys the values of `justify` and the identity of `hyphenate`. Give the same function for each call, or the cache makes a new entry.
 
 The test in `src/text-breakers.test.ts` lays out the 80 corpus paragraphs with a stretch of 0.5 and a shrink of 1/3. At 480 px, total fit gives 11 paragraphs a worst ratio of 1 or less, and greedy gives 2. The mean worst ratio is 1.94 for total fit and 3.50 for greedy. The words of the corpus have no hyphen places, so most lines cannot reach the edge.
+
+## The visual order of a line
+
+A text can mix left-to-right and right-to-left words. The field `bidi` of a layout then gives the visual order of each line, by the Unicode Bidirectional Algorithm (UAX #9). The levels come from `@mark1russell7/typeset/bidi`.
+
+```ts
+const layout = layoutText(text, { font, measurer, lineHeight: 16, wrapWidth: 160 });
+const points = Array.from(layout.lines[0]!);
+const seen = layout.bidi?.lines[0]!.order.map((i) => points[i]) ?? points;
+```
+
+- **`lines` stays in the logical order.** A canvas and a browser put a text in its visual order themselves. A renderer that draws each character or each run at its own place reads `bidi`.
+- **`bidi.direction`** is the direction of the text, `ltr` or `rtl`. A renderer aligns the start of each line with it.
+- **`bidi.lines[i].levels`** gives the level of each code point of a line. An odd level is right to left. The value -1 is a control that the rule X9 removes.
+- **`bidi.lines[i].order`** gives the indexes of the code points from left to right. It omits each code point with the level -1.
+- **The option `direction`.** `auto` (the default) takes the first strong character, as `dir="auto"` in HTML. `ltr` and `rtl` set the direction. The option does not change the lines or the widths.
+- **One paragraph.** The levels come from the whole text, because white space and line feeds collapse. The rules L1 and L2 apply to each line.
+- **A hyphen** of `hyphenate` gets the level of the character before it. **An ellipsis** of `maxLines` gets the levels of its own text in the direction of the text.
+- **No field.** A text with no right-to-left character and no bidirectional control does not have the field, except with `direction: "rtl"`. Its cost is one pattern test.
+- **Marks and mirrors.** The order has code points, not glyphs. The renderer keeps a combining mark with its base (L3) and draws the mirror of a bracket (L4).
+
+`src/text-bidi.test.ts` holds the laws of the order for generated texts. It can also lay out the lines of `BidiCharacterTest.txt` of Unicode 17.0.0. That file is not in `test/fixtures` at this time, so the test of the file skips.
 
 ## The test of the break places
 
@@ -97,6 +119,7 @@ const layout = layoutText("12345", { font, measurer, lineHeight: 16, wrapWidth: 
 - **Box of a skipped label.** No measure means no exact width, so the box of a skipped label is the box of the bound. The lines, the height and `truncated` of a skipped label are the `exact` values.
 - **Lines of `bound`.** The breaker uses the bound of each word. A label can thus get more lines than `exact`, and the greedy breaker does not give fewer. A label that wraps at `maxLines` gets one measure, for the ellipsis.
 - **Charset.** `bound-first` and `bound` need `charset`. Without it, `layoutText` gives a `RangeError`.
+- **Numbers.** `layoutText` gives a `RangeError` for a number that has no sense. `wrapWidth` is finite and above 0. `padding` and `minWidth` are finite and 0 or more. `maxWidth` is 0 or more. `maxLines` and `maxChars` are whole numbers of 1 or more, or `Infinity` for no limit.
 - **First use.** The set measures each of its members once for each font and measurer: 10 measures for `DIGITS`, 95 for `PRINTABLE_ASCII`. After `measurer.reset()`, it measures them again. For a measurer without `generation`, it measures them on each call.
 - **The largest advance.** The set takes the largest member advance in units, and it adds 1 unit. The added unit is necessary: 5 characters of 7.3 pixels give 2336 units as one segment, but 5 times the rounded advance is 2335.
 
@@ -115,7 +138,7 @@ The cases that can break a bound:
 | A member with an advance of 0 or no number | That is a gap in the font. Each label of the font gets a measure. |
 | An ellipsis from `maxChars` | The check reads the text after the cut, so an ellipsis out of the set gives a measure. |
 
-The bench `packages/layout-contract/scripts/bench-text.ts` gives these numbers. They come from the CI run 43789338917 on an AMD EPYC 7763, with Node 26 and 16 rounds of `timeArmRounds` of rigor-bench. A batch holds 256 cold passes. The bench is a report, not a gate. The labels are the 333 letter labels of the bench and 333 labels of digits, with `wrapWidth: 160` and `maxLines: 2`. The advances come from the Helvetica table of `scripts/text-labels.ts` at 12 pixels, with no kerning.
+The bench `packages/layout-contract/scripts/bench-text.ts` gives these numbers. They come from the CI run 43789338917 on an AMD EPYC 7763, with Node 26 and 16 rounds of `timeArmRounds` of rigor-bench. A batch holds 256 cold passes. The bench stops only a large loss. In each case of two builds, the head takes at most 1.25 times the time of the last release. The case of mixed directions is only in the report while the last release has no field `bidi`. The two builds then do different work. The labels are the 333 letter labels of the bench and 333 labels of digits, with `wrapWidth: 160` and `maxLines: 2`. The advances come from the Helvetica table of `scripts/text-labels.ts` at 12 pixels, with no kerning.
 
 | Labels and set | Labels that skip | Measure calls, `exact` | Measure calls, `bound-first` | Median slack of `bound` | Time, `bound-first` / `exact` | 95% interval | A/A | A/A 95% interval |
 |---|---|---|---|---|---|---|---|---|

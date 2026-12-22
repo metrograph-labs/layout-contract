@@ -2,7 +2,16 @@
 
 The shared contract of two layout engines: [`packing`](https://github.com/metrograph-labs/packing) places boxes, and [`highways`](https://github.com/metrograph-labs/highways) routes the edges between them. Neither engine depends on the other. Both use this contract, so a placement and a routing compose.
 
-The package has one runtime dependency: `@mark1russell7/rigor-generators`, the home of the seeded generator `mulberry32`.
+The package has six runtime dependencies. A host gets each one:
+
+| Dependency | Area |
+|---|---|
+| `@mark1russell7/rigor-generators` | Seeded random numbers (`mulberry32`), seeds from names, SHA-256 and canonical JSON. |
+| `@mark1russell7/rigor-statistics` | The bootstraps and the sign tests of the verdicts. |
+| `@mark1russell7/predicates` | The exact orientation sign of three points. |
+| `@mark1russell7/collections` | The priority queue of the grid walk. |
+| `@mark1russell7/strategy-space` | The option declarations and the strategy spaces. |
+| `@mark1russell7/typeset` | Text segmentation, line breaking and hyphenation. |
 
 ## The contents
 
@@ -22,7 +31,7 @@ The package has one runtime dependency: `@mark1russell7/rigor-generators`, the h
 | The grid walk inside a polygon | `CellGrid`, `GridPoint`, `PolygonGridOptions`, `polygonGrid`, `cellCenter`, `cellNear`, `GridSearch`, `searchGrid`, `walkCells`, `inSight`, `straightenWalk`, `polylineLength` |
 | The picture `layout-picture/1` | `LayoutPicture`, `PictureBox`, `PictureRoute`, `PictureLabel`, `LabelAlign`, `LABEL_ALIGNS`, `PICTURE_SCHEMA`, `pictureOf`, `PictureParts`, `PictureRouteSource`, `checkPicture`, `parsePicture`, `pictureBounds` |
 | The boxes in boxes | `BoxNode`, `boxTree`, `topBoxes`, `siblingEdges`, `flattenInput`, `FlattenOptions`, `FLATTEN_SIDES`, `flatPortId` |
-| Text layout, in the subpath `/text` | `layoutText`, `TextLayout`, `TextLayoutOptions`, `TextSizing`, `createTextCharset`, `TextCharset`, `TextCharsetOptions`, `DIGITS`, `PRINTABLE_ASCII`, `createTextLayoutCache`, `TextLayoutCache`, `TextLayoutCacheOptions`, `TextLayoutCacheStats`, `createMeasurer`, `TextMeasurer`, `canvasAdvance`, `AdvanceFn`, `fontKey`, `graphemesOf`, `textMeasures`, `TEXT_MEASURES`, `TEXT_UNITS` |
+| Text layout, in the subpath `/text` | `layoutText`, `TextLayout`, `TextLayoutOptions`, `TextBidi`, `TextLineOrder`, `TextDirection`, `TextSizing`, `createTextCharset`, `TextCharset`, `TextCharsetOptions`, `DIGITS`, `PRINTABLE_ASCII`, `createTextLayoutCache`, `TextLayoutCache`, `TextLayoutCacheOptions`, `TextLayoutCacheStats`, `createMeasurer`, `TextMeasurer`, `canvasAdvance`, `AdvanceFn`, `fontKey`, `graphemesOf`, `textMeasures`, `TEXT_MEASURES`, `TEXT_UNITS` |
 | The edges step | `edgeStep`, `EdgeShape`, `EdgeStepParams`, `EDGE_DENSITY`, `EDGE_STEP_VERSION` |
 | The random numbers | `mulberry32`, `fnv1a32`, `stepRandom`, `randomInt` |
 | The hashes | `sha256Hex`, `canonicalJson`, `documentHash`, `outputHash`, `HashOptions` |
@@ -39,15 +48,21 @@ The package has one runtime dependency: `@mark1russell7/rigor-generators`, the h
 | The strategy catalog | `StrategyCatalog`, `StrategyCatalogSource`, `CatalogEntry`, `ParamRoute`, `StrategyMember`, `CatalogLimit`, `OutputRow`, `OutputEvidence`, `OutputGridClass`, `OutputGridCounts`, `StrategyCatalogSchema`, `STRATEGY_CATALOG_SCHEMA`, `STRATEGY_CATALOG_SCHEMAS`, `OUTPUT_GRID_PROPERTIES`, `OUTPUT_NEAR_WHOLE`, `OUTPUT_CLASS_MIN_INPUTS`, `NODE_POSITIONS_DIMENSION`, `outputGridClass`, `parseStrategyCatalog`, `writeStrategyCatalog`, `checkCatalog`, `catalogDefaults`, `catalogOptions`, `catalogChoices`, `catalogKey`, `decodeOptionValue`, `encodeOptionValue` |
 | The turn | `turnBox`, `turnPort`, `turnMargin`, `turnRegion`, `turnResize`, `turnSide`, `turnPoint` |
 | The resize | `Resize`, `SizeBounds`, `sizeBoundsOf`, `sizeFits`, `resizeBox`, `resizeProblems`, `shapeFits`, `countResizeBreaks` |
+| The side anchor | `BoxAnchor`, `anchorPoint`, `countAnchorBreaks`, `anchorProblems` |
+| The reasons of an output | `PackFallback`, `PackFallbackReason`, `OverflowItem`, `OverflowReason` |
 | The tolerances | `EPS`, `EPS_STEPS`, `RECORD_EPS`, `RECORD_SCALE`, `Tolerance`, `DEFAULT_TOLERANCE` |
-| The hard rules | `HARD_RULE_VERSION`, `shapesOverlap`, `circleOverlaps`, `circlesOutside`, `placedCircle`, `PlacedCircle`, `placedConvex`, `segmentThroughShape`, `countLinksThroughShapes`, `ShapeLink`, `countOverlaps`, `countObstacleHits`, `regionHitsRect`, `rectInRegion`, `countOutside`, `ContainerTest`, `countPortsOffBorder`, `packHard`, `PackHard`, `PACK_HARD_RULES`, `countResizeBreaks`, `placedRect`, `checkInput` |
+| The hard rules | `HARD_RULE_VERSION`, `shapesOverlap`, `circleOverlaps`, `circlesOutside`, `placedCircle`, `PlacedCircle`, `placedConvex`, `segmentThroughShape`, `countLinksThroughShapes`, `ShapeLink`, `countOverlaps`, `countObstacleHits`, `regionHitsRect`, `rectInRegion`, `countOutside`, `ContainerTest`, `countPortsOffBorder`, `packHard`, `PackHard`, `PACK_HARD_RULES`, `countResizeBreaks`, `placedRect`, `checkInput`, `outputProblems`, `regionProblems` |
 
 ## The rules
 
 - **The turn.** A turn is 90 degrees clockwise, with the y axis down. A point (`px`, `py`) of a box of height `h` goes to (`h - py`, `px`). Each side moves one step clockwise. The router gets the turned box and ports, and does not read `turn`.
 - **The resize.** A box with `resize` can get another size from the packer, in its bounds. A bound that the resize does not set is the size of the box. The placement gives the size after the turn in `w` and `h`, and `applyPack` gives the box that size. A port with `x` or `y` moves with the scale, and a port with `along` keeps its place. Only a `rect` box without a shape can have a resize (`checkInput`).
 - **The shape of a placement.** A box with `resize.reshape` can get a shape from the packer, for example the polygon cell of a Voronoi treemap. `Placement.shape` is relative to the origin of the placed box, as `LayoutBox.shape`, and stays inside its size. `applyPack` gives the box that shape.
-- **The rule `size-kept`.** It counts each placement with a size outside the bounds of its box, or with a shape that does not fit (`shapeFits`). `packHard` gives it only for an input with a resize or an output with a size. Thus the counts of the other inputs do not change.
+- **The rule `size-kept`.** It counts each placement with a size outside the bounds of its box, or with a shape that does not fit (`shapeFits`). `packHard` gives it only for an input with a resize, an output with a size, or a turn of a box without `turnable`. Thus the counts of the other inputs do not change.
+- **The side anchor.** A box with `anchor` touches one side of the container: `{ side, at }` or `{ side, offset }`. `at` is a share of the free length of the side, from 0 to 1. `offset` is a distance from the start of the side. `anchorPoint` gives the position for a container size.
+- **The rule `anchor-kept`.** It counts each box with an anchor that has no placement, or that is not at its point. It reads the final size of the output, so an anchor on a free side moves with that side. `packHard` gives it only for an input with an anchor. Thus the counts of the other inputs do not change.
+- **The fallback.** `PackOutput.fallback` tells that a strategy gave the layout of its member. It names the chosen strategy, the strategy that gave the layout, and the reason: `cap`, `start`, `no-layout` or `hard-breaks`.
+- **The reasons of the overflow.** `PackOutput.overflowReasons` gives one reason for each item of `overflow`. `too-large` tells that the item does not fit in the empty container. `no-place` tells that the packer found no free place for it.
 - **The margin.** A margin is a ring around a box. No other box and no route enters it. A route from a port of the box crosses the ring at a right angle.
 - **The gap.** The gap is the free space between two boxes with their margins. Routes use it. Two boxes are `mA + gap + mB` apart.
 - **The pair gaps.** `pairGaps` gives a minimum distance to some pairs of boxes: `{ a, b, gap, lanes? }`. For its pair, the `gap` of an entry replaces `mA + gap + mB`.
@@ -66,9 +81,18 @@ The package has one runtime dependency: `@mark1russell7/rigor-generators`, the h
   - An input without `along` keeps its hash.
 - **The shapes in `no-overlap`.** Two circles count by the distance of their centers. A convex polygon without a margin, beside a rectangle or another convex polygon, counts by the separating axis theorem. Each other pair counts by its bounding boxes.
 - **The hard rules of a pack.** `no-overlap` counts the pairs of boxes and the pairs of a box and an obstacle. A pair of `pairGaps` uses its gap in place of the margins. A locked box without a placement, or with a move of more than `RECORD_EPS`, breaks `locked-kept`. `checkInput` refuses a locked box without a position. Another box without a placement and not in `overflow` breaks `complete`.
+- **The check of an input.** `checkInput(input)` gives the problems of the whole file, and an empty list tells that the file is good. It does not throw, also for a value of a wrong type.
+  - Each number is finite and in its range: the positions, the sizes, the margins, the inset, the gap, the ports and the regions.
+  - `fixed` of a container is one of its four values, and each fixed side has a value or a shape.
+  - A port has one of the four sides, and each port that an edge names is on its box. The id of each box and of each obstacle is unique.
+  - The hard rules read a good input. An engine thus starts `checkInput` before it packs a file from another program.
+- **The check of an output.** `outputProblems(input, output)` gives the problems of the values of an output, as `checkInput` does for an input. It does not throw.
+  - Each `x`, `y`, `w` and `h` is a finite number. The turn is 0 or 90, and a shape is a region (`regionProblems`). Each id is in the input.
+  - `packHard` does not place a box at a bad value, for example at an `x` of NaN. That box breaks `complete`, and a locked box breaks `locked-kept`. Thus a bad value cannot hide the overlap of two other boxes.
+  - `packHard` counts against the input. A fixed side of the container and the place of an obstacle without `move` come from the input. A turn of a box without `turnable` breaks `size-kept`.
 - **The container rule.** `in-container` counts each box that goes out of the container made smaller by `inset`. The box counts with its margin. A circle in a circle container counts by distance, also when the size is free. A convex polygon without a margin in a convex container counts by its corners.
 - **The exact container.** Since 0.4.0, a box of a shaped container with the size `fixed` must stay inside the shape. A cut corner, a notch and a hole count. A container with a free side keeps the bounding test. Give `{ exactContainer: false }` to `packHard` or `countOutside` for the bounding test on each shape.
-- **The version of the rules.** `HARD_RULE_VERSION` is 3. A record states the version in `hardRule`, and `hardRuleOf` gives 1 for a record without the field. On version 1, a count on a circle is an upper bound. Before version 3, a count on a convex polygon is an upper bound.
+- **The version of the rules.** `HARD_RULE_VERSION` is 4. A record states the version in `hardRule`, and `hardRuleOf` gives 1 for a record without the field. On version 1, a count on a circle is an upper bound. Before version 3, a count on a convex polygon is an upper bound. Before version 4, a count of 0 on an output with a problem of `outputProblems` proves nothing.
 - **The shape kinds.** An item is a `rect`, a `polygon`, a `circle` or a `free` shape. Each measure and rule declares its kinds. `checkShapes` refuses the other kinds. `docs/SHAPES.md` tells the rules.
   - `regionArea(region)` gives the exact area of a region. `boxArea(box)` gives the exact area of a box, or `undefined` for a `free` box. A box with an ellipse shape is `free`.
   - `ShapeSupport.safe` lists the kinds with a safe count: an upper bound that does not miss a break. `ruleLevel(rule, kind)` gives `exact`, `safe` or `none`.
@@ -89,6 +113,9 @@ The package has one runtime dependency: `@mark1russell7/rigor-generators`, the h
   - An old skipped record has `deterministic: true`. `checkLayoutRecord` accepts it, and `parseLayoutRecord` gives `null` in its place.
   - `env` gives the computer of the run: `node`, `os`, `arch`, `runner`, `cpu` and `cpus`. A timing record also gives `mode`, and it can give `context`.
   - `env.mode` is the mode of the timing, for example `process` or `fresh` of `paired-time/1`. `env.context` is `ci` or `local`, with the Node flags.
+  - `allocBytes` is the bytes that one more pass allocates. Only a run that asks for the memory writes it.
+  - `baseline` has the times of another commit on the same pair: `commit`, `ms`, `msRuns`, `ratio` and `sameOutput`. Read `ratio` only when `sameOutput` is `true`.
+  - `choice` has the facts of the layout that a control or a composite chose, for example the member and its width.
   - `checkLayoutRecord(value)` gives the problems of one record. `parseLayoutRecord(value)` throws a `TypeError` with them. Both accept fields that the format does not know.
 - **The tolerances.** `EPS` (`1e-6`) is for the float compares in an engine. `RECORD_EPS` (`1e-3`) is for the compares on a written file. A record writes the tolerance of each hard rule in its field `tolerance`. The defaults are `overlap` `0.001` and `through` `0.5`.
 
@@ -130,6 +157,7 @@ The comments of the source name each doc as `docs/<NAME>.md`. The docs are in th
 | [`docs/PORTFOLIO.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/PORTFOLIO.md) | The portfolio and its pick rule |
 | [`docs/PROMOTION.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/PROMOTION.md) | The promotion guards |
 | [`docs/SHAPES.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/SHAPES.md) | The shape kinds, the levels of a rule and what a bound value proves |
+| [`docs/SOLVED.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/SOLVED.md) | The rule of a solved region of the input space, and its proof in a record |
 | [`docs/STRATEGY-SPACE.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/STRATEGY-SPACE.md) | The strategy space |
 | [`docs/VERDICT.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/VERDICT.md) | The verdict over families |
 

@@ -129,6 +129,14 @@ describe("leaveOneSeedOut", () => {
     ]);
     expect(checkSplit(fileOf({ loso: { folds: leaveOneSeedOut([1, 2, 3]) } }), manifest)).toEqual([]);
   });
+
+  it("refuses the seeds that give a fold which checkSplit refuses", () => {
+    expect(() => leaveOneSeedOut([7])).toThrow(new RangeError("leaveOneSeedOut: a fold of the seeds [7] has no train seeds. The function needs 2 different whole seeds or more."));
+    expect(() => leaveOneSeedOut([7, 7])).toThrow(/has no train seeds/);
+    expect(() => leaveOneSeedOut([])).toThrow(/has no seeds/);
+    expect(() => leaveOneSeedOut([1, 2.5])).toThrow(RangeError);
+    expect(() => leaveOneSeedOut([1, Number.NaN])).toThrow(RangeError);
+  });
 });
 
 describe("the declared properties", () => {
@@ -257,6 +265,14 @@ describe("the families of checkDeclared", () => {
   it("gives a break for a family below familyMin", () => {
     const inputs = [grid("g1", "wall"), grid("g2", "wall"), grid("g3", "edge")];
     expect(check(inputs, { familyBy: { "rect-grid": ["obstacles"] }, familyMin: 2 })).toEqual([{ detail: 'the family "rect-grid/edge" has 1 inputs, below familyMin 2', inputs: ["g3"] }]);
+  });
+
+  it("counts the families by the kind of the cell when the claim has familyMin and no familyBy", () => {
+    const inputs = [grid("g1", "wall"), grid("g2", "edge"), { id: "u1", cell: { kind: "gallery" } }];
+    expect(check(inputs, { familyMin: 2 })).toEqual([{ detail: 'the family "gallery" has 1 inputs, below familyMin 2', inputs: ["u1"] }]);
+    expect(check(inputs, { familyMin: 1 })).toEqual([]);
+    expect(check([{ id: "a" }], { familyMin: 1 })).toEqual([{ detail: "1 inputs have no cell, which familyBy needs", inputs: ["a"] }]);
+    expect(check([{ id: "a" }], {})).toEqual([]);
   });
 
   it("reads the cells with the hook cellOf", () => {
