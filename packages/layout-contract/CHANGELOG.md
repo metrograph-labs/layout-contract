@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.2
+
+### Patch Changes
+
+- 2495f4c: The package comes from a build with newer versions of the build tools. Its API does not change.
+
 ## 0.13.1
 
 ### Patch Changes
