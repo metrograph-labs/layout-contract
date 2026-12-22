@@ -1,4 +1,4 @@
-import { boundsOf, translate, type Region } from "./geometry.ts";
+import { boundsOf, translate, type Region } from "@mark1russell7/layout-geometry";
 import type { LayoutBox, LayoutInput } from "./input.ts";
 import { resizeBox } from "./resize.ts";
 import { turnBox } from "./turn.ts";

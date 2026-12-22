@@ -14,7 +14,7 @@ import {
   type Rect,
   type Region,
   type Ring,
-} from "./geometry.ts";
+} from "@mark1russell7/layout-geometry";
 import type { LayoutBox, LayoutContainer, LayoutInput, Obstacle, PairGap } from "./input.ts";
 import { applyPack, type PackOutput } from "./output.ts";
 import { isPlace, isPoint, regionProblems } from "./output-check.ts";

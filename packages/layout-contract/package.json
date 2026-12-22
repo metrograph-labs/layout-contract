@@ -75,8 +75,8 @@
   },
   "dependencies": {
     "@mark1russell7/collections": "^0.12.0",
+    "@mark1russell7/layout-geometry": "workspace:^",
     "@mark1russell7/optional": "^1.6.0",
-    "@mark1russell7/predicates": "^0.1.1",
     "@mark1russell7/rigor-generators": "^0.2.0",
     "@mark1russell7/rigor-statistics": "^0.2.19",
     "@mark1russell7/strategy-space": "^0.1.1",

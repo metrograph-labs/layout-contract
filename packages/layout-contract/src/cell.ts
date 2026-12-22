@@ -1,4 +1,4 @@
-import { regionArea, regionPerimeter, type Region } from "./geometry.ts";
+import { regionArea, regionPerimeter, type Region } from "@mark1russell7/layout-geometry";
 import { measureEntry, type MeasureEntry } from "./measure-registry.ts";
 import type { MeasureSpec } from "./measures.ts";
 import type { ShapeKind } from "./shapes.ts";

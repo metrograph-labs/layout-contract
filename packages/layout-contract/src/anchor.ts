@@ -1,4 +1,4 @@
-import { boundsOf, grow, SIDES, type Point, type Rect } from "./geometry.ts";
+import { boundsOf, grow, SIDES, type Point, type Rect } from "@mark1russell7/layout-geometry";
 import type { BoxAnchor, LayoutBox, LayoutInput } from "./input.ts";
 import { applyPack, type PackOutput } from "./output.ts";
 import { RECORD_EPS } from "./tolerance.ts";

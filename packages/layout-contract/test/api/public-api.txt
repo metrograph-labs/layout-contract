@@ -6,6 +6,7 @@
 
 ## . (build/index.d.ts): names
 
+* from "@mark1russell7/layout-geometry": @mark1russell7/layout-geometry#* (external)
 ASPECT_SPREADS: build/index.d.ts#ASPECT_SPREADS
 type AnyOption: @mark1russell7/strategy-space#AnyOption (external)
 BALANCE_MEASURE_SUFFIXES: build/index.d.ts#BALANCE_MEASURE_SUFFIXES
@@ -14,7 +15,6 @@ Balance: build/index.d.ts#Balance
 BalanceMeasureSuffix: build/index.d.ts#BalanceMeasureSuffix
 type BooleanOption: @mark1russell7/strategy-space#BooleanOption (external)
 BoundProof: build/index.d.ts#BoundProof
-Box3: build/index.d.ts#Box3
 BoxAnchor: build/measures.chunk.d.ts#BoxAnchor
 BoxDraws: build/index.d.ts#BoxDraws
 BoxNode: build/index.d.ts#BoxNode
@@ -23,8 +23,6 @@ CELL_SOURCE: build/index.d.ts#CELL_SOURCE
 CIRCLE_SCATTERED: build/index.d.ts#CIRCLE_SCATTERED
 CORPUS_DIMENSIONS: build/index.d.ts#CORPUS_DIMENSIONS
 CORPUS_MANIFEST_SCHEMA: build/index.d.ts#CORPUS_MANIFEST_SCHEMA
-CURVE_MAX_SIDE: build/index.d.ts#CURVE_MAX_SIDE
-CURVE_SYMMETRIES: build/index.d.ts#CURVE_SYMMETRIES
 Carried: build/index.d.ts#Carried
 CarriedCode: build/index.d.ts#CarriedCode
 CarryFacts: build/index.d.ts#CarryFacts
@@ -49,10 +47,6 @@ CorpusSplit: build/measures.chunk.d.ts#CorpusSplit
 CorpusStep: build/index.d.ts#CorpusStep
 CostOrder: build/index.d.ts#CostOrder
 CrossEngine: build/index.d.ts#CrossEngine
-CurvePattern: build/index.d.ts#CurvePattern
-CurveQuadrant: build/index.d.ts#CurveQuadrant
-CurveSpec: build/index.d.ts#CurveSpec
-CurveSymmetry: build/index.d.ts#CurveSymmetry
 DEFAULT_FAMILY_BY: build/measures.chunk.d.ts#DEFAULT_FAMILY_BY
 DEFAULT_RNG: build/index.d.ts#DEFAULT_RNG
 DEFAULT_SHAPES: build/measures.chunk.d.ts#DEFAULT_SHAPES
@@ -97,8 +91,6 @@ type GridOptions: @mark1russell7/strategy-space#GridOptions (external)
 GridPoint: build/index.d.ts#GridPoint
 GridSearch: build/index.d.ts#GridSearch
 HARD_RULE_VERSION: build/index.d.ts#HARD_RULE_VERSION
-HILBERT_CURVE: build/index.d.ts#HILBERT_CURVE
-HILBERT_PATTERN: build/index.d.ts#HILBERT_PATTERN
 HashOptions: build/index.d.ts#HashOptions
 HeldOut: build/index.d.ts#HeldOut
 INVALIDATED_FIELD: build/index.d.ts#INVALIDATED_FIELD
@@ -126,13 +118,9 @@ MAX_ASPECT: build/index.d.ts#MAX_ASPECT
 MAX_SIDE_SHARE: build/index.d.ts#MAX_SIDE_SHARE
 MEASURE_REGISTRY: build/index.d.ts#MEASURE_REGISTRY
 MEASURE_SURVEY_SCHEMA: build/index.d.ts#MEASURE_SURVEY_SCHEMA
-MOORE_CURVE: build/index.d.ts#MOORE_CURVE
-MOORE_PATTERN: build/index.d.ts#MOORE_PATTERN
-MORTON_CURVE: build/index.d.ts#MORTON_CURVE
 ManifestClaims: build/index.d.ts#ManifestClaims
 ManifestField: build/index.d.ts#ManifestField
 ManifestTextOptions: build/index.d.ts#ManifestTextOptions
-Margin: build/measures.chunk.d.ts#Margin
 MeasureEntry: build/index.d.ts#MeasureEntry
 MeasureNormalize: build/index.d.ts#MeasureNormalize
 MeasureSpec: build/measures.chunk.d.ts#MeasureSpec
@@ -145,15 +133,12 @@ MemberTrace: build/index.d.ts#MemberTrace
 NODE_POSITIONS_DIMENSION: build/index.d.ts#NODE_POSITIONS_DIMENSION
 NOISE_KINDS: build/index.d.ts#NOISE_KINDS
 NO_FINITE_RANGE: build/index.d.ts#NO_FINITE_RANGE
-NO_ROTATION3: build/index.d.ts#NO_ROTATION3
 NO_SPREAD: build/index.d.ts#NO_SPREAD
-NO_TRANSFORM3: build/index.d.ts#NO_TRANSFORM3
 NO_UNIT: build/index.d.ts#NO_UNIT
 type NoDefault: @mark1russell7/strategy-space#NoDefault (external)
 type NoDefaultReason: @mark1russell7/strategy-space#NoDefaultReason (external)
 NoiseKind: build/index.d.ts#NoiseKind
 type NumberOption: @mark1russell7/strategy-space#NumberOption (external)
-ORIGIN3: build/index.d.ts#ORIGIN3
 OUTPUT_CLASS_MIN_INPUTS: build/index.d.ts#OUTPUT_CLASS_MIN_INPUTS
 OUTPUT_GRID_PROPERTIES: build/index.d.ts#OUTPUT_GRID_PROPERTIES
 OUTPUT_NEAR_WHOLE: build/index.d.ts#OUTPUT_NEAR_WHOLE
@@ -174,7 +159,6 @@ OverflowItem: build/index.d.ts#OverflowItem
 OverflowReason: build/index.d.ts#OverflowReason
 OwnerDimensionSpec: build/index.d.ts#OwnerDimensionSpec
 PACK_HARD_RULES: build/index.d.ts#PACK_HARD_RULES
-PATH_KINDS: build/index.d.ts#PATH_KINDS
 PICTURE_SCHEMA: build/index.d.ts#PICTURE_SCHEMA
 PackFallback: build/index.d.ts#PackFallback
 PackFallbackReason: build/index.d.ts#PackFallbackReason
@@ -188,12 +172,6 @@ type ParamKind: @mark1russell7/strategy-space#ParamKind (external)
 ParamRoute: build/index.d.ts#ParamRoute
 type ParamValue: @mark1russell7/strategy-space#ParamValue (external)
 type ParamWhen: @mark1russell7/strategy-space#ParamWhen (external)
-PathArc: build/index.d.ts#PathArc
-PathCubic: build/index.d.ts#PathCubic
-PathLine: build/index.d.ts#PathLine
-PathMove: build/index.d.ts#PathMove
-PathSegment: build/index.d.ts#PathSegment
-PathTangent: build/index.d.ts#PathTangent
 PickSpec: build/index.d.ts#PickSpec
 PictureBox: build/index.d.ts#PictureBox
 PictureLabel: build/index.d.ts#PictureLabel
@@ -203,10 +181,7 @@ PictureRouteSource: build/index.d.ts#PictureRouteSource
 PlacedBox: build/index.d.ts#PlacedBox
 PlacedCircle: build/index.d.ts#PlacedCircle
 Placement: build/index.d.ts#Placement
-Point: build/measures.chunk.d.ts#Point
-Point3: build/index.d.ts#Point3
 PolygonGridOptions: build/index.d.ts#PolygonGridOptions
-PolylinePlace: build/measures.chunk.d.ts#PolylinePlace
 Port: build/measures.chunk.d.ts#Port
 Portfolio: build/index.d.ts#Portfolio
 PortfolioKey: build/index.d.ts#PortfolioKey
@@ -222,22 +197,17 @@ RECORD_SCALE: build/index.d.ts#RECORD_SCALE
 RECT_SCATTERED: build/index.d.ts#RECT_SCATTERED
 REFUSED_PROBE: build/index.d.ts#REFUSED_PROBE
 RecordBaseline: build/index.d.ts#RecordBaseline
-Rect: build/measures.chunk.d.ts#Rect
-Region: build/measures.chunk.d.ts#Region
 RegionFacts: build/index.d.ts#RegionFacts
 RegistryCell: build/index.d.ts#RegistryCell
 RegistryEntry: build/index.d.ts#RegistryEntry
 Resize: build/measures.chunk.d.ts#Resize
-Ring: build/measures.chunk.d.ts#Ring
 RngFactory: build/index.d.ts#RngFactory
-Rotation3: build/index.d.ts#Rotation3
 RuleLevel: build/measures.chunk.d.ts#RuleLevel
 RunEnv: build/index.d.ts#RunEnv
 RunFacts: build/index.d.ts#RunFacts
 SHAPE_KINDS: build/measures.chunk.d.ts#SHAPE_KINDS
 SHAPE_KIND_IDS: build/measures.chunk.d.ts#SHAPE_KIND_IDS
 SHARE_UNIT: build/index.d.ts#SHARE_UNIT
-SIDES: build/measures.chunk.d.ts#SIDES
 SIZE_SPREADS: build/index.d.ts#SIZE_SPREADS
 SIZE_SPREAD_STEP: build/index.d.ts#SIZE_SPREAD_STEP
 SIZE_SPREAD_STEP_VERSION: build/index.d.ts#SIZE_SPREAD_STEP_VERSION
@@ -262,12 +232,9 @@ ShapeLevel: build/measures.chunk.d.ts#ShapeLevel
 ShapeLimit: build/measures.chunk.d.ts#ShapeLimit
 ShapeLink: build/index.d.ts#ShapeLink
 ShapeSupport: build/measures.chunk.d.ts#ShapeSupport
-Side: build/measures.chunk.d.ts#Side
-Sides: build/measures.chunk.d.ts#Sides
 SizeBounds: build/index.d.ts#SizeBounds
 SizeDraw: build/index.d.ts#SizeDraw
 SizeSpreadParams: build/index.d.ts#SizeSpreadParams
-SizedRect: build/measures.chunk.d.ts#SizedRect
 SolvedField: build/index.d.ts#SolvedField
 SolvedProof: build/index.d.ts#SolvedProof
 SolvedRule: build/index.d.ts#SolvedRule
@@ -300,7 +267,6 @@ SurveyMeasure: build/index.d.ts#SurveyMeasure
 SurveySource: build/index.d.ts#SurveySource
 type SweepOptions: @mark1russell7/strategy-space#SweepOptions (external)
 Tolerance: build/index.d.ts#Tolerance
-Transform3: build/index.d.ts#Transform3
 TwinConflict: build/index.d.ts#TwinConflict
 UNIFORM_DRAW: build/index.d.ts#UNIFORM_DRAW
 VERDICT_DRAWS: build/index.d.ts#VERDICT_DRAWS
@@ -321,21 +287,13 @@ VerdictScope: build/index.d.ts#VerdictScope
 VerdictSide: build/index.d.ts#VerdictSide
 VerdictSignTest: build/index.d.ts#VerdictSignTest
 WeeksProof: build/index.d.ts#WeeksProof
-addPoints3: build/index.d.ts#addPoints3
 anchorPoint: build/index.d.ts#anchorPoint
 anchorProblems: build/index.d.ts#anchorProblems
 applyPack: build/index.d.ts#applyPack
-applySymmetry: build/index.d.ts#applySymmetry
 balanceMeasureSpecs: build/index.d.ts#balanceMeasureSpecs
 balanceMeasures: build/index.d.ts#balanceMeasures
 balanceOf: build/index.d.ts#balanceOf
-boundsOf: build/measures.chunk.d.ts#boundsOf
-boundsOf3: build/index.d.ts#boundsOf3
-box3Center: build/index.d.ts#box3Center
-box3Corners: build/index.d.ts#box3Corners
-box3Volume: build/index.d.ts#box3Volume
 boxArea: build/measures.chunk.d.ts#boxArea
-boxCenterDistance: build/measures.chunk.d.ts#boxCenterDistance
 boxTree: build/index.d.ts#boxTree
 canonicalConfig: @mark1russell7/strategy-space#canonicalConfig (external)
 canonicalInput: build/measures.chunk.d.ts#canonicalInput
@@ -351,14 +309,12 @@ cellMeasureSpecs: build/index.d.ts#cellMeasureSpecs
 cellMeasures: build/index.d.ts#cellMeasures
 cellNear: build/index.d.ts#cellNear
 cellsOf: build/index.d.ts#cellsOf
-chainPolylines: build/measures.chunk.d.ts#chainPolylines
 checkCatalog: build/index.d.ts#checkCatalog
 checkConfig: @mark1russell7/strategy-space#checkConfig (external)
 checkDeclared: build/measures.chunk.d.ts#checkDeclared
 checkInput: build/index.d.ts#checkInput
 checkLayoutRecord: build/index.d.ts#checkLayoutRecord
 checkOptions: @mark1russell7/strategy-space#checkOptions (external)
-checkPath: build/index.d.ts#checkPath
 checkPicture: build/index.d.ts#checkPicture
 checkRegistry: build/index.d.ts#checkRegistry
 checkSchema: @mark1russell7/strategy-space#checkSchema (external)
@@ -370,17 +326,9 @@ checkSurvey: build/index.d.ts#checkSurvey
 circleOverlaps: build/index.d.ts#circleOverlaps
 circlesOutside: build/index.d.ts#circlesOutside
 clampOptions: @mark1russell7/strategy-space#clampOptions (external)
-clipPolyline: build/measures.chunk.d.ts#clipPolyline
-clipRing: build/measures.chunk.d.ts#clipRing
-clipRingToRect: build/measures.chunk.d.ts#clipRingToRect
 compareMeasure: build/measures.chunk.d.ts#compareMeasure
 composeFamily: build/index.d.ts#composeFamily
-composeRotations3: build/index.d.ts#composeRotations3
-composeTransforms3: build/index.d.ts#composeTransforms3
 configId: @mark1russell7/strategy-space#configId (external)
-convexCorners: build/measures.chunk.d.ts#convexCorners
-convexOverlap: build/measures.chunk.d.ts#convexOverlap
-cornersInConvex: build/measures.chunk.d.ts#cornersInConvex
 corpusHashOf: build/measures.chunk.d.ts#corpusHashOf
 corpusManifestText: build/index.d.ts#corpusManifestText
 countAnchorBreaks: build/index.d.ts#countAnchorBreaks
@@ -391,12 +339,6 @@ countOverlaps: build/index.d.ts#countOverlaps
 countPortsOffBorder: build/index.d.ts#countPortsOffBorder
 countResizeBreaks: build/index.d.ts#countResizeBreaks
 createFamilyRegistry: build/index.d.ts#createFamilyRegistry
-cross3: build/index.d.ts#cross3
-crossingPoint: build/measures.chunk.d.ts#crossingPoint
-cubicAt: build/index.d.ts#cubicAt
-curveCell: build/index.d.ts#curveCell
-curveCells: build/index.d.ts#curveCells
-curveIndex: build/index.d.ts#curveIndex
 declarationIssues: @mark1russell7/strategy-space#declarationIssues (external)
 declaredClaimOf: build/measures.chunk.d.ts#declaredClaimOf
 declaredCounts: build/measures.chunk.d.ts#declaredCounts
@@ -406,10 +348,7 @@ defaultNormalize: build/index.d.ts#defaultNormalize
 dimensionAt: build/index.d.ts#dimensionAt
 dimensionSupports: build/index.d.ts#dimensionSupports
 dimensionUnit: build/index.d.ts#dimensionUnit
-distance3: build/index.d.ts#distance3
 documentHash: build/index.d.ts#documentHash
-dot3: build/index.d.ts#dot3
-dropIndex: build/measures.chunk.d.ts#dropIndex
 edgeKeyStep: build/index.d.ts#edgeKeyStep
 edgeStep: build/index.d.ts#edgeStep
 encodeOptionValue: build/index.d.ts#encodeOptionValue
@@ -427,38 +366,23 @@ frameAt: build/index.d.ts#frameAt
 frameDifference: build/index.d.ts#frameDifference
 frameMove: build/index.d.ts#frameMove
 frameOf: build/index.d.ts#frameOf
-grow: build/measures.chunk.d.ts#grow
 hardRuleOf: build/index.d.ts#hardRuleOf
-hilbertCell: build/index.d.ts#hilbertCell
-hilbertIndex: build/index.d.ts#hilbertIndex
 inSight: build/index.d.ts#inSight
 inputShapeLevel: build/measures.chunk.d.ts#inputShapeLevel
-inverseRotation3: build/index.d.ts#inverseRotation3
-inverseSymmetry: build/index.d.ts#inverseSymmetry
-inverseTransform3: build/index.d.ts#inverseTransform3
 isShapeKind: build/measures.chunk.d.ts#isShapeKind
 itemShapeOf: build/measures.chunk.d.ts#itemShapeOf
 joinConfigs: @mark1russell7/strategy-space#joinConfigs (external)
 leaveOneSeedOut: build/measures.chunk.d.ts#leaveOneSeedOut
-length3: build/index.d.ts#length3
 levelsOf: build/index.d.ts#levelsOf
 lineJson: build/index.d.ts#lineJson
 listOptions: @mark1russell7/strategy-space#listOptions (external)
-locateOnPolyline: build/measures.chunk.d.ts#locateOnPolyline
 manifestText: build/index.d.ts#manifestText
-marginSides: build/measures.chunk.d.ts#marginSides
 measureEntry: build/index.d.ts#measureEntry
 minEffectOf: build/measures.chunk.d.ts#minEffectOf
-mooreCell: build/index.d.ts#mooreCell
-mooreIndex: build/index.d.ts#mooreIndex
-mortonCell: build/index.d.ts#mortonCell
-mortonIndex: build/index.d.ts#mortonIndex
 mulberry32: build/index.d.ts#mulberry32
 nameAfterStage: build/index.d.ts#nameAfterStage
 nearestGaps: build/index.d.ts#nearestGaps
-nearestOnSegment: build/measures.chunk.d.ts#nearestOnSegment
 normalizeMeasure: build/index.d.ts#normalizeMeasure
-normalizeRotation3: build/index.d.ts#normalizeRotation3
 optionDefaults: @mark1russell7/strategy-space#optionDefaults (external)
 optionIssue: @mark1russell7/strategy-space#optionIssue (external)
 outputGridClass: build/index.d.ts#outputGridClass
@@ -467,8 +391,6 @@ outputHash: build/index.d.ts#outputHash
 outputOf: build/index.d.ts#outputOf
 outputProblems: build/index.d.ts#outputProblems
 outputsChanged: build/index.d.ts#outputsChanged
-overlapOf: build/measures.chunk.d.ts#overlapOf
-overlapOf3: build/index.d.ts#overlapOf3
 ownerDimension: build/index.d.ts#ownerDimension
 packHard: build/index.d.ts#packHard
 packLinks: build/measures.chunk.d.ts#packLinks
@@ -482,10 +404,6 @@ paramValue: @mark1russell7/strategy-space#paramValue (external)
 parseLayoutRecord: build/index.d.ts#parseLayoutRecord
 parsePicture: build/index.d.ts#parsePicture
 parseStrategyCatalog: build/index.d.ts#parseStrategyCatalog
-pathBounds: build/index.d.ts#pathBounds
-pathEnd: build/index.d.ts#pathEnd
-pathOf: build/index.d.ts#pathOf
-pathStart: build/index.d.ts#pathStart
 perChange: build/index.d.ts#perChange
 pickMoves: build/index.d.ts#pickMoves
 pictureBounds: build/index.d.ts#pictureBounds
@@ -493,12 +411,6 @@ pictureOf: build/index.d.ts#pictureOf
 placedCircle: build/index.d.ts#placedCircle
 placedConvex: build/index.d.ts#placedConvex
 placedRect: build/index.d.ts#placedRect
-pointAlongPolyline: build/measures.chunk.d.ts#pointAlongPolyline
-pointInRing: build/measures.chunk.d.ts#pointInRing
-pointInRings: build/measures.chunk.d.ts#pointInRings
-pointPolylineDistance: build/measures.chunk.d.ts#pointPolylineDistance
-pointRegionDistance: build/measures.chunk.d.ts#pointRegionDistance
-pointSegmentDistance: build/measures.chunk.d.ts#pointSegmentDistance
 polygonGrid: build/index.d.ts#polygonGrid
 polylineLength: build/index.d.ts#polylineLength
 portPoint: build/measures.chunk.d.ts#portPoint
@@ -507,26 +419,15 @@ probeHash: build/index.d.ts#probeHash
 procrustesOf: build/index.d.ts#procrustesOf
 productSpace: @mark1russell7/strategy-space#productSpace (external)
 randomInt: build/index.d.ts#randomInt
-rectCenter: build/measures.chunk.d.ts#rectCenter
 rectInRegion: build/index.d.ts#rectInRegion
-rectPolylineDistance: build/measures.chunk.d.ts#rectPolylineDistance
-regionArea: build/measures.chunk.d.ts#regionArea
 regionHitsRect: build/index.d.ts#regionHitsRect
-regionPerimeter: build/measures.chunk.d.ts#regionPerimeter
 regionProblems: build/index.d.ts#regionProblems
 resizeBox: build/index.d.ts#resizeBox
 resizeProblems: build/index.d.ts#resizeProblems
 resolveDimensions: build/index.d.ts#resolveDimensions
-ringCentroid: build/measures.chunk.d.ts#ringCentroid
-rotatePoint3: build/index.d.ts#rotatePoint3
-rotationAbout: build/index.d.ts#rotationAbout
 ruleLevel: build/measures.chunk.d.ts#ruleLevel
-samplePath: build/index.d.ts#samplePath
-scalePoint3: build/index.d.ts#scalePoint3
-scaleRect: build/measures.chunk.d.ts#scaleRect
 searchGrid: build/index.d.ts#searchGrid
 segmentThroughShape: build/index.d.ts#segmentThroughShape
-segmentsCross: build/measures.chunk.d.ts#segmentsCross
 selectBest: build/index.d.ts#selectBest
 sha256Hex: build/index.d.ts#sha256Hex
 shapeFits: build/index.d.ts#shapeFits
@@ -542,7 +443,6 @@ siblingEdges: build/index.d.ts#siblingEdges
 sizeBoundsOf: build/index.d.ts#sizeBoundsOf
 sizeFits: build/index.d.ts#sizeFits
 sizeSpreadStep: build/index.d.ts#sizeSpreadStep
-snapRect: build/measures.chunk.d.ts#snapRect
 solvedProof: build/index.d.ts#solvedProof
 spaceShapeKinds: build/index.d.ts#spaceShapeKinds
 spaceSize: build/index.d.ts#spaceSize
@@ -552,21 +452,13 @@ splitFolds: build/measures.chunk.d.ts#splitFolds
 spreadBoxes: build/index.d.ts#spreadBoxes
 stepRandom: build/index.d.ts#stepRandom
 straightenWalk: build/index.d.ts#straightenWalk
-subtractPoints3: build/index.d.ts#subtractPoints3
 surveyFindings: build/index.d.ts#surveyFindings
 sweepGrid: @mark1russell7/strategy-space#sweepGrid (external)
 sweepOf: @mark1russell7/strategy-space#sweepOf (external)
 sweepValues: @mark1russell7/strategy-space#sweepValues (external)
 toLayoutRecord: build/index.d.ts#toLayoutRecord
 toPackInput: build/measures.chunk.d.ts#toPackInput
-toRect: build/measures.chunk.d.ts#toRect
-toSizedRect: build/measures.chunk.d.ts#toSizedRect
-toSvgPath: build/index.d.ts#toSvgPath
 topBoxes: build/index.d.ts#topBoxes
-transformMatrix4: build/index.d.ts#transformMatrix4
-transformPoint3: build/index.d.ts#transformPoint3
-transformedBounds3: build/index.d.ts#transformedBounds3
-translate: build/measures.chunk.d.ts#translate
 turnBox: build/index.d.ts#turnBox
 turnMargin: build/index.d.ts#turnMargin
 turnPoint: build/index.d.ts#turnPoint
@@ -644,16 +536,6 @@ export interface BoundProof {
   readonly within: number;
 }
 
-### build/index.d.ts#Box3
-export interface Box3 {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly w: number;
-  readonly h: number;
-  readonly d: number;
-}
-
 ### build/index.d.ts#BoxDraws
 export interface BoxDraws {
   readonly area?: {
@@ -686,12 +568,6 @@ export declare const CORPUS_DIMENSIONS: Readonly<Record<string, CorpusDimension>
 
 ### build/index.d.ts#CORPUS_MANIFEST_SCHEMA
 export declare const CORPUS_MANIFEST_SCHEMA = "layout-corpus/1";
-
-### build/index.d.ts#CURVE_MAX_SIDE
-export declare const CURVE_MAX_SIDE: number;
-
-### build/index.d.ts#CURVE_SYMMETRIES
-export declare const CURVE_SYMMETRIES: readonly CurveSymmetry[];
 
 ### build/index.d.ts#Carried
 export interface Carried {
@@ -869,23 +745,6 @@ export type CostOrder = string;
 ### build/index.d.ts#CrossEngine
 export type CrossEngine = "exact" | "libm-dependent";
 
-### build/index.d.ts#CurvePattern
-export type CurvePattern = readonly [CurveSymmetry, CurveSymmetry, CurveSymmetry, CurveSymmetry];
-
-### build/index.d.ts#CurveQuadrant
-export type CurveQuadrant = readonly [0 | 1, 0 | 1];
-
-### build/index.d.ts#CurveSpec
-export interface CurveSpec {
-  readonly name: string;
-  readonly order: readonly [CurveQuadrant, CurveQuadrant, CurveQuadrant, CurveQuadrant];
-  readonly root: CurvePattern;
-  readonly child: CurvePattern;
-}
-
-### build/index.d.ts#CurveSymmetry
-export type CurveSymmetry = "same" | "swap" | "back" | "half" | "rise" | "fall" | "flip-s" | "flip-t";
-
 ### build/index.d.ts#DEFAULT_RNG
 export declare const DEFAULT_RNG: RngFactory;
 
@@ -1043,12 +902,6 @@ export interface GridSearch {
 ### build/index.d.ts#HARD_RULE_VERSION
 export declare const HARD_RULE_VERSION = 4;
 
-### build/index.d.ts#HILBERT_CURVE
-export declare const HILBERT_CURVE: CurveSpec;
-
-### build/index.d.ts#HILBERT_PATTERN
-export declare const HILBERT_PATTERN: CurvePattern;
-
 ### build/index.d.ts#HashOptions
 export interface HashOptions {
   readonly grid?: number;
@@ -1144,15 +997,6 @@ export declare const MEASURE_REGISTRY: readonly MeasureEntry<JointMeasureId>[];
 ### build/index.d.ts#MEASURE_SURVEY_SCHEMA
 export declare const MEASURE_SURVEY_SCHEMA = "measure-survey/1";
 
-### build/index.d.ts#MOORE_CURVE
-export declare const MOORE_CURVE: CurveSpec;
-
-### build/index.d.ts#MOORE_PATTERN
-export declare const MOORE_PATTERN: CurvePattern;
-
-### build/index.d.ts#MORTON_CURVE
-export declare const MORTON_CURVE: CurveSpec;
-
 ### build/index.d.ts#ManifestClaims
 export interface ManifestClaims {
   readonly declared?: DeclaredClaim;
@@ -1236,23 +1080,14 @@ export declare const NOISE_KINDS: readonly NoiseKind[];
 ### build/index.d.ts#NO_FINITE_RANGE
 export declare const NO_FINITE_RANGE = "The range is not finite, and the registry has no agreed scale for the measure.";
 
-### build/index.d.ts#NO_ROTATION3
-export declare const NO_ROTATION3: Rotation3;
-
 ### build/index.d.ts#NO_SPREAD
 export declare const NO_SPREAD = "none";
-
-### build/index.d.ts#NO_TRANSFORM3
-export declare const NO_TRANSFORM3: Transform3;
 
 ### build/index.d.ts#NO_UNIT
 export declare const NO_UNIT = "no unit";
 
 ### build/index.d.ts#NoiseKind
 export type NoiseKind = "exact" | "sampled" | "timed";
-
-### build/index.d.ts#ORIGIN3
-export declare const ORIGIN3: Point3;
 
 ### build/index.d.ts#OUTPUT_CLASS_MIN_INPUTS
 export declare const OUTPUT_CLASS_MIN_INPUTS = 30;
@@ -1311,9 +1146,6 @@ export type OwnerDimensionSpec = Omit<CorpusDimension, "name">;
 ### build/index.d.ts#PACK_HARD_RULES
 export declare const PACK_HARD_RULES: readonly ShapeSupport<keyof PackHard>[];
 
-### build/index.d.ts#PATH_KINDS
-export declare const PATH_KINDS: readonly ["move", "line", "cubic", "arc"];
-
 ### build/index.d.ts#PICTURE_SCHEMA
 export declare const PICTURE_SCHEMA = "layout-picture/1";
 
@@ -1365,45 +1197,6 @@ export type ParamRoute = {
   readonly option?: string;
   readonly value?: (value: ParamValue) => unknown;
 };
-
-### build/index.d.ts#PathArc
-export interface PathArc {
-  readonly kind: "arc";
-  readonly center: Point;
-  readonly radius: number;
-  readonly start: number;
-  readonly sweep: number;
-  readonly to: Point;
-}
-
-### build/index.d.ts#PathCubic
-export interface PathCubic {
-  readonly kind: "cubic";
-  readonly c1: Point;
-  readonly c2: Point;
-  readonly to: Point;
-}
-
-### build/index.d.ts#PathLine
-export interface PathLine {
-  readonly kind: "line";
-  readonly to: Point;
-}
-
-### build/index.d.ts#PathMove
-export interface PathMove {
-  readonly kind: "move";
-  readonly to: Point;
-}
-
-### build/index.d.ts#PathSegment
-export type PathSegment = PathMove | PathLine | PathCubic | PathArc;
-
-### build/index.d.ts#PathTangent
-export interface PathTangent {
-  readonly point: Point;
-  readonly direction: Point;
-}
 
 ### build/index.d.ts#PickSpec
 export type PickSpec = Pick<MeasureSpec, "direction" | "minEffect">;
@@ -1469,13 +1262,6 @@ export interface Placement {
   readonly w?: number;
   readonly h?: number;
   readonly shape?: Region;
-}
-
-### build/index.d.ts#Point3
-export interface Point3 {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
 }
 
 ### build/index.d.ts#PolygonGridOptions
@@ -1599,14 +1385,6 @@ export interface RegistryEntry {
 
 ### build/index.d.ts#RngFactory
 export type RngFactory = (seed: number) => () => number;
-
-### build/index.d.ts#Rotation3
-export interface Rotation3 {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly w: number;
-}
 
 ### build/index.d.ts#RunEnv
 export interface RunEnv {
@@ -1820,12 +1598,6 @@ export interface Tolerance {
   readonly through: number;
 }
 
-### build/index.d.ts#Transform3
-export interface Transform3 {
-  readonly position: Point3;
-  readonly rotation: Rotation3;
-}
-
 ### build/index.d.ts#TwinConflict
 export interface TwinConflict {
   readonly name: string;
@@ -1942,9 +1714,6 @@ export interface WeeksProof {
   readonly until: string;
 }
 
-### build/index.d.ts#addPoints3
-export declare function addPoints3(a: Point3, b: Point3): Point3;
-
 ### build/index.d.ts#anchorPoint
 export declare function anchorPoint(box: LayoutBox, anchor: BoxAnchor, size: {
   readonly w: number;
@@ -1957,9 +1726,6 @@ export declare function anchorProblems(input: LayoutInput): string[];
 ### build/index.d.ts#applyPack
 export declare function applyPack(input: LayoutInput, output: PackOutput): LayoutInput;
 
-### build/index.d.ts#applySymmetry
-export declare function applySymmetry(symmetry: CurveSymmetry, s: number, t: number, size?: number): [number, number];
-
 ### build/index.d.ts#balanceMeasureSpecs
 export declare function balanceMeasureSpecs<S extends string>(stage: S): readonly MeasureSpec<`${S}.${BalanceMeasureSuffix}`>[];
 
@@ -1968,18 +1734,6 @@ export declare function balanceMeasures<S extends string>(stage: S, balance: Bal
 
 ### build/index.d.ts#balanceOf
 export declare function balanceOf(boxes: readonly Rect[], container: Rect): Balance;
-
-### build/index.d.ts#boundsOf3
-export declare function boundsOf3(points: readonly Point3[]): Box3 | undefined;
-
-### build/index.d.ts#box3Center
-export declare function box3Center(box: Box3): Point3;
-
-### build/index.d.ts#box3Corners
-export declare function box3Corners(box: Box3): readonly Point3[];
-
-### build/index.d.ts#box3Volume
-export declare function box3Volume(box: Box3): number;
 
 ### build/index.d.ts#boxTree
 export declare function boxTree(boxes: readonly LayoutBox[]): BoxNode[];
@@ -2029,9 +1783,6 @@ export declare function checkInput(input: LayoutInput): readonly string[];
 ### build/index.d.ts#checkLayoutRecord
 export declare function checkLayoutRecord(value: unknown): string[];
 
-### build/index.d.ts#checkPath
-export declare function checkPath(value: unknown): string[];
-
 ### build/index.d.ts#checkPicture
 export declare function checkPicture(value: unknown): string[];
 
@@ -2055,12 +1806,6 @@ export declare function circlesOutside(input: LayoutInput, tolerance?: number): 
 
 ### build/index.d.ts#composeFamily
 export declare function composeFamily(base: CorpusFamily<LayoutInput>, steps: readonly CorpusStep[], options?: ComposeOptions): CorpusFamily<LayoutInput>;
-
-### build/index.d.ts#composeRotations3
-export declare function composeRotations3(outer: Rotation3, inner: Rotation3): Rotation3;
-
-### build/index.d.ts#composeTransforms3
-export declare function composeTransforms3(outer: Transform3, inner: Transform3): Transform3;
 
 ### build/index.d.ts#corpusManifestText
 export declare function corpusManifestText<Spec, Claims extends object, Input>(manifest: CorpusManifest<Spec, Claims, Input>, options?: ManifestTextOptions): string;
@@ -2089,21 +1834,6 @@ export declare function countResizeBreaks(input: LayoutInput, output: PackOutput
 ### build/index.d.ts#createFamilyRegistry
 export declare function createFamilyRegistry<O = LayoutInput>(families?: Iterable<CorpusFamily<O>>): FamilyRegistry<O>;
 
-### build/index.d.ts#cross3
-export declare function cross3(a: Point3, b: Point3): Point3;
-
-### build/index.d.ts#cubicAt
-export declare function cubicAt(p0: Point, p1: Point, p2: Point, p3: Point, t: number): Point;
-
-### build/index.d.ts#curveCell
-export declare function curveCell(curve: CurveSpec, index: number, side: number): [number, number];
-
-### build/index.d.ts#curveCells
-export declare function curveCells(curve: CurveSpec, side: number): [number, number][];
-
-### build/index.d.ts#curveIndex
-export declare function curveIndex(curve: CurveSpec, x: number, y: number, side: number): number;
-
 ### build/index.d.ts#decodeOptionValue
 export declare function decodeOptionValue(value: unknown, declaration: AnyOption | ListItem, strategies?: readonly CatalogEntry[]): unknown;
 
@@ -2122,14 +1852,8 @@ export declare function dimensionSupports(dim: CorpusDimension, value: unknown):
 ### build/index.d.ts#dimensionUnit
 export declare function dimensionUnit(dim: SpaceParam, value: number): number;
 
-### build/index.d.ts#distance3
-export declare function distance3(a: Point3, b: Point3): number;
-
 ### build/index.d.ts#documentHash
 export declare function documentHash(doc: object, options?: HashOptions): string;
-
-### build/index.d.ts#dot3
-export declare function dot3(a: Point3, b: Point3): number;
 
 ### build/index.d.ts#edgeKeyStep
 export declare function edgeKeyStep(input: LayoutInput, params: EdgeKeyParams, seed?: number): LayoutInput;
@@ -2182,26 +1906,8 @@ export declare function frameOf(boxes: readonly FrameSource[]): LayoutFrame;
 ### build/index.d.ts#hardRuleOf
 export declare function hardRuleOf(record: Pick<LayoutRecord, "hardRule">): number;
 
-### build/index.d.ts#hilbertCell
-export declare function hilbertCell(index: number, side: number): [number, number];
-
-### build/index.d.ts#hilbertIndex
-export declare function hilbertIndex(x: number, y: number, side: number): number;
-
 ### build/index.d.ts#inSight
 export declare function inSight(grid: CellGrid, [xa, ya]: GridPoint, [xb, yb]: GridPoint): boolean;
-
-### build/index.d.ts#inverseRotation3
-export declare function inverseRotation3(rotation: Rotation3): Rotation3;
-
-### build/index.d.ts#inverseSymmetry
-export declare function inverseSymmetry(symmetry: CurveSymmetry): CurveSymmetry;
-
-### build/index.d.ts#inverseTransform3
-export declare function inverseTransform3(transform: Transform3): Transform3;
-
-### build/index.d.ts#length3
-export declare function length3(vector: Point3): number;
 
 ### build/index.d.ts#levelsOf
 export declare function levelsOf(dim: CorpusDimension, steps?: number): ParamValue[];
@@ -2215,18 +1921,6 @@ export declare function manifestText(fields: readonly ManifestField[], options?:
 ### build/index.d.ts#measureEntry
 export declare function measureEntry<Id extends string>(spec: MeasureSpec<Id>, facts: EntryFacts): MeasureEntry<Id>;
 
-### build/index.d.ts#mooreCell
-export declare function mooreCell(index: number, side: number): [number, number];
-
-### build/index.d.ts#mooreIndex
-export declare function mooreIndex(x: number, y: number, side: number): number;
-
-### build/index.d.ts#mortonCell
-export declare function mortonCell(index: number, side: number): [number, number];
-
-### build/index.d.ts#mortonIndex
-export declare function mortonIndex(x: number, y: number, side: number): number;
-
 ### build/index.d.ts#mulberry32
 export declare function mulberry32(seed: number): () => number;
 
@@ -2238,9 +1932,6 @@ export declare function nearestGaps(boxes: readonly Rect[]): number[];
 
 ### build/index.d.ts#normalizeMeasure
 export declare function normalizeMeasure(value: number, entry: Pick<MeasureEntry, "id" | "direction" | "min" | "max" | "normalize" | "planned">): number | undefined;
-
-### build/index.d.ts#normalizeRotation3
-export declare function normalizeRotation3(rotation: Rotation3): Rotation3;
 
 ### build/index.d.ts#outputGridClass
 export declare function outputGridClass(counts: OutputGridCounts): OutputGridClass;
@@ -2260,9 +1951,6 @@ export declare function outputProblems(input: LayoutInput, output: PackOutput): 
 ### build/index.d.ts#outputsChanged
 export declare function outputsChanged(from: Pick<CatalogEntry, "fingerprint" | "probeSet">, to: Pick<CatalogEntry, "fingerprint" | "probeSet">): boolean | undefined;
 
-### build/index.d.ts#overlapOf3
-export declare function overlapOf3(a: Box3, b: Box3): Point3;
-
 ### build/index.d.ts#ownerDimension
 export declare function ownerDimension(name: string, spec: OwnerDimensionSpec): CorpusDimension;
 
@@ -2280,18 +1968,6 @@ export declare function parsePicture(value: unknown): LayoutPicture;
 
 ### build/index.d.ts#parseStrategyCatalog
 export declare function parseStrategyCatalog(value: unknown): StrategyCatalogParse;
-
-### build/index.d.ts#pathBounds
-export declare function pathBounds(segments: readonly PathSegment[]): Rect;
-
-### build/index.d.ts#pathEnd
-export declare function pathEnd(segments: readonly PathSegment[]): PathTangent;
-
-### build/index.d.ts#pathOf
-export declare function pathOf(points: readonly Point[]): PathSegment[];
-
-### build/index.d.ts#pathStart
-export declare function pathStart(segments: readonly PathSegment[]): PathTangent;
 
 ### build/index.d.ts#perChange
 export declare function perChange(move: number, changed: number, count: number): number;
@@ -2352,18 +2028,6 @@ export declare function resizeProblems(box: LayoutBox): string[];
 ### build/index.d.ts#resolveDimensions
 export declare function resolveDimensions(dimensions: readonly CorpusDimension[], dims?: Readonly<Record<string, ParamValue>>, where?: string, by?: string): DimensionValues;
 
-### build/index.d.ts#rotatePoint3
-export declare function rotatePoint3(rotation: Rotation3, point: Point3): Point3;
-
-### build/index.d.ts#rotationAbout
-export declare function rotationAbout(axis: Point3, angle: number): Rotation3;
-
-### build/index.d.ts#samplePath
-export declare function samplePath(segments: readonly PathSegment[], tolerance?: number): Point[];
-
-### build/index.d.ts#scalePoint3
-export declare function scalePoint3(point: Point3, factor: number): Point3;
-
 ### build/index.d.ts#searchGrid
 export declare function searchGrid(grid: CellGrid, start: number, targets?: readonly number[]): GridSearch;
 
@@ -2415,29 +2079,14 @@ export declare function stepRandom(seed: number, step: string): () => number;
 ### build/index.d.ts#straightenWalk
 export declare function straightenWalk(grid: CellGrid, points: readonly GridPoint[]): GridPoint[];
 
-### build/index.d.ts#subtractPoints3
-export declare function subtractPoints3(a: Point3, b: Point3): Point3;
-
 ### build/index.d.ts#surveyFindings
 export declare function surveyFindings(survey: MeasureSurvey): SurveyFindings;
 
 ### build/index.d.ts#toLayoutRecord
 export declare function toLayoutRecord(input: LayoutInput, run: RunFacts): LayoutRecord;
 
-### build/index.d.ts#toSvgPath
-export declare function toSvgPath(segments: readonly PathSegment[], digits?: number): string;
-
 ### build/index.d.ts#topBoxes
 export declare function topBoxes(boxes: readonly LayoutBox[]): Map<string, string>;
-
-### build/index.d.ts#transformMatrix4
-export declare function transformMatrix4(transform: Transform3): readonly number[];
-
-### build/index.d.ts#transformPoint3
-export declare function transformPoint3(transform: Transform3, point: Point3): Point3;
-
-### build/index.d.ts#transformedBounds3
-export declare function transformedBounds3(box: Box3, transform: Transform3): Box3;
 
 ### build/index.d.ts#turnBox
 export declare function turnBox(box: LayoutBox): LayoutBox;
@@ -2635,9 +2284,6 @@ interface LayoutInput {
   readonly invalidated?: readonly string[];
 }
 
-### build/measures.chunk.d.ts#Margin
-type Margin = number | Sides;
-
 ### build/measures.chunk.d.ts#MeasureSpec
 interface MeasureSpec<Id extends string = string> {
   readonly id: Id;
@@ -2695,21 +2341,6 @@ interface PairGap {
   readonly lanes?: number;
 }
 
-### build/measures.chunk.d.ts#Point
-interface Point {
-  readonly x: number;
-  readonly y: number;
-}
-
-### build/measures.chunk.d.ts#PolylinePlace
-interface PolylinePlace {
-  readonly point: Point;
-  readonly along: number;
-  readonly distance: number;
-  readonly segment: number;
-  readonly side: -1 | 0 | 1;
-}
-
 ### build/measures.chunk.d.ts#Port
 interface Port {
   readonly id: string;
@@ -2718,38 +2349,6 @@ interface Port {
   readonly y?: number;
   readonly along?: number;
 }
-
-### build/measures.chunk.d.ts#Rect
-interface Rect {
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly h: number;
-}
-
-### build/measures.chunk.d.ts#Region
-type Region = {
-  readonly kind: "rect";
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly h: number;
-} | {
-  readonly kind: "polygon";
-  readonly points: Ring;
-  readonly holes?: readonly Ring[];
-} | {
-  readonly kind: "circle";
-  readonly cx: number;
-  readonly cy: number;
-  readonly r: number;
-} | {
-  readonly kind: "ellipse";
-  readonly cx: number;
-  readonly cy: number;
-  readonly rx: number;
-  readonly ry: number;
-};
 
 ### build/measures.chunk.d.ts#Resize
 interface Resize {
@@ -2761,9 +2360,6 @@ interface Resize {
   readonly reshape?: boolean;
 }
 
-### build/measures.chunk.d.ts#Ring
-type Ring = readonly (readonly [number, number])[];
-
 ### build/measures.chunk.d.ts#RuleLevel
 type RuleLevel = "exact" | "safe" | "none";
 
@@ -2772,9 +2368,6 @@ declare const SHAPE_KINDS: readonly ShapeKindSpec[];
 
 ### build/measures.chunk.d.ts#SHAPE_KIND_IDS
 declare const SHAPE_KIND_IDS: readonly ShapeKind[];
-
-### build/measures.chunk.d.ts#SIDES
-declare const SIDES: readonly Side[];
 
 ### build/measures.chunk.d.ts#SPLIT_SCHEMA
 declare const SPLIT_SCHEMA = "corpus-split/1";
@@ -2831,25 +2424,6 @@ interface ShapeSupport<Id extends string = string> {
   readonly limit?: ShapeLimit;
 }
 
-### build/measures.chunk.d.ts#Side
-type Side = "top" | "right" | "bottom" | "left";
-
-### build/measures.chunk.d.ts#Sides
-interface Sides {
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-  readonly left: number;
-}
-
-### build/measures.chunk.d.ts#SizedRect
-interface SizedRect {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
 ### build/measures.chunk.d.ts#SplitCorpus
 interface SplitCorpus {
   readonly corpus: string;
@@ -2868,20 +2442,11 @@ interface SplitFold {
 ### build/measures.chunk.d.ts#Verdict
 type Verdict = "better" | "worse" | "tie";
 
-### build/measures.chunk.d.ts#boundsOf
-declare function boundsOf(region: Region): Rect;
-
 ### build/measures.chunk.d.ts#boxArea
 declare function boxArea(box: LayoutBox): number | undefined;
 
-### build/measures.chunk.d.ts#boxCenterDistance
-declare function boxCenterDistance(a: Rect, b: Rect): number;
-
 ### build/measures.chunk.d.ts#canonicalInput
 declare function canonicalInput<T extends LayoutInput>(input: T): T;
-
-### build/measures.chunk.d.ts#chainPolylines
-declare function chainPolylines(lines: readonly (readonly Point[])[]): Point[][];
 
 ### build/measures.chunk.d.ts#checkDeclared
 declare function checkDeclared<I>(inputs: Iterable<I>, declares: Declares<I>, claim: DeclaredClaim, ids?: readonly string[], cellOf?: (input: I) => FamilyCell | undefined): ClaimBreak[];
@@ -2892,32 +2457,11 @@ declare function checkShapes(input: ShapeInput, uses: readonly ShapeSupport[], o
 ### build/measures.chunk.d.ts#checkSplit
 declare function checkSplit(split: unknown, corpus: SplitCorpus, name?: string): ClaimBreak[];
 
-### build/measures.chunk.d.ts#clipPolyline
-declare function clipPolyline(points: readonly Point[], rect: Rect): Point[][];
-
-### build/measures.chunk.d.ts#clipRing
-declare function clipRing(ring: Ring, a: number, b: number, c: number): Ring;
-
-### build/measures.chunk.d.ts#clipRingToRect
-declare function clipRingToRect(ring: Ring, rect: Rect): Ring;
-
 ### build/measures.chunk.d.ts#compareMeasure
 declare function compareMeasure(candidate: number, baseline: number, spec: Pick<MeasureSpec, "direction" | "minEffect">): Verdict;
 
-### build/measures.chunk.d.ts#convexCorners
-declare function convexCorners(region: Region): Ring | undefined;
-
-### build/measures.chunk.d.ts#convexOverlap
-declare function convexOverlap(a: Ring, b: Ring): number;
-
-### build/measures.chunk.d.ts#cornersInConvex
-declare function cornersInConvex(inner: Ring, outer: Ring, inset?: number, tolerance?: number): boolean;
-
 ### build/measures.chunk.d.ts#corpusHashOf
 declare function corpusHashOf(corpus: string, inputs: readonly CorpusEntry[]): string;
-
-### build/measures.chunk.d.ts#crossingPoint
-declare function crossingPoint(a: Point, b: Point, c: Point, d: Point): Point | undefined;
 
 ### build/measures.chunk.d.ts#declaredClaimOf
 declare function declaredClaimOf(manifest: object): DeclaredClaim | undefined;
@@ -2925,14 +2469,8 @@ declare function declaredClaimOf(manifest: object): DeclaredClaim | undefined;
 ### build/measures.chunk.d.ts#declaredCounts
 declare function declaredCounts<I>(inputs: Iterable<I>, declares: Declares<I>, ids?: readonly string[]): Record<string, number>;
 
-### build/measures.chunk.d.ts#dropIndex
-declare function dropIndex(point: Point, centers: readonly Point[], rowTolerance?: number): number;
-
 ### build/measures.chunk.d.ts#familyOf
 declare function familyOf(cell: FamilyCell, familyBy: FamilyBy): string;
-
-### build/measures.chunk.d.ts#grow
-declare function grow(rect: Rect, margin: Margin | undefined): Rect;
 
 ### build/measures.chunk.d.ts#inputShapeLevel
 declare function inputShapeLevel(use: Pick<ShapeSupport, "shapes" | "safe" | "bound" | "limit">, kind: ShapeKind, input: ShapeInput): ShapeLevel;
@@ -2946,71 +2484,17 @@ declare function itemShapeOf(input: Pick<LayoutInput, "boxes">): ShapeKind | "mi
 ### build/measures.chunk.d.ts#leaveOneSeedOut
 declare function leaveOneSeedOut(seeds: readonly number[]): SplitFold[];
 
-### build/measures.chunk.d.ts#locateOnPolyline
-declare function locateOnPolyline(p: Point, points: readonly Point[]): PolylinePlace | undefined;
-
-### build/measures.chunk.d.ts#marginSides
-declare function marginSides(margin: Margin | undefined): Sides;
-
 ### build/measures.chunk.d.ts#minEffectOf
 declare function minEffectOf(spec: Pick<MeasureSpec, "minEffect">, a?: number, b?: number): number;
-
-### build/measures.chunk.d.ts#nearestOnSegment
-declare function nearestOnSegment(p: Point, a: Point, b: Point): Point;
-
-### build/measures.chunk.d.ts#overlapOf
-declare function overlapOf(a: Rect, b: Rect): {
-  readonly x: number;
-  readonly y: number;
-};
 
 ### build/measures.chunk.d.ts#packLinks
 declare function packLinks(input: LayoutInput): PackLink[];
 
-### build/measures.chunk.d.ts#pointAlongPolyline
-declare function pointAlongPolyline(points: readonly Point[], along: number, offset?: number): Point | undefined;
-
-### build/measures.chunk.d.ts#pointInRing
-declare function pointInRing(x: number, y: number, ring: Ring): boolean;
-
-### build/measures.chunk.d.ts#pointInRings
-declare function pointInRings(x: number, y: number, rings: readonly Ring[]): boolean;
-
-### build/measures.chunk.d.ts#pointPolylineDistance
-declare function pointPolylineDistance(p: Point, points: readonly Point[]): number;
-
-### build/measures.chunk.d.ts#pointRegionDistance
-declare function pointRegionDistance(p: Point, region: Region): number;
-
-### build/measures.chunk.d.ts#pointSegmentDistance
-declare function pointSegmentDistance(p: Point, a: Point, b: Point): number;
-
 ### build/measures.chunk.d.ts#portPoint
 declare function portPoint(box: Pick<LayoutBox, "w" | "h">, port: Port): Point | undefined;
 
-### build/measures.chunk.d.ts#rectCenter
-declare function rectCenter(rect: Rect): Point;
-
-### build/measures.chunk.d.ts#rectPolylineDistance
-declare function rectPolylineDistance(rect: Rect, points: readonly Point[]): number;
-
-### build/measures.chunk.d.ts#regionArea
-declare function regionArea(region: Region): number;
-
-### build/measures.chunk.d.ts#regionPerimeter
-declare function regionPerimeter(region: Region): number;
-
-### build/measures.chunk.d.ts#ringCentroid
-declare function ringCentroid(ring: Ring): Point;
-
 ### build/measures.chunk.d.ts#ruleLevel
 declare function ruleLevel(rule: Pick<ShapeSupport, "shapes" | "safe">, kind: ShapeKind): RuleLevel;
-
-### build/measures.chunk.d.ts#scaleRect
-declare function scaleRect(rect: Rect, factor: number): Rect;
-
-### build/measures.chunk.d.ts#segmentsCross
-declare function segmentsCross(a: Point, b: Point, c: Point, d: Point): boolean;
 
 ### build/measures.chunk.d.ts#shapeKindOf
 declare function shapeKindOf(box: LayoutBox): ShapeKind;
@@ -3030,9 +2514,6 @@ declare function shapeSupportProblems(uses: readonly ShapeSupport[]): string[];
 ### build/measures.chunk.d.ts#shapesOf
 declare function shapesOf(use: Pick<ShapeSupport, "shapes">): readonly ShapeKind[];
 
-### build/measures.chunk.d.ts#snapRect
-declare function snapRect(rect: Rect): Rect;
-
 ### build/measures.chunk.d.ts#splitFileName
 declare function splitFileName(corpus: string, hash: string): string;
 
@@ -3041,15 +2522,6 @@ declare function splitFolds(split: unknown, corpus: SplitCorpus, name: string, w
 
 ### build/measures.chunk.d.ts#toPackInput
 declare function toPackInput(input: LayoutInput, options?: PackInputOptions): PackInput;
-
-### build/measures.chunk.d.ts#toRect
-declare function toRect(rect: SizedRect): Rect;
-
-### build/measures.chunk.d.ts#toSizedRect
-declare function toSizedRect(rect: Rect): SizedRect;
-
-### build/measures.chunk.d.ts#translate
-declare function translate(region: Region, dx: number, dy: number): Region;
 
 ### build/text.d.ts#AdvanceFn
 export type AdvanceFn = (text: string, font: string) => number;

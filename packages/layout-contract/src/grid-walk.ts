@@ -1,7 +1,7 @@
 // The walk inside a polygon on a grid of cells: a scanline fill of the polygon with its holes, the shortest walk in steps to
 // the 8 next cells, and a straightened path. The walk knows no topic: a floor plan, a map or a picture gives the polygon.
 import { priorityQueue } from "@mark1russell7/collections";
-import type { Ring } from "./geometry.ts";
+import type { Ring } from "@mark1russell7/layout-geometry";
 
 /** A point of a grid walk: an x and a y, in the unit of the polygon. */
 export type GridPoint = readonly [number, number];

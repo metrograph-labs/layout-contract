@@ -1,4 +1,4 @@
-import { SIDES, marginSides, type Margin, type Region, type Side } from "./geometry.ts";
+import { SIDES, marginSides, type Margin, type Region, type Side } from "@mark1russell7/layout-geometry";
 import type { LayoutBox, Port, Resize } from "./input.ts";
 
 /*

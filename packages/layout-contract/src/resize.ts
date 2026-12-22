@@ -1,5 +1,5 @@
 // The resize of a box (`LayoutBox.resize`): the sizes that a packer can give a box, and the box at a new size.
-import { boundsOf, type Region } from "./geometry.ts";
+import { boundsOf, type Region } from "@mark1russell7/layout-geometry";
 import type { LayoutBox, Port } from "./input.ts";
 import { shapeKindOf } from "./shapes.ts";
 import { RECORD_EPS } from "./tolerance.ts";

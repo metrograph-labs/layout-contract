@@ -1,9 +1,9 @@
 // The picture of a layout (`docs/PICTURE.md`): the record `layout-picture/1`. It holds the placed boxes, the route of each edge and the labels.
 // A viewer draws a picture. Thus it shows the output of each engine, and it imports no engine.
 import type { PlacedBox } from "./balance.ts";
-import type { Point, Rect, Region } from "./geometry.ts";
+import type { Point, Rect, Region } from "@mark1russell7/layout-geometry";
 import type { LayoutBox, LayoutInput } from "./input.ts";
-import { checkPath, pathBounds, pathOf, type PathSegment } from "./path.ts";
+import { checkPath, pathBounds, pathOf, type PathSegment } from "@mark1russell7/layout-geometry";
 
 /** The schema of a picture. */
 export const PICTURE_SCHEMA = "layout-picture/1";

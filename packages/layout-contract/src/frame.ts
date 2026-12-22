@@ -1,7 +1,7 @@
 // The frames of a layout change (`docs/FRAMES.md`): the record `layout-frame/1`, the frame at a time between two layouts, and the move between two frames.
 // A frame is a layout at one time of a change. A caller can stop at a frame and start the next layout from it.
 import type { PlacedBox } from "./balance.ts";
-import { boxCenterDistance } from "./geometry.ts";
+import { boxCenterDistance } from "@mark1russell7/layout-geometry";
 import type { Placement } from "./output.ts";
 
 /** The schema of a frame. */
