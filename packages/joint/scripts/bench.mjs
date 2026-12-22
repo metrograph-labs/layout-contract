@@ -511,7 +511,7 @@ if (command === "check") {
   const plan = oneRunPlan(casesOfRecords(records), { limitMs: Number(args["one-run-over"] ?? ONE_RUN_LIMIT_MS), seed: args.seed });
   writeFileSync(args.out, JSON.stringify(plan, null, 2) + "\n");
   const saving = oneRunSaving(records, plan);
-  for (const s of plan.sentinels) console.log(`sentinel (${s.reason}, ${s.group}): ${s.key.replace("\n", " ")}`);
+  for (const s of plan.sentinels) console.log(`sentinel (${s.reason}, ${s.group}): ${s.key.replaceAll("\n", " ")}`);
   console.log(`${saving.rows} of ${records.length} records have a stage over ${plan.limitMs / 1000} s. The plan removes ${saving.stages} second runs, at most ${saving.minutes.toFixed(1)} minutes.`);
 } else if (command === "resume") {
   if (args.records === undefined || args.out === undefined) throw new RangeError("The arguments of resume are --records <dir> --out <dir>.");
