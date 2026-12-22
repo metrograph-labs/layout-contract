@@ -147,4 +147,4 @@ The joint bench moves to `packing` 0.17.3 and `highways` 0.17.1 (L163). Thus `do
 
 ### The survey of 2026-12-22
 
-The contract has 7 more measures: the structure family. The survey has 172 distinct ids: 17 of the contract, 35 of `packing` and 120 of `highways`. No id has two units or two directions, and the two twins stay.
+The contract has 9 more measures: the structure family and the two orbit measures. The survey has 174 distinct ids: 19 of the contract, 35 of `packing` and 120 of `highways`. No id has two units or two directions, and the two twins stay.

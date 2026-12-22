@@ -137,6 +137,22 @@
           "states": [
             "highlight"
           ]
+        },
+        {
+          "id": "structure.orbit.boxes",
+          "unit": "share",
+          "direction": "lower",
+          "family": "structure",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "id": "structure.orbit.lines",
+          "unit": "share",
+          "direction": "lower",
+          "family": "structure",
+          "min": 0,
+          "max": 1
         }
       ]
     },

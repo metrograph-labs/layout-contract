@@ -182,7 +182,7 @@ describe("nodeReadings", () => {
 
 describe("structureMeasures", () => {
   const drawing: Drawing = {
-    boxes: [box("a", 0, 0, "g"), box("b", 5, 0, "g"), box("c", 50, 0, "h"), box("d", 55, 0, "h")],
+    boxes: [{ ...box("a", 0, 0, "g"), orbit: 1 }, box("b", 5, 0, "g"), box("c", 50, 0, "h"), box("d", 55, 0, "h")],
     edges: [line("ab", "a", "b", [1, 0], [4, 0]), line("cd", "c", "d", [51, 0], [54, 0]), line("ac", "a", "c", [0, 1], [0, 9], [50, 9], [50, 1])],
   };
 

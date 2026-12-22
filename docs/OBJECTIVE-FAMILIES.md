@@ -47,6 +47,22 @@ The micro measures read one node at a time. The value is P95 over the nodes with
 - `highlightMeasures` gives the values when the reader presses a node. The next section tells how.
 - The bench record does not hold these measures, so its files and its epoch stay. `readerMeasures` adds them.
 
+## The orbit of a box
+
+Something can show next to a box: a notice, or a panel that opens. The ring around the box where it shows is the orbit. The orbit is not padding in the box, and it is not a hard margin. A neighbour or a line goes into it only when the other terms weigh more.
+
+The box field `orbit` holds the ring, as one number or as four sides. `withOrbits(input, orbit)` puts one orbit on each box that has none. `medianGap(boxes)` gives a scale for it.
+
+| Measure | Value | Better |
+| --- | --- | --- |
+| `structure.orbit.boxes` | the share of the area of all the rings that other boxes cover | lower |
+| `structure.orbit.lines` | the share of the length of all the lines in the orbit of a box that is not an end of the line | lower |
+
+- `withOrbitCost(objective, weight)` adds the two measures to the last tier of an objective. The weight tells how much another gain must be worth.
+- A line enters the orbits of its own two boxes for free, because it must reach them.
+- A drawing with no orbit does not have the two measures.
+- An engine that does not know the field ignores it. The engines do not read it yet.
+
 ## A pressed node
 
 A reader presses a node, and all its lines light up. Then only these lines can confuse the reader. The neatest layout of the full view can be a bad one to press a node in, because one trunk hides which line goes where.

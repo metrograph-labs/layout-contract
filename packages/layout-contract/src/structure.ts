@@ -1,15 +1,15 @@
 // The clarity of the structure of a drawing: the macro measures of all of it, and the micro measures of one node (`docs/OBJECTIVE-FAMILIES.md`).
 import { quantile } from "@mark1russell7/rigor-statistics";
-import type { PlacedBox } from "./balance.ts";
 import { type Point, pointAlongPolyline, rectCenter, segmentsCross } from "./geometry.ts";
 import type { LayoutInput } from "./input.ts";
 import { type InteractionState, type MeasureEntry, measureEntry, measureKey, NO_UNIT, SHARE_UNIT } from "./measure-registry.ts";
 import type { MeasureSpec } from "./measures.ts";
+import { type OrbitBox, orbitIntrusion } from "./orbit.ts";
 import { type Objective, OBJECTIVE_SCHEMA } from "./objective.ts";
 import { SHAPE_KIND_IDS } from "./shapes.ts";
 
-/** A box of a drawing, with its declared group, for example its collection or its schema. */
-export interface DrawnBox extends PlacedBox {
+/** A box of a drawing, with its orbit and its declared group, for example its collection or its schema. */
+export interface DrawnBox extends OrbitBox {
   readonly group?: string;
 }
 
@@ -35,7 +35,9 @@ export type StructureMeasureId =
   | "structure.node.crossings"
   | "structure.node.ink"
   | "structure.node.angle"
-  | "structure.node.shared";
+  | "structure.node.shared"
+  | "structure.orbit.boxes"
+  | "structure.orbit.lines";
 
 /** The values of one node: what a reader sees of the node and its edges. */
 export interface NodeReading {
@@ -68,7 +70,7 @@ const STRETCH_EPS = 1e-6;
  * Without `routes`, each edge is the straight line between the centers of its two boxes. A box without a position is not in the drawing.
  */
 export function drawingOf(input: Pick<LayoutInput, "boxes" | "edges">, routes?: readonly { readonly edge: string; readonly points: readonly Point[] }[]): Drawing {
-  const boxes = input.boxes.flatMap((b): DrawnBox[] => (b.x === undefined || b.y === undefined ? [] : [{ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, ...(b.group === undefined ? {} : { group: b.group }) }]));
+  const boxes = input.boxes.flatMap((b): DrawnBox[] => (b.x === undefined || b.y === undefined ? [] : [{ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, ...(b.group === undefined ? {} : { group: b.group }), ...(b.orbit === undefined ? {} : { orbit: b.orbit }) }]));
   const at = new Map(boxes.map((b) => [b.id, b]));
   const pointsOf = routes === undefined ? undefined : new Map(routes.map((r) => [r.edge, r.points]));
   const edges = (input.edges ?? []).flatMap((e): DrawnEdge[] => {
@@ -373,11 +375,13 @@ export function highlightMeasures(drawing: Drawing, node?: string): Record<strin
 export function structureMeasures(drawing: Drawing): Partial<Record<StructureMeasureId, number>> {
   const silhouette = groupSilhouette(drawing.boxes);
   const kept = neighborsKept(drawing);
+  const orbit = orbitIntrusion(drawing.boxes, drawing.edges);
   return {
     ...(silhouette === undefined ? {} : { "structure.groups.silhouette": silhouette }),
     ...(kept === undefined ? {} : { "structure.neighbors.kept": kept }),
     ...(drawing.edges.length === 0 ? {} : { "structure.bundle.purity": bundlePurity(drawing) }),
     ...nodeMeasures(nodeReadings(drawing)),
+    ...(orbit === undefined ? {} : { "structure.orbit.boxes": orbit.boxes, "structure.orbit.lines": orbit.lines }),
   };
 }
 
@@ -406,6 +410,8 @@ export const STRUCTURE_MEASURES: readonly MeasureEntry<StructureMeasureId>[] = /
     measureEntry(spec("structure.node.ink", "layout units", "lower", 0, Infinity), { source: CONTRACT_SOURCE, cost: "p log p", normalize: { kind: "none", reason: "A length in layout units has no agreed scale." } }),
     measureEntry(spec("structure.node.angle", SHARE_UNIT, "higher", 0, 1, 0.01), { source: CONTRACT_SOURCE, cost: "p + e log e" }),
     measureEntry(spec("structure.node.shared", SHARE_UNIT, "lower", 0, 1, 0.01), { source: CONTRACT_SOURCE, cost: "p^2", states: HIGHLIGHT }),
+    measureEntry(spec("structure.orbit.boxes", SHARE_UNIT, "lower", 0, 1, 0.01), { source: CONTRACT_SOURCE, cost: "n^2" }),
+    measureEntry(spec("structure.orbit.lines", SHARE_UNIT, "lower", 0, 1, 0.01), { source: CONTRACT_SOURCE, cost: "n^2 + p^2" }),
   ])(),
 );
 
