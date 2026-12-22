@@ -2,6 +2,7 @@
 //   pnpm --filter @layout-contract/site run data:weekly [-- --run <id>]
 // The Pages workflow and the site check start it before the build. It needs the GitHub CLI and a token that can read the repository.
 // It writes data/joint/<run>.json and data/stamps.json. With no newer run, it changes nothing.
+// A report with a good response.json also gives data/response/<run>.json, the record of the response explorer (L104).
 // It then writes the data file of the newest shape run, when a packer waits for a result (src/shape-run.ts).
 // A failed read or a bad result gives a warning, and the committed data stays. The freshness gate then judges the age of that data.
 import { spawnSync } from "node:child_process";
@@ -12,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { lockVersions } from "@layout-contract/joint";
 import type { JointData } from "../src/data.ts";
 import { ENGINE_SCOPE } from "../src/kpi.ts";
+import { type ResponseFacts, responseFile } from "../src/response-data.ts";
 import { newerShapeRun, SHAPE_CORPUS, shapeRunFault, type TitledRun } from "../src/shape-run.ts";
 import { readStamps, stampFaults } from "../src/stamps.ts";
 import { enginesOf, measuredRun, newerRun, sourceWarning, stampedRun, type WeeklyRun, withRun } from "../src/weekly-data.ts";
@@ -25,6 +27,7 @@ const LIMIT_MS = 120_000;
 const site = fileURLToPath(new URL("../", import.meta.url));
 const stampsFile = join(site, "data", "stamps.json");
 const dataFile = (run: string): string => join(site, "data", "joint", `${run}.json`);
+const explorerFile = (run: string): string => join(site, "data", "response", `${run}.json`);
 const warn = (message: string): void => console.log(`${process.env["GITHUB_ACTIONS"] === "true" ? "::warning::" : "Warning: "}${message.replaceAll("\n", " ")}`);
 
 /** This function starts a command with no shell and gives its output. A failed command throws its error text. */
@@ -46,10 +49,29 @@ function chosenRun(stamps: ReturnType<typeof readStamps>): WeeklyRun | undefined
   return newerRun(JSON.parse(list) as WeeklyRun[], stamps);
 }
 
-/** This function writes the data file of the run and the stamps. A fault removes the new data file, so the two files always agree. */
+/**
+ * This function gives the option `--response` of `joint-data.mjs` for a downloaded report. A report of older code has no `response.json`, and it gives no option.
+ * A bad file gives a warning and no option, because the joint data of the run is good without the explorer.
+ */
+function responseOption(report: string, facts: ResponseFacts): readonly string[] {
+  const path = join(report, "response.json");
+  if (!existsSync(path)) {
+    console.log(`weekly-data: the report of run ${facts.run} has no response.json, so the response explorer gets no new record.`);
+    return [];
+  }
+  try {
+    responseFile(JSON.parse(readFileSync(path, "utf8")), facts);
+    return ["--response", path];
+  } catch (error) {
+    warn(`The response explorer gets no record from run ${facts.run}. ${error instanceof Error ? error.message : String(error)}`);
+    return [];
+  }
+}
+
+/** This function writes the data files of the run and the stamps. A fault removes each new data file, so the files always agree. */
 function refresh(stamps: ReturnType<typeof readStamps>, weekly: WeeklyRun, dir: string): void {
   const id = String(weekly.databaseId);
-  const isNew = !existsSync(dataFile(id));
+  const added = [dataFile(id), explorerFile(id)].filter((file) => !existsSync(file));
   run("gh", ["run", "download", id, "-R", REPO, "-n", "joint-report", "-D", join(dir, "report")]);
   run("gh", ["run", "download", id, "-R", REPO, "-n", "joint-carry-audit", "-D", join(dir, "carry")]);
   const carry = join(dir, "carry", "carry.json");
@@ -58,7 +80,7 @@ function refresh(stamps: ReturnType<typeof readStamps>, weekly: WeeklyRun, dir: 
   const source = stampedRun(readStamps(fileAt(STAMPS, weekly.headSha)));
   const measured = measuredRun(source, existsSync(dataFile(source.id)) ? (JSON.parse(readFileSync(dataFile(source.id), "utf8")) as JointData) : undefined);
   const versions = Object.entries(engines).map(([name, version]) => `${name}=${version}`).join(",");
-  const facts = ["--run", id, "--date", weekly.createdAt.slice(0, 10), "--item", "weekly", "--versions", versions, "--cover", "on"];
+  const facts = ["--run", id, "--date", weekly.createdAt.slice(0, 10), "--item", "weekly", "--versions", versions, "--cover", "on", ...responseOption(join(dir, "report"), { run: id, date: weekly.createdAt.slice(0, 10), versions: engines })];
   try {
     run(process.execPath, [join(site, "scripts", "joint-data.mjs"), join(dir, "report", "report.json"), ...facts, "--carry", carry, "--measured-run", measured.run, "--measured-date", measured.date]);
     const text = `${JSON.stringify(withRun(stamps, weekly, engines), null, 2)}\n`;
@@ -66,7 +88,7 @@ function refresh(stamps: ReturnType<typeof readStamps>, weekly: WeeklyRun, dir: 
     if (faults.length > 0) throw new Error(faults.join(" "));
     writeFileSync(stampsFile, text);
   } catch (error) {
-    if (isNew) rmSync(dataFile(id), { force: true });
+    for (const file of added) rmSync(file, { force: true });
     throw error;
   }
   console.log(`weekly-data: the site shows run ${id} of ${weekly.createdAt} (${versions}).`);

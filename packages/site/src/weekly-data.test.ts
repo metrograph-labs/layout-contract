@@ -6,6 +6,8 @@ import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DataStamps } from "@mark1russell7/site-pages";
 import { afterEach, describe, expect, it } from "vitest";
+import { checkResponseFile } from "./response-data.ts";
+import { report as responseReport } from "../test/response-report.ts";
 import { SHAPE_TITLE } from "./shape-run.ts";
 import { readStamps } from "./stamps.ts";
 import { enginesOf, measuredRun, newerRun, SOURCE_DAYS, sourceWarning, type WeeklyRun, withRun } from "./weekly-data.ts";
@@ -81,7 +83,9 @@ const names = { "joint-report": "report.json", "joint-carry-audit": "carry.json"
 const lists = { schedule: "list.json", workflow_dispatch: "shapes.json" };
 const file = join(home, args[1] === "list" ? lists[of("--event")] : args[1] === "download" ? names[of("-n")] : args.some((a) => a.includes("pnpm-lock.yaml")) ? "lock.yaml" : "stamps.json");
 if (!existsSync(file)) { console.error("HTTP 403: Resource not accessible by integration"); process.exit(1); }
-if (args[1] === "download") { mkdirSync(of("-D"), { recursive: true }); copyFileSync(file, join(of("-D"), basename(file))); }
+if (args[1] === "download") { mkdirSync(of("-D"), { recursive: true }); copyFileSync(file, join(of("-D"), basename(file)));
+  const response = join(home, "response.json");
+  if (of("-n") === "joint-report" && existsSync(response)) copyFileSync(response, join(of("-D"), "response.json")); }
 else process.stdout.write(readFileSync(file));
 `;
 
@@ -145,6 +149,37 @@ describe.skipIf(process.platform === "win32")("the script weekly-data.ts", () =>
     expect(readStamps(readFileSync(join(root, "data", "stamps.json"), "utf8"))).toEqual(withRun(stamps, NEW, ENGINES));
     expect(readFileSync(join(gh, "calls.txt"), "utf8")).toContain(`stamps.json?ref=${NEW.headSha}`);
     expect(start()).toMatch(/no finished weekly run is newer than run 30/);
+  });
+
+  it("writes the record of the response explorer when the report has a response.json", () => {
+    const { root, gh, start } = falseSite();
+    writeFileSync(join(gh, "response.json"), JSON.stringify(responseReport()));
+    expect(start()).toMatch(/the site shows run 30/);
+    const text = readFileSync(join(root, "data", "response", "30.json"), "utf8");
+    expect(checkResponseFile("30.json", text)).toEqual([]);
+    expect(JSON.parse(text)).toMatchObject({ run: "30", date: "2026-12-14", versions: ENGINES });
+  });
+
+  it.each([
+    ["a bad", { schema: "x" }, /^::warning::The response explorer gets no record from run 30.*joint-response\/1/m],
+    ["no", undefined, /the report of run 30 has no response\.json/],
+  ])("still shows the run with %s response.json", (_, response, message) => {
+    const { root, gh, start } = falseSite();
+    if (response !== undefined) writeFileSync(join(gh, "response.json"), JSON.stringify(response));
+    const out = start();
+    expect(out).toMatch(message);
+    expect(out).toMatch(/the site shows run 30/);
+    expect(existsSync(join(root, "data", "response"))).toBe(false);
+  });
+
+  it("removes the new record of the explorer when a later step fails", () => {
+    const { root, gh, start } = falseSite();
+    writeFileSync(join(gh, "response.json"), JSON.stringify(responseReport()));
+    // The false script writes its good files, and then breaks the joint data. So the check of the stamps fails after the write.
+    writeFileSync(join(root, "scripts", "joint-data.mjs"), `${readFileSync(join(root, "scripts", "joint-data.mjs"), "utf8")}\nwriteFileSync(out, "{}");\n`);
+    expect(start()).toMatch(/^::warning::The weekly run did not refresh the site/m);
+    expect(existsSync(join(root, "data", "response", "30.json"))).toBe(false);
+    expect(existsSync(join(root, "data", "joint", "30.json"))).toBe(false);
   });
 
   it.each(["list.json", "report.json", "carry.json", "stamps.json"])("keeps the committed data with a warning when it cannot read %s", (file) => {
