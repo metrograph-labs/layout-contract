@@ -1,5 +1,6 @@
 // The section "Joint benchmark": the headline cell of a result, the misses by router and by packer,
 // the ranked pairs, the baselines, the cells and the predictions.
+import { partsOfPair } from "@layout-contract/joint/pair-id";
 import { lastMeasured, latestFull, shownAge, type CellView, type JointData } from "./data.ts";
 import type { CountSource, CountSources } from "./kpi.ts";
 import { barChart, esc, f3, interval, pct } from "./ui.ts";
@@ -14,7 +15,7 @@ interface State {
   all: boolean;
 }
 
-const sideOf = (pair: string, side: "router" | "packer"): string => pair.split("+")[side === "packer" ? 0 : 1] ?? "";
+const sideOf = (pair: string, side: "router" | "packer"): string => partsOfPair(pair)[side === "packer" ? "pack" : "router"];
 
 function tiles(d: JointData, v: CellView): string {
   const c = v.cell;

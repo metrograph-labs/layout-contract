@@ -2183,7 +2183,8 @@ A nightly gate stops at its start when the last nightly gate examined the same c
 
 - The joint package has 2 new pack entries: `rows-graph-bfs` (`rows` with the order `graph-bfs`) and `maxrects-bl-graph-bfs` (`maxrects` with the rule `bl` and the order `graph-bfs`).
 - The order is an option of the pack entry, not a router. Thus the pair ids are `rows-graph-bfs+<router>` and `maxrects-bl-graph-bfs+<router>`.
-- A pack id has no `+`, because `PAIR_SEPARATOR` is `+`. The functions `packOf` and `routerOfPair` cut a pair id at its first `+`.
+- A pack id has no `+`, because `PAIR_SEPARATOR` is `+`. `pairRuns` refuses such an id at its start.
+- The id of a router can hold a `+`, for example `corridors+stretch`. Thus `partsOfPair` cuts a pair id at its first `+`. It is the one cut, and the pages of the site use it too.
 - The 2 entries come after `pack`. Thus each pair of bench-4 keeps its place, and the benchmark has 300 pairs.
 
 ### The links of the pack input

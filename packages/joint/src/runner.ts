@@ -79,8 +79,11 @@ import {
   type LaneEntry,
   type LaneOptions,
 } from "./lanes.ts";
+import { checkPackId, pairId } from "./pair-id.ts";
 import { compareRecords } from "./pick.ts";
 import { corridorObstacles, corridorUse, growOf, leastMargin, skeletonOf, type SkeletonEntry } from "./skeleton.ts";
+
+export { checkPackId, PAIR_SEPARATOR, pairId, partsOfPair, type PairIdParts } from "./pair-id.ts";
 
 /** One pack entry: a strategy of `packing` with options over its defaults. The id names the entry in the records. */
 export interface PackEntry {
@@ -114,7 +117,7 @@ export function configEntry(config: StrategyConfig, id?: string): PackEntry {
   if (breaks.length > 0) throw new RangeError(`The config is not a config of packSpace: ${breaks.map((b) => `${b.claim}: ${b.detail}`).join("; ")}.`);
   const canonical = canonicalConfig(PACK_SPACE, config);
   const name = id ?? `${CONFIG_ID_PREFIX}${configId(PACK_SPACE, canonical)}`;
-  if (name.includes(PAIR_SEPARATOR)) throw new RangeError(`The id "${name}" of a pack entry has the pair separator "${PAIR_SEPARATOR}".`);
+  checkPackId(name);
   return { id: name, strategy: CONFIG_PACK, options: {}, config: canonical };
 }
 
@@ -277,14 +280,6 @@ export function routerEntryOf(router: string | RouterEntry): RouterEntry {
 
 /** The stretch caps of the cells of `highways`. */
 export const CAPS: readonly number[] = Object.freeze([1.1, 1.25, 1.5]);
-
-/** The separator of the pack entry and the router in the id of a pair. */
-export const PAIR_SEPARATOR = "+";
-
-/** This function gives the id of a pair, for example `skyline+corners`. */
-export function pairId(pack: string, router: string): string {
-  return `${pack}${PAIR_SEPARATOR}${router}`;
-}
 
 /** A stage of a pair. The stage `pack` of a pack entry starts on its first pair. */
 export type PairPhase = "pack" | "route";
@@ -630,6 +625,8 @@ export interface PairRun {
  */
 export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unknown>> | undefined, options: RunOptions = {}): Generator<PairRun, void, undefined> {
   const packs = options.packs ?? PACK_ENTRIES;
+  // Each reader of a record cuts its pair id at the first separator, so no pack part can hold one.
+  for (const entry of [packs, options.lanes ?? [], options.iterate ?? [], options.skeletons ?? []].flat()) checkPackId(entry.id);
   const routerEntries = (options.routers ?? ROUTERS).map(routerEntryOf);
   const routers = routerEntries.map((r) => r.id);
   const byId = new Map(routerEntries.map((r) => [r.id, r]));

@@ -6305,7 +6305,7 @@
   ],
   "byRouter": [
    {
-    "id": "w3a:diffusion",
+    "id": "w3a:diffusion+stretch",
     "misses": 45,
     "score": 0.298,
     "pair": "maxrects-cp+w3a:diffusion+stretch"
@@ -6317,7 +6317,7 @@
     "pair": "maxrects-cp+corners-side"
    },
    {
-    "id": "corridors",
+    "id": "corridors+stretch",
     "misses": 47,
     "score": 0.2954,
     "pair": "maxrects-cp+corridors+stretch"
@@ -6335,52 +6335,88 @@
     "pair": "maxrects-cp+seams"
    },
    {
-    "id": "w3e:confluent",
+    "id": "corridors+breakeven",
+    "misses": 49,
+    "score": 0.2932,
+    "pair": "maxrects-cp+corridors+breakeven"
+   },
+   {
+    "id": "corridors+hysteresis",
+    "misses": 49,
+    "score": 0.2935,
+    "pair": "maxrects-cp+corridors+hysteresis"
+   },
+   {
+    "id": "w3e:confluent+stretch",
     "misses": 49,
     "score": 0.2934,
     "pair": "maxrects-cp+w3e:confluent+stretch"
    },
    {
-    "id": "w3d:kdeeb",
+    "id": "w3d:kdeeb+stretch",
     "misses": 49,
     "score": 0.2872,
     "pair": "maxrects-cp+w3d:kdeeb+stretch"
    },
    {
-    "id": "w3d:cubu",
+    "id": "w3d:cubu+stretch",
     "misses": 50,
     "score": 0.2946,
     "pair": "maxrects-cp+w3d:cubu+stretch"
    },
    {
-    "id": "w2c:select",
+    "id": "corridors",
+    "misses": 50,
+    "score": 0.2931,
+    "pair": "maxrects-cp+corridors"
+   },
+   {
+    "id": "corridors+ids",
+    "misses": 50,
+    "score": 0.2931,
+    "pair": "maxrects-cp+corridors+ids"
+   },
+   {
+    "id": "w2c:select+stretch",
     "misses": 50,
     "score": 0.2925,
     "pair": "maxrects-cp+w2c:select+stretch"
    },
    {
-    "id": "w2c:zipper",
+    "id": "w2c:zipper+stretch-b1.1",
     "misses": 50,
     "score": 0.2926,
     "pair": "maxrects-cp+w2c:zipper+stretch-b1.1"
    },
    {
-    "id": "w3c:hdbscan",
+    "id": "w3c:hdbscan+stretch",
     "misses": 50,
     "score": 0.2922,
     "pair": "maxrects-cp+w3c:hdbscan+stretch"
    },
    {
-    "id": "w2c:level-links",
+    "id": "corridors+ambiguity",
+    "misses": 51,
+    "score": 0.2946,
+    "pair": "maxrects-cp+corridors+ambiguity"
+   },
+   {
+    "id": "w2c:level-links+stretch-b1.1",
     "misses": 51,
     "score": 0.2933,
     "pair": "maxrects-cp+w2c:level-links+stretch-b1.1"
    },
    {
-    "id": "w3d:mesh",
+    "id": "w3d:mesh+stretch",
     "misses": 54,
     "score": 0.2896,
     "pair": "maxrects-cp+w3d:mesh+stretch"
+   },
+   {
+    "id": "w2c:level-links+stretch",
+    "misses": 55,
+    "score": 0.2848,
+    "pair": "maxrects-cp+w2c:level-links+stretch"
    },
    {
     "id": "flow-field",
@@ -6395,19 +6431,19 @@
     "pair": "maxrects-cp+consensus"
    },
    {
-    "id": "w2a:shared-ways",
+    "id": "w2a:shared-ways+stretch",
     "misses": 56,
     "score": 0.2838,
     "pair": "maxrects-cp+w2a:shared-ways+stretch"
    },
    {
-    "id": "w3e:crossbars",
+    "id": "w3e:crossbars+stretch",
     "misses": 56,
     "score": 0.2838,
     "pair": "maxrects-cp+w3e:crossbars+stretch"
    },
    {
-    "id": "w3e:mlseb",
+    "id": "w3e:mlseb+stretch",
     "misses": 57,
     "score": 0.2839,
     "pair": "maxrects-cp+w3e:mlseb+stretch"
@@ -6491,7 +6527,7 @@
     "pair": "maxrects-cp+road-classes"
    },
    {
-    "id": "w3e:frechet",
+    "id": "w3e:frechet+stretch",
     "misses": 75,
     "score": 0.3697,
     "pair": "select+w3e:frechet+stretch"
@@ -6555,6 +6591,12 @@
     "misses": 97,
     "score": 0.2444,
     "pair": "maxrects-cp+w3c:hough-wide"
+   },
+   {
+    "id": "w2a:shared-ways+ambiguity",
+    "misses": 98,
+    "score": 0.2532,
+    "pair": "maxrects-cp+w2a:shared-ways+ambiguity"
    },
    {
     "id": "w3e:frechet-e0.5",
@@ -6699,6 +6741,12 @@
     "misses": 119,
     "score": 0.2308,
     "pair": "maxrects-cp+weiszfeld"
+   },
+   {
+    "id": "w2a:shared-ways+breakeven",
+    "misses": 119,
+    "score": 0.2322,
+    "pair": "maxrects-cp+w2a:shared-ways+breakeven"
    },
    {
     "id": "meet",
@@ -13922,6 +13970,36 @@
     "pair": "maxrects-cp+corridors"
    },
    {
+    "id": "corridors+breakeven",
+    "misses": 80,
+    "score": 0.0122,
+    "pair": "maxrects-cp+corridors+breakeven"
+   },
+   {
+    "id": "corridors+ids",
+    "misses": 80,
+    "score": 0.0122,
+    "pair": "maxrects-cp+corridors+ids"
+   },
+   {
+    "id": "corridors+ambiguity",
+    "misses": 80,
+    "score": 0.0122,
+    "pair": "maxrects-cp+corridors+ambiguity"
+   },
+   {
+    "id": "corridors+hysteresis",
+    "misses": 80,
+    "score": 0.0122,
+    "pair": "maxrects-cp+corridors+hysteresis"
+   },
+   {
+    "id": "corridors+stretch",
+    "misses": 80,
+    "score": 0.0122,
+    "pair": "maxrects-cp+corridors+stretch"
+   },
+   {
     "id": "crossbars",
     "misses": 80,
     "score": 0.0122,
@@ -14420,13 +14498,25 @@
     "pair": "maxrects-cp+two-way"
    },
    {
-    "id": "w2a:shared-ways",
+    "id": "w2a:shared-ways+ambiguity",
     "misses": 80,
     "score": 0.0122,
     "pair": "maxrects-cp+w2a:shared-ways+ambiguity"
    },
    {
-    "id": "w3e:crossbars",
+    "id": "w2a:shared-ways+breakeven",
+    "misses": 80,
+    "score": 0.0122,
+    "pair": "maxrects-cp+w2a:shared-ways+breakeven"
+   },
+   {
+    "id": "w2a:shared-ways+stretch",
+    "misses": 80,
+    "score": 0.0122,
+    "pair": "maxrects-cp+w2a:shared-ways+stretch"
+   },
+   {
+    "id": "w3e:crossbars+stretch",
     "misses": 80,
     "score": 0.0122,
     "pair": "maxrects-cp+w3e:crossbars+stretch"
@@ -14456,10 +14546,16 @@
     "pair": "maxrects-cp+w2b:zipper-p2"
    },
    {
-    "id": "w2c:level-links",
+    "id": "w2c:level-links+stretch",
     "misses": 80,
     "score": 0.0122,
     "pair": "maxrects-cp+w2c:level-links+stretch"
+   },
+   {
+    "id": "w2c:level-links+stretch-b1.1",
+    "misses": 80,
+    "score": 0.0122,
+    "pair": "maxrects-cp+w2c:level-links+stretch-b1.1"
    },
    {
     "id": "w2c:road-classes-d0.3",
@@ -14468,19 +14564,19 @@
     "pair": "maxrects-cp+w2c:road-classes-d0.3"
    },
    {
-    "id": "w2c:select",
+    "id": "w2c:select+stretch",
     "misses": 80,
     "score": 0.0122,
     "pair": "maxrects-cp+w2c:select+stretch"
    },
    {
-    "id": "w2c:zipper",
+    "id": "w2c:zipper+stretch-b1.1",
     "misses": 80,
     "score": 0.0122,
     "pair": "maxrects-cp+w2c:zipper+stretch-b1.1"
    },
    {
-    "id": "w3a:diffusion",
+    "id": "w3a:diffusion+stretch",
     "misses": 80,
     "score": 0.0122,
     "pair": "maxrects-cp+w3a:diffusion+stretch"
@@ -14552,7 +14648,7 @@
     "pair": "maxrects-cp+w3c:edge-paths-k1.5"
    },
    {
-    "id": "w3c:hdbscan",
+    "id": "w3c:hdbscan+stretch",
     "misses": 80,
     "score": 0.0122,
     "pair": "maxrects-cp+w3c:hdbscan+stretch"
@@ -14564,13 +14660,13 @@
     "pair": "maxrects-cp+w3c:hough-wide"
    },
    {
-    "id": "w3d:cubu",
+    "id": "w3d:cubu+stretch",
     "misses": 80,
     "score": 0.0122,
     "pair": "maxrects-cp+w3d:cubu+stretch"
    },
    {
-    "id": "w3d:kdeeb",
+    "id": "w3d:kdeeb+stretch",
     "misses": 80,
     "score": 0.0122,
     "pair": "maxrects-cp+w3d:kdeeb+stretch"
@@ -14588,7 +14684,7 @@
     "pair": "maxrects-cp+w3d:kdeeb-routes"
    },
    {
-    "id": "w3d:mesh",
+    "id": "w3d:mesh+stretch",
     "misses": 80,
     "score": 0.0122,
     "pair": "maxrects-cp+w3d:mesh+stretch"
@@ -14600,13 +14696,13 @@
     "pair": "maxrects-cp+w3e:areas-keys"
    },
    {
-    "id": "w3e:confluent",
+    "id": "w3e:confluent+stretch",
     "misses": 80,
     "score": 0.0122,
     "pair": "maxrects-cp+w3e:confluent+stretch"
    },
    {
-    "id": "w3e:frechet",
+    "id": "w3e:frechet+stretch",
     "misses": 80,
     "score": 0.0122,
     "pair": "maxrects-cp+w3e:frechet+stretch"
@@ -14618,7 +14714,7 @@
     "pair": "maxrects-cp+w3e:frechet-e0.5"
    },
    {
-    "id": "w3e:mlseb",
+    "id": "w3e:mlseb+stretch",
     "misses": 80,
     "score": 0.0122,
     "pair": "maxrects-cp+w3e:mlseb+stretch"
