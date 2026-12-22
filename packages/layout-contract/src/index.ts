@@ -27,6 +27,7 @@ export * from "./corpus-manifest.ts";
 export * from "./strategy-space.ts";
 export * from "./strategy-catalog.ts";
 export * from "./verdict.ts";
+export * from "./solved.ts";
 export * from "./families.ts";
 export * from "./measure-registry.ts";
 export * from "./measure-survey.ts";
