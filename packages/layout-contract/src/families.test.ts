@@ -519,6 +519,23 @@ describe("the supported values of a dimension", () => {
     expect(ends).not.toContain(32);
   });
 
+  /** The family `cut` with a dimension that is active for the shapes of `shapes`. Only the shape `rect` is supported. */
+  const deepFamily = (shapes: readonly string[]): CorpusFamily<KnownInput> => ({
+    ...knobFamily(),
+    dimensions: [...knobFamily().dimensions, ownerDimension("depth", { kind: "int", min: 0, max: 10, default: 5, when: { param: "shape", in: shapes }, meaning: "The depth of a cut.", engines: ["test"] })],
+  });
+
+  it("takes the first supported value of a when in boundaryCells", () => {
+    const cells = createFamilyRegistry([deepFamily(["circle", "rect"])]).boundaryCells("cut");
+    expect(cells.map((c) => c["shape"])).toEqual(cells.map(() => "rect"));
+    expect(cells.map((c) => c["depth"])).toEqual(expect.arrayContaining([0, 5, 10]));
+  });
+
+  it("refuses a when with no supported value, because its dimension is never active", () => {
+    expect(() => createFamilyRegistry([deepFamily(["circle", "polygon"])])).toThrow(/the when of "depth" has no supported value of "shape", so the dimension is never active/);
+    expect(() => createFamilyRegistry([deepFamily(["star"])])).toThrow(/the when of "depth" has a value that "shape" does not have/);
+  });
+
   it("refuses a bad supported list or range, and a default or a level outside it", () => {
     expect(() => sharedDimension("shape", { supported: [] })).toThrow(/an empty list/);
     expect(() => sharedDimension("shape", { supported: ["star"] })).toThrow(/a supported value of "shape" is bad/);
