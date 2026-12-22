@@ -1504,6 +1504,20 @@ The hand lists of the bench missed strategies and routers. `packages/joint/src/c
 - `hole-degree` and `circle-quasi-physical` pack only circles, and `exact-strip` takes only small strips of whole sizes with no gap. The array `shapes` of `joint-v3` has inputs for the three. On `joint-v2`, they skip each input, so a cover run of `joint-v2` does not count them.
 - The test reads `strategies`, `composites` and `shapeStrategies` of `packing`. It changes to the single list when `packing` exports one.
 
+### A cover that grows
+
+The plain cover has 710 pairs at `packing` 0.20.0 and `highways` 0.20.0. The list `fullCoverPairs` ends with each strategy and each keyed router as a pair.
+
+- The option `--cover-size <n>` runs the first `n` pairs of this list. The plan prints the size and the count of the full list.
+- The plain cover comes first. Then each turn gives each strategy one more router, so each prefix of the list spreads over the two catalogs.
+- A larger size keeps each pair of a smaller size. Thus a weekly run with a carry keeps the earlier records and measures only the new pairs.
+- The growth adds no member form of the portfolio, because a member form is not in the registry of `highways`.
+- `notes/all-workflow-changes.workflow.patch` adds the input `cover-size`. With it, each weekly run adds 300 pairs. The largest input then gets approximately 225 predicted minutes more, below the stop of 330 minutes.
+- `kpi.json` gives the state: `pairs-covered` counts the pairs with a result, and `pairs-keyed` counts all of them.
+- More pairs give a better floor on some inputs. Thus the misses of two runs with different sizes do not compare.
+
+A run of chosen pairs (`--pairs`) also takes each pair of the full list.
+
 The default plan does not change, so the earlier reports stay comparable. A run with `--cover on` has more pairs, so the floors of that run do not compare with the floors of a default run.
 
 The cover run costs approximately twice the default run, so it does not start on each merge. It starts when `packing` or `highways` changes its MINOR version, at most once each week. The site marks its result as a cover run, and the default run stays the first result.

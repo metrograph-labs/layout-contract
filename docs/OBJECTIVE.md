@@ -105,7 +105,7 @@ The formulas ship only when they are cheap. The rule is from before the first ru
 
 `node scripts/vex-terms.ts --records <dir>` of the joint package times the ranking on the records of a run. It times the same objective with plain data only, and two equal copies of the arm with the formula. `budgetVerdict` of `@mark1russell7/rigor-bench` compares the interval of the time with the limit. The read decides nothing when the medians of the two copies differ by more than 2 µs.
 
-There is no read from CI yet, so the site does not offer a formula. `notes/formula-cost.workflow.patch` adds the read to the job `analyze` of the joint bench.
+There is no read from CI yet, so the site does not offer a formula. `notes/all-workflow-changes.workflow.patch` adds the read to the job `analyze` of the joint bench.
 
 ## The compare page
 

@@ -50,7 +50,7 @@ A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until th
 | L34 | in progress | P1 | The strategy space as data |
 | L52 | in progress | P1 | Measure joint space coverage, with a weekly trend that rises. The page gives the coverage of the whole space and its weekly change. Next: a design night on the current engines |
 | L81 | done | P2 | Memory gate over each family of the bench, then the dense-hubs peak (3.4-4.3 GB) |
-| L82 | done | P2 | The bench scripts in TypeScript (rule typed-scripts of conventions 0.5.0). Left: the workflows still name `bench.mjs` and `sweep.mjs`, two files of one import. `notes/typed-bench-scripts.workflow.patch` moves them |
+| L82 | done | P2 | The bench scripts in TypeScript (rule typed-scripts of conventions 0.5.0). Left: the workflows still name `bench.mjs` and `sweep.mjs`, two files of one import. `notes/all-workflow-changes.workflow.patch` moves them |
 | L132 | in progress | P1 | A short run of chosen rows on each engine release, at most one a day. The page reads short runs, and a rule starts them. Next: the workflow that starts the rule |
 | L96 | in progress | P2 | Two named tables of the family `recorded` in `rigor-generators`, with source, license and date, as joint inputs (`joint-v4`) and size choices of the site. Left: a run of `joint-v4`, then the site drops the label "no bench result" |
 | L98 | done | P2 | Bench: run only chosen rows of the cover |

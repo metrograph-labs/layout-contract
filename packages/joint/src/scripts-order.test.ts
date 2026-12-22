@@ -22,7 +22,7 @@ describe("the scripts of packages/joint", () => {
   });
 
   it("are TypeScript, and each file .mjs only starts its script", () => {
-    // The workflows name these two paths. `notes/typed-bench-scripts.workflow.patch` moves them, and then the two files go.
+    // The workflows name these two paths. `notes/all-workflow-changes.workflow.patch` moves them, and then the two files go.
     const launchers = readdirSync(dir).filter((n) => n.endsWith(".mjs"));
     expect(launchers).toEqual(["bench.mjs", "sweep.mjs"]);
     for (const name of launchers) {

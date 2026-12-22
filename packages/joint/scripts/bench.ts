@@ -47,6 +47,7 @@
 // `--lanes on` adds the lane pairs of L13 (`laneEntries`) to run and to plan. The default is off.
 // With the records of lane pairs, analyze compares each lane pair with its base pair, and the default of `--oracle-without` is the lane entries.
 // `--iterate on` adds the iteration pairs of L11 (`iterEntries`) to run and to plan. The default is off. An iteration pair is also a lane pair.
+// `--cover on` adds the pairs of the cover. `--cover-size <n>` lets the cover grow to the first n pairs of `fullCoverPairs`, and the plan prints the size and the full count.
 // analyze also compares each iteration pair with a cap above 1 with round 1 of its chain, the pair `lanes-iter1` of the same pack entry and router.
 // analyze reads the folds of the greedy portfolios from the split "default" of the split file of the corpus (corpus/splits).
 // analyze fails when an input of the manifest has no measured record, unless the file of `--allow-missing` lists it. The files list one input id on each line.
@@ -128,6 +129,7 @@ import {
   SET,
   chosenOptions,
   coverOptions,
+  fullCoverPairs,
   doneKey,
   joinLines,
   keyParts,
@@ -264,6 +266,7 @@ const OPTIONS: CliOptions = {
     ["allow-missing", "allow-partial", "audit", "baseline", "body-end", "child", "commit", "compare", "confirm", "corpus", "cover", "engines", "exclude-pack", "expected", "from", "from-commit", "groups", "head", "inputs", "iterate", "jobs", "lanes", "limit-repeats", "load-base", "limits", "logs", "modes", "one-run", "oracle-without", "out", "pair-budget", "pairs", "prior", "probes", "records", "response", "run", "seed", "slice", "subset", "times", "to", "trailer", "url"].map((name) => [name, {}]),
   ),
   shards: { type: "integer", min: 1 },
+  "cover-size": { type: "integer", min: 1 },
   shard: { type: "integer", min: 0 },
   "deadline-minutes": { type: "number", min: 0 },
   top: { type: "integer", min: 0 },
@@ -293,12 +296,14 @@ const iterate = confirming ? confirmIterate() : args["iterate"] === "on" ? iterE
 // The pairs of the cover run only with `--cover on`, for the same reason.
 if (args["cover"] !== undefined && args["cover"] !== "on" && args["cover"] !== "off") throw new RangeError(`The option --cover is on or off, not "${args["cover"]}".`);
 if (confirming && args["cover"] === "on") throw new RangeError("The option --confirm replaces the option --cover.");
+// `--cover-size <n>` lets the cover grow to the first n pairs of `fullCoverPairs`. Each command of one run needs the same size, as it needs the same `--cover`.
+if (args["cover-size"] !== undefined && args["cover"] !== "on") throw new RangeError("The option --cover-size needs the option --cover on.");
 // `--pairs <id,id>` runs only these pairs of the cover and the baseline pair (L98). It replaces `--cover`, `--lanes` and `--iterate`.
 // The list can also name lane pairs and skeleton pairs. Their base pairs then run too (`chosenOptions`).
 if (args["pairs"] !== undefined && (confirming || args["cover"] !== undefined || args["lanes"] !== undefined || args["iterate"] !== undefined)) {
   throw new RangeError("The option --pairs replaces --cover, --lanes and --iterate, and --confirm replaces --pairs.");
 }
-const cover: Partial<ReturnType<typeof chosenOptions>> = args["pairs"] !== undefined ? chosenOptions(args["pairs"].split(",").map((id) => id.trim()).filter((id) => id !== "")) : args["cover"] === "on" ? coverOptions() : {};
+const cover: Partial<ReturnType<typeof chosenOptions>> = args["pairs"] !== undefined ? chosenOptions(args["pairs"].split(",").map((id) => id.trim()).filter((id) => id !== "")) : args["cover"] === "on" ? coverOptions(args["cover-size"] === undefined ? undefined : Number(args["cover-size"])) : {};
 const lanes = confirming ? confirmLanes() : args["lanes"] === "on" ? laneEntries() : (cover.lanes ?? []);
 const skeletons = cover.skeletons ?? [];
 if (pairBudget !== undefined && lanes.length + skeletons.length > 0) throw new RangeError("The option --pair-budget holds the plain pairs only, so --pairs has no lane pair and no skeleton pair with it.");
@@ -540,6 +545,7 @@ if (command === "check") {
   const { plan, done, rows, note } = await shardPlan();
   const min = (ms: number): string => (ms / 60000).toFixed(1);
   console.log(note);
+  if (args["cover"] === "on") console.log(`The cover has ${expectedPairs.length} of ${fullCoverPairs().length} pairs.`);
   if (args["prior"] !== undefined) console.log(`${done.size} pairs of ${rows.length * expectedPairs.length} have records. The plan holds only the missing pairs.`);
   const loads = plan.loads.map((l, i) => ({ l, i })).sort((a, b) => b.l - a.l);
   const sum = plan.loads.reduce((s, l) => s + l, 0);
