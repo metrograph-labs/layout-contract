@@ -123,7 +123,7 @@ export interface ShardOptions<R> {
   readonly rows: readonly ShardRow<R>[];
   /** The ids of the pairs of each input. */
   readonly pairs: readonly string[];
-  /** The count of the records of each input after `pairs`: its lane pairs and its iteration pairs. The default is 0. */
+  /** The count of the records of each input after `pairs`, for example its iteration pairs. The default is 0. */
   readonly extra?: number;
   /** The pairs that a run with the same stamp recorded, from `doneKey`. */
   readonly done: ReadonlySet<string>;

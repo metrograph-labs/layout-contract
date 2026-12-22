@@ -118,7 +118,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L16 | done 12-22 | P1 | A learned selector over the pair (`docs/SELECTOR.md`): 0.028 over the best single config on held-out specs, 0.208 over the sequential baseline. The sweep reads it again each night |
 | L25 | later | P3 | A cooperative time budget for portfolio() members |
 | L38 | later | P2 | A select rule learned on the joint records |
-| L48 | in progress (the run of the 14 pairs is open) | P2 | Route-first skeleton |
+| L48 | in progress (the bench reads the claims itself, and the run of the 14 pairs is open) | P2 | Route-first skeleton |
 | L50 | blocked by the order after L101 | P1 | Force-directed refinement after pack |
 | L53 | done 12-22 | P1 | Mark solved regions in the atlas (`docs/ATLAS.md`): a proof by a bound of the score, or by 4 weeks of one leader. No region is solved yet |
 | L67 | in progress | P2 | Any objective, answered post hoc by the atlas (`docs/OBJECTIVE.md`, "The answer from stored vectors"): the stored vectors, the best pair for each region and the page `objective.html`. The prediction for a new input beats one pair for all inputs in only 3 of 10 objectives. Next: a CI run writes the vectors, with more pairs and larger inputs |
