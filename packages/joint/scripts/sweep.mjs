@@ -64,6 +64,7 @@ import {
   earlierReads,
   nightAtlas,
   nightEfficacy,
+  nightSelector,
   noReferenceRecords,
   noteLost,
   noteMisses,
@@ -524,6 +525,9 @@ if (command === "plan") {
   // The atlas of the epoch (`docs/ATLAS.md`). Its leaders of earlier nights come from the newest atlas, also of the epoch before this one. The first atlas starts from the file of the repository.
   const atlas = nightAtlas({ state, manifest, inputs: rows.map((row) => row.input), theory: atlasTheory(), reads: earlierReads(data, [state.epoch, latest]) });
   if (atlas.atlas !== undefined) writeJson(atlasPath(out, state.epoch), atlas.atlas, 0);
+  // The read of the learned selector on held-out specs (`docs/SELECTOR.md`).
+  const selector = nightSelector({ state, manifest, inputs: rows.map((row) => row.input) });
+  if (selector.read !== undefined) writeJson(join(epochDir, "selector.json"), selector.read, 0);
   const counts = statusCounts(state);
   const facts = nightFacts(state, night);
   writeJson(join(epochDir, "nights", `${plan.date}.json`), { ...night, counts, facts });
@@ -534,7 +538,7 @@ if (command === "plan") {
   index.latest = state.epoch;
   index.epochs[state.epoch] = { corpus: state.corpus, nights: rest.nights.length, last: plan.date, missing: night.missing, ...(night.sameTwice === undefined ? {} : { differ: night.sameTwice.differ }), configs: Object.keys(state.configs).length, counts, ...(step === undefined ? {} : { step }), cost: costIndexFacts(night, facts) };
   writeJson(indexFile, index);
-  writeFileSync(join(out, "night.md"), nightMarkdown(state, night, counts, facts, `${efficacy.line}\n\n${atlas.line}`));
+  writeFileSync(join(out, "night.md"), nightMarkdown(state, night, counts, facts, `${efficacy.line}\n\n${atlas.line}\n\n${selector.line}`));
   console.log(readFileSync(join(out, "night.md"), "utf8"));
 } else {
   throw new RangeError(`The command is plan, run, race or summarize, not "${command}".`);

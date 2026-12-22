@@ -115,7 +115,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L12 | blocked by the order after L101 | P1 | Routing-aware placement costs |
 | L14 | blocked by the order after L101 | P1 | Port-aware placement |
 | L15 | blocked by the order after L101 | P1 | Joint search |
-| L16 | blocked by L36 | P1 | A learned selector over the pair |
+| L16 | done 12-22 | P1 | A learned selector over the pair (`docs/SELECTOR.md`): 0.028 over the best single config on held-out specs, 0.208 over the sequential baseline. The sweep reads it again each night |
 | L25 | later | P3 | A cooperative time budget for portfolio() members |
 | L38 | later | P2 | A select rule learned on the joint records |
 | L48 | in progress (the run of the 14 pairs is open) | P2 | Route-first skeleton |

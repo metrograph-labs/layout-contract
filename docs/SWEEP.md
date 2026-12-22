@@ -341,6 +341,7 @@ index.json                         the epochs, with the latest epoch, its nights
 epochs/<epoch>/state.json          the configs, their status, and the values and the times of each input
 epochs/<epoch>/efficacy.json       the efficacy maps after the last night with a map
 epochs/<epoch>/atlas.json          the atlas after the last night with an atlas (`docs/ATLAS.md`)
+epochs/<epoch>/selector.json       the read of the learned selector after the last night with a read (`docs/SELECTOR.md`)
 epochs/<epoch>/summary.json        the cumulative summary as a table
 epochs/<epoch>/nights/<date>.json  the facts of each night: the rounds, the race, the shards and the drift
 epochs/<epoch>/surrogate-trend.jsonl  the trend of the coverage surrogate: one record of each night

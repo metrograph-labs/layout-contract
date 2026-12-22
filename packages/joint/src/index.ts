@@ -36,6 +36,7 @@ export * from "./efficacy.ts";
 export * from "./atlas-file.ts";
 export * from "./atlas.ts";
 export * from "./atlas-data.ts";
+export * from "./selector.ts";
 export * from "./stability-file.ts";
 export * from "./stability.ts";
 export * from "./response.ts";
