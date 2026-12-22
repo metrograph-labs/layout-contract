@@ -251,6 +251,14 @@ export function catalogKey(id: string, step?: string): string {
   return step === undefined ? id : `${step}/${id}`;
 }
 
+/**
+ * This function gives the value of an own key of a record, or `undefined`. The keys of `supports`, `needs` and `options` come from a file.
+ * A plain read of a name such as `constructor` gives a member of `Object.prototype`.
+ */
+function ownValue<T>(record: Readonly<Record<string, T>>, key: string): T | undefined {
+  return Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
 /** This function adds one fault for each field of `o` that is not in `allowed`. */
 function refuseUnknown(at: string, o: Fields, allowed: readonly string[], faults: string[]): void {
   for (const key of Object.keys(o)) if (!allowed.includes(key)) faults.push(`${at}: the field "${key}" is unknown.`);
@@ -543,6 +551,10 @@ function readEntry(at: string, raw: unknown, schema: unknown, faults: string[]):
   const earlier: string[] = [];
   for (const [key, value] of Object.entries(raw["options"])) {
     const place = `${at}: the option "${key}"`;
+    if (key === "__proto__") {
+      faults.push(`${place} has a name that a record cannot hold.`);
+      continue;
+    }
     const option = readOption(place, value, false, faults) as AnyOption | undefined;
     if (option !== undefined) {
       options[key] = option;
@@ -589,14 +601,14 @@ export function catalogChoices(strategies: readonly CatalogEntry[], declaration?
       (d.step === undefined || e.step === d.step) &&
       (d.kinds === undefined || d.kinds.includes(e.kind)) &&
       (d.optIn === undefined || d.optIn === e.optIn) &&
-      needs.every(([dimension, value]) => e.supports[dimension]?.includes(value) !== false),
+      needs.every(([dimension, value]) => ownValue(e.supports, dimension)?.includes(value) !== false),
   );
 }
 
 /** This function adds one fault for each option of a member that its chosen strategy does not take. */
 function checkMember(at: string, member: StrategyMember, chosen: CatalogEntry, faults: string[]): void {
   for (const [key, value] of Object.entries(member.options ?? {})) {
-    const declaration = chosen.options[key];
+    const declaration = ownValue(chosen.options, key);
     if (declaration === undefined) {
       faults.push(`${at}: the default gives "${key}", and ${chosen.key} has no such option.`);
       continue;
@@ -624,7 +636,7 @@ function checkReferences(entries: readonly CatalogEntry[], faults: string[]): vo
       const at = `${entry.key}: the option "${key}"`;
       if (o.type === "strategy") {
         check(at, o, o.default === undefined ? [] : [o.default]);
-        if (o.optionsKey !== undefined && (o.optionsKey === key || entry.options[o.optionsKey]?.type !== "object")) faults.push(`${at}: "optionsKey" does not name an object option.`);
+        if (o.optionsKey !== undefined && (o.optionsKey === key || ownValue(entry.options, o.optionsKey)?.type !== "object")) faults.push(`${at}: "optionsKey" does not name an object option.`);
       } else if (o.type === "list" && o.of?.type === "strategy") {
         check(at, o, Array.isArray(o.default) ? o.default : []);
       }
@@ -787,7 +799,7 @@ export function catalogDefaults(entry: CatalogEntry): Record<string, unknown> {
 export function catalogOptions(defaults: Readonly<Record<string, unknown>>, schema: Readonly<Record<string, AnyOption>>, options: CatalogOptionsOptions = {}): Record<string, AnyOption> {
   const out: Record<string, AnyOption> = {};
   for (const [key, declaration] of Object.entries(schema)) {
-    const live = key in defaults ? defaults[key] : declaration.default;
+    const live = Object.hasOwn(defaults, key) ? defaults[key] : declaration.default;
     const object = declaration.type === "strategy" && typeof live === "object" && live !== null;
     const value = object && !(declaration.inlineOptions === true && isMember(live)) ? options.strategyKey?.(live) : live;
     const { default: _unused, ...rest } = declaration;
@@ -804,7 +816,7 @@ function checkLive(entry: CatalogEntry, live: RegistryEntry, faults: string[]): 
   const limits = Object.fromEntries(Object.entries(entry.limits).map(([name, { min, max }]) => [name, { min, max }]));
   if (canonicalJson(limits) !== canonicalJson(live.limits ?? {})) faults.push(`${entry.key}: "limits" differ from the limits of the engine.`);
   for (const [key, value] of Object.entries(live.defaults)) {
-    const option = entry.options[key];
+    const option = ownValue(entry.options, key);
     if (option === undefined) {
       faults.push(`${entry.key}: the default "${key}" has no declaration.`);
     } else if (typeof value === "function") {
@@ -834,7 +846,7 @@ function checkDeterminism(entry: CatalogEntry, live: RegistryEntry, faults: stri
 function checkProbes(entry: CatalogEntry, probes: readonly SupportProbe[], faults: string[], notRun: string[]): void {
   for (const probe of probes) {
     const name = `${entry.key} on ${probe.field} ${probe.value}`;
-    const declared = entry.supports[probe.field];
+    const declared = ownValue(entry.supports, probe.field);
     const takes = declared === undefined || declared.includes(probe.value);
     let refused: boolean | undefined;
     try {
@@ -878,7 +890,7 @@ interface SpaceCheck {
 
 /** This function examines each value of one param against the declaration of its option, through the route of the param. */
 function checkParamValues(entry: CatalogEntry, engine: string, place: string, option: string, values: readonly ParamValue[], route: ParamRoute | undefined, check: SpaceCheck): void {
-  const declaration = entry.options[option]!;
+  const declaration = ownValue(entry.options, option)!;
   const toOption = route !== undefined && "value" in route ? route.value : undefined;
   for (const value of values) {
     let mapped: unknown = value;
@@ -897,7 +909,7 @@ function checkParamValues(entry: CatalogEntry, engine: string, place: string, op
 /** This function examines each option that a `strategy` route fixes. A fixed option is declared, its value is inside the declaration, and no param has its name. */
 function checkFixed(entry: CatalogEntry, engine: string, name: string, fixed: Readonly<Record<string, unknown>>, params: readonly SpaceParam[], faults: string[]): void {
   for (const [key, value] of Object.entries(fixed)) {
-    const declaration = entry.options[key];
+    const declaration = ownValue(entry.options, key);
     if (declaration === undefined) faults.push(`${entry.key}: the route "${name}" fixes "${key}", and the strategy has no such option.`);
     else {
       const issue = optionIssue(key, value, declaration);
@@ -956,7 +968,7 @@ function checkSpaceParams(space: StrategySpace, entries: ReadonlyMap<string, Cat
         const place = `${name}.${param.name}`;
         const route = routeOf(place);
         if (route !== undefined && "spaceOnly" in route) {
-          if (entry.options[param.name] === undefined) spaceOnly.push(`${place}: ${route.spaceOnly}`);
+          if (ownValue(entry.options, param.name) === undefined) spaceOnly.push(`${place}: ${route.spaceOnly}`);
           else faults.push(`${entry.key}: the route "${place}" says that the param is only in the space, and the strategy has this option.`);
           continue;
         }
@@ -965,7 +977,7 @@ function checkSpaceParams(space: StrategySpace, entries: ReadonlyMap<string, Cat
           continue;
         }
         const target = route?.option ?? param.name;
-        if (entry.options[target] === undefined) {
+        if (ownValue(entry.options, target) === undefined) {
           if (route === undefined) notMatched.push(place);
           else faults.push(`${entry.key}: the route "${place}" names "${target}", and the strategy has no such option.`);
           continue;

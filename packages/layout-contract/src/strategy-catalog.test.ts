@@ -220,6 +220,51 @@ describe("the parser", () => {
   });
 });
 
+describe("names of Object.prototype in a catalog file", () => {
+  /** This function gives the parsed JSON of a catalog with one entry, with the changes of `over`. */
+  const file = (over: Record<string, unknown>): unknown => ({ schema: STRATEGY_CATALOG_SCHEMA, engine: "e", version: "1.0.0", strategies: [{ ...shelf, options: {}, ...over }] });
+  const NAMES = ["constructor", "toString", "valueOf", "hasOwnProperty"];
+
+  it("takes a dimension of needs with such a name as a dimension that no strategy declares", () => {
+    for (const name of [...NAMES, "__proto__"]) {
+      const needs = JSON.parse(`{"${name}":"rect"}`) as Record<string, string>;
+      const inner = { type: "strategy", describe: "The inner strategy.", needs, default: "shelf" } as unknown as AnyOption;
+      expect(parseStrategyCatalog(file({ options: { inner } })), name).toMatchObject({ ok: true });
+      expect(catalogChoices([shelf], inner), name).toEqual([shelf]);
+    }
+  });
+
+  it("refuses an option with the name __proto__, and keeps an option with another such name", () => {
+    const options = JSON.parse(`{"__proto__":{"type":"boolean","describe":"d","default":true}}`) as Record<string, unknown>;
+    expect(parseStrategyCatalog(file({ options }))).toEqual({ ok: false, faults: ["The strategy shelf: the option \"__proto__\" has a name that a record cannot hold."] });
+    for (const name of NAMES) {
+      const parsed = parseStrategyCatalog(file({ options: { [name]: { type: "boolean", describe: "d", default: true } } }));
+      expect(parsed, name).toMatchObject({ ok: true });
+      if (parsed.ok) expect(catalogDefaults(parsed.catalog.strategies[0]!), name).toEqual({ [name]: true });
+    }
+  });
+
+  it("refuses a member option with such a name that the chosen strategy does not declare", () => {
+    for (const name of NAMES)
+      for (const value of [1, {}]) {
+        const options = { inner: { type: "strategy", describe: "The inner strategy.", inlineOptions: true, default: { strategy: "other", options: { [name]: value } } } };
+        const two = file({ options }) as { strategies: unknown[] };
+        const parsed = parseStrategyCatalog({ ...two, strategies: [{ ...shelf, key: "other", id: "other", options: {} }, ...two.strategies] });
+        expect(parsed, name).toEqual({ ok: false, faults: [`shelf: the option "inner": the default gives "${name}", and other has no such option.`] });
+      }
+  });
+
+  it("refuses an optionsKey with such a name", () => {
+    const inner = { type: "strategy", describe: "The inner strategy.", optionsKey: "constructor", default: "shelf" };
+    expect(parseStrategyCatalog(file({ options: { inner } }))).toEqual({ ok: false, faults: ['shelf: the option "inner": "optionsKey" does not name an object option.'] });
+  });
+
+  it("does not read a live default from the prototype", () => {
+    const schema = { constructor: { type: "boolean", describe: "d", default: true } } as unknown as Record<string, AnyOption>;
+    expect(catalogOptions({}, schema)).toEqual(schema);
+  });
+});
+
 describe("the output of a strategy", () => {
   const row = (property: string, rowClass: string, inputs: number, fractionalInputs: number, nearWholeInputs = 0, optionSet = "default"): OutputRow => ({
     property,
