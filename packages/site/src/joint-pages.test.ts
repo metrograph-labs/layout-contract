@@ -76,6 +76,25 @@ describe("the input picker", () => {
     for (const p of choices) expect(parsePicked(catalog, pickedText(p))).toEqual(p);
   });
 
+  it("reads back each value that the build form offers", () => {
+    const first = Object.fromEntries(Object.entries(catalog.grid).map(([name, values]) => [name, values[0]!]));
+    const lost = Object.entries(catalog.grid).flatMap(([name, values]) =>
+      values.filter((value) => {
+        const text = pickedText({ kind: "build", dims: { ...first, [name]: value }, count: 20, seed: 4 });
+        const back = parsePicked(catalog, text);
+        return back?.kind !== "build" || back.dims[name] !== value;
+      }),
+    );
+    expect(lost).toEqual([]);
+  });
+
+  it("refuses a build text with a dimension that is not known, absent or in a bad form", () => {
+    const pairs = Object.entries(catalog.grid).map(([name, values]) => `${name}=${values[0]!}`);
+    expect(parsePicked(catalog, `build:20:4:${pairs.join(",")}`)).toBeDefined();
+    for (const bad of [[...pairs, "nope=x"], pairs.slice(1), [`${pairs[0]!}=x`, ...pairs.slice(1)], [`${pairs[0]!}-`, ...pairs.slice(1)]])
+      expect(parsePicked(catalog, `build:20:4:${bad.join(",")}`), bad.join(",")).toBeUndefined();
+  });
+
   it("refuses a bad text", () => {
     for (const t of ["", "preset:nope", "corpus:joint-v2/nope", "build:7:1:a=b", "javascript:alert(1)"]) expect(parsePicked(catalog, t)).toBeUndefined();
   });

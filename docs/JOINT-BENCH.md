@@ -83,7 +83,7 @@ A manual run with the input `resume-run` keeps the records of an earlier run and
 
 The stamp (`benchStamp`) holds what can change a result:
 
-- The corpus, `BENCH_SPACE_VERSION` and the pair budget.
+- The corpus, `BENCH_SPACE_VERSION` with the fingerprint of the joint space (`spaceStamp`), and the pair budget.
 - The code that `runner.ts` and `cover.ts` reach, as one bundle with no unused code. The code of the contract and of the measures is in it.
 - The engines `packing` and `highways`, with each package that they pull in from the lock file.
 - The Node major.

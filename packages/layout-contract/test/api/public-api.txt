@@ -49,7 +49,7 @@ CurvePattern: build/index.d.ts#CurvePattern
 CurveQuadrant: build/index.d.ts#CurveQuadrant
 CurveSpec: build/index.d.ts#CurveSpec
 CurveSymmetry: build/index.d.ts#CurveSymmetry
-DEFAULT_FAMILY_BY: build/index.d.ts#DEFAULT_FAMILY_BY
+DEFAULT_FAMILY_BY: build/measures.chunk.d.ts#DEFAULT_FAMILY_BY
 DEFAULT_RNG: build/index.d.ts#DEFAULT_RNG
 DEFAULT_SHAPES: build/measures.chunk.d.ts#DEFAULT_SHAPES
 DEFAULT_TOLERANCE: build/index.d.ts#DEFAULT_TOLERANCE
@@ -553,14 +553,17 @@ MeasurerStats: build/text.d.ts#MeasurerStats
 PRINTABLE_ASCII: build/text.d.ts#PRINTABLE_ASCII
 TEXT_MEASURES: build/text.d.ts#TEXT_MEASURES
 TEXT_UNITS: build/text.d.ts#TEXT_UNITS
+type TextBidi: build/text.d.ts#TextBidi
 TextCharset: build/text.d.ts#TextCharset
 TextCharsetOptions: build/text.d.ts#TextCharsetOptions
+type TextDirection: build/text.d.ts#TextDirection
 TextJustify: build/text.d.ts#TextJustify
 TextLayout: build/text.d.ts#TextLayout
 TextLayoutCache: build/text.d.ts#TextLayoutCache
 TextLayoutCacheOptions: build/text.d.ts#TextLayoutCacheOptions
 TextLayoutCacheStats: build/text.d.ts#TextLayoutCacheStats
 TextLayoutOptions: build/text.d.ts#TextLayoutOptions
+type TextLineOrder: build/text.d.ts#TextLineOrder
 TextMeasureId: build/text.d.ts#TextMeasureId
 TextMeasurer: build/text.d.ts#TextMeasurer
 TextSizing: build/text.d.ts#TextSizing
@@ -819,9 +822,6 @@ export interface CurveSpec {
 
 ### build/index.d.ts#CurveSymmetry
 export type CurveSymmetry = "same" | "swap" | "back" | "half" | "rise" | "fall" | "flip-s" | "flip-t";
-
-### build/index.d.ts#DEFAULT_FAMILY_BY
-export declare const DEFAULT_FAMILY_BY: FamilyBy;
 
 ### build/index.d.ts#DEFAULT_RNG
 export declare const DEFAULT_RNG: RngFactory;
@@ -2277,6 +2277,9 @@ interface CorpusSplit {
   }>>;
 }
 
+### build/measures.chunk.d.ts#DEFAULT_FAMILY_BY
+declare const DEFAULT_FAMILY_BY: FamilyBy;
+
 ### build/measures.chunk.d.ts#DEFAULT_SHAPES
 declare const DEFAULT_SHAPES: readonly ShapeKind[];
 
@@ -2854,6 +2857,12 @@ export declare const TEXT_MEASURES: readonly MeasureSpec<TextMeasureId>[];
 ### build/text.d.ts#TEXT_UNITS
 export declare const TEXT_UNITS = 64;
 
+### build/text.d.ts#TextBidi
+interface TextBidi {
+  readonly direction: "ltr" | "rtl";
+  readonly lines: readonly TextLineOrder[];
+}
+
 ### build/text.d.ts#TextCharset
 export interface TextCharset {
   readonly characters: string;
@@ -2865,6 +2874,9 @@ export interface TextCharset {
 export interface TextCharsetOptions {
   readonly pairMargin?: number;
 }
+
+### build/text.d.ts#TextDirection
+type TextDirection = "ltr" | "rtl" | "auto";
 
 ### build/text.d.ts#TextJustify
 export interface TextJustify {
@@ -2883,6 +2895,7 @@ export interface TextLayout {
   readonly truncated: boolean;
   readonly bounded?: true;
   readonly ratios?: readonly number[];
+  readonly bidi?: TextBidi;
 }
 
 ### build/text.d.ts#TextLayoutCache
@@ -2920,6 +2933,13 @@ export interface TextLayoutOptions {
   readonly charset?: TextCharset;
   readonly justify?: TextJustify;
   readonly hyphenate?: (word: string) => readonly number[];
+  readonly direction?: TextDirection;
+}
+
+### build/text.d.ts#TextLineOrder
+interface TextLineOrder {
+  readonly levels: readonly number[];
+  readonly order: readonly number[];
 }
 
 ### build/text.d.ts#TextMeasureId

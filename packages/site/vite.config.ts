@@ -7,13 +7,14 @@ import { npmPublishTimes } from "@mark1russell7/site-pages";
 import { siteKpi } from "@mark1russell7/site-pages/vite";
 import { defineConfig, type Plugin } from "vite";
 import { buildCatalog } from "./src/build-catalog.ts";
-import { keyedRouterNames } from "./src/engines.ts";
+import { keyedRouterNames, registryIds } from "./src/engines.ts";
 import { checkDataFile, type JointData, latestFull } from "./src/data.ts";
 import { weekShown } from "./src/coverage.ts";
-import { countSources, ENGINE_SCOPE, enginesOnNpm, failedReadStops, type NpmRead, siteKpiInput, type SpaceFile, spaceConfigMeasures, type SweepRead } from "./src/kpi.ts";
+import { countSources, ENGINE_SCOPE, enginesOnNpm, failedReadStops, type NpmRead, siteKpiInput, type SpaceFile, spaceConfigMeasures, startRead, type SweepRead } from "./src/kpi.ts";
 import { withEngineLinks } from "./src/links.ts";
 import { checkResponseFile, withResponseLink } from "./src/response-data.ts";
-import { readStamps, stampFaults, withDataStamp } from "./src/stamps.ts";
+import { compareCounts } from "./src/run-counts.ts";
+import { readStamps, stampFaults, startOfRun, withDataStamp } from "./src/stamps.ts";
 import { loadSweep } from "./src/sweep.ts";
 
 // The Pages workflow sets SITE_BASE to "/layout-contract". A local build uses the root.
@@ -74,6 +75,9 @@ function catalogOfTheRuns(): ReturnType<typeof buildCatalog> {
   return buildCatalog(readFileSync(MANIFEST, "utf8"), engineVersions(), hasCoverRun(), measured);
 }
 
+/** The text of the stamps of the measured pages. */
+const STAMPS_TEXT = readFileSync(new URL("./data/stamps.json", import.meta.url), "utf8");
+
 /** The read of npm of this build. It stays undefined outside a build, and when npm does not answer. */
 let npmRead: NpmRead | undefined;
 
@@ -97,6 +101,7 @@ async function lastKpi(): Promise<string | undefined> {
  * A second failed read in a row stops a scheduled build, so a broken read does not stay hidden.
  */
 function npmEngines(): Plugin {
+  const stamps = readStamps(STAMPS_TEXT);
   return {
     name: "layout-contract-site:npm-engines",
     apply: "build",
@@ -105,7 +110,9 @@ function npmEngines(): Plugin {
       if (latest === undefined) return;
       const { times, problems } = await npmPublishTimes({ packages: Object.keys(latest.versions).map((engine) => `${ENGINE_SCOPE}${engine}`) });
       for (const problem of problems) this.warn(problem);
-      npmRead = problems.length > 0 ? undefined : { at: `${new Date().toISOString().slice(0, 19)}Z`, engines: enginesOnNpm(latest.versions, times) };
+      const startedAt = startOfRun(stamps, latest.run);
+      const start = startedAt === undefined ? undefined : startRead({ at: startedAt, versions: latest.versions }, times);
+      npmRead = problems.length > 0 ? undefined : { at: `${new Date().toISOString().slice(0, 19)}Z`, engines: enginesOnNpm(latest.versions, times), ...(start === undefined ? {} : { start }) };
       if (npmRead === undefined && failedReadStops(env["GITHUB_EVENT_NAME"], await lastKpi())) this.error("The scheduled build did not read npm, and the last deploy also has no read of npm.");
     },
   };
@@ -137,7 +144,7 @@ function sweepCoverage(): Plugin {
 
 /** This plugin puts the stamp line of `data/stamps.json` in each measured page. A stamp that does not agree with the newest full joint run stops the build. */
 function dataStamps(): Plugin {
-  const stamps = readStamps(readFileSync(new URL("./data/stamps.json", import.meta.url), "utf8"));
+  const stamps = readStamps(STAMPS_TEXT);
   return {
     name: "layout-contract-site:data-stamps",
     buildStart() {
@@ -145,7 +152,7 @@ function dataStamps(): Plugin {
       const faults = latest === undefined ? [] : stampFaults(stamps, latest);
       if (faults.length > 0) this.error(`The file data/stamps.json is not good:\n- ${faults.join("\n- ")}`);
     },
-    transformIndexHtml: (html, ctx) => withDataStamp(html, ctx.filename, stamps, npmRead?.engines),
+    transformIndexHtml: (html, ctx) => withDataStamp(html, ctx.filename, stamps, npmRead),
   };
 }
 
@@ -219,6 +226,22 @@ function coverageSources(): Plugin {
   };
 }
 
+/** The id of the virtual module of the counts of the compare page. */
+const COMPARE_COUNTS = "virtual:compare-counts";
+
+/** This plugin gives the counts of the compare page as the module `virtual:compare-counts`. It uses the names that `kpi-sources.json` lists, so the page and the measures agree. */
+function runCounts(): Plugin {
+  return {
+    name: "layout-contract-site:compare-counts",
+    resolveId: (id) => (id === COMPARE_COUNTS ? `\0${COMPARE_COUNTS}` : null),
+    load(id) {
+      if (id !== `\0${COMPARE_COUNTS}`) return null;
+      const names = { packing: registryIds().packing, highways: keyedRouterNames() };
+      return `export default ${JSON.stringify(compareCounts(jointFiles(), sourcesOfTheCounts(), { names, versions: { ...engineVersions() } }))};`;
+    },
+  };
+}
+
 /**
  * This plugin gives the catalog of the joint pages as the module `virtual:joint-catalog`.
  * It reads the registries of the engines and makes each input of `joint-v2` at build time. A new strategy or option shows up after the next build.
@@ -253,5 +276,5 @@ export default defineConfig({
   define: {
     __BUILD__: JSON.stringify({ sha: (env["GITHUB_SHA"] ?? "local").slice(0, 7), date: new Date().toISOString().slice(0, 10) }),
   },
-  plugins: [checkData(), checkResponses(), jointCatalog(), coverageSources(), engineSites(), npmEngines(), sweepCoverage(), dataStamps(), siteKpi(kpiInput, env)],
+  plugins: [checkData(), checkResponses(), jointCatalog(), coverageSources(), runCounts(), engineSites(), npmEngines(), sweepCoverage(), dataStamps(), siteKpi(kpiInput, env)],
 });

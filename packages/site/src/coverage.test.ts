@@ -472,4 +472,27 @@ describe("the week view across epochs (L52)", () => {
     const lost = await loadSweep(async (url, init) => (url === path(A) ? Promise.reject(new Error("offline")) : fake(files)(url, init)));
     expect(lost).toMatchObject({ kind: "ready", week: { kind: "young", steps: 1 } });
   });
+
+  it("shows the latest epoch when the read of the epoch before the step fails", async () => {
+    const path = (e: string): string => `${SWEEP_RAW}/epochs/${e}/surrogate-trend.jsonl`;
+    const files = {
+      [`${SWEEP_RAW}/index.json`]: JSON.stringify(chained),
+      [path(C)]: `${JSON.stringify(at(C, "2026-11-10", 0.104))}\n`,
+      [path(A)]: `${JSON.stringify(at(A, "2026-11-03", 0.109))}\n`,
+    };
+    const cut: Fetch = async () => ({ ok: true, status: 200, text: async () => Promise.reject(new Error("the body was cut")) });
+    for (const bad of [async () => Promise.reject(new Error("offline")), cut] satisfies Fetch[]) {
+      const reads: string[] = [];
+      const state = await loadSweep(async (url, init) => {
+        reads.push(url);
+        return url === path(B) ? bad(url, init) : fake(files)(url, init);
+      });
+      expect(state).toMatchObject({ kind: "ready", prior: [] });
+      if (state.kind !== "ready") throw new Error("not ready");
+      // The chain ends at the epoch that the page did not read, so the week view has no gap in the middle.
+      expect(state.weekLine!.map((r) => r.night)).toEqual(["2026-11-10"]);
+      expect(reads.filter((u) => u === path(B))).toHaveLength(1);
+      expect(sweepHtml(state, 640)).toContain("<svg");
+    }
+  });
 });

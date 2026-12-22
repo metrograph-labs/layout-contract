@@ -57,7 +57,7 @@ export interface VerdictOptions<R extends VerdictRecord = VerdictRecord> {
   readonly exactMax?: number;
 }
 
-/** A mean with its bootstrap interval. The interval is clear of 0 when `lo > 0` or `hi < 0`. */
+/** A mean with its bootstrap interval. The interval is clear of 0 when `lo > 0` or `hi < 0`, by more than the rounding error of the mean. */
 export interface VerdictInterval {
   readonly mean: number;
   readonly lo: number;
@@ -103,7 +103,7 @@ export type VerdictScope = "these families";
  * The side is the side of the label. For `depends on the mix` and `no verdict`, it is the sign of the stratified mean.
  */
 export interface VerdictBreadth {
-  /** The count of the families with a sign against the side. A stratified mean of exactly 0 has no side, so this count is 0. */
+  /** The count of the families with a sign against the side. A stratified mean of 0 has no side, so this count is 0. */
   readonly against: number;
   /** The count of the families. */
   readonly of: number;
@@ -154,8 +154,21 @@ function meanOfMeans(lists: readonly (readonly number[])[]): number {
 /** This function gives the interval of a bootstrap, with the mean of the data. */
 const intervalOf = (mean: number, i: Interval): VerdictInterval => ({ mean, lo: i.low, hi: i.high });
 
-/** This function tells if an interval is clear of 0 on the side of the sign `sign`. */
-const clearOn = (i: VerdictInterval, sign: number): boolean => (sign > 0 ? i.lo > 0 : sign < 0 ? i.hi < 0 : false);
+/**
+ * This function gives the largest rounding error of a mean of the differences: `(n + 3) * Number.EPSILON` times the largest absolute value.
+ * A decimal value, for example 0.1, is not an exact float. Thus each value, each difference and each step of the sum adds at most one such part.
+ */
+function floorOf(pairs: readonly Pair[]): number {
+  let scale = 0;
+  for (const p of pairs) scale = Math.max(scale, Math.abs(p.a), Math.abs(p.b));
+  return (pairs.length + 3) * Number.EPSILON * scale;
+}
+
+/** This function gives the side of a value: 1 above `floor`, -1 below `-floor`, and 0 inside the rounding error. */
+const sideOf = (value: number, floor: number): -1 | 0 | 1 => (value > floor ? 1 : value < -floor ? -1 : 0);
+
+/** This function tells if an interval is clear of 0 on the side `side`. Its nearest end is out of the rounding error `floor`. */
+const clearOn = (i: VerdictInterval, side: -1 | 0 | 1, floor: number): boolean => side !== 0 && sideOf(side > 0 ? i.lo : i.hi, floor) === side;
 
 /** This function gives the breadth of a verdict with the side `side`: 1, -1, or 0 for no side. */
 function breadthOf(families: readonly FamilyVerdict[], side: number): VerdictBreadth {
@@ -227,6 +240,7 @@ function pairsOf<R extends VerdictRecord>(records: Iterable<R>, options: Verdict
  * - `stratified` is the mean of the family means. Its bootstrap draws the seeds inside each family. `pooled` is the mean of the inputs.
  * - The permutation test changes the sign of each difference inside its family. Its statistic is the mean of the family means.
  * - The label is `better` or `worse` only when `agree` is `true`. Opposite signs of the two means give `depends on the mix`.
+ * - A mean inside the rounding error of its sum has the sign 0. Thus the label does not change with the unit of the measure.
  * - `scope`, `breadth` and `summary` tell that the claim is about these families, and how many families are against it.
  *
  * It throws a `RangeError` for a missing `tie` or `level`, and for no pair. Two records of one side and input, or a value that is not finite, also cause a `RangeError`.
@@ -275,9 +289,11 @@ export function verdict<R extends VerdictRecord>(records: Iterable<R>, options: 
   const losses = families.filter((f) => f.sign === -1).length;
   const signs: VerdictSignTest = { wins, losses, ties: families.length - wins - losses, p: signTest(wins, losses, 2) };
 
-  const sign = Math.sign(stratified.mean);
-  const agree = sign !== 0 && sign === Math.sign(pooled.mean) && clearOn(stratified, sign) && clearOn(pooled, sign) && permutation.p < level;
-  const label: VerdictLabel = agree ? (sign > 0 ? "better" : "worse") : sign * Math.sign(pooled.mean) < 0 ? "depends on the mix" : "no verdict";
+  const floor = floorOf(pairs);
+  const sign = sideOf(stratified.mean, floor);
+  const pooledSign = sideOf(pooled.mean, floor);
+  const agree = sign !== 0 && sign === pooledSign && clearOn(stratified, sign, floor) && clearOn(pooled, sign, floor) && permutation.p < level;
+  const label: VerdictLabel = agree ? (sign > 0 ? "better" : "worse") : sign * pooledSign < 0 ? "depends on the mix" : "no verdict";
   const breadth = breadthOf(families, sign);
   const summary = summaryOf(label, sign, breadth);
   return { measure: measure.id, n, stratified, pooled, permutation, families, signTest: signs, agree, label, scope: "these families", breadth, summary, dropped };

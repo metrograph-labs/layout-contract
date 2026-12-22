@@ -159,7 +159,8 @@ export function parsePicked(catalog: Pick<JointCatalog, "inputs" | "grid">, text
   if (kind === "corpus") return catalog.inputs.some((r) => r.id === rest) ? { kind, id: rest } : undefined;
   const b = /^(\d+):(\d+):(.+)$/.exec(rest);
   if (b === null) return undefined;
-  const given = new Map(b[3]!.split(",").map((pair) => /^([A-Za-z]+)=([A-Za-z]+)$/.exec(pair)).map((x) => [x?.[1] ?? "", x?.[2] ?? ""] as const));
+  // The grid of the catalog decides which names and values are good, so this pattern only cuts each pair at its equals sign.
+  const given = new Map(b[3]!.split(",").map((pair) => /^([^=]+)=([^=]+)$/.exec(pair)).map((x) => [x?.[1] ?? "", x?.[2] ?? ""] as const));
   const names = Object.keys(catalog.grid);
   if (given.size !== names.length || !names.every((n) => catalog.grid[n]!.includes(given.get(n) ?? ""))) return undefined;
   const count = Number(b[1]);

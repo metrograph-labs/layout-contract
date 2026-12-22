@@ -8,6 +8,12 @@ declare module "virtual:count-sources" {
   export default sources;
 }
 
+/** The counts of the compare page. The Vite config makes them at build time from the rows of the runs (`src/run-counts.ts`). */
+declare module "virtual:compare-counts" {
+  const counts: import("./compare-counts.ts").CompareCounts | undefined;
+  export default counts;
+}
+
 declare module "virtual:joint-catalog" {
   const catalog: import("./catalog.ts").JointCatalog;
   export default catalog;

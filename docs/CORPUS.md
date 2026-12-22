@@ -124,7 +124,7 @@ The rules of the registry:
    The one exception is a dimension with `invalidates` at a value other than its default. The rules of `invalidates` tell the change.
 5. Without a version, `family(name)` gives the first version that the registry got, as `generator(name)` of `packing`.
 6. `cells(name, options)` gives the cells of a sweep, and `cellCount(name, options)` counts them with no list. The last dimension changes first.
-7. `boundaryCells(name)` gives the defaults and each end of each range. A dimension with `when` gets the first value of its `when` at each end. The other dimensions keep their defaults.
+7. `boundaryCells(name)` gives the defaults and each end of each range. A dimension with `when` gets the first supported value of its `when` at each end. The other dimensions keep their defaults.
 8. `rngOf(name)(seed, dims)` gives the stream of an input. A test of each family pins its first values.
 9. `cellOf(name, dims, version)` gives the `kind` `<name>@<version>` of `familyKind`, for example `rect-grid@2`. Thus the cells of two versions do not share a key.
    `generate`, `resolve`, `cellOf` and `rngOf` accept a cell of `cellOf` as `dims`. They ignore a `kind` of the family, and refuse another `kind`.

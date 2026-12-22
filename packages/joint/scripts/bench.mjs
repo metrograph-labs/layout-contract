@@ -124,7 +124,6 @@ import {
   SELECT_PACK,
   selectMemberOf,
   SET,
-  BENCH_SPACE_VERSION,
   chosenOptions,
   coverOptions,
   doneKey,
@@ -144,6 +143,7 @@ import {
   runShard,
   benchStamp,
   benchStampLine,
+  spaceStamp,
   auditReport,
   carryFiles,
   resumeFiles,
@@ -235,11 +235,11 @@ function engineVersions() {
 
 /**
  * This function gives the stamp of this code on this corpus. Records join only with records of the same stamp.
- * It holds the corpus, the version of the space, the code that a pair runs, the engines of the lock file and the pair budget (`benchStamp`).
+ * It holds the corpus, the version and the fingerprint of the space (`spaceStamp`), the code that a pair runs, the engines of the lock file and the pair budget (`benchStamp`).
  * The hash of each input is a second check, in `priorLines` and in the command resume. Its line in a log has the hash of each part, so a new stamp names its cause (`benchStampLine`).
  */
 let runStampResult;
-const stampOfRun = () => (runStampResult ??= benchStamp(fileURLToPath(new URL("../../../", import.meta.url)), { corpus: set, space: BENCH_SPACE_VERSION, pairBudget: pairBudget?.text }));
+const stampOfRun = () => (runStampResult ??= benchStamp(fileURLToPath(new URL("../../../", import.meta.url)), { corpus: set, space: spaceStamp(), pairBudget: pairBudget?.text }));
 
 /** This function gives the pair lines of `--prior` for the rows of a slice. Without the option it gives undefined. */
 async function priorLines(rows) {

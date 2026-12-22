@@ -164,16 +164,13 @@ export interface FamilyRegistry<O = LayoutInput> {
   cells(name: string, options?: CellsOptions): Generator<DimensionValues>;
   /** This method gives the count of the cells of `cells`. It makes no input. */
   cellCount(name: string, options?: CellsOptions): number;
-  /** This method gives the defaults, and each end of each numeric range. The dimensions that a `when` needs get its first value. The other dimensions keep their defaults. */
+  /** This method gives the defaults, and each end of each numeric range. The dimensions that a `when` needs get its first supported value. The other dimensions keep their defaults. */
   boundaryCells(name: string, version?: number): DimensionValues[];
   /** This method gives the random source of an input: the stream that `generate` gets in `context.random`. */
   rngOf(name: string, version?: number): (seed: number, dims?: Readonly<Record<string, ParamValue>>) => () => number;
   /** This method gives the map form of `FamilyBy` for the cells of `cellOf`: the `familyKind` of each family version, with its own `familyBy`. */
   familyBy(): FamilyBy;
 }
-
-/** The default key of a family in a manifest: the kind of the cell alone. It is the map form of `FamilyBy` with the entry `"*"`. */
-export const DEFAULT_FAMILY_BY: FamilyBy = /* @__PURE__ */ Object.freeze({ "*": /* @__PURE__ */ Object.freeze([]) as readonly string[] });
 
 /** This function gives an `enum` dimension. */
 const choice = (name: string, values: readonly string[], value: string, meaning: string, engines: readonly string[]): CorpusDimension =>
@@ -421,7 +418,7 @@ export function levelsOf(dim: CorpusDimension, steps?: number): ParamValue[] {
   return [...new Set(Array.from({ length: steps }, (_, j) => dimensionAt(dim, j / (steps - 1))))];
 }
 
-/** This function gives the problems of the dimensions of a family: a repeated name, a bad default, level, `supported`, `invalidates` or `when`. */
+/** This function gives the problems of the dimensions of a family: a repeated name, a bad default, level, `supported`, `invalidates` or `when`. A `when` with no supported value is bad. */
 function dimensionProblems(dims: readonly CorpusDimension[]): string[] {
   const out: string[] = [];
   const names = dims.map((d) => d.name);
@@ -432,7 +429,14 @@ function dimensionProblems(dims: readonly CorpusDimension[]): string[] {
     const j = names.indexOf(d.when.param);
     if (j < 0 || j >= i) out.push(`the when of "${d.name}" names "${d.when.param}", which is not an earlier dimension`);
     else if (d.when.in.length === 0) out.push(`the when of "${d.name}" has no values`);
-    else for (const v of d.when.in) if (paramProblem(dims[j]!, v) !== undefined) out.push(`the when of "${d.name}" has a value that "${d.when.param}" does not have`);
+    else {
+      const on = dims[j]!;
+      const bad = d.when.in.filter((v) => paramProblem(on, v) !== undefined);
+      for (const _ of bad) out.push(`the when of "${d.name}" has a value that "${d.when.param}" does not have`);
+      if (bad.length === 0 && ownProblems(on).length === 0 && !d.when.in.some((v) => dimensionSupports(on, v))) {
+        out.push(`the when of "${d.name}" has no supported value of "${d.when.param}", so the dimension is never active`);
+      }
+    }
   });
   return out;
 }
@@ -557,14 +561,16 @@ function dropFields<O>(output: O, fields: readonly string[], hash: (output: O) =
   return { ...body, hash: hash(body as O) } as O;
 }
 
-/** This function gives the values that make a dimension active: the first value of its `when`, and the values that make that dimension active. */
+/** This function gives the values that make a dimension active: the first supported value of its `when`, and the values that make that dimension active. */
 function activation(dimensions: readonly CorpusDimension[], dim: CorpusDimension): Record<string, ParamValue> {
   const out: Record<string, ParamValue> = {};
   let d: CorpusDimension | undefined = dim;
   while (d?.when !== undefined) {
-    const param: string = d.when.param;
-    out[param] = d.when.in[0]!;
-    d = dimensions.find((q) => q.name === param);
+    const { param, in: values } = d.when;
+    const on: CorpusDimension = dimensions.find((q) => q.name === param)!;
+    // `register` refuses a `when` with no supported value.
+    out[param] = values.find((v) => dimensionSupports(on, v))!;
+    d = on;
   }
   return out;
 }

@@ -4,6 +4,8 @@ import aboutText from "../content/compare.md?raw";
 import { followAddress } from "./address.ts";
 import { exceptionNote, VARIANT_TEXT, type JointPair, type PackChoice, type RouterChoice } from "./catalog.ts";
 import { initBuild, initTheme } from "./chrome.ts";
+import { compareCountsHtml } from "./compare-counts.ts";
+import runCounts from "virtual:compare-counts";
 import { pairSvg } from "./draw.ts";
 import { boxesOf, parsePicked, pickedText, pickerHtml, PRESETS, readPicker, refOf, shortId, type Picked } from "./inputs.ts";
 import { catalog } from "./joint-catalog.ts";
@@ -145,6 +147,7 @@ root.innerHTML = `
     <h2 class="panel-title">3. The routers <span class="count-note">(${routers.length})</span></h2>
     <div class="filter"><button type="button" data-all="routers">All</button><button type="button" data-none="routers">None</button></div>
     <div id="setup-routers" class="chips"></div>
+    ${compareCountsHtml(runCounts)}
     <h2 class="panel-title">4. The joint pairs <span class="count-note">(${joints.length}: ${joints.filter((j) => j.kind === "lanes").length} lane pairs, ${joints.filter((j) => j.kind === "iter").length} iteration pairs)</span></h2>
     <p class="hint">A joint pair packs, routes, then packs again with more space where the routes are crowded. Each chip is one pack entry and one router.</p>
     <div class="filter"><button type="button" data-all="joint">All</button><button type="button" data-none="joint">None</button></div>

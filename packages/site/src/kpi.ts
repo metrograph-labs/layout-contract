@@ -1,7 +1,7 @@
 // The numbers of the file `kpi.json` of the site. Each value comes from the joint data or the catalog of the build.
 // So no reader copies a number from a page, and no number has a person as its source.
 import { spaceSize, type StrategySpace } from "@mark1russell7/layout-contract";
-import { compareVersions, parseVersion } from "@mark1russell7/site-pages";
+import { compareVersions, latestAt, MAX_MINORS_BEHIND, minorsBehind, parseVersion } from "@mark1russell7/site-pages";
 import type { JointCatalog } from "./catalog.ts";
 import { latestFull, latestJoint, shownAge, type JointData } from "./data.ts";
 
@@ -47,6 +47,25 @@ export interface EngineOnNpm {
   readonly latest: string;
   /** The number of stable versions on npm after the version that the run used. */
   readonly behind: number;
+  /** The number of minor versions from the version of the run to the newest one (`minorsBehind`). */
+  readonly minors: number;
+}
+
+/** One version of a package on npm, with the time of its publication, from `npmPublishTimes`. */
+export interface NpmVersion {
+  readonly name: string;
+  readonly version: string;
+  readonly date: string;
+}
+
+/** The engines of a run beside npm at the start of that run. A later release does not change this read. */
+export interface StartRead {
+  /** The start of the run. */
+  readonly at: string;
+  /** Each engine with the newest stable version that npm had at the start. */
+  readonly engines: readonly { readonly engine: string; readonly used: string; readonly latest: string }[];
+  /** The count of the engines that were at most `MAX_MINORS_BEHIND` minor versions behind at the start, as the freshness gate counts them. */
+  readonly within: number;
 }
 
 /**
@@ -62,6 +81,29 @@ export interface SweepRead {
 export interface NpmRead {
   readonly at: string;
   readonly engines: readonly EngineOnNpm[];
+  /** The read of the start of the run. It is undefined for a run before `START_MEASURE_FROM`. */
+  readonly start?: StartRead;
+}
+
+/** The measure `engines-current-at-start` reads only the runs that started at this time or later. The stated hold of the engine versions ended then. */
+export const START_MEASURE_FROM = "2026-11-17T00:00:00Z";
+
+/**
+ * This function puts the engines of a run beside npm at the start of the run.
+ * It gives undefined for a run that started before `START_MEASURE_FROM`, and when npm had no version of an engine at the start. No other value takes its place.
+ *
+ * @param run - The start of the run and the version of each engine.
+ * @param times - The versions on npm with their times.
+ */
+export function startRead(run: { readonly at: string; readonly versions: Readonly<Record<string, string>> }, times: readonly NpmVersion[]): StartRead | undefined {
+  if (!(Date.parse(run.at) >= Date.parse(START_MEASURE_FROM))) return undefined;
+  const engines: { engine: string; used: string; latest: string }[] = [];
+  for (const [engine, used] of Object.entries(run.versions)) {
+    const latest = latestAt(times, `${ENGINE_SCOPE}${engine}`, run.at);
+    if (latest === undefined) return undefined;
+    engines.push({ engine, used, latest });
+  }
+  return { at: run.at, engines, within: engines.filter((e) => minorsBehind(e.used, e.latest) <= MAX_MINORS_BEHIND).length };
 }
 
 /**
@@ -75,7 +117,7 @@ export function enginesOnNpm(run: Readonly<Record<string, string>>, times: reado
     const stable = times.filter((t) => t.name === `${ENGINE_SCOPE}${engine}` && parseVersion(t.version)?.prerelease.length === 0).map((t) => t.version);
     const latest = [...stable].sort(compareVersions).at(-1);
     if (latest === undefined) throw new RangeError(`npm has no stable version of ${ENGINE_SCOPE}${engine}.`);
-    return { engine, used, latest, behind: stable.filter((version) => compareVersions(version, used) > 0).length };
+    return { engine, used, latest, behind: stable.filter((version) => compareVersions(version, used) > 0).length, minors: minorsBehind(used, latest) };
   });
 }
 
@@ -102,11 +144,15 @@ export function failedReadStops(event: string | undefined, lastKpi: string | und
   }
 }
 
-/** This function gives the measures that read npm. Each one has the time of the read, because npm can change with no commit here. */
+/**
+ * This function gives the measures that read npm. Each one has the time of the read, because npm can change with no commit here.
+ * The measure `engines-current-at-start` has the time of the start of the run, because no later release changes it.
+ */
 function npmMeasures(npm: NpmRead): SiteMeasure[] {
   return [
     { id: "engines-current", value: enginesCurrent(npm.engines), unit: "engines", at: npm.at },
     ...npm.engines.map((engine) => ({ id: `engine-releases-behind-${engine.engine}`, value: engine.behind, unit: "releases", at: npm.at })),
+    ...(npm.start === undefined ? [] : [{ id: "engines-current-at-start", value: npm.start.within, unit: "engines", at: npm.start.at }]),
   ];
 }
 

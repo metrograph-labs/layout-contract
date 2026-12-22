@@ -96,6 +96,8 @@ A flip changes the sign of the difference of one input, inside its family. The s
 - `agree` is `true` when the two means have the same sign and the two intervals are clear of 0 on that side. The permutation p is also below `level`. Then the label is `better` or `worse`, by the side of `b`.
 - When the two means have opposite signs, the label is `depends on the mix`. Then the mix of the families in the corpus decides the sign.
 - Otherwise, the label is `no verdict`.
+- A mean inside the rounding error of its sum has the sign 0. An end of an interval inside that error is not clear of 0.
+- The error is `(n + 3) * Number.EPSILON` times the largest absolute value of the measure, with `n` inputs. For example, the sum `0.1 + 0.2 - 0.3` counts as 0.
 
 ### The scope and the breadth
 
@@ -114,7 +116,7 @@ The label stays the same, but each verdict also tells its scope and its breadth.
 | `of` | All the families. |
 | `ties` | The families with the sign 0. |
 
-The side of `better` is 1, and the side of `worse` is -1. For `depends on the mix` and `no verdict`, the side is the sign of the stratified mean. A stratified mean of exactly 0 has no side. Then `against` is 0, and `of` is the count of the families.
+The side of `better` is 1, and the side of `worse` is -1. For `depends on the mix` and `no verdict`, the side is the sign of the stratified mean. A stratified mean of 0 has no side. Then `against` is 0, and `of` is the count of the families.
 
 `summary` puts the label, the scope and the breadth in one line:
 
