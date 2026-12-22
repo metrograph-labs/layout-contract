@@ -1,6 +1,6 @@
 // The section "Joint benchmark": the headline cell of a result, the misses by router and by packer,
 // the ranked pairs, the baselines, the cells and the predictions.
-import { latestFull, shownAge, type CellView, type JointData } from "./data.ts";
+import { lastMeasured, latestFull, shownAge, type CellView, type JointData } from "./data.ts";
 import type { CountSource, CountSources } from "./kpi.ts";
 import { barChart, esc, f3, interval, pct } from "./ui.ts";
 
@@ -170,6 +170,7 @@ export function carryNote(d: JointData): string {
 export function renderJoint(root: HTMLElement, files: readonly JointData[], sources?: CountSources): void {
   const latest = latestFull(files);
   const age = shownAge(files);
+  const measured = lastMeasured(files);
   if (latest === undefined) {
     root.innerHTML = `<p class="empty">No joint benchmark result is in <code>data/joint/</code> yet.</p>`;
     return;
@@ -193,7 +194,7 @@ export function renderJoint(root: HTMLElement, files: readonly JointData[], sour
       ${d.cover === true ? `<p class="note">This cover run has each strategy and each open router, so it has more pairs. Its floors do not compare with the floors of a default run.</p>` : ""}
       ${d.short === true ? `<p class="note">This short run has only ${d.pairs} chosen pairs, on the corpus <code>${esc(d.corpus)}</code>. Its rows do not compare with the rows of a full run. The page opens on the newest full run.</p>` : ""}
       ${carryNote(d)}
-      ${age === undefined ? "" : `<p class="hint">Age of the data: the oldest of the ${age.pairs} shown pairs is of ${esc(age.oldest)}, and the median pair is of ${esc(age.median)}. A short run refreshes only its own pairs.</p>`}
+      ${age === undefined ? "" : `<p class="hint">Age of the data: the oldest of the ${age.pairs} shown pairs is of ${esc(age.oldest)}, and the median pair is of ${esc(age.median)}. A short run refreshes only its own pairs.${measured === undefined ? " No run on this page measured each of its records." : ` The newest run that measured each of its records is <a href="${REPO}/actions/runs/${esc(measured.run)}">run ${esc(measured.run)}</a> of ${esc(measured.date)}, with ${measured.pairs} pairs.`}</p>`}
       ${runs}
       <div class="seg" role="radiogroup" aria-label="Inputs">
         <button type="button" role="radio" data-view="headline" aria-checked="${state.view === "headline"}">Headline inputs (${d.headline.inputs})</button>

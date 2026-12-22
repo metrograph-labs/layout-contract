@@ -1,7 +1,7 @@
 import { checkSpace, spaceSize, type StrategySpace } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
 import { ENGINE_SPACES } from "./engine-spaces.ts";
-import { checkDataFile, checkJoint, checkNews, checkSpaceFile, latestJoint, type JointData, type SpaceFile } from "./data.ts";
+import { checkDataFile, checkJoint, checkNews, checkSpaceFile, lastMeasured, latestFull, latestJoint, type JointData, type SpaceFile } from "./data.ts";
 import { HEADLINE, jointData } from "./joint-data.ts";
 
 const raw = import.meta.glob<string>("../data/**/*.json", { eager: true, query: "?raw", import: "default" });
@@ -150,6 +150,15 @@ describe("jointData", () => {
     expect(checkJoint(short)).toEqual([]);
     expect(checkJoint({ ...short, short: "yes" })).toContain("joint.short is not a boolean");
     expect(checkJoint({ ...short, cover: true })).toContain("joint.cover and joint.short are both true, but a short run is not a cover run");
+  });
+
+  it("gives the newest run that measured each of its records, not a short run or a carry", () => {
+    const full = jointData(report, facts);
+    const short = jointData(report, { ...facts, run: "98", date: "2027-01-02", short: true });
+    const carried = jointData(report, { ...facts, run: "99", date: "2027-01-03", carry: { run: full.run, date: full.date, kept: 10 } });
+    expect(lastMeasured([carried, short, full])).toBe(full);
+    expect(latestFull([carried, short, full])).toBe(carried);
+    expect(lastMeasured([carried, short])).toBeUndefined();
   });
 
   it("keeps the facts of a carry, and refuses bad facts (L147)", () => {

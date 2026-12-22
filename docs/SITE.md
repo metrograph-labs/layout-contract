@@ -63,6 +63,22 @@ A run changes `data/stamps.json`. Set `inFlight` when a run starts on newer engi
 
 The joint bench starts each Monday at 04:14 UTC (L160). The scheduled run is a carry run from the newest run of `data/stamps.json`, with the cover and a pair budget of 5. Give the input `weekly` to a manual run for the same run. The stamps of the measured pages have an age limit of 14 days, and the freshness gate reads this schedule against the limit.
 
+#### The run after a release of an engine
+
+An engine is current when its newest release has a run in 3 days. The weekly run alone does not give that. So the workflow `release-run.yml` reads npm each day, and it starts the same carry run after a release. The probes of the carry leave only the pairs whose output changed, so a release that changes few strategies gives a short run.
+
+The rule is in `src/release-run.ts`, and `scripts/release-run.ts` reads its facts. A run starts when each of these facts is true:
+
+- The newest release of an engine is in the lock file of main. A run measures the engines of the lock file.
+- No data file has the release, and no run ended with success after the release came into the lock file.
+- No full run is active, and no full run started in the last 24 hours. So 4 releases in 2 days give at most 2 runs.
+
+A run that failed also counts for the 24 hours. The next day gives the release a second try. The script prints the state of each engine, and it gives a warning for a release with no run after 3 days. A failed read of npm stops the script.
+
+The home page states the newest run that measured each of its records, next to the age of the data. A carry and a short run do not move that date.
+
+#### The data file of a result
+
 The records of a run are CI artifacts, and the repository does not keep them. Thus each result adds one compact file, made from the `report.json` of the run.
 
 1. Download the report of the run: `gh run download <run> -R metrograph-labs/layout-contract -n joint-report -D <dir>`. A later analysis of the records of `<run>` keeps its report as the artifact `joint-report-of-<run>` of the later run.
