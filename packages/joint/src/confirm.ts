@@ -233,7 +233,8 @@ function compareOf(scope: ConfirmScope, a: string, b: string): ConfirmCompare {
 /**
  * This function gives the result of the confirmation. The rule of the decision comes before the run:
  * - The cap 3 stays only when it is better than the cap 2 on the headline inputs. A tie goes to the faster cap.
- * - The chosen cap is better than each baseline. It is not worse than the incumbent or the base pair.
+ * - The chosen cap is better than each baseline, after the Holm correction.
+ * - It is not worse than the incumbent or the base pair. This test is a veto, so it reads the label with no correction. A correction makes a veto weaker.
  * - Against the incumbent, no guard is worse and each guard has values.
  * - Each pair has a record on each headline input, so a lost shard cannot change the decision.
  */
@@ -250,8 +251,8 @@ export function confirmDefault(records: readonly LayoutRecord[], inputs: readonl
   const conditions = {
     complete: headline.incomplete === 0,
     ...Object.fromEntries(CONFIRM_BASELINES.map((a) => [`better than ${a}`, compareOf(headline, a, chosen).better])),
-    "not worse than the incumbent": !compareOf(headline, CONFIRM_INCUMBENT, chosen).worse,
-    "not worse than the base pair": !compareOf(headline, CONFIRM_BASE, chosen).worse,
+    "not worse than the incumbent": compareOf(headline, CONFIRM_INCUMBENT, chosen).label !== "worse",
+    "not worse than the base pair": compareOf(headline, CONFIRM_BASE, chosen).label !== "worse",
     "no worse guard": guardCount === 0,
     "each guard read": unreadGuards.length === 0,
   };

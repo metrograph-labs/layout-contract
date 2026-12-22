@@ -1331,8 +1331,8 @@ The rule is `confirmDefault`, and it does not change after the run.
 - Each comparison uses the family verdict with the tie 0.005 and the level 0.05. The Holm correction covers the 9 comparisons.
 - The cap 3 stays only when it is better than the cap 2. A tie goes to the cap 2, which is faster.
 - The chosen cap is confirmed when all of these hold on the headline inputs:
-  - It is better than `rows+portfolio` and `select+portfolio`.
-  - It is not worse than `lanes-sides.maxrects-cp.corners+corners` or `maxrects-cp+corners`.
+  - It is better than `rows+portfolio` and `select+portfolio`. This is a claim of a gain, so its test is the label `better` with a Holm p below 0.05.
+  - It is not worse than `lanes-sides.maxrects-cp.corners+corners` or `maxrects-cp+corners`. This is a veto, so its test is the label with no correction. The Holm correction makes a loss harder to show, and a veto must not get weaker when the run has more comparisons.
   - Against `lanes-sides`, no guard is worse and each guard has values. The guards are the `joint.*` guards and the 4 `pack.*` guards.
   - Each pair has a record on each headline input.
 - The stress inputs are a report only.
