@@ -1,3 +1,4 @@
+import { measureEntry, type EntryFacts, type MeasureEntry } from "./measure-registry.ts";
 import type { Direction } from "./measures.ts";
 
 /** The schema of a measure survey. */
@@ -146,4 +147,20 @@ export function surveyFindings(survey: MeasureSurvey): SurveyFindings {
       if (new Set(group.map((e) => e.m[field])).size > 1) twins.push({ name, field, values: group.map((e) => ({ id: e.id, source: e.source, value: e.m[field] })) });
   }
   return { ids: byId.size, bySource, conflicts, twins, noRange: [...noRange].sort(), units };
+}
+
+/**
+ * This function gives the registry entry of each measure of a survey, so an objective can use the measures of each engine.
+ * A measure with no range gets the range `-Infinity` to `Infinity` and the rule `none`. The caller gives the added facts of a measure by its id.
+ * When two sources declare one id, the first source wins.
+ */
+export function surveyEntries(survey: MeasureSurvey, facts: Readonly<Record<string, Omit<EntryFacts, "source">>> = {}): MeasureEntry[] {
+  const out = new Map<string, MeasureEntry>();
+  for (const source of survey.sources)
+    for (const m of source.measures) {
+      if (out.has(m.id)) continue;
+      const spec = { id: m.id, unit: m.unit, direction: m.direction, min: m.min ?? -Infinity, max: m.max ?? Infinity, ...(m.family === undefined ? {} : { family: m.family }) };
+      out.set(m.id, measureEntry(spec, { ...(Object.hasOwn(facts, m.id) ? facts[m.id] : {}), source: source.package }));
+    }
+  return [...out.values()];
 }

@@ -58,6 +58,7 @@ A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until th
 | L101 | in progress | P0 | Bench: a shard with a deadline, a record for each pair, and a resume of a run |
 | L147 | in progress | P1 | After an engine release, the joint bench measures again only the pairs whose engine output fingerprint changed. Part 3: the carry in `joint-bench.yml` (the input `carry`) |
 | L65 | in progress | P1 | One measure registry in layout-contract. Part 1: the entries of the joint measures with source, noise, normalization and cost, and the survey of the measures of the engines (`docs/MEASURE-REGISTRY.md`) |
+| L66 | in progress | P1 | An objective spec with one evaluator (`docs/OBJECTIVE.md`). Part 1: tiers, weights, targets and tolerances over the registry, and the compare page ranks by a chosen objective. Left: a measure of stability with code in the joint bench |
 | L148 | in progress | P1 | The strategy space as a package of its own (`@mark1russell7/strategy-space`): operators, combinators, the count of the grammar, screening and racing |
 | L159 | in progress | P1 | A catalog route for a stage option that is one value of another strategy (`{ strategy, fixed }`), so the check examines its params (0.9.7) |
 | L160 | in progress | P1 | The site data of the joint run of 2026-11-08 (42428038369, the cover), an age limit of 14 days for the measured pages, and a weekly carry run of the joint bench on a schedule (Monday 04:14 UTC, or the input `weekly`) |
@@ -94,7 +95,6 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L44 | later (parked to 11-11) | P2 | The atlas of the joint space |
 | L61 | later (parked to 11-11) | P2 | Promotion test of the 9 night-1 configs against the default lanes-sides |
 | L62 | blocked by L52 and L61 | P1 | Node layout by physics as a joint step |
-| L66 | blocked by L65 | P1 | An objective spec with one evaluator |
 | L72 | later (parked to 11-11) | P2 | Neat is a family of objectives, not one |
 | L73 | later (parked to 11-11) | P2 | Clarity of structure: macro and micro measures |
 | L127 | done | P1 | The page says that the data is current at the start of a run, and what it does not know |

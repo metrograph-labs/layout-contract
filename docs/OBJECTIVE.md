@@ -1,0 +1,58 @@
+# The objective spec
+
+An objective tells what a good layout is. It is data (`layout-objective/1`), so a page, a bench and a packer can use the same one. `rankByObjective(candidates, objective, registry)` is the one evaluator. It ranks the layouts of one input, best first.
+
+## The form
+
+```json
+{
+  "schema": "layout-objective/1",
+  "id": "compact-then-neat",
+  "tiers": [
+    { "terms": [{ "measure": "joint.fill" }], "tolerance": 0.01 },
+    { "terms": [{ "measure": "route.crossings.pairs", "weight": 2 }, { "measure": "route.overlap.share" }] },
+    { "terms": [{ "measure": "pack.balance.gapMean", "target": 24 }] }
+  ]
+}
+```
+
+- A **term** names a measure of the registry. The direction of the measure gives the better side.
+- A **weight** compares the terms of one tier. The default is 1. The loss of a tier is the weighted mean of the losses of its terms.
+- A **target** replaces the direction. The loss grows on the two sides of the target.
+- A **tier** decides only between layouts that all the tiers before leave equal.
+- A **tolerance** is the width of a band of equal losses. The default is `RECORD_EPS`.
+
+## The order
+
+1. The count of the hard breaks compares first, and the lowest count wins. No weight can pay for a broken rule.
+2. Each tier compares in its order. The first band starts at the lowest loss of the layouts that are still equal.
+3. Layouts that are equal in each tier share one rank, and they keep the order of the list.
+4. A skipped strategy comes last and has no rank.
+
+The bands make groups, so the order is transitive. A compare of two layouts with a tolerance is not transitive. For example, A ties with B and B ties with C, but A loses to C. The bands have one cost. Two near losses can be on the two sides of an edge of a band.
+
+## The loss of a term
+
+| Term | Loss | Depends on the other layouts |
+| --- | --- | --- |
+| With a target `t` | `d / (d + half)` for the distance `d` from `t`. The default `half` is the absolute value of `t`. | no |
+| Rule `range` or `scale` of the registry | `normalizeMeasure` | no |
+| Rule `none` of the registry | the place of the value between the best and the worst value of the set | yes |
+
+- A measure with the rule `none` has no agreed scale, for example a count of crossings. Its loss changes when the set changes.
+- A missing value has the loss 1, and `missing` of the result names the measure.
+- A value outside the range of its measure is an error. A step of at most `RECORD_EPS` outside the range is float noise, and the evaluator accepts it.
+
+## The faults
+
+`objectiveProblems(objective, registry)` gives the faults as text, and `rankByObjective` throws for them. A measure that is not in the registry is a fault. A planned measure is a fault, because no code computes it. A timed measure is a fault, because each read gives another order.
+
+`surveyEntries(survey)` makes registry entries from `docs/measure-survey.json`. Thus an objective can use the measures of each engine before the engine adopts the registry.
+
+## A stable layout
+
+A term for stability is a term as each other term. The measures `joint.stability.mean` and `joint.stability.moved` are planned, so an objective cannot use them at this time. `stability.seed` of `docs/BALANCE.md` is a measure with code, and a caller can put its entry in the registry.
+
+## The compare page
+
+The compare page of the site has five objectives: the order of the benchmark, densest, neat lines, balanced and a spacing. `packages/site/src/objectives.ts` holds them as data. A change of the objective ranks the finished pairs again, with no new run. The lane pairs and the iteration pairs are in the same order as the pairs without lanes.

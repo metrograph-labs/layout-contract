@@ -199,6 +199,8 @@ A joint pair packs, routes, then packs again with more space for the lanes of th
 - `iter` is the iteration of L11, with the param `rounds`.
 - The option `none` of the playground sets no lane pass. It is not an option of the space, because the stage is optional.
 
+The control "Best by" of the compare page changes the objective of the order (`docs/OBJECTIVE.md`). The worker sends the record of each pair, so the page ranks the finished pairs again with no new run.
+
 The compare takes inputs of up to 100 boxes. The playground takes each input, and it shows a warning above 100 boxes.
 
 ### Where the lists come from

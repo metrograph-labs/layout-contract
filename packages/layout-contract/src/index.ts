@@ -35,3 +35,4 @@ export * from "./families.ts";
 export * from "./size-spread.ts";
 export * from "./measure-registry.ts";
 export * from "./measure-survey.ts";
+export * from "./objective.ts";
