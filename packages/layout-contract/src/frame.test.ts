@@ -5,6 +5,9 @@ import { FRAME_SCHEMA, type FrameAtOptions, frameAt, frameDifference, frameMove,
 // The laws of `docs/FRAMES.md`, as property tests over generated pairs of layouts.
 // Each pair has boxes in the two layouts, boxes that enter and boxes that leave.
 
+/** The options of each property: a constant seed, so a failure repeats, and 2000 runs, as `scale-rect.test.ts` does. */
+const RUNS = { seed: 0xf4a3e, numRuns: 2000 };
+
 const IDS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
 
 /** A box of a layout, without its id. */
@@ -53,6 +56,7 @@ describe("frameAt", () => {
       fc.property(pair, presence, ([a, b], options) => {
         expect(frameAt(a, b, 1, options)).toEqual(b);
       }),
+      RUNS,
     );
   });
 
@@ -70,6 +74,7 @@ describe("frameAt", () => {
         }
         expect(f.boxes.filter((g) => start.has(g.id)).length).toBe(a.boxes.length);
       }),
+      RUNS,
     );
   });
 
@@ -82,6 +87,7 @@ describe("frameAt", () => {
         // The move to the end does not grow with the time.
         if (s < t) expect(at(t)).toBeLessThanOrEqual(at(s) + 1e-9 * (1 + full));
       }),
+      RUNS,
     );
   });
 
@@ -90,6 +96,7 @@ describe("frameAt", () => {
       fc.property(pair, presence, time, time, ([a, b], options, s, u) => {
         expectSame(frameAt(frameAt(a, b, s, options), b, u, options), frameAt(a, b, s + u * (1 - s), options));
       }),
+      RUNS,
     );
   });
 
@@ -102,7 +109,32 @@ describe("frameAt", () => {
         // Before the time 1, the leaving boxes stay in the frame. At the time 1, the frame is the end layout.
         expect(f.boxes.length).toBe(t === 1 ? b.boxes.length : new Set([...a.boxes, ...b.boxes].map((g) => g.id)).size);
       }),
+      RUNS,
     );
+  });
+
+  it("keeps the turn of the start layout between the times 0 and 1, and gives the turn of the end layout at the time 1", () => {
+    const a = frameOf([
+      { id: "turned", x: 0, y: 0, w: 10, h: 20, turn: 90 },
+      { id: "flat", x: 0, y: 0, w: 10, h: 20, turn: 0 },
+      { id: "none", x: 0, y: 0, w: 10, h: 20 },
+      { id: "late", x: 0, y: 0, w: 10, h: 20, turn: 0 },
+    ]);
+    const b = frameOf([
+      { id: "turned", x: 100, y: 0, w: 20, h: 10, turn: 0 },
+      { id: "flat", x: 100, y: 0, w: 20, h: 10, turn: 90 },
+      { id: "none", x: 100, y: 0, w: 20, h: 10, turn: 90 },
+      { id: "late", x: 100, y: 0, w: 10, h: 20 },
+    ]);
+    for (const t of [0.25, 0.5, 0.75]) {
+      const turns = Object.fromEntries(frameAt(a, b, t).boxes.map((g) => [g.id, g.turn]));
+      expect(turns, `time ${t}`).toEqual({ turned: 90, flat: 0, none: undefined, late: 0 });
+    }
+    // The box moves and changes its size on a straight line while its turn stays.
+    expect(frameAt(a, b, 0.5).boxes.find((g) => g.id === "turned")).toEqual({ id: "turned", x: 50, y: 0, w: 15, h: 15, turn: 90, presence: 1, state: "stay" });
+    // At the time 1, the turns are the turns of the end layout.
+    expect(Object.fromEntries(frameAt(a, b, 1).boxes.map((g) => [g.id, g.turn]))).toEqual({ turned: 0, flat: 90, none: 90, late: undefined });
+    expect(frameAt(a, b, 0).boxes.map((g) => g.turn)).toEqual([90, 0, undefined, 0]);
   });
 
   it("fades a box in and out, or cuts it", () => {
@@ -156,6 +188,7 @@ describe("outputOf and frameOf", () => {
         expect(outputOf(a)).toEqual(a.boxes.map((p) => (p.turn === undefined ? { id: p.id, x: p.x, y: p.y } : { id: p.id, x: p.x, y: p.y, turn: p.turn })));
         expect(frameOf(a.boxes)).toEqual(a);
       }),
+      RUNS,
     );
   });
 
@@ -243,6 +276,7 @@ describe("fixedPointMove", () => {
         const shift = (start: LayoutFrame): LayoutFrame => ({ ...start, boxes: start.boxes.map((g) => ({ ...g, x: g.x + dx })) });
         expect(fixedPointMove(a, shift)).toBe(dx * a.boxes.length);
       }),
+      RUNS,
     );
   });
 });

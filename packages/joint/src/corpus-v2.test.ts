@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { checkInput } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
 import { arrayDimensions, hashOf, jointCorpus, manifestJson, SET_V2, type JointManifest } from "./corpus.ts";
-import { coverage } from "./coverage.ts";
+import { tupleCoverage } from "@mark1russell7/rigor-generators";
 import { SPACINGS, SPACING_STEP_VERSION, SPACING_VALUES } from "./spacing.ts";
 
 const { manifest, inputs } = jointCorpus(SET_V2);
@@ -35,7 +35,7 @@ describe("jointCorpus of joint-v2", () => {
     for (const array of ["grid", "ui"] as const) {
       const cells = manifest.inputs.filter((_, i) => arrays[i] === array).map((e) => ({ ...e.cell, family: e.id.split("/")[1]!.split(".")[0]! }));
       expect(cells.length).toBeGreaterThan(0);
-      expect(coverage(cells, dims[array]).share).toBe(1);
+      expect(tupleCoverage(cells, dims[array]).share).toBe(1);
     }
   });
 

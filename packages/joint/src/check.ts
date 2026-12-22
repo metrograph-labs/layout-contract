@@ -1,7 +1,7 @@
 // The corpus check of the joint benchmark (`docs/JOINT-BENCH.md`, "The corpus check"). It examines the claims of a manifest against its input files.
 import { declaredCounts, marginSides, type ClaimBreak, type LayoutInput } from "@mark1russell7/layout-contract";
 import { arrayDimensions, claimsOf, type CorpusClaims, type JointManifest, type JointSet, type JointSpec } from "./corpus.ts";
-import { coverage } from "./coverage.ts";
+import { tupleCoverage } from "@mark1russell7/rigor-generators";
 
 /** One broken claim, with the ids of the inputs that break it. The type comes from the contract. The claims of the joint corpus are `spacing`, `stressOnly`, `coverage`, `minPerKind`, `maxBoxes` and `index`. */
 export type { ClaimBreak } from "@mark1russell7/layout-contract";
@@ -83,8 +83,8 @@ export function checkCorpus(manifest: JointManifest, inputs: readonly LayoutInpu
       continue;
     }
     const cells = entries.filter((_, i) => arrays[i] === array).map((e) => ({ ...e.cell, family: kindOf(e.id) }));
-    const c = coverage(cells, dimensions);
-    if (c.share < share - 1e-12) breaks.push({ claim: "coverage", detail: `The array ${array} covers ${c.covered} of ${c.pairs} pairs, below the share ${share}. Missing: ${c.missing.slice(0, 5).join(", ")}.`, inputs: [] });
+    const c = tupleCoverage(cells, dimensions);
+    if (c.share < share - 1e-12) breaks.push({ claim: "coverage", detail: `The array ${array} covers ${c.covered} of ${c.tuples} pairs, below the share ${share}. Missing: ${c.missing.slice(0, 5).join(", ")}.`, inputs: [] });
   }
 
   // The board kind is the declared property of an input. The rule of minPerKind is stricter than checkDeclared: a listed kind must also be thin.

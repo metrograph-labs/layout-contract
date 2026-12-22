@@ -1,6 +1,6 @@
 // Each command of `scripts/sweep.mjs` on a small fixture, each in its own process, with the flags of `sweep.yml` (roadmap item L85).
 // The commands of `bench.mjs` and `sensitivity.mjs` that no job of a pull request starts also run here, on small inputs.
-// `fit-cost.mjs` needs the logs of a full run, so it is not here.
+// `fit-cost.mjs` also runs here, on the log of a few inputs.
 // A crash at load time or in a command then fails the pull request, not the night. The night of 2026-11-02 failed in summarize on such a crash.
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -10,9 +10,10 @@ import { afterAll, describe, expect, it } from "vitest";
 import { CARRY_PROBE_SCHEMA, packKey } from "./carry.ts";
 import { CONFIG_COST, CONFIG_COST_ID } from "./config-cost.ts";
 import { jointCorpus, SET_V2 } from "./corpus.ts";
+import { parseCostModel } from "./plan.ts";
 import type { EpochStep } from "./epoch-step.ts";
 import { NO_GATE_TODAY } from "./memory-gate.ts";
-import { PACK_ENTRIES, runInput } from "./runner.ts";
+import { PACK_ENTRIES, ROUTERS, runInput } from "./runner.ts";
 import { PRIOR_PAIRS_FILE } from "./shard-run.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -227,7 +228,7 @@ describe("the commands of the bench script that resume and carry a run", () => {
     const records = earlier("resume", "0000000000000000");
     const left = join(dir, "resume", "left");
     const out = start("bench.mjs", ["resume", "--records", records, "--out", left]);
-    expect(out).toMatch(/^Stamp [0-9a-f]{16}: 0 of \d+ pairs kept\. Left out: 1 of another stamp,/);
+    expect(out).toMatch(/^Stamp [0-9a-f]{16}: 0 of \d+ pairs kept\. Left out: 1 of another stamp,/m);
     expect(readFileSync(join(left, PRIOR_PAIRS_FILE), "utf8")).toBe("");
     // The line has the printed stamp now, so the pair stays.
     const stamp = /^Stamp ([0-9a-f]{16})/.exec(out)![1]!;
@@ -265,5 +266,25 @@ describe("the commands of the bench script that resume and carry a run", () => {
     expect(JSON.parse(readFileSync(report, "utf8")) as { pairs: number }).toMatchObject({ pairs: 1 });
     writeFileSync(join(measured, "records-0.jsonl"), `${JSON.stringify({ ...record, hard: { ...record.hard, "pack.overlap": 5 } })}\n`);
     expect(() => start("bench.mjs", ["carry-audit", "--audit", join(out, "carry-audit.jsonl"), "--records", measured])).toThrow();
+  });
+});
+
+describe("the command of the fit script that writes the cost model", () => {
+  it("fits the pair term of a log of the bench and writes a model that parses", { timeout: 60_000 }, () => {
+    const plain = PACK_ENTRIES.length * ROUTERS.length;
+    const inputs = jointCorpus(SET_V2).inputs.slice(0, 12);
+    const log = inputs.map((input, k) => `run (1)\tbench\t2026-12-01T00:00:00.0Z ${input.id}: ${plain} records, 0 skipped, ${100 + 10 * k + input.boxes.length} ms`).join("\n");
+    mkdirSync(join(dir, "fit-logs"));
+    writeFileSync(join(dir, "fit-logs", "run.log"), `${log}\n`);
+    const out = join(dir, "fit-cost.json");
+    const text = start("fit-cost.mjs", ["--logs", join(dir, "fit-logs"), "--run", "5", "--commit", "abc", "--out", out]);
+    expect(text).toContain("12 inputs");
+    expect(text).toContain("the terms pair");
+    const model = parseCostModel(readFileSync(out, "utf8"));
+    expect(model).toMatchObject({ corpus: SET_V2, run: 5, commit: "abc", pairs: plain, lanePasses: 0, quantile: 0.9 });
+    expect(Object.keys(model.specs).length).toBeGreaterThan(0);
+    // A log with no input of the corpus is an error.
+    writeFileSync(join(dir, "fit-logs", "run.log"), "nothing here\n");
+    expect(() => start("fit-cost.mjs", ["--logs", join(dir, "fit-logs"), "--run", "5", "--commit", "abc", "--out", out])).toThrow();
   });
 });

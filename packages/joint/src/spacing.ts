@@ -38,7 +38,7 @@ export interface SpacingParams {
 
 /** This function gives the full parameters of a value of `spacing`. It throws a `RangeError` for an unknown value. */
 export function spacingParams(spacing: Spacing): SpacingParams {
-  const v = SPACING_VALUES[spacing];
+  const v = Object.hasOwn(SPACING_VALUES, spacing) ? SPACING_VALUES[spacing] : undefined;
   if (v === undefined) throw new RangeError(`spacingStep: the spacing is ${SPACINGS.join(", ")}, not "${String(spacing)}"`);
   return { spacing, margin: v.margin, gap: v.gap };
 }

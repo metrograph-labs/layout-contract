@@ -3,7 +3,7 @@ import { CORPUS_DIMENSIONS, checkInput } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
 import { checkCorpus } from "./check.ts";
 import { arrayDimensions, edgeKeyOfShape, GRID_DIMENSIONS, hashOf, jointCorpus, jointInput, jointSpecs, manifestJson, MAX_BOXES, SET_V2, SET_V3, type JointManifest } from "./corpus.ts";
-import { coverage } from "./coverage.ts";
+import { tupleCoverage } from "@mark1russell7/rigor-generators";
 import { OPEN_SIZE_NAMES } from "./open-sizes.ts";
 
 const { manifest, inputs } = jointCorpus(SET_V3);
@@ -37,7 +37,7 @@ describe("jointCorpus of joint-v3", () => {
   it("covers each pair of the arrays, and passes each claim", () => {
     const dims = arrayDimensions(SET_V3);
     const grid = manifest.inputs.filter((e) => e.id.includes("/rect-grid"));
-    expect(coverage(grid.map((e) => e.cell), dims.grid).share).toBe(1);
+    expect(tupleCoverage(grid.map((e) => e.cell), dims.grid).share).toBe(1);
     expect([dims.grid["edgeKey"], dims.ui["edgeKey"]]).toEqual([CORPUS_DIMENSIONS["edgeKey"]!.values, CORPUS_DIMENSIONS["edgeKey"]!.values]);
     expect(arrayDimensions(SET_V2).grid["edgeKey"]).toBeUndefined();
     expect(checkCorpus(manifest, inputs)).toEqual([]);

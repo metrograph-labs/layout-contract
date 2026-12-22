@@ -772,6 +772,7 @@ Each job writes `paired.jsonl` and `aa.jsonl`. Each line is one `PairedTime` rec
 7. In a shard, the inputs run from the least cost to the most cost. Thus a timeout loses only the costly inputs at the end.
 
 The file `packages/joint/data/cost-margins.json` holds the cost model. The script `scripts/fit-cost.mjs` writes it from the logs of the shard jobs of a full run.
+The script only reads the logs and writes the file. `fitCostModel` and `parseLogLine` of `src/fit-cost.ts` do the fit, and `marginsOf` of `src/margin-sets.ts` gives the margins.
 
 - The pair term comes from the wall time of each input in the run `40743187036` of L32. That run used `highways` 0.8.1 and `packing` 0.2.16, with the 130 pairs of the runner. All 303 inputs have a time.
 - The lane term and the margins come from the run `40757153151` of L13. That run had 130 pairs and 18 lane pairs with 24 passes on each input.

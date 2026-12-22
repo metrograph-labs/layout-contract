@@ -8,6 +8,7 @@ export * from "./crossings-claim.ts";
 export * from "./pair-budget.ts";
 export * from "./plan.ts";
 export * from "./margin-sets.ts";
+export * from "./fit-cost.ts";
 export * from "./shard-run.ts";
 export * from "./one-run.ts";
 export * from "./bench-stamp.ts";

@@ -129,8 +129,8 @@ describe("the joint families on the shared registry", () => {
     }
   });
 
-  it("use no API of Node in families.ts, spacing.ts and pairwise.ts", () => {
-    for (const file of ["./families.ts", "./spacing.ts", "./pairwise.ts"]) {
+  it("use no API of Node in families.ts, spacing.ts and corpus.ts", () => {
+    for (const file of ["./families.ts", "./spacing.ts", "./corpus.ts"]) {
       const text = readFileSync(new URL(file, import.meta.url), "utf8");
       expect(/from\s+"node:/.test(text), file).toBe(false);
       expect(/\bprocess\.|\bBuffer\./.test(text), file).toBe(false);

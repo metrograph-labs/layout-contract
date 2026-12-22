@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { checkInput } from "@mark1russell7/layout-contract";
+import { tupleCoverage } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { checkCorpus } from "./check.ts";
 import { arrayDimensions, hashOf, jointCorpus, manifestJson, MAX_BOXES, MIN_PER_KIND, SET_V3, SET_V4, shapeSpecs } from "./corpus.ts";
-import { coverage } from "./coverage.ts";
 import { OPEN_SIZE_NAMES, RECORDED_SIZE_NAMES } from "./open-sizes.ts";
 
 const { manifest, inputs } = jointCorpus(SET_V4);
@@ -39,7 +39,7 @@ describe("jointCorpus of joint-v4", () => {
 
   it("covers each pair of the array, and passes each claim", () => {
     const grid = manifest.inputs.filter((e) => e.id.includes("/rect-grid"));
-    expect(coverage(grid.map((e) => e.cell), arrayDimensions(SET_V4).grid).share).toBe(1);
+    expect(tupleCoverage(grid.map((e) => e.cell), arrayDimensions(SET_V4).grid).share).toBe(1);
     expect(checkCorpus(manifest, inputs)).toEqual([]);
   });
 

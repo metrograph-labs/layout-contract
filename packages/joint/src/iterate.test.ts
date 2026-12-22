@@ -227,3 +227,25 @@ describe("laneRows with iteration pairs", () => {
     expect(laneRows(records.filter((r) => r.strategy !== iter), inputs)).toEqual([]);
   });
 });
+
+describe("the time of the lane step of an iteration pair", () => {
+  const packs = PACK_ENTRIES.filter((p) => p.id === "rows");
+  const iterate = iterEntries(ITER_VARIANTS, ["rows"], ["corners"]);
+
+  it("counts the lanes of a round one time, with the turn of the margins that follows it", () => {
+    // A clock that adds 1 at each read gives each timed step the time 1, so `time.lanes.ms` counts the steps.
+    let n = 0;
+    const records = runInput(row, undefined, { packs, routers: ["corners"], iterate, now: () => n++ });
+    const byId = new Map(records.map((r) => [r.strategy, r]));
+    // Round 1 has the count of the base layout, the turn of the margins, and the count of its own layout.
+    expect(byId.get("lanes-iter1.rows.corners+corners")!.measures["time.lanes.ms"]).toBe(3);
+    for (const r of records.slice(1)) {
+      const rounds = r.measures["iter.rounds"]!;
+      const time = r.measures["time.lanes.ms"]!;
+      // Each later round adds one count and one turn. The count of the best round is one more step, when the best round is the last.
+      expect(Number.isInteger(time)).toBe(true);
+      expect(time).toBeGreaterThanOrEqual(2 * rounds - 1);
+      expect(time).toBeLessThanOrEqual(2 * rounds + 1);
+    }
+  });
+});

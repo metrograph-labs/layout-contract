@@ -67,6 +67,8 @@ describe("openSizesStep", () => {
     const input = inputOf(FREE);
     expect(openSizesStep(input, { point: NO_OPEN_SIZE })).toBe(input);
     expect(() => openSizesStep(input, { point: "normal" })).toThrow(RangeError);
+    // A name of the prototype of an object is no point.
+    for (const point of ["constructor", "toString", "hasOwnProperty", "__proto__"]) expect(() => openSizesStep(input, { point })).toThrow(RangeError);
   });
 
   it("has only points that use the functions of the platform, so the step says libm-dependent", () => {

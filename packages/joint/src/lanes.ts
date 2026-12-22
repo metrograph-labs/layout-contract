@@ -1,6 +1,6 @@
 // The routing-aware gaps of roadmap item L13 (`docs/JOINT-BENCH.md`, "The prediction for routing-aware gaps (L13)").
 // The joint strategy packs and routes one time, counts the lanes along each side of each box, and packs again with the margins that the lanes need.
-import { marginSides, type LayoutBox, type Margin, type Placement, type Sides } from "@mark1russell7/layout-contract";
+import { marginSides, turnMargin, type LayoutBox, type Margin, type Placement, type Sides } from "@mark1russell7/layout-contract";
 import type { Box, Graph, Route } from "@mark1russell7/highways";
 
 /** The clearance of a route from a box in units: the corner margin of the routers of `highways`, with the default 5. */
@@ -250,10 +250,13 @@ export function maxLanes(lanes: ReadonlyMap<string, BoxLanes>): number {
 /** The two ways to turn the lane counts into margins. */
 export type LaneMode = "max" | "sides";
 
-/** This function gives the sides of a box in its own axes from the sides of its placement. A turn of 90 degrees clockwise puts the left side of the box at the top. */
+/**
+ * This function gives the sides of a box in its own axes from the sides of its placement. A turn of 90 degrees clockwise puts the left side of the box at the top.
+ * `turnMargin` of the contract moves each value one side clockwise, so three turns of it give the inverse.
+ */
 function itemSides(placed: Readonly<Record<BoxSide, number>>, turn: Placement["turn"]): Sides {
-  if (turn !== 90) return { top: placed.top, right: placed.right, bottom: placed.bottom, left: placed.left };
-  return { top: placed.right, right: placed.bottom, bottom: placed.left, left: placed.top };
+  const sides = marginSides(placed);
+  return turn !== 90 ? sides : marginSides(turnMargin(turnMargin(turnMargin(sides))));
 }
 
 /** This function gives a margin as a number when its 4 sides are the same, and as sides otherwise. A margin of 0 gives `undefined`. */
@@ -456,10 +459,9 @@ export function sideCall(side: SideLanes, options: LaneOptions = {}): SideCall {
   return Number.isFinite(side.width) && side.width < laneNeed(side.lanes, options) - EPS ? "crowded" : "kept";
 }
 
-/** This function gives the sides of a box in the axes of the board from the sides in its own axes. It is the inverse of `itemSides`. */
+/** This function gives the sides of a box in the axes of the board from the sides in its own axes. It is the inverse of `itemSides`, and for a turn of 90 degrees it is `turnMargin` of the contract. */
 function placedSides(own: Sides, turn: Placement["turn"]): Record<BoxSide, number> {
-  if (turn !== 90) return { top: own.top, right: own.right, bottom: own.bottom, left: own.left };
-  return { top: own.left, right: own.top, bottom: own.right, left: own.bottom };
+  return marginSides(turn !== 90 ? own : turnMargin(own));
 }
 
 /** The options of the margins of a round of an iteration pair. */
