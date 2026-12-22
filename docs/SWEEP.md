@@ -365,6 +365,8 @@ A new engine version starts a new epoch, and the trend of each epoch starts agai
 - `joint.route.length` is a mean over the routes. The length of `highways` is a sum over the routes. In each of them, a shared stretch counts one time for each route.
 - A ratio of `route.crossings` or `route.crossings.pairs` needs the same method on both sides. A sample on one side and a full count on the other side gives no ratio, and the step counts the pair.
 
+`docs/BEHAVIOUR-VERSIONS.md` reads these steps over 10 changes of epoch. It gives the shape and the cost of a carry of the records into a new epoch. The sweep has no such carry at this time.
+
 ### The check of each night
 
 A night with no result is a failure that shows. From 2026-10-30 to 2026-11-04, six nights did not complete, and no check on main showed it.
