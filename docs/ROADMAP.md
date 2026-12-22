@@ -64,7 +64,7 @@ A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until th
 | L163 | in progress | P1 | The joint bench and the site use `highways` 0.17 and `packing` 0.17, then a carry run from 42428038369 gives new site data. The data of 42428038369 stays in the age limit until 2026-11-22 00:03 UTC |
 | L166 | in progress | P2 | The site data of joint run 44992565150 (2026-11-22), and run 47658453700 on the 0.20 engines in flight, so the freshness gate passes |
 | L162 | in progress | P2 | The data of a finished weekly run goes to the site without a person: before each build, the script `data:weekly` makes the data file and the stamps from the artifacts of the run |
-| L122 | in progress | P2 | A floor per option for a walk sample: the count per option beside uniform, a floor with its reason, and a test that pins the smallest count. Part 1 is in version 0.5.4. Parts 3a and 3b are the open pull requests #233 and #240 |
+| L122 | in progress | P2 | A floor per option for a walk sample: the count per option beside uniform, a floor with its reason, and a test that pins the smallest count. Part 1 is in version 0.5.4. Parts 3a and 3b give the floors (`option-floor.ts`), the stratum of a sample and its replay. A night does not use the stratum on the joint space, because the coverage need already keeps each option near its uniform count |
 | L99 | later (parked to 11-11) | P2 | A night with no result shows: `night-check.yml`, a line on the site, retries on API reads, and no green skip after a failed gate |
 | L131 | in progress | P1 | Targets per rung for the routers on the compare view, the date of the run and the current engines. Rung 1: the site data of the cover run 41898523423 |
 
