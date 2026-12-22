@@ -196,6 +196,16 @@ describe("the audit", () => {
     expect(auditSample(keys.slice(0, 12), 1).sort()).toEqual(keys.slice(0, 12).sort());
   });
 
+  it("does not compare the claim same twice of a record with one timed run, and still fails on a false", () => {
+    const once = records.map((r) => ({ ...r, deterministic: null, oneRun: true }) as LayoutRecord);
+    expect(auditCompare(records, once)).toMatchObject({ differing: [], pass: true });
+    expect(auditCompare(once, records)).toMatchObject({ differing: [], pass: true });
+    const untrue = records.map((r) => ({ ...r, deterministic: false }) as LayoutRecord);
+    expect(auditCompare(once, untrue).differing.map((d) => d.fields)).toEqual(records.map(() => ["deterministic"]));
+    const bent = once.map((r, i) => (i === 0 ? ({ ...r, outputHash: "0000000000000000" } as LayoutRecord) : r));
+    expect(auditCompare(records, bent).differing.map((d) => d.fields)).toEqual([["outputHash"]]);
+  });
+
   it("passes on equal records, and fails on one differing or missing pair", () => {
     const again = runInput(three, undefined, { packs: [rows, shelf], routers: ["straight", "corners"] });
     expect(auditCompare(records, again)).toEqual({ pairs: records.length, differing: [], missing: [], unread: [], read: records.length, unreadStrata: [], upper: wilson(0, records.length, Z95).high, pass: true });

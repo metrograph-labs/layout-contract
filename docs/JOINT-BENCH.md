@@ -27,7 +27,7 @@ The portfolio router is `portfolioRouter()` with its defaults: the rule `collect
 `runInput(input, cell, options)` gives one record `layout-record/1` for each pair. The record has the stage `joint`, and the strategy `<pack entry>+<router>`.
 
 1. The runner removes `group` and `parent` from the boxes of the input of the packer. No strategy of `packing` 0.2.10 supports groups. The router reads the groups from `data.group`.
-2. The runner packs the input two times. The time of the pack is the mean of the two times. The rule "same twice" compares the two hashes.
+2. The runner packs the input two times. The time of the pack is the mean of the two times. The rule "same twice" compares the two hashes. A run with a plan of the slow stages gives a slow pack one run (refer to "One timed run for a slow stage").
 3. The runner applies the pack to the input. It drops the overflow boxes and their edges (refer to "The overflow rule").
 4. The runner routes the packed input with each router, with `benchRun` of `highways` and 2 timed routes.
 5. Pack entries with the same output share the routes of each router. Thus the runner routes each packed input one time for each router.
@@ -81,13 +81,22 @@ A manual run with the input `resume-run` keeps the records of an earlier run and
 2. It writes the kept records as the artifact `joint-records-prior`, so the analysis and a later resume read them.
 3. The plan gives each input the cost of its missing pairs. Each pair costs its measured time against the plan (`pairFactors`), not the mean cost of a pair.
 
-The stamp (`runStamp`) holds the corpus, `BENCH_SPACE_VERSION`, the versions of `packing` and `highways`, and the source text of three parts (`stampSources`). These parts are the measure code, `cover.ts` and the contract. The measure code is `runner.ts` with its local imports, the same files that a carry compares. The contract is each file of `packages/layout-contract/src` that is not a test. A change of any of these facts gives a new stamp, and no record of the old stamp joins. A release on `main` between two runs thus stops the resume. To keep a chain of runs, start each run from the same commit.
+The stamp (`benchStamp`) holds what can change a result:
+
+- The corpus, `BENCH_SPACE_VERSION` and the pair budget.
+- The code that `runner.ts` and `cover.ts` reach, as one bundle with no unused code. The code of the contract and of the measures is in it.
+- The engines `packing` and `highways`, with each package that they pull in from the lock file.
+- The Node major.
+
+`@mark1russell7/rigor-bench/code-stamp` gives the hash of the code and of the engines. A change of a comment, of a type or of an unused export keeps the stamp. A release of the contract that changes only its version also keeps it, so the records stay. A change of the reached code or of an engine gives a new stamp, and no record of the old stamp joins. Then a carry keeps the records that the change does not touch.
+
+The commands `run` and `resume` print the hash of each part. Compare the lines of two runs to find the part that moved a stamp. A bundle cannot see a file that the code reads. So the stamp refuses a runner that reads a file or the environment.
 
 The lane pairs, the iteration pairs and the confirmation do not take a resume, because each of them reads the routes of other pairs.
 
 ## A carry of the records over an engine release (L147)
 
-A resume keeps only the records of the same stamp, and the stamp holds the versions of the engines. So each release of an engine measures each pair again. Most releases change the outputs of no strategy. A carry keeps the records of these pairs, and measures the other pairs again.
+A resume keeps only the records of the same stamp, and the stamp holds the engines of the lock file. So each release of an engine measures each pair again. Most releases change the outputs of no strategy. A carry keeps the records of these pairs, and measures the other pairs again.
 
 The probe job starts the command `carry-probe` two times: with the engines of the earlier run, and with the engines of this run. Each probe gives two kinds of fingerprints:
 
@@ -358,6 +367,37 @@ The analysis counts the inputs from the records, not from the manifest. The func
 - Each pair has one record on each input. A second record that is not skipped stops the analysis with an error (`indexRecords`).
 - The option `--allow-missing <file>` gives a list of input ids. The check does not fail on a missing input of the list, or on a missing pair of such an input.
 - The option `--allow-partial on` permits the missing pairs and the shards with missing pairs. It does not permit a missing input.
+
+### The check same twice
+
+The runner runs each pack and each route two times. The field `deterministic` of a record states if the two runs gave the same hash. The function `sameTwice` of `src/same-twice.ts` reads it.
+
+- The line "Same twice" of the report counts the records with `true` and the records that differ. It also counts the records with one run and no claim, the skipped records and the records with no value.
+- The count reads all records, also the records of a pack of `--exclude-pack`.
+- The line lists the first 20 pairs that differ, in the order of the strategy and the input.
+- `pnpm bench analyze` writes the report, and then fails when a record differs.
+- A record with `oneRun: true` and `deterministic: null` makes no claim. The check counts it apart, and it does not fail on it.
+
+The base of the check: the 4 nights of the runs 41270043640, 41384329446, 41573500756 and 41962938304 have 31,590 records in 82 files. Each of them has `deterministic: true`.
+
+### One timed run for a slow stage
+
+The second run of a slow stage costs the same minutes as the first run, and its hash was the same in each earlier record. With a plan, a pack or a route over 60 s has one timed run.
+
+- The plan is a file of the format `joint-one-run/1`: the limit, the seed and the sentinel pairs. Without a plan, each stage has two runs, so the default run does not change.
+- `pnpm bench sentinels --records <dir> --out <file> --seed <s>` writes the plan from the times of an earlier run. It also prints the most minutes that the plan saves. With `--prior <file>`, it leaves out the pairs that a resume or a carry keeps.
+- `pnpm bench run --one-run <file>` reads the plan. `pnpm sweep plan --one-run-over 60000` writes the plan of a sweep round into `plan.json`, from the planned times. The command `race` takes the same option.
+- A record with one run in a stage has `oneRun: true` and `deterministic: null`. It carries no read of "same twice". Its stage over the limit gives the time of the first run.
+- The limit does not censor a pair: the first run always goes to its end.
+- The sentinel pairs keep two runs over the limit. They are the smallest pair over the limit, and one pair of each pack entry that rotates with the seed.
+- Lane pairs and iteration pairs have no sentinel.
+- A sentinel record has `time.first.ms` and `time.second.ms`, the sums of the pack and the route of each run. The report and the summary of the night print their ratio for each pack entry.
+- `recordMethod` gives the method of a record: "two runs", "sentinel" or "one run".
+- The hashes and the measures do not change, so the audit of a carry does not compare the claim of a record with one run. A `false` still fails the audit.
+
+A time of one run is another method than the time of two runs. The first run holds the warm-up of the engine. Compare a time of the two methods only with the ratio of the sentinels.
+
+The prediction, before the first run with a plan: the plan saves at most 738 of the 3,337 real shard minutes of the base run. It changes the method of 124 records and censors none. The base run also has 171 minutes that the cost model does not explain, and the first run with a plan reads them.
 
 ### The headline on a subset
 
@@ -2099,6 +2139,25 @@ The A/A spread compares the incumbent with itself. Only the seed changes between
 The score is only the fill of the inputs that reach the floor. So the report also gives each config in the units of a reader, against the incumbent and the A/A spread of each measure. Those units are fill in points, crossings, overlaps and hard breaks, each as a mean for each layout.
 
 A pass does not change the default. A config that passes also needs the verdict of `time-arms.yml`, so each row keeps its pair id. If L40 changes the default, this test takes the new default as its incumbent. A new default raises the MINOR version, because callers rely on that behavior.
+
+## The flip of each gate
+
+A check of a measure counts only when an injected fault turns it red. A clean copy must stay green in the same job.
+The tests of `packages/joint/src/gate-flip.test.ts` start each production script on a fault copy and on a clean copy. The check `CI OK` runs them on each pull request.
+
+| Gate | What turns it red | Where its flip runs |
+|---|---|---|
+| Memory gate (`bench.mjs gate`) | A peak over the limit, an OOM, or a lost probe | `gate-flip.test.ts` |
+| Night check (`night-check.ts`) | A due night with no result, an index with no epoch, or a record that differs between its two runs | `gate-flip.test.ts` |
+| Audit of a carry (`bench.mjs carry-audit`) | One other value, or one lost record | `gate-flip.test.ts` |
+| Analysis of the joint bench (`bench.mjs analyze`) | One input with no record, or one record that differs between its two runs | `gate-flip.test.ts` |
+| Promotion test (`sweep.mjs promote`) | A config with no full read, with `--fail-on-no-read on` | `gate-flip.test.ts` |
+| Stop of a shard (`sweep.mjs run`) | A slow config that runs past the deadline | The job `stop-flip` of `joint-bench.yml` |
+| Text bench (`bench-text.ts`) | A head that takes more than 1.25 times the time of the last release | Each run of `text-bench.yml`, in the same process |
+
+- The promotion test does not fail when no config passes. That count is a result, and the default stays.
+- The joint bench has no limit on a score. A new score is a result of the engines, and the report shows it.
+- The limit of 1.25 of the text bench is provisional. The two builds share one process, so a small loss is not a proof.
 
 ## The explorer record (L104)
 

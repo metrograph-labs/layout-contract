@@ -1,7 +1,5 @@
 import type { LayoutInput, LayoutRecord } from "@mark1russell7/layout-contract";
-import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { localImports } from "./carry-sources.ts";
 import { pairId, PACK_ENTRIES, pairRuns } from "./runner.ts";
 import {
   doneKey,
@@ -19,9 +17,6 @@ import {
   shardEndCheck,
   shardEndFile,
   type ShardRow,
-  sourceHash,
-  type SourceFolder,
-  stampSources,
   strategyCosts,
   strategyCostTable,
 } from "./shard-run.ts";
@@ -209,33 +204,6 @@ describe("the stamp of a run", () => {
     expect(runStamp({ a: "1", b: "2" })).toBe(runStamp({ b: "2", a: "1" }));
     expect(runStamp({ a: "1", b: "2" })).not.toBe(runStamp({ a: "1", b: "3" }));
     expect(runStamp({ a: "1", b: "2" })).toMatch(/^[0-9a-f]{16}$/);
-  });
-
-  // The two folders of the stamp, with one file that has other text.
-  const folder = (path: string, changed?: string): SourceFolder => ({
-    files: () => readdirSync(new URL(path, import.meta.url)),
-    read: (file) => readFileSync(new URL(path + file, import.meta.url), "utf8") + (file === changed ? "\n// A change.\n" : ""),
-  });
-  const stampOf = (joint?: string, contract?: string): string => runStamp({ ...stampSources(folder("./", joint), folder("../../layout-contract/src/", contract)) });
-
-  it("changes with the text of each file of the measure code", () => {
-    const files = localImports("runner.ts", folder("./").read);
-    expect(files).toEqual(expect.arrayContaining(["joint-measures.ts", "lanes.ts", "pick.ts", "runner.ts"]));
-    const stamps = [...files, "cover.ts"].map((file) => stampOf(file));
-    expect(stamps).not.toContain(stampOf());
-    expect(new Set(stamps).size).toBe(files.length + 1);
-  });
-
-  it("changes with the source of the contract, and not with its tests or a file that no measure reads", () => {
-    expect(stampOf(undefined, "rules.ts")).not.toBe(stampOf());
-    expect(stampOf(undefined, "contract.test.ts")).toBe(stampOf());
-    expect(stampOf("promote.ts")).toBe(stampOf());
-  });
-
-  it("does not read the line ends or the order of the files", () => {
-    const text: Record<string, string> = { a: "1\n2\n", b: "3\n" };
-    expect(sourceHash(["b", "a"], (f) => text[f]!.replaceAll("\n", "\r\n"))).toBe(sourceHash(["a", "b"], (f) => text[f]!));
-    expect(sourceHash(["a"], (f) => text[f]!)).not.toBe(sourceHash(["b"], (f) => text[f]!));
   });
 });
 

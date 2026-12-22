@@ -3,6 +3,7 @@
 //   plan --data <dir> --out <dir> [--date YYYY-MM-DD] [--target-minutes 30] [--max-shards 20] [--max-configs 400] [--corpus <set>] [--design <rows>]
 //        [--budget-minutes <wall minutes of the round> --lanes 3 --overhead-minutes 6] [--scale <real minutes of a planned minute>] [--budget-facts <file>]
 //        reads the state of the epoch from the data branch in <dir>, plans round 1, and writes <out>/state.json, <out>/plan.json and <out>/matrix.json
+//        with --one-run-over <ms>, plan and race write the plan of the slow stages: a pack or a route over the limit has one timed run, and the sentinels keep two
 //        with --design, round 1 runs a Saltelli design of <rows> rows (`planDesign`, L52) instead of a new sample
 //   run --plan <dir> --shard <i> --out <dir> [--deadline-minutes <m>] [--hard-deadline-minutes <m>]
 //        runs the units of shard <i> of <dir>/plan.json, and writes <out>/records-<round>-<i>.jsonl and <out>/shard-<round>-<i>.json
@@ -11,8 +12,9 @@
 //        adds the records of round 1 to the state, races the configs, plans round 2, and writes the same files as plan
 //   promote-plan --out <dir> [--target-minutes 30] [--max-shards 20] [--corpus <set>]
 //        plans the promotion test of L61 on its fresh seeds, and writes <out>/plan.json and <out>/matrix.json. The command run reads the seeds from the plan.
-//   promote --plan <dir> --records <dir> --out <dir>
+//   promote --plan <dir> --records <dir> --out <dir> [--fail-on-no-read on]
 //        gives the result of the promotion test: <out>/promotion.json and <out>/promotion.md
+//        With --fail-on-no-read on, it exits with 1 when a config has no read. A config that does not pass is a result, so it does not fail the command.
 //   summarize --night <dir> --records <dir> --data <dir> --out <dir> [--run <id>] [--run-jobs <file>]
 //        adds the records of round 2, and writes the new tree of the data branch to <out>, with <out>/night.md for the summary of the job
 //        --run-jobs is the output of `gh run view --json jobs`. It gives the wall of the rounds. With no such file, the wall reads "not read".
@@ -50,6 +52,13 @@ import {
   LOST_METHOD_NOTE,
   lostLine,
   lostPairs,
+  sameTwiceLine,
+  secondRunLine,
+  secondRunRule,
+  casesOfUnits,
+  oneRunPlan,
+  readOneRunPlan,
+  jobCost,
   noReferenceRecords,
   noteLost,
   noteMisses,
@@ -177,6 +186,12 @@ function planOptions(date, state) {
   return { date, target: (target * 60000) / scale, maxShards, maxConfigs: numberArg("max-configs", 400), scale, budget };
 }
 
+/** This function gives the planned real milliseconds of a config on an input. */
+function plannedMsOf(set, runs, scale) {
+  const byId = new Map(corpusOf(set).sweep.map((input) => [input.id, input]));
+  return (config, input) => jobCost(runs[config], byId.get(input)) * scale;
+}
+
 /** This function writes the files of a plan: the state, the plan of the shards and the matrix of the workflow. */
 function writePlan(out, state, night, options) {
   // The night keeps the scale and the budget of each round, so the summary scores the cost model.
@@ -186,10 +201,15 @@ function writePlan(out, state, night, options) {
   entry.cost = { ...(entry.cost ?? {}), [night.round]: { scale: options.scale, budget: options.budget, maxShards: options.maxShards, plannedMinutes: night.facts.minutes, plannedWall: plannedWall(night.facts.longest, night.facts.minutes) } };
   // A missing file is a night with no budget, for example a dispatch. A thin budget stays on the record, and the page shows it.
   if (args["budget-facts"] !== undefined && existsSync(args["budget-facts"])) entry.budget = readJson(args["budget-facts"]);
+  // The rule of the second run: the sentinels come from the planned times, with the date as the seed of the rotation.
+  const limitMs = args["one-run-over"] === undefined ? undefined : numberArg("one-run-over", 1);
+  if (limitMs !== undefined) entry.oneRunLimitMs = limitMs;
+  const oneRun = limitMs === undefined ? undefined : oneRunPlan(casesOfUnits(night.plan.units, night.runs, plannedMsOf(state.corpus, night.runs, options.scale)), { limitMs, seed: night.date });
   writeJson(join(out, "state.json"), state, 0);
   writeJson(join(out, "plan.json"), {
     round: night.round,
     date: night.date,
+    ...(oneRun === undefined ? {} : { oneRun }),
     epoch: state.epoch,
     corpus: state.corpus,
     scale: options.scale,
@@ -326,6 +346,8 @@ if (command === "plan") {
   const units = new Map(plan.units.map((u) => [u.id, u]));
   const env = runEnv();
   const commit = process.env.GITHUB_SHA;
+  const oneRun = plan.oneRun === undefined ? undefined : readOneRunPlan(plan.oneRun);
+  if (oneRun !== undefined) console.log(`A pack or a route over ${oneRun.limitMs / 1000} s has one timed run. The plan has ${oneRun.sentinels.length} sentinels.`);
   const start = performance.now();
   // With --deadline-minutes, a unit that the cost model does not see ending before the deadline does not start (L81). The shard then stops cleanly.
   // The expected time of a unit uses the real time of the units that the shard ran (`unitExpected`), so a shard that runs slow stops in time.
@@ -360,11 +382,12 @@ if (command === "plan") {
     const lanes = runs.filter((r) => r.run.lane !== undefined).map((r) => r.run.lane);
     const iterate = runs.filter((r) => r.run.iter !== undefined).map((r) => r.run.iter);
     const byPair = new Map(runs.map((r) => [r.run.pair, r.id]));
+    const slow = oneRun === undefined ? {} : { secondRun: secondRunRule(oneRun, unit.input, new Map(runs.map((r) => [r.id, r.run.pair]))) };
     const t0 = performance.now();
     // With freeRoutes, the runner frees each route after its record (L63). The records do not change.
     let written = 0;
     let skipped = 0;
-    for (const { record } of pairRuns(input, entry.cell, { env, corpus: plan.corpus, pairs, lanes, iterate, freeRoutes: true, ...(commit === undefined ? {} : { commit }) })) {
+    for (const { record } of pairRuns(input, entry.cell, { env, corpus: plan.corpus, pairs, lanes, iterate, freeRoutes: true, ...slow, ...(commit === undefined ? {} : { commit }) })) {
       if (!byPair.has(record.strategy)) continue;
       appendFileSync(file, JSON.stringify({ ...record, strategy: byPair.get(record.strategy), options: { ...record.options, pair: record.strategy } }) + "\n");
       written++;
@@ -413,7 +436,12 @@ if (command === "plan") {
   writeFileSync(join(out, "promotion.md"), promoteMarkdown(report));
   console.log(`The promotion test: ${report.passed.length} of ${report.rows.length} configs pass.`);
   // Each no-read is a warning annotation, so it shows on the check and not only in this log.
-  for (const text of promoteNoReads(report, cpuModels(promoteRecords))) console.log(`::warning::${text}`);
+  const noReads = promoteNoReads(report, cpuModels(promoteRecords));
+  for (const text of noReads) console.log(`::warning::${text}`);
+  if (args["fail-on-no-read"] === "on" && noReads.length > 0) {
+    console.error(`::error::The promotion test decided nothing for ${noReads.length} of ${report.rows.length} configs, because they have no full read.`);
+    process.exitCode = 1;
+  }
 } else if (command === "race") {
   const dir = args.night ?? "night";
   const state = readJson(join(dir, "state.json"));
@@ -484,7 +512,7 @@ if (command === "plan") {
   // The first night of an epoch measures the step from the epoch before it. Later nights keep that step.
   const step = index.epochs[state.epoch]?.step ?? (index.latest === undefined || index.latest === state.epoch ? undefined : stepFrom(join(data, "epochs", index.latest, "state.json"), state, sweep));
   index.latest = state.epoch;
-  index.epochs[state.epoch] = { corpus: state.corpus, nights: rest.nights.length, last: plan.date, missing: night.missing, configs: Object.keys(state.configs).length, counts, ...(step === undefined ? {} : { step }), cost: costIndexFacts(night, facts) };
+  index.epochs[state.epoch] = { corpus: state.corpus, nights: rest.nights.length, last: plan.date, missing: night.missing, ...(night.sameTwice === undefined ? {} : { differ: night.sameTwice.differ }), configs: Object.keys(state.configs).length, counts, ...(step === undefined ? {} : { step }), cost: costIndexFacts(night, facts) };
   writeJson(indexFile, index);
   writeFileSync(join(out, "night.md"), nightMarkdown(state, night, counts, facts));
   console.log(readFileSync(join(out, "night.md"), "utf8"));
@@ -573,6 +601,8 @@ function nightMarkdown(state, night, counts, facts) {
   for (const s of night.shards) if (s.censored !== undefined) lines.push(`Round ${s.round} shard ${s.shard} stopped in the unit \`${s.censored.unit}\` (${s.censored.reason}). The unit took at least ${(s.censored.atLeastMs / 60000).toFixed(1)} minutes, and ${s.censored.configs.length} configs have no record.`);
   lines.push(`Drift of the baseline arm: ${night.drift} inputs. Values: ${night.values}. ${lostLine(night)}`, "", LOST_METHOD_NOTE, "");
   lines.push(...epochEndLines(night), waitingLine(night), `Kept records that gave a value on this night: ${night.kept ?? 0}.`, "", ...waitAgeLines(state), "", ...censoredLines(state), "");
+  if (night.sameTwice !== undefined) lines.push(sameTwiceLine(night.sameTwice), "");
+  if (night.oneRunLimitMs !== undefined) lines.push(secondRunLine(night.sentinels ?? []) ?? `No sentinel pair passed the limit of ${night.oneRunLimitMs / 1000} s, so the night has no read of the second run.`, "");
   lines.push("| Baseline config | Headline misses of the reference floor | Inputs |", "|---|---|---|");
   for (const [name, m] of Object.entries(facts.misses)) lines.push(`| \`${name}\` | ${m.misses} | ${m.of} |`);
   const best = Object.entries(state.configs)

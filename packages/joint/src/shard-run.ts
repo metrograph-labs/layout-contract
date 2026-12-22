@@ -1,7 +1,6 @@
 // The run of one shard of the joint benchmark, with a deadline, and the resume of a run (docs/JOINT-BENCH.md, roadmap item L101).
 // A shard writes each pair when the pair ends, so a stop keeps each finished pair. A resume runs only the pairs that a run of the same stamp did not record.
 import { sha256Hex } from "@mark1russell7/rigor-generators";
-import { localImports, MEASURE_ENTRY } from "./carry-sources.ts";
 
 /** The minutes after which a shard of the bench stops at a clean point. The job limit of GitHub is 360 minutes. */
 export const SHARD_DEADLINE_MINUTES = 330;
@@ -153,33 +152,6 @@ export function doneKey(input: string, strategy: string): string {
 export function runStamp(facts: Readonly<Record<string, string>>): string {
   const sorted = Object.keys(facts).sort().map((name) => [name, facts[name]]);
   return sha256Hex(JSON.stringify(sorted)).slice(0, 16);
-}
-
-/** The source folder of a package. `files` gives the names of its files, and `read` gives the text of a file by its name. */
-export interface SourceFolder {
-  readonly files: () => readonly string[];
-  readonly read: (file: string) => string;
-}
-
-/**
- * This function gives the hash of the text of some files. The order of the names and the line ends do not change it.
- * Another name or another text of a file gives another hash.
- */
-export function sourceHash(files: readonly string[], read: (file: string) => string): string {
-  return sha256Hex(JSON.stringify([...files].sort().map((file) => [file, read(file).replaceAll("\r\n", "\n")])));
-}
-
-/**
- * This function gives the facts of a stamp that come from source text.
- * `measure` is the measure code: `runner.ts` and its local imports, the same files that a carry compares. `cover` is `cover.ts`.
- * `contract` is each source file of the contract with no tests. The contract is a workspace package, so its version stays the same between two commits.
- */
-export function stampSources(joint: Pick<SourceFolder, "read">, contract: SourceFolder): { readonly measure: string; readonly cover: string; readonly contract: string } {
-  return {
-    measure: sourceHash(localImports(MEASURE_ENTRY, joint.read), joint.read),
-    cover: sourceHash(["cover.ts"], joint.read),
-    contract: sourceHash(contract.files().filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts")), contract.read),
-  };
 }
 
 /**

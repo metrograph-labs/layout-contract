@@ -5,6 +5,9 @@
 //   run --shards <n> --shard <i> --out <dir> [--slice pr] [--corpus <set>] [--lanes on] [--iterate on] [--cover on] [--pairs <id,id>]   writes <dir>/records-<i>.jsonl
 //   plan --shards <n> [--slice pr] [--corpus <set>] [--lanes on] [--iterate on] [--cover on] [--pairs <id,id>]              prints the planned cost of each shard
 //   Each of run, plan, resume and costs takes --pair-budget <text>: the time budget of each stage of a pair (parsePairBudget). A run with a budget holds its stamp.
+//   sentinels --records <dir> --out <file> --seed <s> [--one-run-over <ms>] [--prior <file>]   writes the plan of the slow stages from the times of an earlier run, and prints the most minutes that it saves.
+//                                                                            It leaves out the pairs of --prior, because the run does not measure them.
+//   run --one-run <file>   A pack or a route over the limit of the plan has one timed run. The sentinel pairs of the plan keep two.
 //   resume --records <dir> --out <dir> [--slice pr] [--corpus <set>] [--cover on] [--pairs <id,id>]   keeps the pairs of an earlier run with the stamp of this code (L101)
 //   carry-probe --out <file> [--shards <n> --shard <i>] [--corpus <set>] [--cover on] [--pairs <id,id>]   writes the fingerprints of the installed engines (L147)
 //   carry --records <dir> --from <dir> --to <dir> --from-commit <sha> --run <id> --out <dir> [--seed <s>] [--corpus <set>] [--cover on] [--pairs <id,id>]
@@ -107,6 +110,14 @@ import {
   plannedCost,
   planShards,
   reportMarkdown,
+  sameTwiceLine,
+  casesOfRecords,
+  ONE_RUN_LIMIT_MS,
+  oneRunPlan,
+  oneRunSaving,
+  readOneRunPlan,
+  secondRunLineOf,
+  secondRunRule,
   ROUTERS,
   runEnv,
   runInput,
@@ -131,8 +142,8 @@ import {
   shardEndCheck,
   shardEndFile,
   runShard,
-  runStamp,
-  stampSources,
+  benchStamp,
+  benchStampLine,
   auditCompare,
   auditSample,
   carryPlan,
@@ -208,15 +219,11 @@ function engineVersions() {
 
 /**
  * This function gives the stamp of this code on this corpus. Records join only with records of the same stamp.
- * It holds the corpus, the version of the space, the versions of the engines, and the source of the measure code, the cover and the contract (`stampSources`).
- * The hash of each input is a second check, in `priorLines` and in the command resume.
+ * It holds the corpus, the version of the space, the code that a pair runs, the engines of the lock file and the pair budget (`benchStamp`).
+ * The hash of each input is a second check, in `priorLines` and in the command resume. Its line in a log has the hash of each part, so a new stamp names its cause (`benchStampLine`).
  */
-function benchStamp() {
-  const version = installedVersion;
-  const folder = (path) => ({ files: () => readdirSync(new URL(path, import.meta.url)), read: (file) => readFileSync(new URL(path + file, import.meta.url), "utf8") });
-  const sources = stampSources(folder("../src/"), folder("../node_modules/@mark1russell7/layout-contract/src/"));
-  return runStamp({ corpus: set, space: BENCH_SPACE_VERSION, packing: version("packing"), highways: version("highways"), ...sources, ...(pairBudget === undefined ? {} : { pairBudget: pairBudget.text }) });
-}
+let runStampResult;
+const stampOfRun = () => (runStampResult ??= benchStamp(fileURLToPath(new URL("../../../", import.meta.url)), { corpus: set, space: BENCH_SPACE_VERSION, pairBudget: pairBudget?.text }));
 
 /** This function gives the lines of a pair file that join this run: the lines of its stamp, for a pair of this run, on an input with the same hash. */
 function joinLines(text, stamp, hashes, wanted) {
@@ -225,10 +232,10 @@ function joinLines(text, stamp, hashes, wanted) {
 }
 
 /** This function gives the pair lines of `--prior` for the rows of a slice. Without the option it gives undefined. */
-function priorLines(rows) {
+async function priorLines(rows) {
   if (args.prior === undefined) return undefined;
   const hashes = new Map(rows.map(({ input, entry }) => [entry.id, input.hash ?? ""]));
-  return joinLines(readFileSync(args.prior, "utf8"), benchStamp(), hashes, new Set(expectedPairs)).lines;
+  return joinLines(readFileSync(args.prior, "utf8"), (await stampOfRun()).stamp, hashes, new Set(expectedPairs)).lines;
 }
 
 /** This function gives the inputs and their manifest entries, in the order of the corpus, for the slice of the arguments. */
@@ -241,7 +248,7 @@ function corpusSlice() {
 }
 
 /** This function gives the shard plan of the slice for the count of the shards of the arguments. Each input has the cost of `plannedCost`: the predicted cost times the margin of its spec. */
-function shardPlan() {
+async function shardPlan() {
   const shards = Number(args.shards ?? 1);
   const rows = corpusSlice();
   // A budget that lets one pair run past the step limit stops the plan, the resume and each shard before a pair runs (L142).
@@ -254,7 +261,7 @@ function shardPlan() {
   const pairs = expectedPairs.length + iterPlanPairs(iterate);
   // A skeleton pair has 1 more pack and 1 route, so it costs one lane pass.
   const passes = lanePasses(lanes) + skeletons.length;
-  const prior = priorLines(rows);
+  const prior = await priorLines(rows);
   // The margins of the pair set of this plan, or of the set with the largest overlap (L143). The note says which set the plan uses.
   const pick = pickMarginSet(MARGIN_SETS, set, expectedPairs);
   const margins = pick?.set;
@@ -427,7 +434,7 @@ if (command === "check") {
   }
   if (failed) process.exit(1);
 } else if (command === "plan") {
-  const { plan, done, rows, note } = shardPlan();
+  const { plan, done, rows, note } = await shardPlan();
   const min = (ms) => (ms / 60000).toFixed(1);
   console.log(note);
   if (args.prior !== undefined) console.log(`${done.size} pairs of ${rows.length * expectedPairs.length} have records. The plan holds only the missing pairs.`);
@@ -451,7 +458,7 @@ if (command === "check") {
   if (!(Number.isFinite(deadlineMinutes) && deadlineMinutes >= 0)) throw new RangeError(`The option --deadline-minutes is a number of 0 or more, not "${args["deadline-minutes"]}".`);
   const env = runEnv();
   const commit = process.env.GITHUB_SHA;
-  const { rows: all, shards, plan, done, prior } = shardPlan();
+  const { rows: all, shards, plan, done, prior } = await shardPlan();
   if (!(Number.isInteger(shard) && shard >= 0 && shard < shards)) throw new RangeError(`The shard is an integer from 0 to ${shards - 1}, not ${shard}.`);
   // The plan gives the inputs of this shard from the least predicted cost to the most.
   const byId = new Map(all.map((row) => [row.entry.id, row]));
@@ -461,7 +468,8 @@ if (command === "check") {
   // The lines have no "records", so fit-cost.mjs does not read them.
   const SLOW_PAIR_MS = 5000;
   const mb = (bytes) => Math.round(bytes / 2 ** 20);
-  const stamp = benchStamp();
+  const { stamp } = await stampOfRun();
+  if (!supervised) console.log(benchStampLine(await stampOfRun()));
   // The end file has the line "started" before the first pair, so a shard that a step limit stops is not silent. A child writes no line.
   const perInput = expectedPairs.length + lanes.length + iterate.length + skeletons.length;
   const planned = rows.reduce((sum, { entry }) => {
@@ -481,6 +489,10 @@ if (command === "check") {
   const progress = supervised ? caseProgress(progressFile) : undefined;
   // A later child leaves out the pairs on the disk. The plan does not read them, so each child has the same shards.
   const finished = supervised ? new Set([...done, ...parsePairLines(readFileSync(pairFile, "utf8"), stamp).lines.map((line) => doneKey(line.input, line.strategy))]) : done;
+  // The plan of the slow stages. Each child of the supervisor reads the same file, because it has the arguments of its parent.
+  const oneRun = args["one-run"] === undefined ? undefined : readOneRunPlan(JSON.parse(readFileSync(args["one-run"], "utf8")));
+  const plainPairs = new Map(expectedPairs.map((pair) => [pair, pair]));
+  if (oneRun !== undefined && !supervised) console.log(`A pack or a route over ${oneRun.limitMs / 1000} s has one timed run. The plan has ${oneRun.sentinels.length} sentinels.`);
   const lines = [];
   let recordCount = 0;
   let skipped = 0;
@@ -494,7 +506,7 @@ if (command === "check") {
     now: () => performance.now(),
     // freeRoutes frees the routes that no lane pair and no iteration pair reads, so a large input fits in the heap (L63).
     runPairs: ({ input, entry }, missing) =>
-      pairRuns(input, entry.cell, { env, corpus: set, lanes, iterate, freeRoutes: true, ...(progress === undefined ? {} : { onStart: (pair, phase) => progress.start(doneKey(input.id, pair), phase) }), ...cover, ...(confirming ? { pairs: CONFIRM_PLAIN_PAIRS } : {}), ...(missing === undefined ? {} : { pairs: missing }), ...(commit === undefined ? {} : { commit }) }),
+      pairRuns(input, entry.cell, { env, corpus: set, lanes, iterate, freeRoutes: true, ...(progress === undefined ? {} : { onStart: (pair, phase) => progress.start(doneKey(input.id, pair), phase) }), ...cover, ...(confirming ? { pairs: CONFIRM_PLAIN_PAIRS } : {}), ...(missing === undefined ? {} : { pairs: missing }), ...(oneRun === undefined ? {} : { secondRun: secondRunRule(oneRun, input.id, plainPairs) }), ...(commit === undefined ? {} : { commit }) }),
     write: (record, line) => {
       appendFileSync(file, JSON.stringify(record) + "\n");
       appendFileSync(pairFile, JSON.stringify(line) + "\n");
@@ -516,13 +528,24 @@ if (command === "check") {
   console.log(end);
   const summary = process.env.GITHUB_STEP_SUMMARY;
   if (summary !== undefined && !supervised) appendFileSync(summary, `${end}\n\n${strategyCostTable(strategyCosts(lines), 10)}\n`);
+} else if (command === "sentinels") {
+  if (args.records === undefined || args.out === undefined || args.seed === undefined) throw new RangeError("The arguments of sentinels are --records <dir> --out <file> --seed <s>.");
+  const earlier = readRecords(args.records);
+  if (earlier.length === 0) throw new RangeError(`${args.records} has no records, so there is no time to choose the sentinels.`);
+  const kept = args.prior === undefined ? new Set() : new Set(parsePairLines(readFileSync(args.prior, "utf8"), (await stampOfRun()).stamp).lines.map((line) => doneKey(line.input, line.strategy)));
+  const records = earlier.filter((r) => !kept.has(doneKey(r.input, r.strategy)));
+  const plan = oneRunPlan(casesOfRecords(records), { limitMs: Number(args["one-run-over"] ?? ONE_RUN_LIMIT_MS), seed: args.seed });
+  writeFileSync(args.out, JSON.stringify(plan, null, 2) + "\n");
+  const saving = oneRunSaving(records, plan);
+  for (const s of plan.sentinels) console.log(`sentinel (${s.reason}, ${s.group}): ${s.key.replaceAll("\n", " ")}`);
+  console.log(`${saving.rows} of ${records.length} records have a stage over ${plan.limitMs / 1000} s. The plan removes ${saving.stages} second runs, at most ${saving.minutes.toFixed(1)} minutes.`);
 } else if (command === "resume") {
   if (args.records === undefined || args.out === undefined) throw new RangeError("The arguments of resume are --records <dir> --out <dir>.");
   mkdirSync(args.out, { recursive: true });
   const rows = corpusSlice();
   const hashes = new Map(rows.map(({ input, entry }) => [entry.id, input.hash ?? ""]));
   const wanted = new Set(expectedPairs);
-  const stamp = benchStamp();
+  const { stamp } = await stampOfRun();
   const names = readdirSync(args.records, { recursive: true }).map(String).sort();
   const byKey = new Map();
   let otherStamp = 0;
@@ -550,7 +573,8 @@ if (command === "check") {
   // A pair line with no whole record is not a finished pair.
   const pairLines = [...seen].map((key) => byKey.get(key));
   writeFileSync(join(args.out, PRIOR_PAIRS_FILE), pairLines.map((line) => JSON.stringify(line) + "\n").join(""));
-  console.log(`Stamp ${stamp}: ${pairLines.length} of ${rows.length * expectedPairs.length} pairs kept. Left out: ${otherStamp} of another stamp, ${outside} of another input or pair, ${broken} cut lines, ${byKey.size - pairLines.length} with no record.`);
+  console.log(benchStampLine(await stampOfRun()));
+  console.log(`${pairLines.length} of ${rows.length * expectedPairs.length} pairs kept. Left out: ${otherStamp} of another stamp, ${outside} of another input or pair, ${broken} cut lines, ${byKey.size - pairLines.length} with no record.`);
 } else if (command === "carry-probe") {
   // The probe of a carry (L147): the fingerprint of each pack entry on each input of the shard, and in shard 0 the fingerprint of each router.
   // The probe job runs one time with the engines of the earlier run, and one time with the engines of this run. The command carry reads the two.
@@ -612,13 +636,14 @@ if (command === "check") {
   // A code bridge takes the code audit of the plan. Its seed comes from the two commits, so --seed does not change it.
   const audit = new Set(plan.audit ?? auditSample(plan.carried.map((r) => doneKey(r.input, r.strategy)), args.seed ?? args.run));
   const kept = plan.carried.filter((r) => !audit.has(doneKey(r.input, r.strategy)));
-  const stamp = benchStamp();
+  const { stamp } = await stampOfRun();
   const chunk = 20000;
   for (let i = 0; i * chunk < kept.length; i += 1) writeFileSync(join(args.out, `prior-${i}.jsonl`), kept.slice(i * chunk, (i + 1) * chunk).map((r) => JSON.stringify(r)).join("\n") + "\n");
   writeFileSync(join(args.out, PRIOR_PAIRS_FILE), kept.map((r) => JSON.stringify({ ...byKey.get(doneKey(r.input, r.strategy)), stamp }) + "\n").join(""));
   writeFileSync(join(args.out, "carry-audit.jsonl"), plan.carried.filter((r) => audit.has(doneKey(r.input, r.strategy))).map((r) => JSON.stringify(r) + "\n").join(""));
   const changedPairs = plan.counts["pack changed"] + plan.counts["router changed"] + plan.counts["options changed"];
   const summary = { fromStamp, stamp, from: from.engines, to: to.engines, records: records.length, carried: plan.carried.length, audit: audit.size, kept: kept.length, again: plan.counts, changedShare: records.length === 0 ? 0 : changedPairs / records.length, codeChanged: changed, ...(plan.code === undefined ? {} : { code: plan.code }) };
+  console.log(benchStampLine(await stampOfRun()));
   writeFileSync(join(args.out, "carry.json"), JSON.stringify(summary, null, 2) + "\n");
   console.log(`Carry from stamp ${fromStamp} to ${stamp}: ${records.length} records, ${plan.carried.length} carried (${audit.size} of them in the audit, so the run measures them again), ${kept.length} kept.`);
   console.log(`Measured again: ${JSON.stringify(plan.counts)}. Changed share: ${(100 * summary.changedShare).toFixed(2)} %.`);
@@ -683,7 +708,7 @@ if (command === "check") {
   console.log(JSON.stringify(marginSet, null, 2));
 } else if (command === "costs") {
   if (args.records === undefined) throw new RangeError("The argument of costs is --records <dir>.");
-  const stamp = benchStamp();
+  const { stamp } = await stampOfRun();
   const names = readdirSync(args.records, { recursive: true }).map(String).filter(isPairFile).sort();
   const lines = names.flatMap((name) => parsePairLines(readFileSync(join(args.records, name), "utf8"), stamp).lines);
   console.log(`${lines.length} finished pairs.\n\n${strategyCostTable(strategyCosts(lines), Number(args.top ?? 20))}`);
@@ -934,7 +959,9 @@ if (command === "check") {
   const report = analyze(records, inputs, options);
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2) + "\n");
-  const markdown = reportMarkdown(report, { rankTop });
+  // A run with a plan of the slow stages also prints the first time of its sentinels against the second time.
+  const second = secondRunLineOf(records);
+  const markdown = reportMarkdown(report, { rankTop }) + (second === undefined ? "" : `\n${second}\n`);
   writeFileSync(join(out, "report.md"), `Corpus: ${set}.\n\n` + markdown);
   // The lane pairs move the floor. The second report removes them, so the misses of the other pairs compare with the runs before L13.
   if (lanePacks.length > 0) {
@@ -971,6 +998,11 @@ if (command === "check") {
   if (open.length > 0 && args["allow-partial"] !== "on") {
     console.error(`${open.length} of ${shardEnds.shards} shards have missing pairs: ${open.map((s) => `${s.shard} (${s.reason})`).join(", ")}. Resume the run, or permit a partial analysis with --allow-partial on.`);
     process.exitCode = 1;
+  }
+  // The check "same twice": the two runs of each pack and each route give the same hash.
+  if (report.sameTwice.differ > 0) {
+    console.error(sameTwiceLine(report.sameTwice));
+    process.exit(1);
   }
 } else {
   console.error("The command is check, smoke, plan, run or analyze.");

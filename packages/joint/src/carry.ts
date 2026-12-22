@@ -296,7 +296,9 @@ export function auditCompare(carried: readonly LayoutRecord[], measured: readonl
     }
     const a = auditForm(record);
     const b = auditForm(other);
-    const fields = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((name) => canonicalJson(a[name] ?? null) !== canonicalJson(b[name] ?? null)).sort();
+    // A record with one timed run makes no claim "same twice", so the field `deterministic` compares only two claims. A `false` always counts.
+    const noClaim = [record, other].some((r) => r.oneRun === true && r.deterministic === null) && record.deterministic !== false && other.deterministic !== false;
+    const fields = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((name) => !(noClaim && name === "deterministic") && canonicalJson(a[name] ?? null) !== canonicalJson(b[name] ?? null)).sort();
     if (fields.length > 0) differing.push({ key, fields });
   }
   const skipped = new Set([...missing, ...unread]);

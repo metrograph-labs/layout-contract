@@ -433,6 +433,11 @@ export function shownRuns(files: readonly JointData[]): JointData[] {
   return [full, ...files.filter((file) => file.short === true && file.run !== full.run && file.date >= full.date)];
 }
 
+/** This function gives the newest run that measured each of its records: not a short run, and not a carry. It gives undefined when each run is one of them. */
+export function lastMeasured(files: readonly JointData[]): JointData | undefined {
+  return latestJoint(files.filter((file) => file.short !== true && file.carry === undefined));
+}
+
 /** The age of the data that the page shows. It has the dates of the oldest pair and of the median pair, and the count of the pairs. */
 export interface ShownAge {
   readonly oldest: string;

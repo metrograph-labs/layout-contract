@@ -76,6 +76,22 @@ The files are in the checkout of the build only. The next weekly run carries fro
 
 The joint bench starts each Monday at 04:14 UTC (L160). The scheduled run is a carry run from the newest run of `data/stamps.json`, with the cover and a pair budget of 5. Give the input `weekly` to a manual run for the same run. The stamps of the measured pages have an age limit of 14 days, and the freshness gate reads this schedule against the limit.
 
+#### The run after a release of an engine
+
+An engine is current when its newest release has a run in 3 days. The weekly run alone does not give that. So the workflow `release-run.yml` reads npm each day, and it starts the same carry run after a release. The probes of the carry leave only the pairs whose output changed, so a release that changes few strategies gives a short run.
+
+The rule is in `src/release-run.ts`, and `scripts/release-run.ts` reads its facts. A run starts when each of these facts is true:
+
+- The newest release of an engine is in the lock file of main. A run measures the engines of the lock file.
+- No data file has the release, and no run ended with success after the release came into the lock file.
+- No full run is active, and no full run started in the last 24 hours. So 4 releases in 2 days give at most 2 runs.
+
+A run that failed also counts for the 24 hours. The next day gives the release a second try. The script prints the state of each engine, and it gives a warning for a release with no run after 3 days. A failed read of npm stops the script.
+
+The home page states the newest run that measured each of its records, next to the age of the data. A carry and a short run do not move that date.
+
+#### The data file of a result
+
 The steps below are for a manual run. The records of a run are CI artifacts, and the repository does not keep them. Thus each result adds one compact file, made from the `report.json` of the run.
 
 1. Download the report of the run: `gh run download <run> -R metrograph-labs/layout-contract -n joint-report -D <dir>`. A later analysis of the records of `<run>` keeps its report as the artifact `joint-report-of-<run>` of the later run.
@@ -135,6 +151,8 @@ The section shows these parts:
 The week view compares the latest record with the newest record of at least `WEEK_DAYS` (7) days before it. A change of the held-out median skill below `FLAT_WEEK` (0.01) in absolute value is a flat week. The page labels it "flat week: a finding to explain". With one record, the page tells that the trend starts with the next night.
 
 Each engine release starts a new epoch, and an epoch is often shorter than a week. So the week view reads across epochs (L52). The index gives a chain of the epochs through `step.from`, newest first, with at most `MAX_CHAIN` (8) epochs. The page reads back along the chain until the line covers a week, or until the chain ends. A failed read of an older epoch gives a shorter line, not a failed section.
+
+The week view also has a line on the coverage of the whole space. It gives the covered cells over all cells of the space, at the two nights. When the skill did not rise, the line gives the cause from the counts (`coverageWeek`). The cause is new engines, no new rows, new covered cells, or more rows of the same cells.
 
 The charts draw this line, with a mark at each engine step. When the two nights of the week are in different epochs, the note gives the move of the skill at each step. It also gives the sum of these moves, and the part of the change inside the epochs. Each step fits the surrogate on new data, so only the part inside the epochs is a change of the sweep.
 

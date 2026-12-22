@@ -343,6 +343,36 @@ export interface RunOptions {
    * The default is `false`. The bench sets it, because the routes of all routers of a large input do not fit in the heap (L63).
    */
   readonly freeRoutes?: boolean;
+  /**
+   * The rule of the second timed run. The default is none, so each pack and each route runs two times.
+   * With a rule, a pack or a route over `limitMs` has no second run. Its record then has `oneRun: true` and `deterministic: null`.
+   */
+  readonly secondRun?: SecondRunRule;
+}
+
+/** The rule of the second timed run of the slow stages of one input (`docs/JOINT-BENCH.md`, "One timed run for a slow stage"). */
+export interface SecondRunRule {
+  /** The limit of the first run of a pack or of a route, in milliseconds. A time equal to the limit is not over it. */
+  readonly limitMs: number;
+  /** The ids of the sentinel pairs of the input. A sentinel keeps its second run over the limit, and its record has the times of the two runs. */
+  readonly sentinels?: ReadonlySet<string>;
+}
+
+/** The time measure of the first runs of a sentinel record: the sum of the pack and of the route. */
+export const FIRST_RUN_MS = "time.first.ms";
+/** The measure of the second runs, see `FIRST_RUN_MS`. */
+export const SECOND_RUN_MS = "time.second.ms";
+
+/** The times of the runs of one stage, in the order of the runs. A stage with one run has no second time. */
+interface StageTimes {
+  readonly first: number;
+  readonly second?: number;
+}
+
+/** This function joins the claims "same twice" of two stages. A difference stays a difference, and a stage with no claim gives no claim. */
+export function joinClaims(a: boolean | null, b: boolean | null): boolean | null {
+  if (a === false || b === false) return false;
+  return a === null || b === null ? null : true;
 }
 
 /**
@@ -428,7 +458,10 @@ interface RouteRun {
   readonly result: Result;
   readonly hash: string;
   readonly ms: number;
-  readonly deterministic: boolean;
+  /** The time of each run. */
+  readonly runs: StageTimes;
+  /** The value is `null` when the route had one run. */
+  readonly deterministic: boolean | null;
   readonly measures: Record<string, number>;
   readonly hard: Record<string, number>;
   /** The time of each step of the route, in milliseconds, by the name of its measure. */
@@ -479,13 +512,26 @@ export function routerOf(entry: RouterEntry): Router {
 /**
  * This function routes one graph with one router and measures the result. `facts` is the function of `routeFacts` of the graph.
  * The result holds the time of each step in `times` (`time.bench.ms`, `time.facts.ms`, `time.measures.ms` and `time.hash.ms`).
+ * After the routes pass `limitMs`, no more routes start. A route with one run gives no claim "same twice".
  */
-function routeOnce(name: RouterEntry, graph: Graph, facts: (result: Result) => PortfolioFacts, fixture: string, repeat: number, now: () => number): RouteRun | RouteMiss {
+function routeOnce(name: RouterEntry, graph: Graph, facts: (result: Result) => PortfolioFacts, fixture: string, repeat: number, now: () => number, limitMs: number): RouteRun | RouteMiss {
   const router = routerOf(name);
   if (graph.nodes.length > (router.maxNodes ?? Infinity)) return { ok: false, reason: `The graph has ${graph.nodes.length} nodes, above the limit ${router.maxNodes} of the router.` };
   try {
+    // `benchRun` gives one time for all its routes, so this wrapper keeps the time of each route in order.
+    const runs: number[] = [];
+    const timed: Router = Object.create(router, {
+      route: {
+        value: (g: Graph): Result => {
+          const start = now();
+          const routed = router.route(g);
+          runs.push(now() - start);
+          return routed;
+        },
+      },
+    }) as Router;
     const t0 = now();
-    const { row, result } = benchRun(router, fixture, graph, repeat);
+    const { row, result } = benchRun(timed, fixture, graph, repeat, limitMs);
     const t1 = now();
     const fact = factMeasures(facts(result));
     const t2 = now();
@@ -498,7 +544,8 @@ function routeOnce(name: RouterEntry, graph: Graph, facts: (result: Result) => P
     const hash = routeHash(result);
     const t4 = now();
     const times = { "time.bench.ms": t1 - t0, "time.facts.ms": t2 - t1, "time.measures.ms": t3 - t2, "time.hash.ms": t4 - t3 };
-    return { ok: true, result, hash, ms: row.ms, deterministic: row.deterministic, measures: finite(measures), hard, times };
+    const stage: StageTimes = { first: runs[0]!, ...(runs[1] === undefined ? {} : { second: runs[1] }) };
+    return { ok: true, result, hash, ms: row.ms, runs: stage, deterministic: runs.length < 2 ? null : row.deterministic, measures: finite(measures), hard, times };
   } catch (e) {
     return { ok: false, reason: `error: ${messageOf(e)}` };
   }
@@ -511,7 +558,8 @@ type PackRun =
       readonly output: PackOutput;
       readonly hash: string;
       readonly ms: number;
-      readonly deterministic: boolean;
+      readonly runs: StageTimes;
+      readonly deterministic: boolean | null;
       readonly measures: Record<string, number>;
       readonly hard: Record<string, number>;
     }
@@ -519,21 +567,29 @@ type PackRun =
 
 /**
  * This function packs one input with one entry two times, for the time and for the rule "same twice".
+ * A first pack over `limitMs` has no second pack, so it gives its own time and no claim.
  * The hard breaks and the measures use `score`, the default is the packed input. A lane pass packs an input with larger margins, and scores the pack on the input of the corpus.
  */
-function packOnce(entry: PackEntry, input: PackInput, cell: Readonly<Record<string, unknown>> | undefined, seed: number, now: () => number, score: PackInput = input): PackRun {
+function packOnce(entry: PackEntry, input: PackInput, cell: Readonly<Record<string, unknown>> | undefined, seed: number, now: () => number, limitMs: number, score: PackInput = input): PackRun {
   const miss = cellMiss(entry, cell);
   if (miss !== undefined) return { ok: false, reason: unsupportedReason(miss) };
   try {
     const t0 = now();
     const output = packEntry(entry, input, seed);
     const t1 = now();
-    const again = packEntry(entry, input, seed);
-    const t2 = now();
+    const first = t1 - t0;
     const hash = packHash(output);
+    let runs: StageTimes = { first };
+    let deterministic: boolean | null = null;
+    if (first <= limitMs) {
+      const t2 = now();
+      const again = packEntry(entry, input, seed);
+      runs = { first, second: now() - t2 };
+      deterministic = packHash(again) === hash;
+    }
     const hard = Object.fromEntries(Object.entries(checkHard(score, output, undefined, { exactContainer: true })).map(([k, v]) => [`pack.${k}`, v]));
     const measures = finite(measure(score, output) as unknown as Record<string, number>);
-    return { ok: true, output, hash, ms: (t1 - t0 + (t2 - t1)) / 2, deterministic: packHash(again) === hash, measures, hard };
+    return { ok: true, output, hash, ms: runs.second === undefined ? first : (first + runs.second) / 2, runs, deterministic, measures, hard };
   } catch (e) {
     // A config entry has no cell check before the pack, so its refusal is a skip, not an error. A registry entry keeps the reason of earlier records.
     if (entry.config !== undefined && e instanceof UnsupportedCell) return { ok: false, reason: unsupportedReason(e) };
@@ -579,6 +635,10 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
   const only = options.pairs === undefined ? undefined : new Set(options.pairs);
   const repeat = options.repeat ?? 2;
   const now = options.now ?? ((): number => performance.now());
+  const limitMs = options.secondRun?.limitMs ?? Infinity;
+  if (!(limitMs > 0)) throw new RangeError(`The limit of the first run is a number above 0, not ${limitMs}.`);
+  /** This function tells if a pair of the input is a sentinel. */
+  const isSentinel = (pair: string): boolean => options.secondRun?.sentinels?.has(pair) ?? false;
   const seed = input.seed ?? 0;
   const packInput = packInputOf(input);
   // Only the entries of `readsLinks` get the links. Their pack input is made once, and the measures and the hard rules read `packInput`.
@@ -623,10 +683,11 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
     }
     return group;
   };
-  const routeOf = (g: PackGroup, name: string): RouteRun | RouteMiss => {
+  /** This function gives the route of a group. A sentinel needs two runs, so it routes again when the route of an earlier pair had one run. */
+  const routeOf = (g: PackGroup, name: string, sentinel = false): RouteRun | RouteMiss => {
     let r = g.routes.get(name);
-    if (r === undefined) {
-      r = routeOnce(entryOf(name), g.graph, g.check, g.packed.input.id, repeat, now);
+    if (r === undefined || (sentinel && r.ok && r.deterministic === null)) {
+      r = routeOnce(entryOf(name), g.graph, g.check, g.packed.input.id, repeat, now, sentinel ? Infinity : limitMs);
       g.routes.set(name, r);
     }
     return r;
@@ -665,7 +726,7 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
     route: RouteRun | FreedRoute,
     packMs: number,
     totalMs: number,
-    deterministic: boolean,
+    deterministic: boolean | null,
     id?: string,
     extra?: Readonly<Record<string, unknown>>,
     more: Readonly<Record<string, number>> = {},
@@ -689,9 +750,17 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
       measures,
       hard: { ...run.hard, ...route.hard },
       deterministic,
+      ...(deterministic === null ? { oneRun: true } : {}),
       ms: totalMs,
       outputHash: jointHash(run.hash, route.hash),
     });
+  };
+
+  /** This function gives the times of the two runs of a sentinel pair with a stage over the limit. Each other pair gives none. */
+  const sentinelTimes = (pair: string, pack: StageTimes, route: StageTimes): Readonly<Record<string, number>> => {
+    if (!isSentinel(pair) || pack.second === undefined || route.second === undefined) return {};
+    if (pack.first <= limitMs && route.first <= limitMs) return {};
+    return { [FIRST_RUN_MS]: pack.first + route.first, [SECOND_RUN_MS]: pack.second + route.second };
   };
 
   for (const entry of packs) {
@@ -703,7 +772,8 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
     const mine = chosen.filter((router) => !options.tags?.has(pairId(entry.id, router)));
     if (mine.length === 0) continue;
     options.onStart?.(pairId(entry.id, mine[0]!), "pack");
-    const run = packOnce(entry, inputFor(entry), cell, seed, now, packInput);
+    const kept = mine.some((router) => isSentinel(pairId(entry.id, router)));
+    const run = packOnce(entry, inputFor(entry), cell, seed, now, kept ? Infinity : limitMs, packInput);
     packRuns.set(entry.id, run);
     if (!run.ok) {
       for (const router of mine) yield { record: skippedRecord(entry, router, run.reason) };
@@ -712,17 +782,18 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
     const g = groupOf(run, entry.id);
     for (const router of mine) {
       options.onStart?.(pairId(entry.id, router), "route");
+      const pair = pairId(entry.id, router);
       const freed = g.freed.get(router);
-      if (freed !== undefined) {
-        yield { record: recordOf(entry, router, run, g, freed, run.ms, run.ms + freed.ms, run.deterministic && freed.deterministic), packed: g.packed, pack: run.output };
+      if (freed !== undefined && !(isSentinel(pair) && freed.deterministic === null)) {
+        yield { record: recordOf(entry, router, run, g, freed, run.ms, run.ms + freed.ms, joinClaims(run.deterministic, freed.deterministic), undefined, undefined, sentinelTimes(pair, run.runs, freed.runs)), packed: g.packed, pack: run.output };
         continue;
       }
-      const route = routeOf(g, router);
+      const route = routeOf(g, router, isSentinel(pair));
       if (!route.ok) {
         yield { record: skippedRecord(entry, router, route.reason), packed: g.packed, pack: run.output };
         continue;
       }
-      yield { record: recordOf(entry, router, run, g, route, run.ms, run.ms + route.ms, run.deterministic && route.deterministic), packed: g.packed, pack: run.output, result: route.result };
+      yield { record: recordOf(entry, router, run, g, route, run.ms, run.ms + route.ms, joinClaims(run.deterministic, route.deterministic), undefined, undefined, sentinelTimes(pair, run.runs, route.runs)), packed: g.packed, pack: run.output, result: route.result };
       if (free && !keep.has(router)) {
         const { result, ...facts } = route;
         g.freed.set(router, { ...facts, count: result.routes.length, joint: jointFor(g, route) });
@@ -744,7 +815,7 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
     const extra = { lanes: { variant: lane.variant.name, mode: lane.variant.mode, passes: lane.variant.passes, base: pairId(lane.pack, lane.router), ...laneOpts } };
     // A generator cannot yield in a closure, so each skip of a lane pair yields its record here.
     const skip = (reason: string): PairRun => ({ record: skippedRecord(entry, lane.router, reason, lane.id, extra) });
-    let run = packRuns.get(lane.pack) ?? packOnce(entry, inputFor(entry), cell, seed, now, packInput);
+    let run = packRuns.get(lane.pack) ?? packOnce(entry, inputFor(entry), cell, seed, now, limitMs, packInput);
     packRuns.set(lane.pack, run);
     if (!run.ok) {
       yield skip(run.reason);
@@ -777,13 +848,13 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
       }
       boxes = laneMargins(boxes, run.output.placements, lanes, gap, lane.variant.mode, laneOpts);
       const next = packInputOf({ ...input, boxes }, { links: readsLinks(entry) });
-      run = packOnce(entry, next, cell, seed, now, packInput);
+      run = packOnce(entry, next, cell, seed, now, limitMs, packInput);
       if (!run.ok) {
         failed = run.reason;
         break;
       }
       packMs += run.ms;
-      deterministic &&= run.deterministic;
+      deterministic = joinClaims(deterministic, run.deterministic);
       g = groupOf(run, lane.id);
       if (pass < lane.variant.passes) {
         routes = plainOf(g, lane.router);
@@ -799,7 +870,7 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
           break;
         }
         totalMs += run.ms + route.ms;
-        deterministic &&= route.deterministic;
+        deterministic = joinClaims(deterministic, route.deterministic);
         final = route;
       }
     }
@@ -838,7 +909,7 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
   };
   /** This function packs and routes one round with the boxes of `boxes`, after the round `prev`. It gives the round, or the reason of a failure. */
   const roundOf = (entry: PackEntry, router: string, boxes: readonly LayoutBox[], prev: Totals, laneMs: number, best: (r: LayoutRecord) => number): IterRound | string => {
-    const run = packOnce(entry, packInputOf({ ...input, boxes }, { links: readsLinks(entry) }), cell, seed, now, packInput);
+    const run = packOnce(entry, packInputOf({ ...input, boxes }, { links: readsLinks(entry) }), cell, seed, now, limitMs, packInput);
     if (!run.ok) return run.reason;
     const g = groupOf(run, `${ITER_PREFIX_ID}${LANE_SEPARATOR}${entry.id}`);
     const route = routeOf(g, router);
@@ -847,14 +918,14 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
       packMs: prev.packMs + run.ms,
       totalMs: prev.totalMs + run.ms + route.ms,
       laneMs: prev.laneMs + laneMs,
-      deterministic: prev.deterministic && run.deterministic && route.deterministic,
+      deterministic: joinClaims(joinClaims(prev.deterministic, run.deterministic), route.deterministic),
     };
     const score = recordOf(entry, router, run, g, route, totals.packMs, totals.totalMs, totals.deterministic);
     return { run, g, route, boxes, score, best: best(score), totals };
   };
   /** This function starts the chain of a pack entry and a router: the base pair, then round 1 with the margins of `lanes-sides`. */
   const startChain = (entry: PackEntry, router: string): IterChain | { readonly ok: false; readonly reason: string } => {
-    const run = packRuns.get(entry.id) ?? packOnce(entry, inputFor(entry), cell, seed, now, packInput);
+    const run = packRuns.get(entry.id) ?? packOnce(entry, inputFor(entry), cell, seed, now, limitMs, packInput);
     packRuns.set(entry.id, run);
     if (!run.ok) return { ok: false, reason: run.reason };
     const g = groupOf(run, entry.id);
@@ -940,7 +1011,7 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
     const entry = packs.find((p) => p.id === pair.pack) ?? PACK_ENTRIES.find((p) => p.id === pair.pack);
     if (entry === undefined) throw new RangeError(`There is no pack entry "${pair.pack}" for the skeleton pair "${pair.id}".`);
     const extra = { skeleton: { base: pairId(pair.pack, pair.router), ...runLane } };
-    const base = packRuns.get(pair.pack) ?? packOnce(entry, inputFor(entry), cell, seed, now, packInput);
+    const base = packRuns.get(pair.pack) ?? packOnce(entry, inputFor(entry), cell, seed, now, limitMs, packInput);
     packRuns.set(pair.pack, base);
     if (!base.ok) {
       yield { record: skippedRecord(entry, pair.router, base.reason, pair.id, extra) };
@@ -955,7 +1026,7 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
     const own = inputFor(entry);
     // The score reads `packInput`, so the corridors are not a part of the measures and of the hard rules.
     const around = skeleton.rects.length === 0 ? own : { ...own, obstacles: [...(own.obstacles ?? []), ...corridorObstacles(skeleton)] };
-    const run = packOnce(entry, around, cell, seed, now, packInput);
+    const run = packOnce(entry, around, cell, seed, now, limitMs, packInput);
     if (!run.ok) {
       yield { record: skippedRecord(entry, pair.router, run.reason, pair.id, extra) };
       continue;
@@ -983,7 +1054,7 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
       "lanes.max": maxLanes(lanes),
       "time.lanes.ms": sketchMs,
     };
-    const deterministic = base.deterministic && run.deterministic && route.deterministic;
+    const deterministic = joinClaims(base.deterministic, joinClaims(run.deterministic, route.deterministic));
     yield { record: recordOf(entry, pair.router, run, g, route, base.ms + run.ms, base.ms + run.ms + route.ms, deterministic, pair.id, extra, more), packed: g.packed, pack: run.output, result: route.result };
   }
 }
@@ -1024,7 +1095,7 @@ interface Totals {
   readonly packMs: number;
   readonly totalMs: number;
   readonly laneMs: number;
-  readonly deterministic: boolean;
+  readonly deterministic: boolean | null;
 }
 
 /** One round of an iteration pair: the pack, the routes and the record of the scores. */

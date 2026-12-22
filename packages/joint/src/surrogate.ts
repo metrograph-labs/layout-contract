@@ -569,7 +569,7 @@ export function surrogateMarkdown(result: Surrogate, worst = 10): string {
     "",
     `The penalty λ = ${result.lambda}. The held-out R² is ${f(result.r2)}, and the held-out RMSE is ${f(result.rmse)}.${result.lambdaAtEdge ? " λ is at an edge of the list, so a value out of the list can give a smaller error." : ""}`,
     "",
-    `Space coverage: ${c.covered} of the ${c.withRows} cells with rows (${(100 * c.share).toFixed(1)}%). ${c.eligible} cells have ${c.minRows} rows or more. The space has ${c.total} cells, and ${c.empty} have no rows.`,
+    `Space coverage: ${c.covered} of the ${c.withRows} cells with rows (${(100 * c.share).toFixed(1)}%). ${c.eligible} cells have ${c.minRows} rows or more. The space has ${c.total} cells, and ${c.empty} have no rows. Thus the covered cells are ${c.total > 0 ? ((100 * c.covered) / c.total).toFixed(1) : "0.0"}% of the whole space.`,
     "",
     `A covered cell has ${c.minRows} rows or more and a held-out RMSE of at most ${c.floorRatio} times its floor (at least ${c.minFloor}). The median ratio of RMSE to floor is ${f(c.medianRatio)}.`,
     "",
@@ -644,6 +644,8 @@ export interface SurrogateTrendRecord {
   readonly covered: number;
   readonly share: number;
   readonly withRows: number;
+  /** The count of all cells of the space, with the cells that have no rows. `covered` over `total` is the coverage of the whole space. */
+  readonly total: number;
   readonly eligible: number;
   readonly lambda: number;
   readonly lambdaAtEdge: boolean;
@@ -677,6 +679,7 @@ export function surrogateTrendRecord(result: Surrogate, meta: SurrogateTrendMeta
     covered: c.covered,
     share: c.share,
     withRows: c.withRows,
+    total: c.total,
     eligible: c.eligible,
     lambda: result.lambda,
     lambdaAtEdge: result.lambdaAtEdge,

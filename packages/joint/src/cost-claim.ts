@@ -17,17 +17,6 @@ export const COST_CAP_NOTE = "The cap of the width is provisional, and it was ch
 /** The count of the runners of a round of the sweep. */
 export const SWEEP_LANES = 3;
 
-/**
- * The real wall minutes of the rounds of the nights before the night record had a wall. Each value is the first start to the last end of the jobs of the round.
- * The nights leave the history after 5 nights of the model, and this table then has no effect.
- */
-export const PAST_ROUND_WALLS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
-  // Run 41573500756.
-  "2026-11-03": { "1": 179, "2": 6 },
-  // Run 41962938304.
-  "2026-11-05": { "1": 31, "2": 17 },
-};
-
 /** One shard of a night, as the night record keeps it. */
 export interface CostShard {
   readonly round: number;
@@ -131,9 +120,9 @@ export function costBand(ratios: readonly number[]): CostBand | null {
 
 /**
  * This function gives the history of the night `date`: only nights before it, and only shards of the model `model`.
- * A stopped shard counts with the planned minutes of the units that it ran. A wall comes from the night record, or from `PAST_ROUND_WALLS`.
+ * A stopped shard counts with the planned minutes of the units that it ran. A night with no wall in its record gives no ratio for the wall band.
  */
-export function costHistory(nights: readonly CostNight[], model: string, date: string, walls: Readonly<Record<string, Readonly<Record<string, number>>>> = PAST_ROUND_WALLS): CostHistory {
+export function costHistory(nights: readonly CostNight[], model: string, date: string): CostHistory {
   const prior = nights
     .filter((n) => n.date < date && n.shards.some((s) => s.costModel === model))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
@@ -153,7 +142,7 @@ export function costHistory(nights: readonly CostNight[], model: string, date: s
       const real = inRound.reduce((sum, s) => sum + s.real, 0);
       if (!(planned > 0)) continue;
       if (real > 0) roundRatios.push(real / planned);
-      const wall = night.wall?.rounds[String(round)] ?? walls[night.date]?.[String(round)];
+      const wall = night.wall?.rounds[String(round)];
       if (wall !== undefined && wall > 0) wallRatios.push(wall / plannedWall(Math.max(...inRound.map((s) => s.planned)), planned));
     }
   }
