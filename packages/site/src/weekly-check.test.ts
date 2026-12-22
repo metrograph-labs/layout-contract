@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { DataStamps } from "@mark1russell7/site-pages";
 import { describe, expect, it } from "vitest";
 import { IMPORT_DAYS, type JointJob, type JointRun, readJobs, readRuns, SCHEDULE_DAYS, weeklyFindings, weeklyIds, weeklyLines } from "./weekly-check.ts";
@@ -153,5 +154,19 @@ describe("readJobs", () => {
   it("gives a problem for a bad response", () => {
     expect(readJobs(null)).toBe("The jobs response has no list jobs.");
     expect(readJobs({ jobs: [{ name: "x" }] })).toBe("The job 0 of the response has no name or no status.");
+  });
+});
+
+describe("the workflow of the check", () => {
+  const read = (name: string): string => readFileSync(new URL(`../../../.github/workflows/${name}`, import.meta.url), "utf8");
+
+  it("starts when a run of the joint bench ends on main, and each day", () => {
+    const text = read("weekly-check.yml");
+    const name = /^name: (.+)$/m.exec(read("joint-bench.yml"))?.[1];
+    expect(name).toBe("Joint bench");
+    expect(text).toContain(`workflows: [${name}]`);
+    expect(text).toMatch(/types: \[completed\]/);
+    expect(text).toMatch(/schedule:[\s\S]*cron: "\d+ \d+ \* \* \*"/);
+    expect(text).toContain("node scripts/weekly-check.ts check data/stamps.json");
   });
 });
