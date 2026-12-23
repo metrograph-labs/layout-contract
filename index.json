@@ -988,17 +988,17 @@
   },
   "joint-v2_packing-0.20.0_highways-0.20.0_space-bench-3": {
    "corpus": "joint-v2",
-   "nights": 19,
-   "last": "2026-12-22",
-   "missing": 142,
+   "nights": 20,
+   "last": "2026-12-23",
+   "missing": 0,
    "differ": 0,
-   "configs": 1099,
+   "configs": 1143,
    "counts": {
     "baseline": 3,
     "screened": 0,
-    "alive": 165,
-    "dropped": 612,
-    "halved": 319,
+    "alive": 171,
+    "dropped": 638,
+    "halved": 331,
     "design": 0
    },
    "step": {
@@ -1084,39 +1084,39 @@
     }
    },
    "cost": {
-    "date": "2026-12-22",
+    "date": "2026-12-23",
     "jobMinutes": {
-     "planned": 201.05214020535306,
-     "lo": 173.19269645277066,
-     "hi": 730.149130025325,
-     "real": 613.4158610577,
+     "planned": 479.9543695967682,
+     "lo": 413.4479312672383,
+     "hi": 1743.0218104368287,
+     "real": 772.6156213673667,
      "side": "hit",
      "brier": 0.03999999999999998
     },
     "jobMinutesStatus": "scored",
     "wall": {
-     "planned": 67.01738006845102,
-     "lo": 62.8138215944247,
-     "hi": 301.59347092128036,
-     "real": 223.18333333333334,
+     "planned": 159.9847898655894,
+     "lo": 149.949998614903,
+     "hi": 719.9679847360825,
+     "real": 287.7833333333333,
      "side": "hit",
      "brier": 0.03999999999999998
     },
     "wallStatus": "scored",
     "shards": {
-     "lo": 0.861346658001191,
-     "hi": 8.71551632647381,
-     "width": 10.118476974994845,
+     "lo": 0.8839286568808311,
+     "hi": 17.59180739429236,
+     "width": 19.901840784718487,
      "overCap": true,
-     "shards": 14,
-     "hits": 10,
-     "low": 0,
-     "high": 4,
-     "stopped": 4,
-     "brier": 0.21142857142857147
+     "shards": 39,
+     "hits": 24,
+     "low": 15,
+     "high": 0,
+     "stopped": 0,
+     "brier": 0.27076923076923093
     },
     "widthCap": 5,
-    "budget": "The memory gate does not run after this night, because it runs only on a Sunday (UTC). Thus the budget holds no time for it.",
+    "budget": null,
     "thin": false
    }
   }
