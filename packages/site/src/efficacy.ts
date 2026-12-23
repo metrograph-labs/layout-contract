@@ -2,7 +2,7 @@
 // The sweep writes the file `efficacy.json` each night on the branch `sweep-data`, so the page reads it at runtime.
 import { type EfficacyFit, type EfficacyFront, type EfficacyInterval, type EfficacyMap, type EfficacyReference, type EfficacyVersus, readEfficacyMap } from "@layout-contract/joint/browser";
 import { type Fetch, SWEEP_RAW } from "./sweep.ts";
-import { esc, f3, pct } from "./ui.ts";
+import { esc, f3, longSelect, onLongSelect, pct } from "./ui.ts";
 
 const BRANCH = "https://github.com/metrograph-labs/layout-contract/blob/sweep-data";
 /** The time limit of each read, in milliseconds. */
@@ -280,7 +280,7 @@ export function efficacyHtml(state: EfficacyState, width: number = START_WIDTH):
   const old = map.epoch === latest ? "" : `<p class="week-note flat" role="status"><span class="badge warn">Older engines</span> The newest epoch <code>${esc(latest)}</code> has no map yet. This map is of the epoch before it.</p>`;
   const all = map.fronts.find((f) => f.kind === "all" && !f.objectives.includes("stability"));
   const others = map.fronts.filter((f) => f !== all);
-  const options = map.fits.map((f, i) => `<option value="${i}"${i === firstFit(map) ? " selected" : ""}>${esc(`${f.measure} of ${nameOf(map, f.config)}`)}</option>`).join("");
+  const fitNames = map.fits.map((f) => `${f.measure} of ${nameOf(map, f.config)}`);
   const fit = map.fits[firstFit(map)];
   return `
     <p class="dataline">Data of <a href="${mapFileUrl(map.epoch)}"><code>efficacy.json</code></a>, night ${esc(map.night)} · epoch <code>${esc(map.epoch)}</code> · ${map.configs} configs on ${map.inputs} inputs of ${map.specs} specs · ${map.tests} tests</p>
@@ -318,7 +318,7 @@ export function efficacyHtml(state: EfficacyState, width: number = START_WIDTH):
       fit === undefined
         ? ""
         : `<details class="more"><summary>What each feature changes: the fits</summary>
-      <p><label>Fit <select data-efficacy-fit>${options}</select></label></p>
+      ${longSelect("Fit", "data-efficacy-fit", fitNames, firstFit(map))}
       <p class="hint" data-efficacy-note aria-live="polite">${fitNote(fit)}</p>
       <div class="trend-plot" data-efficacy="effect">${effectChart(map, fit, width)}</div>
       <p class="hint">Each row is the mean difference of one feature value from the mean of the config. These 95 % intervals have no correction for many tests, so a blue row is a description, not a result.</p>
@@ -352,8 +352,8 @@ export async function renderEfficacy(root: HTMLElement, get: Fetch, epochs: Prom
       box.innerHTML = draw(box, width);
     }
   };
-  root.querySelector<HTMLSelectElement>("[data-efficacy-fit]")?.addEventListener("change", (event) => {
-    fit = map.fits[Number((event.currentTarget as HTMLSelectElement).value)];
+  onLongSelect(root.querySelector("[data-efficacy-fit]"), (index) => {
+    fit = map.fits[index];
     const note = root.querySelector<HTMLElement>("[data-efficacy-note]");
     if (note !== null && fit !== undefined) note.textContent = fitNote(fit);
     fitWidth(true);

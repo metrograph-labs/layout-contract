@@ -2473,27 +2473,27 @@ export declare function withOrbits(input: LayoutInput, orbit: Margin): LayoutInp
 export declare function writeStrategyCatalog(source: StrategyCatalogSource, version: string): string;
 
 ### build/measures.chunk.d.ts#BoxAnchor
-interface BoxAnchor {
+export interface BoxAnchor {
   readonly side: Side;
   readonly at?: number;
   readonly offset?: number;
 }
 
 ### build/measures.chunk.d.ts#ClaimBreak
-interface ClaimBreak {
+export interface ClaimBreak {
   readonly claim: string;
   readonly detail: string;
   readonly inputs: readonly string[];
 }
 
 ### build/measures.chunk.d.ts#CorpusEntry
-interface CorpusEntry {
+export interface CorpusEntry {
   readonly id: string;
   readonly hash: string;
 }
 
 ### build/measures.chunk.d.ts#CorpusSplit
-interface CorpusSplit {
+export interface CorpusSplit {
   readonly schema: typeof SPLIT_SCHEMA;
   readonly corpus: string;
   readonly corpusHash: string;
@@ -2503,13 +2503,13 @@ interface CorpusSplit {
 }
 
 ### build/measures.chunk.d.ts#DEFAULT_FAMILY_BY
-declare const DEFAULT_FAMILY_BY: FamilyBy;
+export declare const DEFAULT_FAMILY_BY: FamilyBy;
 
 ### build/measures.chunk.d.ts#DEFAULT_SHAPES
-declare const DEFAULT_SHAPES: readonly ShapeKind[];
+export declare const DEFAULT_SHAPES: readonly ShapeKind[];
 
 ### build/measures.chunk.d.ts#DeclaredClaim
-interface DeclaredClaim {
+export interface DeclaredClaim {
   readonly minCount: number;
   readonly thin: readonly string[];
   readonly counts: Readonly<Record<string, number>>;
@@ -2518,36 +2518,36 @@ interface DeclaredClaim {
 }
 
 ### build/measures.chunk.d.ts#Declares
-type Declares<I> = (input: I) => readonly string[];
+export type Declares<I> = (input: I) => readonly string[];
 
 ### build/measures.chunk.d.ts#Direction
-type Direction = "lower" | "higher";
+export type Direction = "lower" | "higher";
 
 ### build/measures.chunk.d.ts#FAMILY_ANY_KIND
-declare const FAMILY_ANY_KIND = "*";
+export declare const FAMILY_ANY_KIND = "*";
 
 ### build/measures.chunk.d.ts#FamilyBy
-type FamilyBy = readonly string[] | {
+export type FamilyBy = readonly string[] | {
   readonly [kind: string]: readonly string[];
 };
 
 ### build/measures.chunk.d.ts#FamilyCell
-type FamilyCell = Readonly<Record<string, unknown>>;
+export type FamilyCell = Readonly<Record<string, unknown>>;
 
 ### build/measures.chunk.d.ts#Item
-type Item = LayoutBox;
+export type Item = LayoutBox;
 
 ### build/measures.chunk.d.ts#JOINT_MEASURES
-declare const JOINT_MEASURES: readonly MeasureSpec<JointMeasureId>[];
+export declare const JOINT_MEASURES: readonly MeasureSpec<JointMeasureId>[];
 
 ### build/measures.chunk.d.ts#JOINT_MOVED_MIN
-declare const JOINT_MOVED_MIN = .01;
+export declare const JOINT_MOVED_MIN = .01;
 
 ### build/measures.chunk.d.ts#JointMeasureId
-type JointMeasureId = "joint.fill" | "joint.aspectError" | "joint.spill" | "joint.straight.crossings" | "joint.straight.length" | "joint.stability.mean" | "joint.stability.moved" | "joint.proxy.rank" | "joint.route.length" | "joint.ms";
+export type JointMeasureId = "joint.fill" | "joint.aspectError" | "joint.spill" | "joint.straight.crossings" | "joint.straight.length" | "joint.stability.mean" | "joint.stability.moved" | "joint.proxy.rank" | "joint.route.length" | "joint.ms";
 
 ### build/measures.chunk.d.ts#LayoutBox
-interface LayoutBox {
+export interface LayoutBox {
   readonly id: string;
   readonly w: number;
   readonly h: number;
@@ -2569,7 +2569,7 @@ interface LayoutBox {
 }
 
 ### build/measures.chunk.d.ts#LayoutCell
-interface LayoutCell {
+export interface LayoutCell {
   readonly containerSize?: "fixed" | "freeHeight" | "freeWidth" | "freeAspect" | "freeArea";
   readonly containerShape?: "rect" | "convex" | "polygon" | "circle" | "ellipse" | "holes";
   readonly obstacles?: "none" | "center" | "scattered" | "wall" | "corridors" | "touching" | "edge";
@@ -2584,7 +2584,7 @@ interface LayoutCell {
 }
 
 ### build/measures.chunk.d.ts#LayoutContainer
-interface LayoutContainer {
+export interface LayoutContainer {
   readonly w?: number;
   readonly h?: number;
   readonly fixed: "size" | "width" | "height" | "none";
@@ -2595,7 +2595,7 @@ interface LayoutContainer {
 }
 
 ### build/measures.chunk.d.ts#LayoutEdge
-interface LayoutEdge {
+export interface LayoutEdge {
   readonly id: string;
   readonly source: string;
   readonly target: string;
@@ -2605,7 +2605,7 @@ interface LayoutEdge {
 }
 
 ### build/measures.chunk.d.ts#LayoutGenerator
-interface LayoutGenerator {
+export interface LayoutGenerator {
   readonly name: string;
   readonly version: number;
   readonly params: Readonly<Record<string, unknown>>;
@@ -2613,7 +2613,7 @@ interface LayoutGenerator {
 }
 
 ### build/measures.chunk.d.ts#LayoutInput
-interface LayoutInput {
+export interface LayoutInput {
   readonly schema: "layout-input/1";
   readonly id: string;
   readonly set?: string;
@@ -2637,7 +2637,7 @@ interface LayoutInput {
 }
 
 ### build/measures.chunk.d.ts#MeasureSpec
-interface MeasureSpec<Id extends string = string> {
+export interface MeasureSpec<Id extends string = string> {
   readonly id: Id;
   readonly unit: string;
   readonly direction: Direction;
@@ -2655,7 +2655,7 @@ interface MeasureSpec<Id extends string = string> {
 }
 
 ### build/measures.chunk.d.ts#Obstacle
-interface Obstacle {
+export interface Obstacle {
   readonly id: string;
   readonly region: Region;
   readonly move?: {
@@ -2664,7 +2664,7 @@ interface Obstacle {
 }
 
 ### build/measures.chunk.d.ts#PackInput
-interface PackInput {
+export interface PackInput {
   readonly container: LayoutContainer;
   readonly items: readonly Item[];
   readonly obstacles?: readonly Obstacle[];
@@ -2674,19 +2674,19 @@ interface PackInput {
 }
 
 ### build/measures.chunk.d.ts#PackInputOptions
-interface PackInputOptions {
+export interface PackInputOptions {
   readonly links?: boolean;
 }
 
 ### build/measures.chunk.d.ts#PackLink
-interface PackLink {
+export interface PackLink {
   readonly a: number;
   readonly b: number;
   readonly weight?: number;
 }
 
 ### build/measures.chunk.d.ts#PairGap
-interface PairGap {
+export interface PairGap {
   readonly a: string;
   readonly b: string;
   readonly gap: number;
@@ -2694,7 +2694,7 @@ interface PairGap {
 }
 
 ### build/measures.chunk.d.ts#Port
-interface Port {
+export interface Port {
   readonly id: string;
   readonly side?: Side;
   readonly x?: number;
@@ -2703,7 +2703,7 @@ interface Port {
 }
 
 ### build/measures.chunk.d.ts#Resize
-interface Resize {
+export interface Resize {
   readonly minW?: number;
   readonly maxW?: number;
   readonly minH?: number;
@@ -2713,30 +2713,30 @@ interface Resize {
 }
 
 ### build/measures.chunk.d.ts#RuleLevel
-type RuleLevel = "exact" | "safe" | "none";
+export type RuleLevel = "exact" | "safe" | "none";
 
 ### build/measures.chunk.d.ts#SHAPE_KINDS
-declare const SHAPE_KINDS: readonly ShapeKindSpec[];
+export declare const SHAPE_KINDS: readonly ShapeKindSpec[];
 
 ### build/measures.chunk.d.ts#SHAPE_KIND_IDS
-declare const SHAPE_KIND_IDS: readonly ShapeKind[];
+export declare const SHAPE_KIND_IDS: readonly ShapeKind[];
 
 ### build/measures.chunk.d.ts#SPLIT_SCHEMA
-declare const SPLIT_SCHEMA = "corpus-split/1";
+export declare const SPLIT_SCHEMA = "corpus-split/1";
 
 ### build/measures.chunk.d.ts#ShapeBound
-interface ShapeBound {
+export interface ShapeBound {
   readonly shapes: readonly ShapeKind[];
   readonly side: "upper" | "lower";
 }
 
 ### build/measures.chunk.d.ts#ShapeCheck
-interface ShapeCheck {
+export interface ShapeCheck {
   readonly level?: "exact" | "safe" | "bound";
 }
 
 ### build/measures.chunk.d.ts#ShapeGeometry
-interface ShapeGeometry {
+export interface ShapeGeometry {
   readonly bounds: boolean;
   readonly area: boolean;
   readonly contains: boolean;
@@ -2744,13 +2744,13 @@ interface ShapeGeometry {
 }
 
 ### build/measures.chunk.d.ts#ShapeInput
-type ShapeInput = Pick<LayoutInput, "id" | "boxes"> & Partial<Pick<LayoutInput, "obstacles" | "container">>;
+export type ShapeInput = Pick<LayoutInput, "id" | "boxes"> & Partial<Pick<LayoutInput, "obstacles" | "container">>;
 
 ### build/measures.chunk.d.ts#ShapeKind
-type ShapeKind = "rect" | "polygon" | "circle" | "free";
+export type ShapeKind = "rect" | "polygon" | "circle" | "free";
 
 ### build/measures.chunk.d.ts#ShapeKindSpec
-interface ShapeKindSpec {
+export interface ShapeKindSpec {
   readonly id: ShapeKind;
   readonly fields: readonly string[];
   readonly regions: readonly Region["kind"][];
@@ -2758,17 +2758,17 @@ interface ShapeKindSpec {
 }
 
 ### build/measures.chunk.d.ts#ShapeLevel
-type ShapeLevel = RuleLevel | "bound";
+export type ShapeLevel = RuleLevel | "bound";
 
 ### build/measures.chunk.d.ts#ShapeLimit
-interface ShapeLimit {
+export interface ShapeLimit {
   readonly reads: "neighbours" | "container";
   readonly because: string;
   readonly until: string;
 }
 
 ### build/measures.chunk.d.ts#ShapeSupport
-interface ShapeSupport<Id extends string = string> {
+export interface ShapeSupport<Id extends string = string> {
   readonly id: Id;
   readonly shapes?: readonly ShapeKind[];
   readonly safe?: readonly ShapeKind[];
@@ -2777,7 +2777,7 @@ interface ShapeSupport<Id extends string = string> {
 }
 
 ### build/measures.chunk.d.ts#SplitCorpus
-interface SplitCorpus {
+export interface SplitCorpus {
   readonly corpus: string;
   readonly specs: readonly {
     readonly seeds: readonly number[];
@@ -2786,94 +2786,94 @@ interface SplitCorpus {
 }
 
 ### build/measures.chunk.d.ts#SplitFold
-interface SplitFold {
+export interface SplitFold {
   readonly train: readonly number[];
   readonly heldOut: readonly number[];
 }
 
 ### build/measures.chunk.d.ts#Verdict
-type Verdict = "better" | "worse" | "tie";
+export type Verdict = "better" | "worse" | "tie";
 
 ### build/measures.chunk.d.ts#boxArea
-declare function boxArea(box: LayoutBox): number | undefined;
+export declare function boxArea(box: LayoutBox): number | undefined;
 
 ### build/measures.chunk.d.ts#canonicalInput
-declare function canonicalInput<T extends LayoutInput>(input: T): T;
+export declare function canonicalInput<T extends LayoutInput>(input: T): T;
 
 ### build/measures.chunk.d.ts#checkDeclared
-declare function checkDeclared<I>(inputs: Iterable<I>, declares: Declares<I>, claim: DeclaredClaim, ids?: readonly string[], cellOf?: (input: I) => FamilyCell | undefined): ClaimBreak[];
+export declare function checkDeclared<I>(inputs: Iterable<I>, declares: Declares<I>, claim: DeclaredClaim, ids?: readonly string[], cellOf?: (input: I) => FamilyCell | undefined): ClaimBreak[];
 
 ### build/measures.chunk.d.ts#checkShapes
-declare function checkShapes(input: ShapeInput, uses: readonly ShapeSupport[], options?: ShapeCheck): ClaimBreak[];
+export declare function checkShapes(input: ShapeInput, uses: readonly ShapeSupport[], options?: ShapeCheck): ClaimBreak[];
 
 ### build/measures.chunk.d.ts#checkSplit
-declare function checkSplit(split: unknown, corpus: SplitCorpus, name?: string): ClaimBreak[];
+export declare function checkSplit(split: unknown, corpus: SplitCorpus, name?: string): ClaimBreak[];
 
 ### build/measures.chunk.d.ts#compareMeasure
-declare function compareMeasure(candidate: number, baseline: number, spec: Pick<MeasureSpec, "direction" | "minEffect">): Verdict;
+export declare function compareMeasure(candidate: number, baseline: number, spec: Pick<MeasureSpec, "direction" | "minEffect">): Verdict;
 
 ### build/measures.chunk.d.ts#corpusHashOf
-declare function corpusHashOf(corpus: string, inputs: readonly CorpusEntry[]): string;
+export declare function corpusHashOf(corpus: string, inputs: readonly CorpusEntry[]): string;
 
 ### build/measures.chunk.d.ts#declaredClaimOf
-declare function declaredClaimOf(manifest: object): DeclaredClaim | undefined;
+export declare function declaredClaimOf(manifest: object): DeclaredClaim | undefined;
 
 ### build/measures.chunk.d.ts#declaredCounts
-declare function declaredCounts<I>(inputs: Iterable<I>, declares: Declares<I>, ids?: readonly string[]): Record<string, number>;
+export declare function declaredCounts<I>(inputs: Iterable<I>, declares: Declares<I>, ids?: readonly string[]): Record<string, number>;
 
 ### build/measures.chunk.d.ts#familyOf
-declare function familyOf(cell: FamilyCell, familyBy: FamilyBy): string;
+export declare function familyOf(cell: FamilyCell, familyBy: FamilyBy): string;
 
 ### build/measures.chunk.d.ts#inputShapeLevel
-declare function inputShapeLevel(use: Pick<ShapeSupport, "shapes" | "safe" | "bound" | "limit">, kind: ShapeKind, input: ShapeInput): ShapeLevel;
+export declare function inputShapeLevel(use: Pick<ShapeSupport, "shapes" | "safe" | "bound" | "limit">, kind: ShapeKind, input: ShapeInput): ShapeLevel;
 
 ### build/measures.chunk.d.ts#isShapeKind
-declare function isShapeKind(value: unknown): value is ShapeKind;
+export declare function isShapeKind(value: unknown): value is ShapeKind;
 
 ### build/measures.chunk.d.ts#itemShapeOf
-declare function itemShapeOf(input: Pick<LayoutInput, "boxes">): ShapeKind | "mixed";
+export declare function itemShapeOf(input: Pick<LayoutInput, "boxes">): ShapeKind | "mixed";
 
 ### build/measures.chunk.d.ts#leaveOneSeedOut
-declare function leaveOneSeedOut(seeds: readonly number[]): SplitFold[];
+export declare function leaveOneSeedOut(seeds: readonly number[]): SplitFold[];
 
 ### build/measures.chunk.d.ts#minEffectOf
-declare function minEffectOf(spec: Pick<MeasureSpec, "minEffect">, a?: number, b?: number): number;
+export declare function minEffectOf(spec: Pick<MeasureSpec, "minEffect">, a?: number, b?: number): number;
 
 ### build/measures.chunk.d.ts#packLinks
-declare function packLinks(input: LayoutInput): PackLink[];
+export declare function packLinks(input: LayoutInput): PackLink[];
 
 ### build/measures.chunk.d.ts#portPoint
-declare function portPoint(box: Pick<LayoutBox, "w" | "h">, port: Port): Point | undefined;
+export declare function portPoint(box: Pick<LayoutBox, "w" | "h">, port: Port): Point | undefined;
 
 ### build/measures.chunk.d.ts#ruleLevel
-declare function ruleLevel(rule: Pick<ShapeSupport, "shapes" | "safe">, kind: ShapeKind): RuleLevel;
+export declare function ruleLevel(rule: Pick<ShapeSupport, "shapes" | "safe">, kind: ShapeKind): RuleLevel;
 
 ### build/measures.chunk.d.ts#shapeKindOf
-declare function shapeKindOf(box: LayoutBox): ShapeKind;
+export declare function shapeKindOf(box: LayoutBox): ShapeKind;
 
 ### build/measures.chunk.d.ts#shapeKindProblem
-declare function shapeKindProblem(box: LayoutBox): string | undefined;
+export declare function shapeKindProblem(box: LayoutBox): string | undefined;
 
 ### build/measures.chunk.d.ts#shapeKindsOf
-declare function shapeKindsOf(input: Pick<LayoutInput, "boxes">): ShapeKind[];
+export declare function shapeKindsOf(input: Pick<LayoutInput, "boxes">): ShapeKind[];
 
 ### build/measures.chunk.d.ts#shapeLevel
-declare function shapeLevel(use: Pick<ShapeSupport, "shapes" | "safe" | "bound">, kind: ShapeKind): ShapeLevel;
+export declare function shapeLevel(use: Pick<ShapeSupport, "shapes" | "safe" | "bound">, kind: ShapeKind): ShapeLevel;
 
 ### build/measures.chunk.d.ts#shapeSupportProblems
-declare function shapeSupportProblems(uses: readonly ShapeSupport[]): string[];
+export declare function shapeSupportProblems(uses: readonly ShapeSupport[]): string[];
 
 ### build/measures.chunk.d.ts#shapesOf
-declare function shapesOf(use: Pick<ShapeSupport, "shapes">): readonly ShapeKind[];
+export declare function shapesOf(use: Pick<ShapeSupport, "shapes">): readonly ShapeKind[];
 
 ### build/measures.chunk.d.ts#splitFileName
-declare function splitFileName(corpus: string, hash: string): string;
+export declare function splitFileName(corpus: string, hash: string): string;
 
 ### build/measures.chunk.d.ts#splitFolds
-declare function splitFolds(split: unknown, corpus: SplitCorpus, name: string, where?: string): SplitFold[];
+export declare function splitFolds(split: unknown, corpus: SplitCorpus, name: string, where?: string): SplitFold[];
 
 ### build/measures.chunk.d.ts#toPackInput
-declare function toPackInput(input: LayoutInput, options?: PackInputOptions): PackInput;
+export declare function toPackInput(input: LayoutInput, options?: PackInputOptions): PackInput;
 
 ### build/text.d.ts#AdvanceFn
 export type AdvanceFn = (text: string, font: string) => number;
