@@ -1,6 +1,6 @@
 // The boxes in boxes of an input (`docs/NESTED.md`). The field `parent` of a box makes a tree of boxes.
 // A layout of the children of one box reads the tree. A router of the top boxes reads a flat input.
-import { rectCenter, type Point, type Rect, type Side } from "./geometry.ts";
+import { rectCenter, type Point, type Rect, type Side } from "@mark1russell7/layout-geometry";
 import type { LayoutBox, LayoutEdge, LayoutInput, Port } from "./input.ts";
 
 /** One box of a tree of boxes, with the boxes that it contains. */

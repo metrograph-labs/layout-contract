@@ -8,7 +8,7 @@ The package has six runtime dependencies. A host gets each one:
 |---|---|
 | `@mark1russell7/rigor-generators` | Seeded random numbers (`mulberry32`), seeds from names, SHA-256 and canonical JSON. |
 | `@mark1russell7/rigor-statistics` | The bootstraps and the sign tests of the verdicts. |
-| `@mark1russell7/predicates` | The exact orientation sign of three points. |
+| `@mark1russell7/layout-geometry` | The geometry: points, rects, segments, polylines, rings, paths, 3D boxes and curves. A project that needs only geometry installs this package alone. |
 | `@mark1russell7/collections` | The priority queue of the grid walk. |
 | `@mark1russell7/strategy-space` | The option declarations and the strategy spaces. |
 | `@mark1russell7/typeset` | Text segmentation, line breaking and hyphenation. |

@@ -1,5 +1,5 @@
 import { mean as meanOf } from "@mark1russell7/rigor-statistics";
-import { SIDES, type Rect, type Side } from "./geometry.ts";
+import { SIDES, type Rect, type Side } from "@mark1russell7/layout-geometry";
 import type { MeasureSpec } from "./measures.ts";
 import { SHAPE_KIND_IDS, type ShapeKind } from "./shapes.ts";
 

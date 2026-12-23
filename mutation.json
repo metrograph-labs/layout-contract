@@ -1,0 +1,12 @@
+{
+  "packages": {
+    "geometry": {
+      "dir": "packages/geometry",
+      "mutate": [
+        "src/**/*.ts",
+        "!src/**/*.test.ts",
+        "!src/index.ts"
+      ]
+    }
+  }
+}
