@@ -73,11 +73,11 @@ Each shard writes two files with one line for each pair when the pair ends, and 
 
 The end file gets the line `started` before the first pair and the line `ended` after the last pair. A shard that the step limit stops thus has the line `started` only. The analysis fails on such a shard, on a shard that stopped at its deadline, and on a shard with no end file. A resume reads only the files with pair lines.
 
-`wallMs` is the time from the end of the pair before it. Pairs of one input share a pack and shared routes, so the first pair of a pack entry holds the time of the pack. A later pair with the same pack output can cost almost nothing. Read a strategy by the sum of its pairs, not by one pair. `bench.mjs costs` gives that table, and the job analyze keeps it as `report/pair-costs.md`.
+`wallMs` is the time from the end of the pair before it. Pairs of one input share a pack and shared routes, so the first pair of a pack entry holds the time of the pack. A later pair with the same pack output can cost almost nothing. Read a strategy by the sum of its pairs, not by one pair. `bench.ts costs` gives that table, and the job analyze keeps it as `report/pair-costs.md`.
 
 A manual run with the input `resume-run` keeps the records of an earlier run and runs only the missing pairs:
 
-1. The job prior downloads the artifacts of the earlier run. `bench.mjs resume` keeps each pair that has the stamp of this code, the hash of its input and a whole record.
+1. The job prior downloads the artifacts of the earlier run. `bench.ts resume` keeps each pair that has the stamp of this code, the hash of its input and a whole record.
 2. It writes the kept records as the artifact `joint-records-prior`, so the analysis and a later resume read them.
 3. The plan gives each input the cost of its missing pairs. Each pair costs its measured time against the plan (`pairFactors`), not the mean cost of a pair.
 
@@ -239,7 +239,7 @@ The lane pairs are pairs of the analysis, as each other pair. They join the floo
 - The default compare of `pnpm bench analyze` adds each lane pair against its base pair. The default of `--oracle-without` is the lane pack entries when the records have lane pairs.
 - When the records have lane pairs, `pnpm bench analyze` also writes `report-without-lanes.json` and `report-without-lanes.md`. These reports remove the lane pairs. Their misses compare with the runs before L13.
 - The fields `through`, `fillBySpacing` and `times` do not count the lane pairs. Thus they compare with the runs before L13.
-- `fit-cost.mjs` counts the pairs and the lane passes of each input of the run. Thus a run with the lane pairs gives a fit of the lane term.
+- `fit-cost.ts` counts the pairs and the lane passes of each input of the run. Thus a run with the lane pairs gives a fit of the lane term.
 
 The plan gives each lane pass the time of the lane term of the cost model. The 18 lane pairs have 24 passes (`lanePasses`). Refer to "The shards".
 
@@ -265,29 +265,40 @@ A pass is a system of order rules between the parts. The rules hold before the p
 
 `compactRun` gives the record of a pair with the compaction, with the id `compact.<pair>`. It measures the new layout with the measures and the hard rules of the runner. A layout with more breaks of a hard rule is refused, and the record then has the layout of the pair. The records of the bench do not change, because the plan has no such pair.
 
-The function does not take a container with a shape, a box in another box, or a layout with more than 2,000 parts. The record is then a skip with its reason.
+A container with a shape adds one wall for each part. A box that is inside the shape stops at its border, with its margins and the inset. `roomInRegion` of the contract gives the way to the border. A route point inside the shape also stays inside it.
 
-This is the result on the inputs of `joint-v2` with 60 boxes or fewer. The values are the ratio of the new layout to the layout of its pair.
+- A box that is outside the shape has no wall of the shape. It has only the walls of the hull.
+- A circle can be inside a circle container only by its distance, while its bounding box is not. Such a box does not move.
+- `refineLayout` moves the boxes in both directions, so it still refuses a container with a shape.
+
+The function does not take a box in another box, or a layout with more than 2,000 parts. The record is then a skip with its reason.
+
+This is the result of a local run on the 240 inputs of `joint-v2` with 100 boxes or fewer (packing 0.20.0, highways 0.20.0). The values are the ratio of the new layout to the layout of its pair.
 
 ```sh
 cd packages/joint
-node scripts/compact.ts
+node scripts/compact.ts --max-boxes 100 --report ../site/data/joint-compact.json
 ```
 
-| Pair | Inputs | Inputs with a move | Refused | `pack.area`: median, least | `joint.route.length`: median, least |
-| --- | --- | --- | --- | --- | --- |
-| `rows+corners` | 51 | 3 | 0 | 1.000, 1.000 | 1.000, 0.854 |
-| `lanes-max.rows.corners+corners` | 51 | 32 | 0 | 0.991, 0.753 | 0.992, 0.854 |
-| `lanes-max.rows.portfolio+portfolio` | 51 | 34 | 0 | 0.979, 0.791 | 0.980, 0.799 |
-| `lanes-max.maxrects-cp.corners+corners` | 51 | 32 | 0 | 0.984, 0.810 | 0.991, 0.958 |
-| `lanes-max.maxrects-cp.portfolio+portfolio` | 51 | 35 | 0 | 0.967, 0.755 | 0.980, 0.918 |
-| `lanes-max.select.corners+corners` | 51 | 30 | 0 | 0.992, 0.875 | 0.991, 0.854 |
-| `lanes-max.select.portfolio+portfolio` | 51 | 34 | 0 | 0.979, 0.786 | 0.976, 0.764 |
+| Pair | Inputs | Inputs with a move | Refused | `pack.area`: median, least | `joint.route.length`: median, least | Shaped containers: inputs, median `pack.area` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `rows+corners` | 240 | 26 | 0 | 1.000, 0.941 | 1.000, 0.854 | 99, 1.000 |
+| `lanes-max.rows.corners+corners` | 240 | 182 | 0 | 0.987, 0.753 | 0.993, 0.845 | 99, 0.991 |
+| `lanes-max.rows.portfolio+portfolio` | 240 | 188 | 0 | 0.974, 0.775 | 0.989, 0.799 | 99, 0.974 |
+| `lanes-max.maxrects-cp.corners+corners` | 234 | 192 | 0 | 0.960, 0.570 | 0.979, 0.675 | 93, 0.930 |
+| `lanes-max.maxrects-cp.portfolio+portfolio` | 240 | 206 | 0 | 0.942, 0.455 | 0.967, 0.651 | 99, 0.915 |
+| `lanes-max.select.corners+corners` | 240 | 177 | 0 | 0.985, 0.768 | 0.992, 0.751 | 99, 0.988 |
+| `lanes-max.select.portfolio+portfolio` | 240 | 185 | 0 | 0.976, 0.770 | 0.988, 0.751 | 99, 0.980 |
 
 - A plain pack has little free room between its boxes, so the compaction finds almost nothing there.
 - A lane pair with one gap for all boxes gives room to channels that have no route. The compaction takes this room back.
 - The count of the crossings of route pairs is the same in each layout.
-- The skips are 273 pairs on 39 inputs, each with a container with a shape. The table makes no claim about these inputs, or about inputs with more than 60 boxes.
+- The inputs with a shaped container have about the same gain as the others. No layout broke a hard rule more.
+- A route can become longer by 0.2% or less, because the small hull comes first.
+- Six layouts of 100 boxes are above the limit of 2,000 parts.
+- The run does not have the 63 inputs with 1,000 boxes. For `rows+corners`, 57 of these layouts are above the limit of parts, and 6 are not.
+
+The option `--from <dir>` makes the report again from the records of an earlier run with `--out <dir>`. The home page of the site shows the report, and the playground shows one layout before and after its compaction.
 
 ## The exact reference on small inputs
 
@@ -437,7 +448,7 @@ The table above uses the margins of L32. L35 fits the lane term and the margins 
 | `--lanes on --iterate on` | 623.7 minutes | 41.8 minutes |
 
 - Each plan stays far below the limit of 360 minutes of a shard job.
-- A run with `--iterate on` gives the times of the rounds for a later fit. `fit-cost.mjs` does not count the rounds of a line of the bench yet.
+- A run with `--iterate on` gives the times of the rounds for a later fit. `fit-cost.ts` does not count the rounds of a line of the bench yet.
 
 ## The cells of highways
 
@@ -771,7 +782,7 @@ Each job writes `paired.jsonl` and `aa.jsonl`. Each line is one `PairedTime` rec
 6. An input does not go to a shard with an input of the same spec, while another shard has none. Thus a lost shard loses 1 seed of a spec, not 3.
 7. In a shard, the inputs run from the least cost to the most cost. Thus a timeout loses only the costly inputs at the end.
 
-The file `packages/joint/data/cost-margins.json` holds the cost model. The script `scripts/fit-cost.mjs` writes it from the logs of the shard jobs of a full run.
+The file `packages/joint/data/cost-margins.json` holds the cost model. The script `scripts/fit-cost.ts` writes it from the logs of the shard jobs of a full run.
 The script only reads the logs and writes the file. `fitCostModel` and `parseLogLine` of `src/fit-cost.ts` do the fit, and `marginsOf` of `src/margin-sets.ts` gives the margins.
 
 - The pair term comes from the wall time of each input in the run `40743187036` of L32. That run used `highways` 0.8.1 and `packing` 0.2.16, with the 130 pairs of the runner. All 303 inputs have a time.
@@ -821,11 +832,11 @@ The limit of a shard job is 360 minutes, the limit of GitHub. At 64 shards, the 
 - With 13 shards, the plan keeps each shard of a default run below 30 minutes: 29.5 minutes for the most costly shard. 12 shards give 31.9 minutes.
 - The default stays 64 shards. Each shard of the plan is then far below the limit of 360 minutes.
 
-To fit the model again from a full run, write the logs of its jobs into one file. Then start `fit-cost.mjs` in `packages/joint`:
+To fit the model again from a full run, write the logs of its jobs into one file. Then start `fit-cost.ts` in `packages/joint`:
 
 ```sh
 gh run view <run id> -R metrograph-labs/layout-contract --log > logs/run.log
-node scripts/fit-cost.mjs --logs logs --run <run id> --commit "$(gh run view <run id> -R metrograph-labs/layout-contract --json headSha --jq .headSha)"
+node scripts/fit-cost.ts --logs logs --run <run id> --commit "$(gh run view <run id> -R metrograph-labs/layout-contract --json headSha --jq .headSha)"
 ```
 
 - A line of the bench gives no counts. The script then counts the pairs and the passes of the code: 130 pairs since L32, and 24 passes with `--lanes on`.
@@ -876,7 +887,7 @@ pnpm bench margins --records records --run <run id> --commit <sha> --engines pac
 ```
 
 - The times come from the pair files. Only the lines of the most common stamp count.
-- A run before the pair files also needs `--logs <file>`: the log of the run, as for `fit-cost.mjs`. The pairs are then the strategies of the record files.
+- A run before the pair files also needs `--logs <file>`: the log of the run, as for `fit-cost.ts`. The pairs are then the strategies of the record files.
 - Add the set to the list `sets` of `data/margin-sets.json`.
 
 `pnpm bench plan --shards <n>` shows the planned cost of the most costly shards. The lines of the logs keep the words "predicted minutes".
@@ -1475,9 +1486,23 @@ Routers run in the process of the runner and do not yield, so only a hard stop e
 - A new child runs the pairs that are left. The pairs before it stay on the disk. Only an overrun costs a new child, so the other pairs keep the caches of a normal run.
 - After 2 pairs of one router pass the budget on one input, the other pairs of that router on that input get the reason `not run: over budget on this input`. These records name the 2 pairs. The same rule holds for 2 pack stages of one pack entry. An overrun is measured, and a skip is not.
 - An overrun in a pack stage counts for the pack entry, and an overrun in a route stage counts for the router. A slow router thus does not count against a packer.
+- A lane pair and a skeleton pair have the same 2 stages. Their stage `route` is the last route, and their stage `pack` holds each step before it. Such a pair has its own pack group, and its last route counts for the router.
+- The budget does not go with the iteration pairs or with the option `--confirm`.
 - A tagged pair is a result, so a resume does not run it again. Its time does not go into the costs of the plan. A run with a larger budget has another stamp, and that run can fill these rows.
 - A resume counts the overruns of the earlier run, so a stop does not change the rows. A group with 1 overrun before a stop reaches its limit at the next overrun.
 - A shard stops after the pair that runs at 330 minutes, and the step limit is 350 minutes. The plan thus refuses a budget that gives all the stages of one pair 20 minutes or more (L142). Then the step limit cannot stop a pair with no record.
+
+## The load of a shard
+
+Two runs of the same pairs differ by a factor of approximately 1.6, also for the router `straight`, which has no real work that varies. So a time limit moves with the load of the runner. The command `analyze` reads the load from the pair files (`src/shard-load.ts`).
+
+- The control is the time of the pairs with the router `straight`. The key is the pack entry and the count of the boxes. A shard with two inputs of one key gives the median.
+- The factor of a shard is the median ratio of its times to the median of each key over the shards (`controlFactor` of `rigor-bench`). A shard with less than 5 shared keys has no factor, and the file gives the reason.
+- `analyze` writes `shard-load.json` with the stamp of the run, and it adds the table to `report.md`. A run without pair files has no such file.
+- With `--pair-budget`, the file names each pair near the budget. A runner of the usual load can give that pair the other result, so its result is not a verdict.
+- An overrun is near the budget when the upper quartile of its shard is above 1. A finished pair is near the budget when its longest time on the usual load is the budget or more.
+- With `--load-base <dir>`, the file has the factor to an earlier run. The key is the hash of the input and the pack entry. Without enough shared keys, the file tells that the times do not compare.
+- The rule of 2 overruns also counts the pack stage of one pack entry on one input, so a slow pack entry stops too.
 
 ## The cover of the catalogs
 
@@ -1491,6 +1516,20 @@ The hand lists of the bench missed strategies and routers. `packages/joint/src/c
 - `COVER_EXCEPTIONS` is a closed list. It is empty since L94. A test fails when the list grows, and when an exception starts to run.
 - `hole-degree` and `circle-quasi-physical` pack only circles, and `exact-strip` takes only small strips of whole sizes with no gap. The array `shapes` of `joint-v3` has inputs for the three. On `joint-v2`, they skip each input, so a cover run of `joint-v2` does not count them.
 - The test reads `strategies`, `composites` and `shapeStrategies` of `packing`. It changes to the single list when `packing` exports one.
+
+### A cover that grows
+
+The plain cover has 710 pairs at `packing` 0.20.0 and `highways` 0.20.0. The list `fullCoverPairs` ends with each strategy and each keyed router as a pair.
+
+- The option `--cover-size <n>` runs the first `n` pairs of this list. The plan prints the size and the count of the full list.
+- The plain cover comes first. Then each turn gives each strategy one more router, so each prefix of the list spreads over the two catalogs.
+- A larger size keeps each pair of a smaller size. Thus a weekly run with a carry keeps the earlier records and measures only the new pairs.
+- The growth adds no member form of the portfolio, because a member form is not in the registry of `highways`.
+- `notes/all-workflow-changes.workflow.patch` adds the input `cover-size`. With it, each weekly run adds 300 pairs. The largest input then gets approximately 225 predicted minutes more, below the stop of 330 minutes.
+- `kpi.json` gives the state: `pairs-covered` counts the pairs with a result, and `pairs-keyed` counts all of them.
+- More pairs give a better floor on some inputs. Thus the misses of two runs with different sizes do not compare.
+
+A run of chosen pairs (`--pairs`) also takes each pair of the full list.
 
 The default plan does not change, so the earlier reports stay comparable. A run with `--cover on` has more pairs, so the floors of that run do not compare with the floors of a default run.
 
@@ -1644,7 +1683,7 @@ The candidate for the first joint default changes. It was `lanes-sides.maxrects-
 - The result holds for `joint-v2`, the seeds 1 to 3, and the floor of each cell. The floor comes from the 148 pairs of this run, without the lane pairs of L13. Thus `lanes-iter1.maxrects-cp.corners+corners` has 23 misses, and `lanes-sides` had 22 in L13.
 - The cap is 3 rounds. In the stress cell, 33 to 44 of 81 records end at the cap. A higher cap is not measured.
 - The margins change for each side (`iterMargins`). A gap for each pair of facing boxes needs `packing` (k77).
-- Do not refit the cost model from this run. The fit divides by 130 pairs, and this run has 148. `fit-cost.mjs` does not count the rounds yet.
+- Do not refit the cost model from this run. The fit divides by 130 pairs, and this run has 148. `fit-cost.ts` does not count the rounds yet.
 
 ## The prediction for the memory of the large inputs (L77)
 
@@ -1665,7 +1704,7 @@ The target: the peak RSS of each input of `joint-v2` with 1000 boxes stays under
 | N3 | 0.3 | Risky: one router holds more than half of the peak live heap on that input. |
 | N4 | 0.8 | The records of a run with a lower cap equal the records of run `40884908305` without the times. |
 
-The workflow `memory-probe.yml` measures the claims. Each job runs one input with one heap mode, and the command `probe` of `scripts/bench.mjs` writes the facts of each pair:
+The workflow `memory-probe.yml` measures the claims. Each job runs one input with one heap mode, and the command `probe` of `scripts/bench.ts` writes the facts of each pair:
 
 - The mode `gc-6144` forces a full GC after each pair. Thus it gives the live heap that each pair keeps.
 - The modes `cap-3072` and `cap-2048` lower the heap cap without forced GC. Thus they give the peak RSS and the records under the cap.
@@ -1783,7 +1822,7 @@ The probe of L77 ran 3 inputs that I chose: the top 3 peaks of run `40884908305`
 
 The gate takes its inputs from the bench, so it cannot leave out a family.
 
-- `bench.mjs families` gives the input with the largest planned cost of each family. A family is an input id without its seed. `joint-v2` has 101 families.
+- `bench.ts families` gives the input with the largest planned cost of each family. A family is an input id without its seed. `joint-v2` has 101 families.
 - The workflow `memory-probe.yml` uses these inputs by default. The mode `bench-6144` has the heap cap of the bench and no forced GC.
 - The job `gate` fails when an input has no probe, an OOM or another error, or a peak RSS at the ceiling or more. The limits of input F are in "The limits of the memory gate".
 - The seeds of a family often have the same planned cost. Then the gate probes each of these seeds, and it fails on the worst seed. A gate on seed 1 alone is a gate on a chosen input. The seeds of the dense input with hubs peaked from 3438 MB to 4287 MB.
@@ -1869,7 +1908,7 @@ The mean Brier score of M1-M4 and M6 is 0.163. A rule of 2026-10-30 makes M5 voi
 ### The prediction for step 2: the pair `maxrects-cp+gaps` alone
 
 In the first gate, seed 1 of the dense input with hubs peaked at 3337 MB, at the pair `maxrects-cp+gaps`. That pair added 874 MB to the peak RSS of seed 1, and 280 MB to the peak of seed 2.
-Step 2 runs only this pair on seed 1 and on seed 2, each in a fresh process (`--pairs` of `bench.mjs probe`). Each seed runs in two modes:
+Step 2 runs only this pair on seed 1 and on seed 2, each in a fresh process (`--pairs` of `bench.ts probe`). Each seed runs in two modes:
 
 - `bench-6144`, the mode of the gate. It gives the peak RSS of the pair alone.
 - `alloc-6144`, a diagnostic with the same heap cap. It samples the allocations of the pair, also of the objects that a GC collected. `alloc.jsonl` has the 20 functions that allocated the most bytes.
@@ -2134,11 +2173,11 @@ Between `5a00107` and `ef71e84`, joint moved from highways 0.10.0 to 0.13.0 and 
 
 A change of the versions starts a refit in the nightly run. A person reads the change of each input and merges the refit.
 
-1. The plan job runs `bench.mjs engine-change`. It gives each version of the plan job that is not a version of `data/memory-limits.json`.
-2. When a version changed, `bench.mjs jobs --limit-repeats auto` gives each input with limits 5 jobs in the mode `measure-6144` (`REFIT_PROBES`). The other jobs keep their count of repeats.
-3. The gate job runs `bench.mjs refit` on the probes. The refit is the worst value of the 5 probes plus their spread for each input (`refitLimits`). The job uploads it as the artifact `memory-refit`: `refit.json` and `refit.md`.
+1. The plan job runs `bench.ts engine-change`. It gives each version of the plan job that is not a version of `data/memory-limits.json`.
+2. When a version changed, `bench.ts jobs --limit-repeats auto` gives each input with limits 5 jobs in the mode `measure-6144` (`REFIT_PROBES`). The other jobs keep their count of repeats.
+3. The gate job runs `bench.ts refit` on the probes. The refit is the worst value of the 5 probes plus their spread for each input (`refitLimits`). The job uploads it as the artifact `memory-refit`: `refit.json` and `refit.md`.
 4. The first error line of the job names the artifact and the command of the next step. When the gate passes on the new versions, this line is a warning.
-5. In `packages/joint`, `node scripts/bench.mjs refit-pr --run <id>` opens the draft pull request of the refit. It changes only `data/memory-limits.json`. The body has the runs, both sets of versions and a table of each measure of each input.
+5. In `packages/joint`, `node scripts/bench.ts refit-pr --run <id>` opens the draft pull request of the refit. It changes only `data/memory-limits.json`. The body has the runs, both sets of versions and a table of each measure of each input.
 
 The table of the body gives these columns for the live heap and the allocation of each input:
 
@@ -2183,7 +2222,8 @@ A nightly gate stops at its start when the last nightly gate examined the same c
 
 - The joint package has 2 new pack entries: `rows-graph-bfs` (`rows` with the order `graph-bfs`) and `maxrects-bl-graph-bfs` (`maxrects` with the rule `bl` and the order `graph-bfs`).
 - The order is an option of the pack entry, not a router. Thus the pair ids are `rows-graph-bfs+<router>` and `maxrects-bl-graph-bfs+<router>`.
-- A pack id has no `+`, because `PAIR_SEPARATOR` is `+`. The functions `packOf` and `routerOfPair` cut a pair id at its first `+`.
+- A pack id has no `+`, because `PAIR_SEPARATOR` is `+`. `pairRuns` refuses such an id at its start.
+- The id of a router can hold a `+`, for example `corridors+stretch`. Thus `partsOfPair` cuts a pair id at its first `+`. It is the one cut, and the pages of the site use it too.
 - The 2 entries come after `pack`. Thus each pair of bench-4 keeps its place, and the benchmark has 300 pairs.
 
 ### The links of the pack input
@@ -2244,7 +2284,7 @@ Night 1 of the sweep gave 9 configs the label `better`, in the epoch `joint-v2_p
 
 - **Inputs.** The test uses the corpus `joint-v2` with the seeds 7, 8, 9, 10 and 11. The seeds 1 to 3 chose the configs, and L40 holds the seeds 4 to 6. The corpus has 101 specs, so the test has 505 inputs.
 - **Arms.** The arms are the 9 configs and the baseline arm. The baseline arm holds the incumbent.
-- **Run.** Only a dispatch starts the workflow `promotion.yml`. Its shards use the command `run` of `scripts/sweep.mjs`, which reads the seeds from the plan. A stopped shard keeps its records.
+- **Run.** Only a dispatch starts the workflow `promotion.yml`. Its shards use the command `run` of `scripts/sweep.ts`, which reads the seeds from the plan. A stopped shard keeps its records.
 - **Report.** The artifact `promotion-report` has `promotion.json` and `promotion.md`. Each row gives the gain of each seed, the mean and the SD of those gains, the comparison and the guards.
 
 The pass rule has 6 parts, and it was fixed before the first run. A config passes only when each part is true:
@@ -2269,12 +2309,12 @@ The tests of `packages/joint/src/gate-flip.test.ts` start each production script
 
 | Gate | What turns it red | Where its flip runs |
 |---|---|---|
-| Memory gate (`bench.mjs gate`) | A peak over the limit, an OOM, or a lost probe | `gate-flip.test.ts` |
+| Memory gate (`bench.ts gate`) | A peak over the limit, an OOM, or a lost probe | `gate-flip.test.ts` |
 | Night check (`night-check.ts`) | A due night with no result, an index with no epoch, or a record that differs between its two runs | `gate-flip.test.ts` |
-| Audit of a carry (`bench.mjs carry-audit`) | One other value, or one lost record | `gate-flip.test.ts` |
-| Analysis of the joint bench (`bench.mjs analyze`) | One input with no record, or one record that differs between its two runs | `gate-flip.test.ts` |
-| Promotion test (`sweep.mjs promote`) | A config with no full read, with `--fail-on-no-read on` | `gate-flip.test.ts` |
-| Stop of a shard (`sweep.mjs run`) | A slow config that runs past the deadline | The job `stop-flip` of `joint-bench.yml` |
+| Audit of a carry (`bench.ts carry-audit`) | One other value, or one lost record | `gate-flip.test.ts` |
+| Analysis of the joint bench (`bench.ts analyze`) | One input with no record, or one record that differs between its two runs | `gate-flip.test.ts` |
+| Promotion test (`sweep.ts promote`) | A config with no full read, with `--fail-on-no-read on` | `gate-flip.test.ts` |
+| Stop of a shard (`sweep.ts run`) | A slow config that runs past the deadline | The job `stop-flip` of `joint-bench.yml` |
 | Text bench (`bench-text.ts`) | A head that takes more than 1.25 times the time of the last release | Each run of `text-bench.yml`, in the same process |
 
 - The promotion test does not fail when no config passes. That count is a result, and the default stays.
@@ -2309,7 +2349,7 @@ The fit of fill loses to the mean on this slice. This slice is too small to tell
 
 The cost of a fit of 5761 synthetic points with 829 terms was 92 s on one core and 273 MB. The file had 3.3 MB. A cover run has too many records for a page, so the page uses a stated sample.
 
-`bench.mjs analyze` writes that sample with its fit as `response.json`, beside the report. Thus the artifact of the report holds it. The option `--response off` leaves it out.
+`bench.ts analyze` writes that sample with its fit as `response.json`, beside the report. Thus the artifact of the report holds it. The option `--response off` leaves it out.
 
 - The sample has the 6 packers and the 6 routers with the most records, and the 36 pairs of them. A seed breaks a tie.
 - Each spec gives its first measured input, so a run of 101 specs gives 3636 records.
@@ -2339,7 +2379,7 @@ A skeleton pair packs 2 times and routes 1 time. A lane pair with 1 pass packs 2
 
 ### The run and the measures of the skeleton pairs
 
-The default plan has no skeleton pair. The option `--pairs` of `bench.mjs` and the input `pairs` of `joint-bench.yml` name the pairs, and they add the base pairs.
+The default plan has no skeleton pair. The option `--pairs` of `bench.ts` and the input `pairs` of `joint-bench.yml` name the pairs, and they add the base pairs.
 
 A record of a skeleton pair has these measures:
 
@@ -2393,6 +2433,16 @@ The reasons for the confidences:
 - The skeleton becomes an option of the joint space only when K7 holds and K4 does not hold. Then a skeleton gives something that the lane margins do not give.
 - When K7 does not hold, the skeleton pairs stay out of the default plan, and the result goes into this section.
 - When K8 does not hold, the sketch does not predict the real routes. Then a better sketch comes before a better pack.
+
+The report of the run reads the claims K1 to K9 and this decision itself. The section "The predictions of the skeleton pairs" of `report.md` has the results, and `skeletons.json` has the same data. A claim without its records gets "no read". A run with fewer than the 222 headline inputs gives no decision.
+
+Start `joint-bench.yml` with the corpus `joint-v2` and these 8 ids in the input `pairs`. The run adds the 6 base pairs.
+
+```text
+lanes-skeleton.rows.corners+corners,lanes-skeleton.rows.portfolio+portfolio,lanes-skeleton.maxrects-cp.corners+corners,lanes-skeleton.maxrects-cp.portfolio+portfolio,lanes-skeleton.select.corners+corners,lanes-skeleton.select.portfolio+portfolio,lanes-sides.maxrects-cp.corners+corners,lanes-sides.rows.corners+corners
+```
+
+Set the input `pair-budget` to `5`. The job plan refuses a run of chosen pairs with no pair budget. A resume does not take a lane pair or a skeleton pair, so a new run replaces a run that a deadline stopped.
 
 ## The learned select rule (L38)
 

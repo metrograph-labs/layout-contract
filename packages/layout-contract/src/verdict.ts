@@ -59,15 +59,21 @@ export interface VerdictOptions<R extends VerdictRecord = VerdictRecord> {
 
 /** A mean with its bootstrap interval. The interval is clear of 0 when `lo > 0` or `hi < 0`, by more than the rounding error of the mean. */
 export interface VerdictInterval {
+  /** The mean. */
   readonly mean: number;
+  /** The lower end of the interval. */
   readonly lo: number;
+  /** The upper end of the interval. */
   readonly hi: number;
 }
 
 /** The difference of one family: the count of its inputs, the mean of their differences and its sign. */
 export interface FamilyVerdict {
+  /** The name of the family. */
   readonly family: string;
+  /** The count of the inputs of the family. */
   readonly n: number;
+  /** The mean of the differences of the family. */
   readonly mean: number;
   /** The value 1 tells that `b` is better, -1 that `b` is worse, and 0 a tie by `tie`. */
   readonly sign: -1 | 0 | 1;
@@ -75,17 +81,25 @@ export interface FamilyVerdict {
 
 /** The stratified paired permutation test. With `exact`, `draws` is the count of all the sign sets. */
 export interface VerdictPermutation {
+  /** The p-value of the test. */
   readonly p: number;
+  /** The value `true` tells that the test used each set of signs. */
   readonly exact: boolean;
+  /** The count of the sets of signs that the test used. */
   readonly draws: number;
+  /** The seed of the random draws. */
   readonly seed: number;
 }
 
 /** The two-sided exact sign test of the family signs. It is a report only. Ties do not count. */
 export interface VerdictSignTest {
+  /** The count of the families where `b` is better. */
   readonly wins: number;
+  /** The count of the families where `b` is worse. */
   readonly losses: number;
+  /** The count of the families with a tie. The test does not count them. */
   readonly ties: number;
+  /** The p-value of the test. */
   readonly p: number;
 }
 
@@ -113,6 +127,7 @@ export interface VerdictBreadth {
 
 /** The result of `verdict`. */
 export interface VerdictResult {
+  /** The id of the measure. */
   readonly measure: string;
   /** The count of the paired inputs. */
   readonly n: number;
@@ -120,12 +135,15 @@ export interface VerdictResult {
   readonly stratified: VerdictInterval;
   /** The mean of the inputs, with a bootstrap of the inputs. */
   readonly pooled: VerdictInterval;
+  /** The stratified paired permutation test. */
   readonly permutation: VerdictPermutation;
   /** The families, in sort order. */
   readonly families: readonly FamilyVerdict[];
+  /** The sign test of the families. */
   readonly signTest: VerdictSignTest;
   /** `true` only when the two means have the same sign, the two intervals are clear of 0 and the permutation p is below `level`. */
   readonly agree: boolean;
+  /** The label of the verdict, from the side of `b`. */
   readonly label: VerdictLabel;
   /** The scope of the claim: the families of the corpus, not a new kind of input. */
   readonly scope: VerdictScope;

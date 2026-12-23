@@ -1,5 +1,5 @@
 // The joint measures of `docs/JOINT-MEASURES.md`. They score a pack and a route of one input together.
-import { marginSides, segmentsCross, type LayoutBox, type LayoutEdge } from "@mark1russell7/layout-contract";
+import { boxArea, marginSides, segmentsCross, type LayoutBox, type LayoutEdge } from "@mark1russell7/layout-contract";
 import { spearman as rankCorrelation } from "@mark1russell7/rigor-statistics";
 
 /** A point of a route. */
@@ -24,9 +24,9 @@ export interface JointRect {
 
 /** The facts of the placement alone. The routes do not change them. Thus a runner calculates them one time for each pack. */
 export interface PlacementFacts {
-  /** The value `S`: the square root of the sum of the areas of the boxes. */
+  /** The value `S`: the square root of `area`. */
   readonly scale: number;
-  /** The sum of the areas of the placed boxes. */
+  /** The sum of the areas of the placed boxes, by their true shapes (`shapeArea`). */
   readonly area: number;
   /** The bounding box of the placed boxes with their margins, or `undefined` without boxes. */
   readonly bounds: JointRect | undefined;
@@ -60,6 +60,11 @@ export function rectHull(rects: readonly JointRect[]): JointRect | undefined {
   return { x: left, y: top, w: right - left, h: bottom - top };
 }
 
+/** This function gives the area of a box: its exact area (`boxArea` of the contract), or `w` by `h` for a shape with no exact area. A rectangle keeps the product `w` by `h`. */
+export function shapeArea(box: LayoutBox): number {
+  return boxArea(box) ?? box.w * box.h;
+}
+
 /** This function gives the box with its margin. */
 function withMargin(box: Placed): JointRect {
   const m = marginSides(box.margin);
@@ -72,7 +77,7 @@ function withMargin(box: Placed): JointRect {
  */
 export function placementFacts(boxes: readonly LayoutBox[], edges: readonly LayoutEdge[]): PlacementFacts {
   const placed = boxes.filter(isPlaced);
-  const area = placed.reduce((sum, b) => sum + b.w * b.h, 0);
+  const area = placed.reduce((sum, b) => sum + shapeArea(b), 0);
   const center = new Map(placed.map((b) => [b.id, { x: b.x + b.w / 2, y: b.y + b.h / 2 }]));
   const segments: StraightSegment[] = [];
   const straight = new Map<string, number>();

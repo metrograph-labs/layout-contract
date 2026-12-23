@@ -1,18 +1,10 @@
 // The tests of the data file of the response explorer: its check, its words, and its link in each page.
-import { jointResponseFile } from "@layout-contract/joint";
 import { describe, expect, it } from "vitest";
 import { checkResponse, checkResponseFile, firstView, newestResponse, REPORT_SCHEMA, RESPONSE_LINK_MARK, RESPONSE_MAX_LENGTH, responseFile, sampleText, withResponseLink } from "./response-data.ts";
+import { report } from "../test/response-report.ts";
 
 const pages = import.meta.glob<string>("../*.html", { eager: true, query: "?raw", import: "default" });
 const files = import.meta.glob<string>("../data/response/*.json", { eager: true, query: "?raw", import: "default" });
-
-/** This function gives the `response.json` of a small run: 6 specs with 2 packers, as `bench.mjs analyze` writes it. The first `skipped` records passed the time budget. */
-function report(skipped = 0): Record<string, unknown> {
-  const inputs = [10, 100, 1000].flatMap((count) => ["rect", "circle"].map((containerShape) => ({ id: `c/${containerShape}.n${count}/s1`, hash: "h", cell: { count: String(count), containerShape } })));
-  const rows = inputs.flatMap(({ id }) => ["rows", "shelf"].map((pack) => ({ strategy: `${pack}+plugs`, input: id, options: { pack, router: "plugs" }, measures: { "joint.fill": pack === "rows" ? 0.8 : 0.4 } }))).map((row, i) => (i < skipped ? { ...row, measures: {}, skipped: "over budget" } : row));
-  const file = jointResponseFile(rows, { corpus: "c", inputs } as unknown as Parameters<typeof jointResponseFile>[1]);
-  return { ...(JSON.parse(JSON.stringify(file)) as Record<string, unknown>), sample: { ...file.sample, of: 480 } };
-}
 
 const facts = { run: "12", date: "2026-12-06", versions: { highways: "1.0.0", packing: "2.0.0" } };
 
@@ -82,7 +74,7 @@ describe("the first view", () => {
 
 describe("the link of the explorer", () => {
   it("is in the navigation of each page when a data file exists, and in no page before", () => {
-    expect(Object.keys(pages).length).toBe(4);
+    expect(Object.keys(pages).length).toBe(5);
     for (const [path, html] of Object.entries(pages)) {
       const page = path.replace(/^\.\.\//, "");
       const nav = html.slice(html.indexOf("<nav"), html.indexOf("</nav>"));

@@ -1,5 +1,84 @@
 # Changelog
 
+## 0.13.3
+
+### Patch Changes
+
+- 19f0e5a: The README names the new note `docs/TAXONOMY.md`. It defines each type of the input and of the output, with the constraints and the rules that hold for them.
+
+## 0.13.2
+
+### Patch Changes
+
+- 2495f4c: The package comes from a build with newer versions of the build tools. Its API does not change.
+
+## 0.13.1
+
+### Patch Changes
+
+- d438312: `balanceOf` takes the sums of `gapCv` from `mean` of `@mark1russell7/rigor-statistics`. The values do not change.
+- d438312: `signedArea` gives the area of a ring with the sign of its direction. `ringDistance` gives the distance from a point to the border of a ring. PATCH: two new exports before 1.0.0.
+- d438312: New function `roomInRegion(region, rect, side)`. It gives the largest move of a rectangle or a point toward one side that keeps it inside a region on the full way.
+
+## 0.13.0
+
+### Minor Changes
+
+- 041fb87: `checkInput` is the check of the whole format. It also refuses a position, a margin or a port that is not finite, and an unknown region or port side. It refuses a container without a good `fixed`, a bad obstacle and an edge to an unknown port. The hard rules counted nothing for such a file, or they threw. A value of a wrong type gives a problem, not a throw. The texts of the earlier problems do not change.
+- a8b4f4b: `no-overlap` and `in-container` count a circle by the distance to the true border. This applies beside another shape, beside an obstacle, and in a polygon or an ellipse container. `HARD_RULE_VERSION` is 5. A count is the count of version 4 or less, and an input without a circle keeps its counts. `PACK_HARD_RULES` has no `limit`, so `checkShapes` accepts such an input at its default level. `signedRegionDistance(p, region)` gives the exact distance from a point to the border of a region, with a minus sign in the region.
+- 041fb87: `checkDeclared` examines `familyMin` also when the claim has no `familyBy`. The key is then `DEFAULT_FAMILY_BY`, the kind of the cell. Before, such a claim got no check and no break. A manifest with a thin family, or with an input without a cell, gets a break.
+- 041fb87: `leaveOneSeedOut` throws a `RangeError` for fewer than 2 different seeds, and for a seed that is not a whole number. Before, one seed gave a fold with no train seed, which `checkSplit` refuses.
+- 041fb87: Stricter checks, and one walk for the JSON form of the options of a catalog.
+  
+  - `decodeOptions` and `encodeOptions` give the options of a chosen entry in the live form and in the JSON form. They go through members and the objects of `optionsKey` options. `decodeOptionValue` and `encodeOptionValue` take the entries as an optional third argument. The writer, `catalogOptions` (the new option `strategies`), `checkCatalog` and the check of a route use the walk.
+  - The catalog parser and `checkCatalog` examine a strategy reference at each depth of a member. They also compare the object of an `optionsKey` option with the chosen entry. Rule 5 of `checkCatalog` compares the parse of the file with the source, so a change that JSON makes is a fault.
+  - `layoutText` adds a space only after a word that white space follows. It throws a `RangeError` for an option that gives `NaN`, an infinite or a negative box. The options are `wrapWidth`, `padding`, `minWidth`, `maxWidth`, `maxLines` and `maxChars`.
+  - `outputHash`, `documentHash` and `probeHash` give a `Date` the form of its `toJSON` and keep a key `__proto__`. They throw a `TypeError` for a `Map`, a `Set`, a `Promise` or a cycle. Before, they gave these values the hash of `{}`.
+  - `checkLayoutRecord` refuses a number that is not finite, a count that is not a count, and a time below 0.
+  - `frameAt` gives a box that left in the start frame and is in the end frame the state of the end frame. The new function `frameDifference` names the boxes that two frames lose, add, resize or turn. `fixedPointMove` gives `Infinity` for an engine that loses a box, adds a box or changes a size or a turn.
+- 041fb87: `packHard` no longer reads a bad value of an output as a place. A placement at NaN broke no rule, and it hid the overlap of two other boxes. Its box breaks `complete`, or `locked-kept` for a locked box. `outputProblems(input, output)` gives the problems of an output, and `regionProblems(region, at)` gives the problems of a region. `packHard` also counts against the input: an output cannot change a fixed side of the container or move an obstacle without `move`. A turn of a box without `turnable` breaks `size-kept`. `HARD_RULE_VERSION` is 4. The counts of a good output do not change.
+- 041fb87: `layoutText` gives the visual order of each line of a text with right-to-left characters, by UAX #9. The new field `bidi` has the direction, the levels and the order of the code points. The new option `direction` sets the direction. The lines and the widths stay the same.
+- 041fb87: `boundaryCells` takes the first supported value of a `when`, not its first value. Before, it threw for a family that `register` accepted. `register` refuses a `when` with no supported value, because its dimension is not active at any time.
+
+### Patch Changes
+
+- 041fb87: A box can have a side anchor, and a pack output can tell its fallback and the reason of each overflow item.
+  
+  - `LayoutBox.anchor` puts a box on one side of the container, at a share of the free length or at an offset. `anchorPoint` gives the position.
+  - `packHard` counts the hard rule `anchor-kept` for an input with an anchor. The counts of the other inputs do not change.
+  - `checkInput` refuses a bad anchor, an anchor on a locked box and an anchor in a container with a shape.
+  - `PackOutput.fallback` names the strategy that gave the layout, and the reason.
+  - `PackOutput.overflowReasons` tells an item that is too large from an item that found no place.
+  - The new output fields are not in `packOutputForm`, so no fingerprint changes.
+- 4450f60: A box can have an `orbit`: a soft ring that stays mostly clear. `orbitIntrusion` measures the boxes and the lines in the rings, and `STRUCTURE_MEASURES` holds the two measures. `withOrbitCost` adds them to an objective as a soft cost.
+- 041fb87: The catalog parser reads only the own keys of a file. Before, a `needs` dimension with the name `constructor` made `parseStrategyCatalog` and `catalogChoices` throw. It is a dimension with no declared limit. A member option with such a name is a fault. Before, an option with the name `__proto__` was lost with no fault. The parser refuses it.
+- 041fb87: The schema `strategy-catalog/4` adds the field `probeSet` beside `fingerprint`: the id and the version of the probe inputs. `outputsChanged` compares the fingerprints of two entries, and gives no answer for two different probe sets. A catalog without `probeSet` keeps its schema and its bytes.
+- 5e45d43: `ghostEdges` compiles rules, for example "boxes of one group are near each other" to weighted invisible edges. `ghostLinks` adds them to the links of a packer input, so a graph order reads the rules.
+- 041fb87: `nearestGaps` searches a tree of bounding boxes. Thus a column of boxes, a row and a layout with one wide box no longer cost each pair of boxes. The gaps do not change. `cellsOf` holds the compactness of a cell at 1 or more. Before, the float ratio of a circle of the radius 15 was 0.9999999999999998, and `normalizeMeasure` refused it. `stepRandom` calls `deriveSeed` of `rigor-generators`, with the same streams. `randomInt` calls `int` of its `Random`, so a bound that is not a whole number, and a `lo` above `hi`, give a `RangeError`. The verdict and the balance read the mean from `rigor-statistics`.
+- 4450f60: The specs of `joint.fill` and `joint.straight.length` support `polygon` and `circle`, because these kinds have an exact area. On a `free` box, the fill is an upper bound and the length is a lower bound.
+- 4450f60: `learnWeights` gives the weights of an objective, with intervals, from the choices of a person between two layouts. `learnedTier` makes a tier from them. `nextChoice` gives the two layouts whose compare tells most, and `objectiveAgreement` counts the choices that agree with an objective.
+- 041fb87: A member of `portfolio` gets an optional second argument when the portfolio has a `budgetMs`: the deadline, the clock and `partial()`. A member that stops early gives its best output so far, and the trace marks it with `partial`. A nested portfolio uses the time that its parent has left. A member that does not read the argument runs as before.
+- c418779: `nearestShare(p, a, b)` gives the share of the segment `ab` at its point nearest to `p`, from 0 to 1. The index of a segment plus the share is a place on a polyline. `nearestOnSegment` and `pointSegmentDistance` use it, and they give the same floats as before. PATCH: a new backward compatible export before 1.0.0.
+- 4450f60: `NEAT_OBJECTIVES` gives three definitions of a neat drawing as objectives. `objectiveLeaders` gives the leader of each objective on one set of layouts.
+- 4450f60: An objective is data: tiers of weighted terms over the measure registry, with a tolerance and an optional target. `rankByObjective` ranks the layouts of one input by it, `objectiveProblems` gives its faults, and `candidateOfRecord` reads a record. `surveyEntries` makes registry entries from a measure survey.
+- 4450f60: An objective and its terms have the optional field `state`, for example `highlight` for a reader that pressed one node. `measureKey` gives the key of a value in a state, and a registry entry lists its `states`. `highlightMeasures` gives these values of a drawing, and `HIGHLIGHT_OBJECTIVE` is the objective over them.
+- 4450f60: A tier of an objective can have `combine: "worst"`. Its loss is the largest weighted loss of its terms, so no good term pays for a bad term. The registry entries of `joint.stability.mean` and `joint.stability.moved` are not planned, because the joint bench computes them.
+- 041fb87: `LayoutRecord` has three new optional fields: `allocBytes`, `baseline` and `choice`.
+  
+  - `allocBytes` is the bytes that one more pass allocates.
+  - `baseline` has the times of another commit on the same pair. The type is `RecordBaseline`.
+  - `choice` has the facts of the layout that a control or a composite chose.
+  - `checkLayoutRecord` refuses a field of a wrong type. A record without the fields does not change.
+- 041fb87: A `LayoutRecord` has the optional field `trace`: a list of `StageTrace`, with the move counts of a strategy. `checkLayoutRecord` examines its form.
+- 041fb87: `rectPolylineDistance` gives the shortest distance between a rectangle and a polyline. A polyline that touches the rectangle or goes through it gives 0.
+- 57914c6: Each field of the main records has a doc comment. The records are points, rectangles, inputs, outputs, frames, paths, pictures, portfolio traces, run records and verdicts. A wrap that makes procedures from the types gives each field its text. No type and no behavior changes.
+- 041fb87: A corpus has a distribution axis for its sizes and its aspects. `SIZE_SPREAD_STEP` gives the boxes of a family a lognormal, Pareto, Zipf, beta or mixture distribution. A family states its own size draws in `sizes`, and a dimension states the distribution of each name in `distributions`. The inputs of the shared families do not change.
+- 041fb87: `solvedProof` gives the proof that a region of the input space is solved. Its best result is near a proven bound, or the same strategy leads for some weeks. `SolvedField` is the field of a region record, and `checkSolvedProof` examines it.
+- 0592d9a: The registry gives the cost `n + p^2` for `joint.stability.mean` and `joint.stability.moved`, in place of the mark `planned`. The stability read of the joint bench computes the two measures.
+- 4450f60: `structureMeasures` gives the clarity of the structure of a drawing. It reads the silhouette of the groups, the kept neighbours and the purity of the shared lines. It also reads the crossings, ink, angle and shared lines of a node. `STRUCTURE_MEASURES` holds their registry entries, and `CLARITY_OBJECTIVE` is the objective over them.
+- 041fb87: The cut of `layoutText` at `maxLines` finds its place with a search, so a long word no longer costs one measure for each letter. The parts of a line that the cut measures no longer fill the memo of the words.
+- 041fb87: `verdict` gives the sign 0 to a mean inside the rounding error of its sum. Before, the pooled mean of the differences 0.1, 0.2 and -0.3 was 1.9e-17, and the label was `depends on the mix`. The same screen in whole numbers gave `no verdict`. The two give `no verdict`.
+
 ## 0.12.1
 
 ### Patch Changes

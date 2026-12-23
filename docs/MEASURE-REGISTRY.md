@@ -69,11 +69,25 @@ A term is `1`, a variable, a variable with `^2` or `^3`, or one of these with `l
 | `joint.spill` | `n + p` | `range` | Each segment of a route meets the box hull one time. |
 | `joint.straight.crossings` | `n + e^2` | `none` | The count examines each pair of straight edges. A count of crossings has no agreed scale. |
 | `joint.straight.length` | `n + e` | `scale`, half 1 | An edge as long as the side `S` of the square of the box area has the loss 0.5. |
-| `joint.stability.mean` | planned | `none` | The joint bench has no pairs of a base input and a changed input, so no code computes it. |
-| `joint.stability.moved` | planned | `range` | The joint bench has no pairs of a base input and a changed input, so no code computes it. |
+| `joint.stability.mean` | `n + p^2` | `none` | `jointStability` compares each kept box one time, and each kept route with the Fréchet distance. The move of a box has no upper limit. |
+| `joint.stability.moved` | `n + p^2` | `range` | The comparison of the boxes and the routes is the same. |
 | `joint.proxy.rank` | `n + p + e log e` | `range` | The rank correlation sorts the lengths of the edges. |
 | `joint.route.length` | `p` | `none` | A length in layout units has no agreed scale. |
 | `joint.ms` | not known | `none` | The noise is `timed`. A time of the machine has no agreed scale. |
+
+## The structure entries
+
+`STRUCTURE_MEASURES` holds the entries of the measures that the contract computes. `docs/OBJECTIVE-FAMILIES.md` gives the reason of each measure.
+
+| Measure | Cost | Normalization | Reason |
+| --- | --- | --- | --- |
+| `structure.groups.silhouette` | `n^2` | `range` | It reads the distance of each pair of boxes. |
+| `structure.neighbors.kept` | `e + n^2 log n` | `range` | It sorts the boxes by their gap to each node. |
+| `structure.bundle.purity` | `p log p` | `range` | It sorts the ends of the segments on each infinite line. |
+| `structure.node.crossings` | `p^2` | `none` | A count of crossings has no agreed scale. |
+| `structure.node.ink` | `p log p` | `none` | A length in layout units has no agreed scale. |
+| `structure.node.angle` | `p + e log e` | `range` | It sorts the directions of the lines at each node. |
+| `structure.node.shared` | `p^2` | `range` | On each stretch it reads each line that is there. |
 
 ## The survey
 
@@ -104,9 +118,9 @@ The first survey read the contract 0.9.5:
   - `stability.moved`: `pack.stability.moved` is "share", and the other two are "0 to 1".
 - The 116 measures of `highways` have no range. The rows of `MEASURES` have no `min` and no `max`.
 
-After the unit rules of L65 part 2, the contract uses `share`, and the twin `fill` has no conflict. Two twins stay, with 6 of 160 ids: `stability.mean` and `stability.moved`. The units of `packing` and `highways` change in their next versions:
+After the unit rules of L65 part 2, the contract uses `share`, and the twin `fill` has no conflict. Two twins stay, with 6 of 160 ids: `stability.mean` and `stability.moved`. The units of `packing` and `highways` change in the next version of each. The main branches have the change since 2026-12-22, and 0.20.0 of each engine does not have it:
 
-- `highways` 0.19.0: `min` and `max` on each row of `MEASURES`. The unit `share` for each share and flag, `no unit` for a signed range, and `W` for the lengths of stability.
+- `highways`: `min` and `max` on each row of `MEASURES`. The unit `share` for each share and flag, `no unit` for a signed range, and `W` for the lengths of stability.
 - `packing`: the unit `share` for the rows `0 to 1` and `boolean`, and `W` for the lengths of stability.
 
 The L65 predictions:
@@ -117,9 +131,9 @@ The L65 predictions:
 The ideas of the survey, and their state:
 
 - One word for a share from 0 to 1 in each source: the unit rules above. The contract follows them, and `packing` and `highways` change in their next versions.
-- A range for each row of the `highways` measures, so that an objective can normalize them: `highways` 0.19.0. Until then, a row with no range gets the rule `none` with a reason.
+- A range for each row of the `highways` measures, so that an objective can normalize them: the version of `highways` after 0.20.0. Until then, a row with no range gets the rule `none` with a reason.
 - One unit for the length of stability in each stage: `W`.
-- A spec with no code is debt: the two joint stability measures are planned.
+- A spec with no code is debt. The two joint stability measures were planned at that time. The stability read of the sweep (`docs/SWEEP.md`) computes them since 2026-12-22.
 
 ### The survey of 2026-11-13
 
@@ -130,3 +144,9 @@ The joint bench moves to `packing` 0.17.3 and `highways` 0.17.1 (L163). Thus `do
 - No id has two units or two directions. The two twins stay: `stability.mean` and `stability.moved`, with 6 of 164 ids.
 - The 120 measures of `highways` have no range.
 - R1 holds: 164. R2 does not hold: the twins hold 6 of 164 ids (4 %).
+
+### The survey of 2026-12-22
+
+The contract has 9 more measures: the structure family and the two orbit measures. The survey has 174 distinct ids: 19 of the contract, 35 of `packing` and 120 of `highways`. No id has two units or two directions, and the two twins stay.
+
+The survey keeps the range of a row of `highways` as soon as the row has one. Thus an update of the engine gives each route measure its rule, with no change of code here.

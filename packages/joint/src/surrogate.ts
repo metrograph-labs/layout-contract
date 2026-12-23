@@ -466,7 +466,7 @@ export function fitSurrogate(state: SweepState, options: SurrogateOptions = {}):
     const levels = JSON.parse(key) as string[];
     const rmse = Math.sqrt(c.sse / c.n);
     const m = mean(c.ys);
-    const floor = Math.sqrt(c.ys.reduce((s, y) => s + (y - m) ** 2, 0) / c.n);
+    const floor = Math.sqrt(mean(c.ys.map((y) => (y - m) ** 2)));
     const ratio = rmse / Math.max(floor, minFloor);
     return { levels: Object.fromEntries(blocks.slice(0, cellBlocks).map((b, k) => [b.name, levels[k]!])), rows: c.n, rmse, floor, ratio, skill: 1 - ratio ** 2, covered: c.n >= minRows && ratio <= floorRatio };
   });
@@ -487,7 +487,7 @@ export function fitSurrogate(state: SweepState, options: SurrogateOptions = {}):
     .filter(([, c]) => c.n >= minRows)
     .map(([key, c]) => {
       const m = mean(c.ys);
-      const floor = Math.sqrt(c.ys.reduce((s, y) => s + (y - m) ** 2, 0) / c.n);
+      const floor = Math.sqrt(mean(c.ys.map((y) => (y - m) ** 2)));
       return 1 - Math.sqrt(inSse.get(key)! / c.n) ** 2 / Math.max(floor, minFloor) ** 2;
     });
   const inSkillAt = (p: number): number => (inSkills.length > 0 ? quantile(inSkills, p) : Number.NaN);

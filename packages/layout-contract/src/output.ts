@@ -8,11 +8,17 @@ import { turnBox } from "./turn.ts";
  * `w` and `h` are the size of the placed item after the turn, when the packer resized an item with `resize`. Without them, the item keeps its size.
  */
 export interface Placement {
+  /** The id of the placed item. */
   readonly id: string;
+  /** The x coordinate of the left side of the placed item. */
   readonly x: number;
+  /** The y coordinate of the top side of the placed item. */
   readonly y: number;
+  /** The turn of the item, in degrees: 0 or 90. The default is 0. */
   readonly turn?: 0 | 90;
+  /** The width after the turn. Without it, the item keeps its size. */
   readonly w?: number;
+  /** The height after the turn. Without it, the item keeps its size. */
   readonly h?: number;
   /**
    * The shape of the placed box, relative to its origin, as `LayoutBox.shape`. Only a box with `resize.reshape` can get it (`size-kept`).
@@ -23,8 +29,11 @@ export interface Placement {
 
 /** The facts of one stage of a strategy, for the records and the site. */
 export interface StageTrace {
+  /** The id of the stage. */
   readonly id: string;
+  /** The time of the stage, in milliseconds. */
   readonly ms?: number;
+  /** The facts of the stage, by name. */
   readonly measures?: Readonly<Record<string, number>>;
 }
 
@@ -44,6 +53,7 @@ export interface PackFallback {
   readonly from: string;
   /** The id of the strategy that gave the layout. */
   readonly to: string;
+  /** The reason of the fallback. */
   readonly reason: PackFallbackReason;
 }
 
@@ -57,12 +67,15 @@ export type OverflowReason = "too-large" | "no-place";
 
 /** The reason of one item of the overflow. */
 export interface OverflowItem {
+  /** The id of the item. */
   readonly id: string;
+  /** The reason that the packer did not place the item. */
   readonly reason: OverflowReason;
 }
 
 /** The output of a packer. It does not change the input. */
 export interface PackOutput {
+  /** The placed items. The input does not change. */
   readonly placements: readonly Placement[];
   /** The ids of the items that the packer did not place. */
   readonly overflow: readonly string[];
@@ -70,6 +83,7 @@ export interface PackOutput {
   readonly size: { readonly w: number; readonly h: number };
   /** The new top-left corner of the bounding box of each obstacle that moved. */
   readonly moved: readonly { readonly id: string; readonly x: number; readonly y: number }[];
+  /** The facts of each stage of the strategy. */
   readonly trace?: readonly StageTrace[];
   /** The fallback of the strategy. An output without it is the layout of the chosen strategy. */
   readonly fallback?: PackFallback;

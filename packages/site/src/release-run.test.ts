@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { type BenchRun, CURRENT_DAYS, readBenchRuns, releaseLines, type ReleaseFacts, releasePlan } from "./release-run.ts";
+import { type BenchRun, CURRENT_DAYS, readBenchRuns, releaseLines, type ReleaseFacts, releasePlan, SHORT_TITLE } from "./release-run.ts";
 
 const HOUR = 3_600_000;
 const NOW = new Date("2026-03-10T06:00:00Z");
 const ago = (hours: number): string => new Date(NOW.getTime() - hours * HOUR).toISOString();
 
-const bench = (id: string, hours: number, over: Partial<BenchRun> = {}): BenchRun => ({ id, event: "schedule", status: "completed", conclusion: "success", created: ago(hours), ...over });
+const bench = (id: string, hours: number, over: Partial<BenchRun> = {}): BenchRun => ({ id, event: "schedule", status: "completed", conclusion: "success", created: ago(hours), title: "Joint bench", ...over });
 
 /** The facts of a day with a release of packing 30 hours ago, in the lock file for 20 hours, and old data on the site. */
 const facts = (over: Partial<ReleaseFacts> = {}): ReleaseFacts => ({
@@ -80,6 +80,12 @@ describe("releasePlan", () => {
     expect(releasePlan(facts({ runs: [bench("5", 2, { event: "pull_request", status: "in_progress", conclusion: "" })] })).start).toBe(true);
   });
 
+  it("does not take a run of some pairs as the run of a release", () => {
+    const short = { event: "workflow_dispatch", title: `${SHORT_TITLE} on joint-v3` };
+    expect(stateOf({ runs: [bench("7", 5, short)] })?.state).toBe("due");
+    expect(stateOf({ runs: [bench("7", 5, { ...short, title: "Joint bench" })] })?.state).toBe("run-ended");
+  });
+
   it("marks a release late only after the days of the rule", () => {
     const release = (hours: number) => [{ engine: "packing", version: "0.5.0", published: ago(hours) }];
     expect(stateOf({ releases: release(CURRENT_DAYS * 24 + 23) })?.late).toBe(false);
@@ -101,7 +107,8 @@ describe("releaseLines", () => {
 
 describe("readBenchRuns", () => {
   it("reads the output of gh run list, and gives a problem for a bad list", () => {
-    expect(readBenchRuns([{ databaseId: 12, event: "schedule", status: "queued", conclusion: "", createdAt: ago(1) }])).toEqual([bench("12", 1, { status: "queued", conclusion: "" })]);
+    expect(readBenchRuns([{ databaseId: 12, event: "schedule", status: "queued", conclusion: "", createdAt: ago(1), displayTitle: "Joint bench" }])).toEqual([bench("12", 1, { status: "queued", conclusion: "" })]);
+    expect(readBenchRuns([{ databaseId: 12, event: "schedule", status: "queued", conclusion: "", createdAt: ago(1) }])).toMatchObject([{ title: "" }]);
     expect(readBenchRuns({})).toBe("The run list is not a JSON array.");
     expect(readBenchRuns([null])).toContain("The run 0 of the list has no databaseId");
   });

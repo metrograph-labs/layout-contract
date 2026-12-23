@@ -1,5 +1,6 @@
 // The section "The exact reference on small inputs" of the joint benchmark: the ratio of each pair to the best layout on a grid.
 import type { ExactReference, ReferencePair } from "@layout-contract/joint/browser";
+import { partsOfPair } from "@layout-contract/joint/pair-id";
 import { esc, f3 } from "./ui.ts";
 
 /** The data of the section: the reference, and the versions of the engines of its run. */
@@ -48,7 +49,7 @@ export function exactReferenceHtml(d: ExactReferenceData): string {
   const row = (p: ReferencePair): string => `<tr><td><code>${esc(p.pair)}</code></td><td class="num">${f3(p.median)}</td><td class="num">${f3(p.least)}</td><td class="num">${f3(p.most)}</td></tr>`;
   const table = (list: readonly ReferencePair[], label: string): string =>
     `<div class="scroll scroll-cue" tabindex="0" aria-label="${esc(label)}"><table class="table"><thead><tr><th>Pair</th><th class="num">Median ratio</th><th class="num">Least</th><th class="num">Most</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table></div>`;
-  const routers = [...new Set([...some.map((p) => p.pair), ...d.none].map((pair) => pair.split("+")[1] ?? pair))].sort();
+  const routers = [...new Set([...some.map((p) => p.pair), ...d.none].map((pair) => partsOfPair(pair).router))].sort();
   const versions = Object.entries(d.versions).map(([name, version]) => `${esc(name)} ${esc(version)}`).join(" · ");
   return `<h3>The exact reference on small inputs</h3>
     <p>An integer program places the boxes and routes the edges together on a grid. Its solution is the best layout on that grid. The ratio of a pair is its cost divided by the best cost.</p>

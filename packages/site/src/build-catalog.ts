@@ -1,7 +1,10 @@
 // The build makes the catalog of the joint pages with this file. The Vite config reads the files and gives their text to it.
-import { GRID_DIMENSIONS_V2, jointCorpus, jointSpecs, RECORDED_SIZE_NAMES, SET_V2 } from "@layout-contract/joint/browser";
+import { GRID_DIMENSIONS_V2, jointCorpus, jointSpecs, RECORDED_SIZE_NAMES, SET_V2, SET_V4 } from "@layout-contract/joint/browser";
+import survey from "../../../docs/measure-survey.json" with { type: "json" };
 import type { InputRow, JointCatalog, PackSkip } from "./catalog.ts";
 import { engineCatalog } from "./engines.ts";
+import { objectiveSurvey } from "./objectives.ts";
+import type { MeasureSurvey } from "@mark1russell7/layout-contract";
 
 /** The largest count of boxes of an input of the full compare. A pair on 1000 boxes takes approximately 2 seconds in Node. Thus 160 pairs take minutes. */
 export const COMPARE_MAX_BOXES = 100;
@@ -19,8 +22,9 @@ export interface EngineVersions {
  * The value `coverRun` tells that `data/joint/` holds a cover run, so no entry waits for one.
  * The value `measuredPacks` holds the pack entries of the newest run. With no value, no entry has the tag of a missing result.
  * The value `packSkips` holds the entries that the newest run skipped on each input.
+ * The value `corpora` holds the names of the corpora of the runs. A run of `joint-v4` gives results of the recorded sizes.
  */
-export function buildCatalog(manifestText: string, versions: EngineVersions, coverRun = false, measuredPacks?: readonly string[], packSkips: readonly PackSkip[] = []): JointCatalog {
+export function buildCatalog(manifestText: string, versions: EngineVersions, coverRun = false, measuredPacks?: readonly string[], packSkips: readonly PackSkip[] = [], corpora: readonly string[] = []): JointCatalog {
   const catalog = engineCatalog({ ...versions }, coverRun);
   const manifest = JSON.parse(manifestText) as { readonly inputs: readonly { readonly id: string; readonly hash: string }[] };
   const committed = new Map(manifest.inputs.map((e) => [e.id, e.hash]));
@@ -40,5 +44,6 @@ export function buildCatalog(manifestText: string, versions: EngineVersions, cov
   const { count: _count, ...grid } = GRID_DIMENSIONS_V2;
   const chips = [...catalog.benchPacks, ...catalog.extraPacks].map((p) => p.id);
   const packNoResult = measuredPacks === undefined ? [] : chips.filter((id) => !measuredPacks.includes(id));
-  return { ...catalog, packNoResult, packSkips, inputs, grid: { ...grid, sizes: [...(grid["sizes"] ?? []), ...RECORDED_SIZE_NAMES] }, compareMaxBoxes: COMPARE_MAX_BOXES };
+  const sizesNoResult = corpora.includes(SET_V4) ? [] : RECORDED_SIZE_NAMES;
+  return { ...catalog, packNoResult, packSkips, sizesNoResult, inputs, grid: { ...grid, sizes: [...(grid["sizes"] ?? []), ...RECORDED_SIZE_NAMES] }, compareMaxBoxes: COMPARE_MAX_BOXES, measures: objectiveSurvey(survey as MeasureSurvey) };
 }

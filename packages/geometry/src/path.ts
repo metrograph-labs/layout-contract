@@ -7,21 +7,29 @@ export const PATH_KINDS = ["move", "line", "cubic", "arc"] as const;
 
 /** The start of a path: the pen goes to `to` and draws nothing. */
 export interface PathMove {
+  /** The kind of the segment: `move`. */
   readonly kind: "move";
+  /** The start point of the path. */
   readonly to: Point;
 }
 
 /** A straight line from the end of the segment before to `to`. */
 export interface PathLine {
+  /** The kind of the segment: `line`. */
   readonly kind: "line";
+  /** The end of the line. */
   readonly to: Point;
 }
 
 /** A cubic Bezier curve from the end of the segment before to `to`, with the control points `c1` and `c2`. */
 export interface PathCubic {
+  /** The kind of the segment: `cubic`. */
   readonly kind: "cubic";
+  /** The first control point. */
   readonly c1: Point;
+  /** The second control point. */
   readonly c2: Point;
+  /** The end of the curve. */
   readonly to: Point;
 }
 
@@ -31,11 +39,17 @@ export interface PathCubic {
  * On a canvas, `ctx.arc(center.x, center.y, radius, start, start + sweep, sweep < 0)` draws it.
  */
 export interface PathArc {
+  /** The kind of the segment: `arc`. */
   readonly kind: "arc";
+  /** The center of the circle. */
   readonly center: Point;
+  /** The radius of the circle. */
   readonly radius: number;
+  /** The angle of the start of the arc, in radians. */
   readonly start: number;
+  /** The turn of the arc, in radians. A positive turn goes from the x axis to the y axis. */
   readonly sweep: number;
+  /** The end of the arc. */
   readonly to: Point;
 }
 
@@ -47,6 +61,7 @@ export type PathSegment = PathMove | PathLine | PathCubic | PathArc;
 
 /** A point of a path, with the direction of the path at that point. */
 export interface PathTangent {
+  /** The point of the path. */
   readonly point: Point;
   /** A unit vector along the path, in the direction from its start to its end. A path with no length gives the vector 0, 0. */
   readonly direction: Point;

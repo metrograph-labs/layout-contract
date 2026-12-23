@@ -25,7 +25,7 @@ defaults:
 
 jobs:
   ci:
-    uses: mark1russell7/template/.github/workflows/reusable-ci.yml@7f9cc26fd0c61c13c0ab4d70aedb963a176d8d41 # main
+    uses: mark1russell7/template/.github/workflows/reusable-ci.yml@88d867839b2a903ee8c988bdb51044a843fb070b # main
 
   # Each preset of `pnpm package add` makes a package, and that package passes its typecheck and its tests.
   # The tests of the preset service hold its entry to describe() and lint() of @mark1russell7/service (OTH-5).
@@ -49,24 +49,51 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@88d867839b2a903ee8c988bdb51044a843fb070b # main
       - run: pnpm package add "$PACKAGE" --preset="$PRESET"
       # The new package changes the lockfile
-      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@88d867839b2a903ee8c988bdb51044a843fb070b # main
         with:
           args: --no-frozen-lockfile
       - run: pnpm --filter "@template/$PACKAGE" typecheck
       - run: pnpm --filter "@template/$PACKAGE" test
 
+  # The visual order of layoutText for each line of BidiCharacterTest.txt of Unicode (docs/TEXT.md). The other jobs do not have the file.
+  # A host that gives no answer is a warning, and then the second step does not start. A wrong pin fails the job.
+  bidi:
+    name: Bidi conformance of the layout
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: mark1russell7/template/.github/actions/pnpm-install@88d867839b2a903ee8c988bdb51044a843fb070b # main
+      - name: Get the test file of Unicode
+        id: file
+        working-directory: packages/layout-contract
+        run: node scripts/unicode-file.ts "$RUNNER_TEMP/unicode"
+      - name: Lay out each line of the file
+        if: steps.file.outputs.path != ''
+        working-directory: packages/layout-contract
+        env:
+          BIDI_CHARACTER_TEST: ${{ steps.file.outputs.path }}
+        run: pnpm exec vitest run src/text-bidi.test.ts
+
   # The site of .github/site.json: the build, the site check and the probe, with no deploy (CI.md of the
   # template, "The site config"). The Pages workflow deploys the same site from main.
   site:
-    uses: mark1russell7/template/.github/workflows/reusable-pages-check.yml@7f9cc26fd0c61c13c0ab4d70aedb963a176d8d41 # main
+    uses: mark1russell7/template/.github/workflows/reusable-pages-check.yml@88d867839b2a903ee8c988bdb51044a843fb070b # main
     permissions:
       contents: read
 
@@ -76,7 +103,7 @@ jobs:
   ci-ok:
     name: CI OK
     if: ${{ !cancelled() }}
-    needs: [ci, presets, site]
+    needs: [ci, presets, bidi, site]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: {}

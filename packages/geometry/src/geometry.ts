@@ -7,15 +7,21 @@ export type Side = "top" | "right" | "bottom" | "left";
 export const SIDES: readonly Side[] = ["top", "right", "bottom", "left"];
 
 export interface Point {
+  /** The x coordinate. It grows to the right. */
   readonly x: number;
+  /** The y coordinate. It grows downward. */
   readonly y: number;
 }
 
 /** A rectangle: its top-left corner and its size. */
 export interface Rect {
+  /** The x coordinate of the left side. */
   readonly x: number;
+  /** The y coordinate of the top side. */
   readonly y: number;
+  /** The width. */
   readonly w: number;
+  /** The height. */
   readonly h: number;
 }
 
@@ -24,9 +30,13 @@ export interface Rect {
  * Some layout engines use this shape. `toRect` and `toSizedRect` convert between it and `Rect`.
  */
 export interface SizedRect {
+  /** The x coordinate of the left side. */
   readonly x: number;
+  /** The y coordinate of the top side. */
   readonly y: number;
+  /** The width. */
   readonly width: number;
+  /** The height. */
   readonly height: number;
 }
 
@@ -65,9 +75,13 @@ export function scaleRect(rect: Rect, factor: number): Rect {
 
 /** A value for each side of a box. */
 export interface Sides {
+  /** The value of the top side. */
   readonly top: number;
+  /** The value of the right side. */
   readonly right: number;
+  /** The value of the bottom side. */
   readonly bottom: number;
+  /** The value of the left side. */
   readonly left: number;
 }
 
@@ -305,6 +319,16 @@ export function cornersInConvex(inner: Ring, outer: Ring, inset = 0, tolerance =
   return true;
 }
 
+/**
+ * This function gives the signed area of a ring. It is over 0 when the corners go from the x axis to the y axis.
+ * That direction is counterclockwise with y up, and clockwise on a screen with y down. The other direction gives the same area below 0.
+ * The sums use the corners relative to the first corner. Thus a small ring far from the origin keeps its digits.
+ * A ring with fewer than 3 corners has the area 0. `regionArea` gives the area with no sign.
+ */
+export function signedArea(ring: Ring): number {
+  return ringTwiceArea(ring) / 2;
+}
+
 /** This function gives two times the signed area of a ring, by the shoelace formula, relative to its first corner. */
 function ringTwiceArea(ring: Ring): number {
   if (ring.length === 0) return 0;
@@ -356,26 +380,31 @@ export function crossingPoint(a: Point, b: Point, c: Point, d: Point): Point | u
   return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
 }
 
-/** This function gives the shortest distance from `p` to the segment `ab`. A segment of length 0 is the point `a`. */
-export function pointSegmentDistance(p: Point, a: Point, b: Point): number {
+/**
+ * This function gives the share of the segment `ab` at its point nearest to `p`: 0 at `a`, 1 at `b`. A segment of length 0 gives 0.
+ * The index of a segment plus this share is a place on a polyline that does not change with the scale.
+ */
+export function nearestShare(p: Point, a: Point, b: Point): number {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const l2 = dx * dx + dy * dy;
-  const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
-  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+  return l2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
+}
+
+/** This function gives the shortest distance from `p` to the segment `ab`. A segment of length 0 is the point `a`. */
+export function pointSegmentDistance(p: Point, a: Point, b: Point): number {
+  const t = nearestShare(p, a, b);
+  return Math.hypot(p.x - (a.x + t * (b.x - a.x)), p.y - (a.y + t * (b.y - a.y)));
 }
 
 /**
  * This function gives the point of the segment `ab` nearest to `p`. A segment of length 0 gives the point `a`.
- * The point is `a + t * (b - a)`, with `t` from 0 to 1. The point at the end `b` is `a + (b - a)`, and it can differ from `b` by a rounding error.
+ * The point is `a + t * (b - a)`, with `t` from `nearestShare`. The point at the end `b` is `a + (b - a)`, and it can differ from `b` by a rounding error.
  * The `Math.hypot` distance from `p` to the point is the same float as `pointSegmentDistance(p, a, b)`, for finite coordinates.
  */
 export function nearestOnSegment(p: Point, a: Point, b: Point): Point {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const l2 = dx * dx + dy * dy;
-  const t = l2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
-  return { x: a.x + t * dx, y: a.y + t * dy };
+  const t = nearestShare(p, a, b);
+  return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
 }
 
 /**
@@ -625,17 +654,90 @@ export function pointRegionDistance(p: Point, region: Region): number {
     case "polygon": {
       const rings = region.holes === undefined ? [region.points] : [region.points, ...region.holes];
       if (pointInRings(p.x, p.y, rings)) return 0;
-      let best = Infinity;
-      for (const ring of rings) {
-        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-          const [ax, ay] = ring[j]!;
-          const [bx, by] = ring[i]!;
-          best = Math.min(best, pointSegmentDistance(p, { x: ax, y: ay }, { x: bx, y: by }));
-        }
-      }
-      return best;
+      return rings.reduce((best, ring) => Math.min(best, ringDistance(p, ring)), Infinity);
     }
   }
+}
+
+/**
+ * This function gives the shortest distance from `p` to the border of a ring. A point inside the ring also gets its distance to the border.
+ * `pointRegionDistance` gives 0 for such a point. A ring with one corner is a point, and a ring with no corner gives `Infinity`.
+ */
+export function ringDistance(p: Point, ring: Ring): number {
+  let best = Infinity;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, ay] = ring[j]!;
+    const [bx, by] = ring[i]!;
+    best = Math.min(best, pointSegmentDistance(p, { x: ax, y: ay }, { x: bx, y: by }));
+  }
+  return best;
+}
+
+/**
+ * This function gives the shortest distance from `p` to the border of a region, with a minus sign when `p` is in the region.
+ * Thus a circle at `p` with the radius `r` overlaps the region when the value is less than `r`.
+ * That circle is inside the region when the value is `-r` or less.
+ *
+ * - A hole of a polygon is not in the region, so its border counts too. A polygon with no corner gives `Infinity`.
+ * - The distance to an ellipse is the shortest distance, found by a bisection to the last bit. `pointRegionDistance` gives a faster bound.
+ * - A rectangle or an ellipse with no width or no height has no inside. The value is the distance to that segment or point.
+ */
+export function signedRegionDistance(p: Point, region: Region): number {
+  switch (region.kind) {
+    case "rect": {
+      const out = pointRegionDistance(p, region);
+      if (out > 0) return out;
+      const depth = Math.min(p.x - region.x, region.x + region.w - p.x, p.y - region.y, region.y + region.h - p.y);
+      return depth === 0 ? 0 : -depth;
+    }
+    case "circle":
+      return Math.hypot(p.x - region.cx, p.y - region.cy) - region.r;
+    case "ellipse": {
+      if (!(region.rx > 0) || !(region.ry > 0)) return pointRegionDistance(p, region);
+      const x = Math.abs(p.x - region.cx);
+      const y = Math.abs(p.y - region.cy);
+      const far = region.rx >= region.ry ? ellipseBorderDistance(region.rx, region.ry, x, y) : ellipseBorderDistance(region.ry, region.rx, y, x);
+      const inside = Math.hypot(x / region.rx, y / region.ry) < 1;
+      return inside && far > 0 ? -far : far;
+    }
+    case "polygon": {
+      const rings = region.holes === undefined ? [region.points] : [region.points, ...region.holes];
+      const best = rings.reduce((least, ring) => Math.min(least, ringDistance(p, ring)), Infinity);
+      return best > 0 && pointInRings(p.x, p.y, rings) ? -best : best;
+    }
+  }
+}
+
+/**
+ * This function gives the shortest distance from a point to the border of an ellipse around the origin. The point is in the first quadrant, and `a` is `b` or more.
+ * The nearest point of the border is on the normal through the point. Its place comes from the one root of a function that only falls, so a bisection finds it.
+ * The method is of D. Eberly, "Distance from a Point to an Ellipse, an Ellipsoid, or a Hyperellipsoid" (Geometric Tools).
+ */
+function ellipseBorderDistance(a: number, b: number, x: number, y: number): number {
+  if (y === 0) {
+    // Near the center, the nearest point is not on the long axis.
+    const share = (a * x) / (a * a - b * b);
+    return a > b && share < 1 ? Math.hypot(a * share - x, b * Math.sqrt(1 - share * share)) : Math.abs(x - a);
+  }
+  if (x === 0) return Math.abs(y - b);
+  const u = x / a;
+  const v = y / b;
+  const g = u * u + v * v - 1;
+  if (g === 0) return 0;
+  const ratio = (a / b) * (a / b);
+  let low = v - 1;
+  let high = g < 0 ? 0 : Math.hypot(ratio * u, v) - 1;
+  let s = (low + high) / 2;
+  while (s !== low && s !== high) {
+    const p = (ratio * u) / (s + ratio);
+    const q = v / (s + 1);
+    const side = p * p + q * q - 1;
+    if (side === 0) break;
+    if (side > 0) low = s;
+    else high = s;
+    s = (low + high) / 2;
+  }
+  return Math.hypot((ratio * x) / (s + ratio) - x, y / (s + 1) - y);
 }
 
 /**

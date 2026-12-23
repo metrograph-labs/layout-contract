@@ -1,6 +1,7 @@
 // The state of the sweep and the steps of one night (`docs/SWEEP.md`): plan round 1, apply the records, race, plan round 2.
-// The state is one JSON object. The workflow keeps it on the data branch `sweep-data`, and the script `scripts/sweep.mjs` reads and writes it.
+// The state is one JSON object. The workflow keeps it on the data branch `sweep-data`, and the script `scripts/sweep.ts` reads and writes it.
 import { configId, type LayoutRecord, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
+import { epochAuditJobs, type EpochCarry, type EpochCarryResult } from "./epoch-carry.ts";
 import { stepValuesOf } from "./epoch-step.ts";
 import type { CensoredUnit } from "./shard-stop.ts";
 import { addSameTwice, sameTwice, sentinelRows, type SameTwice, type SentinelRow } from "./same-twice.ts";
@@ -50,6 +51,8 @@ export interface ConfigEntry {
   status: ConfigStatus;
   /** The date of the night that added the config. */
   readonly first: string;
+  /** The epoch that measured the config, when the config came with a carry (`epoch-carry.ts`). A value that the state of that epoch does not have is from this epoch. */
+  readonly carried?: string;
   /** The date of the last race of the config, its label and its stratified mean against the incumbent. */
   decided?: string;
   label?: string;
@@ -212,6 +215,8 @@ export interface NightEntry {
   waiting?: Record<string, WaitingCounts>;
   /** The kept records that gave a value on this night, after the reference of their input returned. A night with none has no field. */
   kept?: number;
+  /** The carry of the epoch before this one, on the night that read it. */
+  carry?: { readonly from: string } & EpochCarryResult;
   /** The end of the epoch before this one, on the first night of an epoch. */
   epochBefore?: EpochEnd;
   /** The planned and the real minutes of each shard. A stop writes the censored row of the unit in progress. */
@@ -230,12 +235,19 @@ export interface SweepState {
   readonly configs: Record<string, ConfigEntry>;
   /** The `sweep.score` of each config with the status `baseline`, `screened` or `alive` on each input. `null` is no run. */
   readonly values: Record<string, (number | null)[]>;
+  /**
+   * The time of each value in milliseconds, in the order of `values`. A value with no time has `null`, for example a kept record or a value from before this field.
+   * The times are from the machines of many nights, so a time is a noisy read. A state from before this field gets it at its first record.
+   */
+  times?: Record<string, (number | null)[]>;
   /** The pick values of the baseline arm on each input, as the last night gave them. */
   readonly reference: (Reference | null)[];
   /** The route values of the baseline arm on each input, for the step between two epochs. No verdict reads them. A state from before this field gets it at its first record. */
   stepValues?: (Reference | null)[];
   /** The fingerprint of the space of the epoch (`spaceFingerprint`, L133). A state from before this field gets it at its next plan. */
   spaceFingerprint?: string;
+  /** The carry of the epoch before this one. An epoch with no carry has none. */
+  carry?: EpochCarry;
   readonly summary: SummaryRow[];
   readonly nights: NightEntry[];
   /** The Saltelli designs of the design nights (`planDesign`). The race keeps the values of their configs. */
@@ -476,10 +488,10 @@ export function epochEnd(state: SweepState): EpochEnd {
 }
 
 /** This function gives the line of the end of the epoch before a night, or no line after the first night of an epoch. */
-export function epochEndLines(night: Pick<NightEntry, "epochBefore">): string[] {
+export function epochEndLines(night: Pick<NightEntry, "epochBefore">, carried = false): string[] {
   const end = night.epochBefore;
   if (end === undefined) return [];
-  return [`The epoch \`${end.epoch}\` ended with ${end.open} open configs, and a plan left out ${end.leftOut ?? "a count not read"} of them. A new epoch carries no config and no age.`, ""];
+  return [`The epoch \`${end.epoch}\` ended with ${end.open} open configs, and a plan left out ${end.leftOut ?? "a count not read"} of them. ${carried ? "They go on in this epoch, with their ages." : "A new epoch carries no config and no age."}`, ""];
 }
 
 /** This function gives the age of each config that a plan left out. It also gives the count of the rounds where a backlog gave no fresh configs. */
@@ -572,7 +584,7 @@ function finish(
     state.values[id] = state.inputs.map(() => null);
   }
   const ids = [...new Set(jobs.map((j) => j.config))];
-  const configs = Object.fromEntries(ids.map((id) => [id, state.configs[id]!.config]));
+  const configs = Object.fromEntries(ids.map((id) => [id, state.configs[id]?.config ?? state.carry!.open!.configs[id]!]));
   return planJobs(round, jobs, configs, fresh.length, inputs, options);
 }
 
@@ -676,11 +688,10 @@ function takeOldest(
 /** This function gives the new configs of a round for a budget, in the order of their coverage need. */
 function freshFor(state: SweepState, seed: number, screen: readonly SweepInput[], budget: number, options: PlanOptions): StrategyConfig[] {
   const space = options.space ?? JOINT_SPACE;
-  const known = new Set(Object.keys(state.configs));
-  const counts = strataCounts(
-    Object.values(state.configs).map((c) => c.config),
-    space,
-  );
+  // The configs of an open carry are known: when the carry passes, their values go on.
+  const all = { ...state.carry?.open?.configs, ...Object.fromEntries(Object.entries(state.configs).map(([id, c]) => [id, c.config])) };
+  const known = new Set(Object.keys(all));
+  const counts = strataCounts(Object.values(all), space);
   const sample = sampleConfigs({ n: options.maxConfigs, seed, known, counts }, space);
   const configCost = (c: StrategyConfig): number => {
     const run = configRun(c, space);
@@ -692,6 +703,7 @@ function freshFor(state: SweepState, seed: number, screen: readonly SweepInput[]
 /**
  * This function plans round 1 of a night, in the order of priority:
  * - the baseline arm on each input of the corpus, for the paired comparisons and the check of the drift,
+ * - the audit of an open carry (`openEpochCarry`), with half of the rest of the budget at most,
  * - the screened configs without each input of the screen (seed 1 of each spec), the oldest first, while the budget lasts,
  * - a sample of new configs on the screen, seeded by the date, with the rest of the budget.
  * The first screened config that does not fit runs in part (`takeOldest`), and the rest wait for the next night.
@@ -712,9 +724,12 @@ export function planRound1(state: SweepState, inputs: readonly SweepInput[], opt
     .filter(([, c]) => c.status === "screened")
     .map(([id]) => ({ id, missing: missingOf(state, id, screen, at) }))
     .filter((s) => s.missing.length > 0);
-  const old = takeOldest(state, byAge(state, screened), byId, options.maxShards * options.target * SWEEP_FILL - base, space, "screened", options.date);
+  const full = options.maxShards * options.target * SWEEP_FILL - base;
+  const audit = epochAuditJobs(state, (config, input) => jobCost(configRun(config, space), byId.get(input)!), full / 2);
+  jobs.push(...audit.jobs);
+  const old = takeOldest(state, byAge(state, screened), byId, full - audit.cost, space, "screened", options.date);
   jobs.push(...old.jobs);
-  const budget = options.maxShards * options.target * SWEEP_FILL - base - old.cost;
+  const budget = full - audit.cost - old.cost;
   const fresh = freshFor(state, nightSeed(options.date), screen, budget, options);
   for (const config of fresh) {
     const id = configId(space, config);
@@ -748,6 +763,7 @@ export function planDesign(state: SweepState, inputs: readonly SweepInput[], opt
     if (known === undefined || known.status === "dropped" || known.status === "halved") {
       state.configs[id] = { ...(known ?? {}), config, status: "design", first: known?.first ?? options.date };
       state.values[id] = state.inputs.map(() => null);
+      delete state.times?.[id];
     }
     for (const i of missingOf(state, id, screen, at)) jobs.push({ config: id, input: i.id });
   }
@@ -815,6 +831,8 @@ export function applyRecords(state: SweepState, records: readonly LayoutRecord[]
         continue;
       }
       arr[i] = stored;
+      // A skip has no time of a layout, so its place stays empty.
+      if (!v.skipped) ((state.times ??= {})[id] ??= state.inputs.map(() => null))[i] = Number(v.ms.toFixed(1));
       addToSummary(rows, id, input, v, baseline);
       added++;
     }
@@ -906,7 +924,10 @@ export function raceNight(state: SweepState, inputs: readonly SweepInput[], opti
     c.pooled = Number(o.pooled.toFixed(6));
     c.agree = o.agree;
     c.signs = { ...o.signs, p: Number(o.signs.p.toFixed(6)) };
-    if (o.status !== "alive" && !designed.has(o.config)) delete state.values[o.config];
+    if (o.status !== "alive" && !designed.has(o.config)) {
+      delete state.values[o.config];
+      delete state.times?.[o.config];
+    }
   }
   nightOf(state, options.date).race = {
     raced: first.length,

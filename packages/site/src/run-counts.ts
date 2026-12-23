@@ -1,5 +1,6 @@
 // The counts of the compare page, at build time. The counts come from the rows of the runs, and the denominators come from the registries of the pinned engines.
 // No list of the site is a source.
+import { PACK_NEEDS, type PackSkip } from "./catalog.ts";
 import type { CompareCounts, EngineCount } from "./compare-counts.ts";
 import type { JointData } from "./data.ts";
 import { coverageRun, type CountSources } from "./kpi.ts";
@@ -36,4 +37,39 @@ export function compareCounts(files: readonly JointData[], sources: CountSources
     return { engine, noun, measured: names.length - excluded.length, of: names.length, pinned: version, used, excluded };
   };
   return { run: run.run, date: run.date, pairs: run.pairs, engines: [count("packing", "packers", sources.packers), count("highways", "routers", sources.routers)] };
+}
+
+/**
+ * This function gives the exceptions of the coverage: the packers of `PACK_NEEDS` that still have no result at the engines of the newest full run.
+ * A shape run gives them a result. Then they are no exception, and the data of that run can land with no change to a list.
+ *
+ * @param skips - The entries that the newest full run skipped on each input, from `packSkips`.
+ */
+export function shapeExceptions(skips: readonly PackSkip[]): Record<string, string> {
+  const waits = new Set(skips.filter((skip) => skip.last?.current !== true).map((skip) => skip.id));
+  return Object.fromEntries(Object.entries(PACK_NEEDS).filter(([id]) => waits.has(id)));
+}
+
+/**
+ * This function gives the faults of the coverage of the runs, as text. An empty list tells that the data can land.
+ *
+ * - A strategy of the registry with no result is a fault, but for a named exception.
+ * - An exception with a result is a fault too, so the list of the exceptions stays short.
+ * - An engine whose run has another version gives no fault, because the registry of the pinned version can hold newer strategies.
+ *
+ * @param counts - The counts of the compare, from `compareCounts`.
+ * @param exceptions - The reason of each named exception, by the id of the strategy.
+ */
+export function coverageFaults(counts: CompareCounts, exceptions: Readonly<Record<string, string>>): string[] {
+  const out: string[] = [];
+  for (const e of counts.engines) {
+    if (e.used !== e.pinned) continue;
+    const lost = e.excluded.map((x) => x.name);
+    for (const name of lost) if (!Object.hasOwn(exceptions, name)) out.push(`${name} of ${e.engine} ${e.used} has no result, and no exception names it`);
+  }
+  // An exception that no engine lacks has a result now, or it is not a strategy. A run of another version tells nothing about it.
+  if (counts.engines.some((e) => e.used !== e.pinned)) return out;
+  const lacking = new Set(counts.engines.flatMap((e) => e.excluded.map((x) => x.name)));
+  for (const name of Object.keys(exceptions)) if (!lacking.has(name)) out.push(`the exception ${name} has a result, or no engine has it`);
+  return out;
 }

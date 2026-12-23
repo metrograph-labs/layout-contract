@@ -1,14 +1,22 @@
-// The pack entries with a config of `packSpace` (roadmap item L148, step 7). A config entry packs with `packConfig`.
+// The pack entries with a config of `packSpace` and the router entries with a config of `routeSpace` (roadmap item L148, step 7).
+// A pack entry packs with `packConfig`, and a router entry routes with `routeConfig`.
 // The test pins that the config of a registry entry gives the records of that entry, and that a refusal of `packConfig` is a skip.
 import { configId, type LayoutInput, type LayoutRecord, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
+import { configOfMember, routeSpace } from "@mark1russell7/highways";
 import { configOfStrategy, packSpace } from "@mark1russell7/packing";
 import { describe, expect, it } from "vitest";
 import { packFacts, packProbe } from "./carry-probe.ts";
 import { jointInput, jointSpecs, SET } from "./corpus.ts";
-import { CONFIG_ID_PREFIX, CONFIG_PACK, configEntry, fullOptions, PACK_ENTRIES, readsLinks, runInput, type PackEntry } from "./runner.ts";
+import { CONFIG_ID_PREFIX, CONFIG_PACK, CONFIG_ROUTER, configEntry, fullOptions, PACK_ENTRIES, readsLinks, routeConfigEntry, routerEntryOf, routerOf, runInput, type PackEntry } from "./runner.ts";
 
 /** The strategy space of `packing`, with the type of `layout-contract`. */
 const SPACE = packSpace as unknown as StrategySpace;
+
+/** The strategy space of `highways`, with the type of `layout-contract`. */
+const ROUTES = routeSpace as unknown as StrategySpace;
+
+/** The routers of the node limit test: a router with a limit, a router with none, a highway strategy, and a member form with a gate. */
+const ROUTERS_WITH_POINT: readonly string[] = ["straight", "corners", "hw:diffusion", "w2a:shared-ways+stretch"];
 
 /** The registry entries of the test: single strategies, a graph order, and two meta strategies. */
 const IDS: readonly string[] = ["rows", "skyline", "shelf-next", "maxrects-bl", "rows-graph-bfs", "select", "pack"];
@@ -34,6 +42,15 @@ function pointOf(entry: PackEntry): StrategyConfig {
   const point = configOfStrategy(entry.strategy, entry.options);
   if (!point.ok) throw new RangeError(`The entry "${entry.id}" has no point: ${point.reason}`);
   return point.config;
+}
+
+/** This function gives the config of `routeSpace` of a router of the bench. */
+function routePoint(router: string): StrategyConfig {
+  const named = ROUTES.named?.[router];
+  if (named !== undefined) return named;
+  const member = configOfMember(router);
+  if (!member.ok) throw new RangeError(`The router "${router}" has no point: ${member.reason}`);
+  return member.config as StrategyConfig;
 }
 
 /** This function gives the first inputs of `joint-v1` with at most `MAX_BOXES` boxes, each with the first seed of its spec. */
@@ -109,5 +126,31 @@ describe("a pack entry with a config of packSpace", () => {
     if (!point.ok) return;
     const [record] = runInput(inputs[0]!, undefined, { packs: [configEntry(point.config)], routers: ["straight"] });
     expect(record?.skipped).toMatch(/^The strategy does not support itemShape /);
+  });
+});
+
+describe("a router entry with a config of routeSpace", () => {
+  it("has the canonical config, the router CONFIG_ROUTER, no options, and an id from configId", () => {
+    const point = routePoint("corners");
+    const entry = routeConfigEntry(point);
+    expect([entry.router, entry.options, entry.id]).toEqual([CONFIG_ROUTER, {}, `${CONFIG_ID_PREFIX}${configId(ROUTES, point)}`]);
+    expect(routeConfigEntry(point, "mine").id).toBe("mine");
+    expect(() => routeConfigEntry({ space: "highways", stages: { routing: { option: "no-such-router" } } })).toThrow(RangeError);
+  });
+
+  it("has the node limit of the router of its point, so a large graph is a skip and not a long run", () => {
+    for (const [name, point] of ROUTERS_WITH_POINT.map((r): [string, StrategyConfig] => [r, routePoint(r)])) expect(routerOf(routeConfigEntry(point)).maxNodes, name).toBe(routerOf(routerEntryOf(name)).maxNodes);
+    expect(routerOf(routeConfigEntry(routePoint("corners"))).maxNodes).toBe(10000);
+  });
+
+  it("writes the config in the options of its records, and gives the measures of the named router", () => {
+    const input = testInputs().find((i) => (i.edges?.length ?? 0) > 0)!;
+    const entry = routeConfigEntry(routePoint("corners"));
+    const pack = PACK_ENTRIES[0]!;
+    const [named, config] = runInput(input, undefined, { packs: [pack], routers: ["corners", entry] });
+    expect(config!.options["routerStrategy"]).toBe(CONFIG_ROUTER);
+    expect(config!.options["routerOptions"]).toEqual({ config: entry.config });
+    expect(named!.options["routerStrategy"]).toBeUndefined();
+    expect(sameFacts(config!)).toEqual(sameFacts(named!));
   });
 });

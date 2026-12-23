@@ -1,5 +1,6 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { clipRing, regionArea, ringCentroid, type Ring } from "./index.ts";
+import { clipRing, pointInRing, pointRegionDistance, regionArea, ringCentroid, ringDistance, signedArea, type Ring } from "./index.ts";
 
 const square: Ring = [
   [0, 0],
@@ -52,6 +53,62 @@ describe("ringCentroid", () => {
     expect(ringCentroid([[1, 1], [3, 3], [5, 5]])).toEqual({ x: 3, y: 3 });
     expect(ringCentroid([[2, 7]])).toEqual({ x: 2, y: 7 });
     expect(() => ringCentroid([])).toThrow(RangeError);
+  });
+});
+
+/** Rings with whole corners, so that each area is exact. */
+const rings = fc.array(fc.tuple(fc.integer({ min: -50, max: 50 }), fc.integer({ min: -50, max: 50 })), { minLength: 1, maxLength: 8 });
+
+describe("signedArea", () => {
+  it("is over 0 from the x axis to the y axis, and below 0 in the other direction", () => {
+    expect(signedArea(square)).toBe(16);
+    expect(signedArea([...square].reverse())).toBe(-16);
+  });
+
+  it("gives 0 for a ring with fewer than 3 corners", () => {
+    for (const ring of [[], [[2, 7]], [[2, 7], [5, 1]]] as const) expect(signedArea(ring)).toBeCloseTo(0, 12);
+  });
+
+  it("has the size of the area of the region, and does not change with the first corner or with a move", () => {
+    fc.assert(
+      fc.property(rings, fc.nat(7), (ring, from) => {
+        const area = signedArea(ring);
+        expect(Math.abs(area)).toBe(areaOf(ring));
+        const at = from % ring.length;
+        expect(signedArea([...ring.slice(at), ...ring.slice(0, at)]) - area).toBe(0);
+        expect(signedArea(ring.map(([x, y]) => [x + 1000, y - 30] as const)) - area).toBe(0);
+      }),
+    );
+  });
+
+  it("keeps the digits of a small ring far from the origin", () => {
+    const side = 2 ** -10;
+    const tiny: Ring = [[1e9, 1e9], [1e9 + side, 1e9], [1e9 + side, 1e9 + side], [1e9, 1e9 + side]];
+    expect(signedArea(tiny)).toBe(side * side);
+  });
+});
+
+describe("ringDistance", () => {
+  it("gives the distance to the border from each side of it", () => {
+    expect(ringDistance({ x: 1, y: 2 }, square)).toBe(1);
+    expect(ringDistance({ x: 7, y: 8 }, square)).toBe(5);
+    expect(ringDistance({ x: 4, y: 3 }, square)).toBe(0);
+    // The last corner connects to the first: the left side of the square is the nearest.
+    expect(ringDistance({ x: -2, y: 2 }, square)).toBe(2);
+  });
+
+  it("gives the distance to the point for one corner, and Infinity for no corner", () => {
+    expect(ringDistance({ x: 3, y: 4 }, [[0, 0]])).toBe(5);
+    expect(ringDistance({ x: 3, y: 4 }, [])).toBe(Infinity);
+  });
+
+  it("is the distance to the region for a point out of the ring", () => {
+    fc.assert(
+      fc.property(rings, fc.integer({ min: -80, max: 80 }), fc.integer({ min: -80, max: 80 }), (ring, x, y) => {
+        const inside = pointInRing(x, y, ring);
+        expect(pointRegionDistance({ x, y }, { kind: "polygon", points: ring })).toBe(inside ? 0 : ringDistance({ x, y }, ring));
+      }),
+    );
   });
 });
 

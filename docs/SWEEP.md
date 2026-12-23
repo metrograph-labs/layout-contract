@@ -69,11 +69,21 @@ The counts of version `bench-3`:
 
 ### The switch to the engine spaces
 
-The parts are local copies of the bench options. Both engines publish their spaces at this time, but the sweep does not read them. Later, the joint space becomes `productSpace(packSpace, routeSpace)` with the lane part.
+The parts are local copies of the bench options. Both engines publish their spaces at this time, but the sweep does not read them. Later, the joint space becomes the product of `packSpace`, `routeSpace` and the lane part.
 
-1. Replace `benchPackSpace()` and `benchRouteSpace()` with the spaces of `packing` and `highways`.
-2. Write a `JointAdapter` that gives the pack entry and the router of a config of these spaces.
-3. Change `BENCH_SPACE_VERSION`. The new version starts a new epoch of the data.
+1. Done: `engineJointSpace()` of `engine-space.ts` gives the joint space of the two engine spaces.
+2. Done: `engineAdapter()` gives the pack entry and the router of a config of this space.
+3. Set `JOINT_SPACE` to this space, and set the default adapter of `configRun` to `engineAdapter()`.
+4. Change `BENCH_SPACE_VERSION` and the pinned fingerprint. The new version starts a new epoch of the data.
+
+The epoch of the switch gives no value for the gain of the space, because the space changed. The steps 3 and 4 need a run in CI.
+
+- The space has 7,641 pack points, 1,016,275,071,962 route points and 166 lane options, with 3 levels for each number. The product is approximately 1.3e18.
+- 298 of the 336 named configs of `JOINT_SPACE` have a point. A test gives each of them the same pair id, lane options and rounds in the two spaces. Thus the old records stay valid for them.
+- The other 38 configs have the router `portfolio`. It is a selector, and it is not a point of `routeSpace`. `configsWithNoPoint()` gives their names.
+- A config with no name in the bench gets the id `cfg-<config id>`. Its run holds its entries (`packEntry`, `routerEntry`), and `entriesOfRuns` gives them to the runner.
+- The sampled wrappers of `packSpace` enter with the switch. `docs/WRAPPERS.md` has their cost, their limits and the plan.
+- Draw a sample of the space with `draw: "walk"`. The default draw refuses the space, because its constraints remove most of the points.
 
 The runner has the pack side of step 2 (L148 step 7):
 
@@ -83,7 +93,11 @@ The runner has the pack side of step 2 (L148 step 7):
 - `packSpace` holds no cells. Thus an entry with a config has no cell check before the pack. A refusal of `packConfig` (`UnsupportedCell`, and `UnsupportedShape` with it) gives a skip.
 - A test gives the config of 7 registry entries the records of their entry on 4 inputs of `joint-v1`.
 
-The router side waits for `routerOfConfig` of `highways` 0.18.0. It gives the router of a config of `routeSpace` with the node limit of its strategy.
+The runner also has the router side of step 2:
+
+- `routeConfigEntry(config, id?)` gives a router entry with a canonical config of `routeSpace`. Its router is `CONFIG_ROUTER`, and it has no options.
+- `routerOf` routes an entry with a config with `routeConfig`. `routeConfig` does not examine the count of nodes. Thus the router has the node limit of the strategy of the stage `routing`.
+- The record of a pair holds `routerStrategy: "config"` and `routerOptions: { config }`.
 
 ### The fingerprint of the space
 
@@ -234,7 +248,7 @@ The result of the night of 2026-11-02 (run [41384329446](https://github.com/metr
 | B4 | 6 of 32 shards are within 25% of their planned minutes times the scale. The Brier score of the cost model is 0.323. | no |
 | B5 | No shard stops at the deadline. | yes |
 
-- B2: the cause is a fault in the code, not the budget. In `scripts/sweep.mjs`, the constant `COST_CLAIM` came after the code of the commands. Thus `summarize` read it before its initialization. #130 moves it and adds a test of the order. The workflow `sweep-summarize.yml` puts the night on the branch again.
+- B2: the cause is a fault in the code, not the budget. In `scripts/sweep.ts`, the constant `COST_CLAIM` came after the code of the commands. Thus `summarize` read it before its initialization. #130 moves it and adds a test of the order. The workflow `sweep-summarize.yml` puts the night on the branch again.
 - B3: the gate and the limit run had one concurrency group. The key of the group has the event at this time.
 - B4: one scale for all shards does not see which spec is slow. The next cost model gets a scale for each family of specs, from the 32 shards of this night. The next night scores it.
 - B4, after the analysis: a scale for each spec did not help. The cost factor of each config helps, so the sweep uses it. "The cost factors of the configs" tells the data.
@@ -302,7 +316,7 @@ The limits of the bound:
 - The plan in part runs before the fresh sample, so a backlog over the budget gives no fresh configs on that round. `night.md` prints the count of these rounds in the epoch.
 - The age counts the config, and not each pair. A config in part clears its age. Its other pairs come in input order, and each pair leaves the queue after at most 2 plans.
 - Only one config runs in part in each round, so a config in part can leave some budget with no use.
-- The age does not carry into a new epoch, because a new epoch starts with the baseline arm only. No config of the old epoch goes on, with an age or with none, so a carried age has no config to read it. The first night of an epoch prints the open configs of the epoch before it, and the configs that a plan left out. The first read of this line on real data is the next change of epoch.
+- With no carry of the epoch ("The carry of an epoch"), the age does not go into a new epoch, because that epoch starts with the baseline arm only. No config of the old epoch goes on, with an age or with none, so a carried age has no config to read it. The first night of an epoch prints the open configs of the epoch before it, and the configs that a plan left out. The first read of this line on real data is the next change of epoch.
 - The stamp of a kept record is the name of the epoch. The stamp of L114 is not on the sweep at this time.
 
 **The replay.** The 4 saved nights of 2026-11-01 to 2026-11-05 ran with the saved plans, once with no kept records and once with them. Both passes read 0 rows and 0 differences from the saved races and labels. The outcomes were 85, 67, 86 and 13. No pair got a miss on 2 nights. Round 2 of 2026-11-02 gave a value to each miss of 2026-11-01. The 66 misses of 2026-11-03 had no later night in that epoch. Of the 188 kept records, 176 are distinct pairs, and 39 pairs gave a value on 2026-11-02. Each of the 39 equals the value of the later run of the pair. The other records belong to configs that the race dropped by then (63) or to pairs with a value by then (74). The replay does not read the plan in part or the bound on waiting. A saved plan has no records for the pairs that it left out.
@@ -317,15 +331,18 @@ The limits of the bound:
 - `sweep-summarize.yml` refuses a night that is not the next night of the branch. Thus it does not write over the data of a later night.
 - Each job that pushes to `sweep-data` starts `scripts/next-night.ts` before the push. The job stops when the branch got another night after the run read it.
 - The concurrency group of `sweep.yml` has the event in its key. Thus a dispatched sweep does not cancel a pending scheduled night. `sweep-summarize.yml` has a group of its own.
-- The test `src/sweep-commands.test.ts` starts each command of `sweep.mjs` with the flags of `sweep.yml`, each in its own process (L85). Thus a crash in a command fails the pull request, not the night.
-- The test runs two nights on the 3 inputs of each round that have the most configs. The second night starts from the tree of the first. Then the test starts `next-night.ts` and `sensitivity.mjs`.
-- The test also starts the commands of `bench.mjs` that the nightly memory gate uses: `families`, `jobs`, `plan`, `probe` and `gate`. It takes approximately 20 seconds.
+- The test `src/sweep-commands.test.ts` starts each command of `sweep.ts` with the flags of `sweep.yml`, each in its own process (L85). Thus a crash in a command fails the pull request, not the night.
+- The test runs two nights on the 3 inputs of each round that have the most configs. The second night starts from the tree of the first. Then the test starts `next-night.ts` and `sensitivity.ts`.
+- The test also starts the commands of `bench.ts` that the nightly memory gate uses: `families`, `jobs`, `plan`, `probe` and `gate`. It takes approximately 20 seconds.
 
 ### The branch `sweep-data`
 
 ```text
 index.json                         the epochs, with the latest epoch, its nights, the missing jobs of its last night and its status counts
-epochs/<epoch>/state.json          the configs, their status and the values of each input
+epochs/<epoch>/state.json          the configs, their status, and the values and the times of each input
+epochs/<epoch>/efficacy.json       the efficacy maps after the last night with a map
+epochs/<epoch>/atlas.json          the atlas after the last night with an atlas (`docs/ATLAS.md`)
+epochs/<epoch>/selector.json       the read of the learned selector after the last night with a read (`docs/SELECTOR.md`)
 epochs/<epoch>/summary.json        the cumulative summary as a table
 epochs/<epoch>/nights/<date>.json  the facts of each night: the rounds, the race, the shards and the drift
 epochs/<epoch>/surrogate-trend.jsonl  the trend of the coverage surrogate: one record of each night
@@ -363,6 +380,39 @@ A new engine version starts a new epoch, and the trend of each epoch starts agai
 - A router that shares segments cuts `route.crossings`, so that count alone is no win. Its partner `route.crossings.pairs` counts the crossings between two routes, also at a shared stretch. Read the two values together.
 - `joint.route.length` is a mean over the routes. The length of `highways` is a sum over the routes. In each of them, a shared stretch counts one time for each route.
 - A ratio of `route.crossings` or `route.crossings.pairs` needs the same method on both sides. A sample on one side and a full count on the other side gives no ratio, and the step counts the pair.
+
+`docs/BEHAVIOUR-VERSIONS.md` reads these steps over 10 changes of epoch. Its first recommendation is the carry of the next section.
+
+### The carry of an epoch
+
+A new engine version starts a new epoch, and most of the new versions change no output. A carry keeps the configs of the epoch before it, so the sweep does not measure them again.
+
+1. **The plan of the first night opens the carry.** The two epochs must have the same corpus, inputs, baseline arm and fingerprint of the space.
+2. Round 1 runs the baseline arm, as on each night. It also runs an audit of 300 pairs of the old epoch.
+3. The audit has one pair or more for each pack entry, router, lane variant and board kind. A seeded sample gives the other pairs. The audit takes half of the free budget of the round at most.
+4. **The race closes the carry before it races.** It compares each raw value and each route value of the baseline arm, and each score of the audit. The compare has no tolerance.
+5. The night has one of the results of the table, and its page states the counts.
+
+| Result | When | Then |
+|---|---|---|
+| `carried` | No value moved | Each old config goes on with its status, label, values, times and rows of the summary |
+| `moved` | One value or more moved | The new epoch starts alone, as before |
+| `no read` | Fewer than 30 audit pairs, or less than 90 % of the arm, gave a value | The next night tries again, on the first 3 nights of the epoch |
+
+- A config that went on has the field `carried` with the epoch that measured it. The name of that epoch has its engine versions, and its `state.json` has the values. Each other value of the config is from the new epoch.
+- New configs of the first night are not configs of the old epoch. Thus a carry repeats no work.
+- The state has scores only, so the audit compares scores. A pair with the score 0 is not in the audit, because each config that misses the floor has this score.
+- With 300 reads and no difference, the upper bound of the rate of a difference is 1.3 % (Wilson, 95 %).
+- A design night opens no carry.
+
+A replay on the branch `sweep-data` of 2026-12-22 gives the first part of the rule for the 10 changes of epoch:
+
+- In 4 changes the space has another fingerprint, or the old state has none. No carry opens.
+- In 5 of the other 6 changes, 0 of 909 pairs of the arm moved, so the audit decides. Those 5 old epochs have 32,537 values.
+- In the change to `highways` 0.19.3, 37 pairs moved, and the carry stops.
+- The planned time of the audit is 29 to 65 real minutes. The replay cannot read the audit, because no night ran it.
+
+**The prediction, before the first carry:** the first engine release after 2026-12-22 that keeps the space gives the result `carried` (p 0.7).
 
 ### The check of each night
 
@@ -427,7 +477,7 @@ The first-order table cannot show the share of an interaction. A design night gi
 - `totalOrder` gives the first index of Saltelli (2010) and the total index of Jansen (1999) for each stage. A bootstrap over the rows gives the intervals.
 - A total index above the first index shows an interaction of that stage. Night 1 showed such an interaction of the lanes with the router.
 - The state keeps each design in `designs`. The race keeps the values of the configs of a design, so the rows stay full.
-- `node scripts/sensitivity.mjs --state <state.json> --total [<date>]` gives the table of the design of that date, or of the last design.
+- `node scripts/sensitivity.ts --state <state.json> --total [<date>]` gives the table of the design of that date, or of the last design.
 
 ## Space coverage
 
@@ -635,13 +685,119 @@ The project site shows the trend in its section "Sweep coverage and efficacy map
 
 The space coverage is `covered` over `total`: the share of the whole space with a stated error. The site shows its change over the week next to the skill. It also gives the cause when the skill did not rise.
 
+## Efficacy maps
+
+An efficacy map tells which config is good on which inputs. `src/efficacy.ts` makes the maps from the state of an epoch, and `scripts/efficacy.ts` writes them. The input features are the cell of each input in the corpus manifest and its board kind.
+
+### The method
+
+The maps read the headline inputs. The stress inputs stay apart, as in the verdict of the sweep. A config is in the map when it has a value on each headline input. The unit of each statistic is the spec: the seeds of one spec are not independent, so the function takes their mean first.
+
+- **Fits.** For each config of the report and each measure, a ridge fit gives the effect of each feature value. The effect of a value is the mean difference from the config over its inputs. Folds by spec choose the penalty. A bootstrap over the specs gives the 95 % interval of each effect. These intervals have no correction, so an effect is a description and not a claim.
+- **Performance profiles** (Dolan and Moré, 2002). The ratio of a config on an input is the best score divided by its score. The profile at the factor `t` is the share of the inputs with a ratio of at most `t`. A score of 0 is an input that the config does not solve.
+- **Pareto fronts.** The objectives are the score, the time and the stability. `paretoRanks` of `@mark1russell7/strategy-search` gives the front. The bootstrap gives the share of the samples with the config on the front.
+- **Win regions.** A region is one value of one feature. The next section has its rule.
+
+### The rule of a win region
+
+The config with the best mean in a region is always a little lucky, because the same inputs choose it and measure it. So the rule corrects for the choice of the config, and also for the count of the regions:
+
+1. The config of a region is the config with the best mean on its specs. The two references are the best single config of all inputs and the incumbent.
+2. `bestOfMany` (`src/best-of-many.ts`) gives the p. Each draw flips the sign of all differences of a spec together, and it reads the largest standardized mean over all configs. Thus the p is also correct for a config that the same specs choose.
+3. `holm` corrects the p over the whole family of the read regions and the 2 references.
+4. The bootstrap over the specs gives the interval at the level `1 - 0.05 / m`, for the `m` tests of the family. Its width comes from the largest standardized distance over all configs. Thus the interval holds for each config at the same time.
+5. The specs also go into 5 folds. For each fold, the other 4 folds choose a config again. This gives the held-out gain, which is what a selector gets on new inputs.
+
+A region is a win when three conditions are true. Its corrected p is below 0.05, and its corrected interval is above 0. Also, more than half of the folds choose the config of the region. A gain with no such agreement reads "no one config". A region with fewer than 12 specs reads "no read". The smallest p on `n` specs is `2^-n`, so a much smaller region cannot pass the correction. Each win has its interval, and the parser of the file refuses a win with none.
+
+The family also has one test over all inputs: the best single config against the incumbent.
+
+#### A correction before the first run
+
+The first form of this rule was in the commit before the code. It tested the held-out differences of the folds, with a plain sign-flip test. A test on noise showed that the form is wrong. When the folds agree on one config, the held-out differences are together the same differences that chose the config. So the luck comes back.
+
+A simulation gave the size of the fault. Each of its families had 60 configs of noise, 72 specs, 13 regions and one fixed reference. The rate of a false win for each family was 7 of 100 with normal noise, and 16 of 100 with 15 % zeros. The rule above had 0 of 100 in the two cases. The 95 % interval on 24 specs held the true value in 95.3 % of the reads. The prediction below did not change, because no map of the sweep existed at that time.
+
+### The prediction
+
+These claims are from before the first run, on the epoch `joint-v2_packing-0.20.0_highways-0.20.0_space-bench-3` after the night of 2026-12-21. At that time, the counts of the inputs, values and configs were known, and also the coverage trend.
+
+| Claim | Confidence |
+|---|---|
+| 1. No region is a win over the best single config. | 65 % |
+| 2. At most 3 regions are a win over the best single config. | 90 % |
+| 3. At least 5 regions are a win over the incumbent. | 60 % |
+| 4. The median held-out R² of the fits of the score is 0.3 or more. | 60 % |
+| 5. The count of the boxes or the density of the edges has the largest spread of effects on the score, for the best single config. | 60 % |
+| 6. The front of the score and the time has 12 configs or fewer. | 70 % |
+| 7. The incumbent is not on that front. | 60 % |
+| 8. A config with a better mean score has a larger move after a change: the rank correlation of the two is above 0. | 60 % |
+
+### The first result
+
+The first maps read the epoch of the prediction, after the night of 2026-12-21: 147 configs on 222 headline inputs of 74 specs. 16 more configs miss an input, so they are not in the maps. The family has 59 tests, and 26 regions have no read.
+
+**No region is a win over the best single config.** That config is `tabu-maxrects-bl-k16+corners sides p1 c2 s4 k9`, with the mean score 0.4159. A selector on these features thus has no proven gain over one config.
+
+**Four regions are a win over the incumbent:**
+
+| Region | Specs | Config | Gain and corrected interval | Held-out gain | Corrected p |
+|---|---|---|---|---|---|
+| `ports = sides` | 23 | `tabu-maxrects-bl-k16+corners sides p1 c2 s4 k9` | 0.172 [0.028, 0.317] | 0.127 | 0.016 |
+| `sizes = bimodal` | 14 | `genetic-maxrects-bl-k16+corners max p1 c4 s6 k2` | 0.226 [0.088, 0.363] | 0.226 | 0.042 |
+| `sizes = heavyTail` | 15 | `select+corners` | 0.226 [0.066, 0.387] | 0.226 | 0.003 |
+| `spacing = both` | 26 | `tabu-maxrects-bl-k16+corners sides p1 c2 s4 k9` | 0.139 [0.015, 0.263] | 0.110 | 0.006 |
+
+Two more regions gain over the incumbent, but their folds do not agree on one config: `kind = rect-grid` and `obstacleMove = fixed`. Over all inputs, the best single config gains 0.087 [-0.026, 0.200] over the incumbent. This is a tie.
+
+The front of the score and the time has 6 configs. `select+corners` has 94 % of the best mean score in 15 % of its time (128 ms against 844 ms).
+
+The score of the prediction:
+
+| Claim | Result |
+|---|---|
+| 1. No win over the best single config. | True: 0. |
+| 2. At most 3 wins over the best single config. | True: 0. |
+| 3. At least 5 wins over the incumbent. | False: 4. |
+| 4. The median held-out R² of the score fits is 0.3 or more. | True: 0.33, over 12 configs. |
+| 5. The count or the edge density has the largest spread of effects. | True: the count, 0.168. The board kind is second, 0.134. |
+| 6. The front has 12 configs or fewer. | True: 6. |
+| 7. The incumbent is not on the front. | True. |
+| 8. A better mean score goes with a larger move. | Not decided. See below. |
+
+Claim 8 did not name its configs, and that is a fault of the claim. The rank correlation is 0.37 over the 13 configs of the stability read, and those configs are not a random sample. Over all 147 configs, on the 21 change pairs with 10 boxes or fewer, it is 0.00. So there is no sign of a relation.
+
+### The limits of the maps
+
+- **The features overlap.** `obstacles = none` and `obstacleMove = -` are the same specs, and they count as two regions. This makes Holm more careful, and not less careful. The rule keeps them, because a change of the family after the result is not honest.
+- **A region is one value of one feature.** The maps do not read a pair of features. 26 regions of one feature have too few specs, and a pair has fewer.
+- **The time is the milliseconds of the CI runners.** The summary has one sum for each board kind, so the bootstrap of a front does not draw the time. The state keeps the time of each input in the field `times`, from the first night after this change. The fits of the time start when each config of the report has its times.
+- **The fits of the stability explain almost nothing.** Their held-out R² is between -0.005 and 0.069. So the features do not tell which inputs move much.
+
+### The stability read
+
+`scripts/stability.ts` makes the read, and `packages/joint/data/stability.json` keeps it. The read has the 58 headline inputs of seed 1 with 100 boxes or fewer. Each input gives one change pair: the input without one box, and the input. The configs are those of the report and of the front of all inputs. The two measures are `joint.stability.mean` and `joint.stability.moved` of the measure registry.
+
+The read took 215 s on one core. By this rate, all 147 configs on the same inputs take approximately 40 minutes, so the read has the short list. A read counts only for its own epoch. In a new epoch, the maps have no stability until a person makes the read again:
+
+```sh
+node scripts/efficacy.ts <state.json> <summary.json> corpus/joint-v2/corpus.json <out>
+node scripts/stability.ts <state.json> data/stability.json --configs=<out>/efficacy.json
+```
+
+### The maps of each night
+
+The command `summarize` makes the maps after each night, in approximately 8 s. It writes them to `epochs/<epoch>/efficacy.json` on the branch `sweep-data`, and the page of the night has one line about them. When the state cannot give a map, the line has the reason. The night does not stop, and the file of the last map stays. On the first nights of an epoch, no config has each value, so there is no map.
+
+The same command makes the atlas in less than 1 s. `docs/ATLAS.md` has its parts and its rule of a solved region.
+
 ## The cost model
 
 The plan uses the model of `packages/joint/data/cost-margins.json`. `docs/JOINT-BENCH.md` tells the model and its fit.
 
 - The time of an input is `pairs × pair(boxes, edges) + passes × lane(boxes, edges)` milliseconds, times the margin of its spec.
 - The lane term is `8.75 + 0.853 × boxes² / 1000 + 0.782 × boxes × edges / 1000`. It comes from the run `40757153151` of L13.
-- Each unit of the sweep prints its pairs and its lane passes. `fit-cost.mjs` adds the units of one input, and fits both terms from a night. The pairs of a unit count each round of an iteration chain as 3 pairs.
+- Each unit of the sweep prints its pairs and its lane passes. `fit-cost.ts` adds the units of one input, and fits both terms from a night. The pairs of a unit count each round of an iteration chain as 3 pairs.
 
 ### The cost factors of the configs
 
@@ -649,6 +805,7 @@ The model above gives each pair the same time. The records of the night of 2026-
 
 - In the records of that night, the router `search` takes approximately 8 times the median record of the same input. The pack entries with a search (`anneal`, `genetic`, `tabu`) take approximately 2 to 4 times.
 - Since this change, `jobCost` multiplies the cost of a job by the factor of its pack entry and the factor of its router (`configFactor`).
+- A sampled wrapper has no factor in the file. `wrapperFactor` gives it one from its count of packs (`docs/WRAPPERS.md`).
 - `scripts/fit-config-cost.ts` fits the factors from the records of one night, and writes `packages/joint/data/config-cost.json`. The fit uses medians, so a few slow records do not change it much.
 - The fit has the form `log(ms) = input + pack + router`. Thus the factors come from the comparison of configs on the same input.
 - `level` keeps the planned minutes of the jobs of the night of the fit. `scale` is the median of real over planned minutes of its 32 shards with the factors: 1.504.

@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { coverEntries, PACK_ENTRIES } from "@layout-contract/joint/browser";
+import { coverEntries, PACK_ENTRIES, readVectorFile } from "@layout-contract/joint/browser";
 import { npmPublishTimes } from "@mark1russell7/site-pages";
 import { siteKpi } from "@mark1russell7/site-pages/vite";
 import { defineConfig, type Plugin } from "vite";
@@ -32,14 +32,21 @@ function engineSites(): Plugin {
   return { name: "engine-sites", transformIndexHtml: (html, ctx) => withResponseLink(withEngineLinks(html, ctx.filename), ctx.filename, responseNames().length > 0) };
 }
 
-/** This plugin examines each data file of the response explorer. The page loads these files by address, so the plugin `checkData` does not see them. */
-function checkResponses(): Plugin {
+/** The folder of the stored measure vectors of the page "Your objective". */
+const VECTORS = new URL("./data/vectors/", import.meta.url);
+
+/** This plugin examines each data file of the response explorer and of the page "Your objective". The pages load these files by address, so the plugin `checkData` does not see them. */
+function checkLoaded(): Plugin {
   return {
-    name: "layout-contract-site:check-responses",
+    name: "layout-contract-site:check-loaded",
     buildStart() {
       for (const name of responseNames()) {
         const problems = checkResponseFile(name, readFileSync(new URL(name, RESPONSES), "utf8"));
         if (problems.length > 0) this.error(`The data file data/response/${name} is not good:\n- ${problems.join("\n- ")}`);
+      }
+      for (const name of readdirSync(VECTORS)) {
+        const file = readVectorFile(JSON.parse(readFileSync(new URL(name, VECTORS), "utf8")));
+        if (Array.isArray(file)) this.error(`The data file data/vectors/${name} is not good:\n- ${file.join("\n- ")}`);
       }
     },
   };
@@ -73,7 +80,7 @@ function hasCoverRun(): boolean {
 function catalogOfTheRuns(): ReturnType<typeof buildCatalog> {
   const files = jointFiles();
   const measured = latestFull(files)?.stress.byPacker.map((p) => p.id);
-  return buildCatalog(readFileSync(MANIFEST, "utf8"), engineVersions(), hasCoverRun(), measured, packSkips(files));
+  return buildCatalog(readFileSync(MANIFEST, "utf8"), engineVersions(), hasCoverRun(), measured, packSkips(files), files.map((file) => file.corpus));
 }
 
 /** The text of the stamps of the measured pages. */
@@ -259,7 +266,7 @@ function jointCatalog(): Plugin {
   };
 }
 
-// The site has 4 pages: the home page with four sections, the compare of each pair, the playground and the response explorer. The data comes from data/ at build time.
+// The site has 5 pages: the home page with four sections, the compare of each pair, the playground, the answer for your objective and the response explorer. The data comes from data/ at build time.
 export default defineConfig({
   base,
   build: {
@@ -269,6 +276,7 @@ export default defineConfig({
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         compare: fileURLToPath(new URL("./compare.html", import.meta.url)),
         playground: fileURLToPath(new URL("./playground.html", import.meta.url)),
+        objective: fileURLToPath(new URL("./objective.html", import.meta.url)),
         response: fileURLToPath(new URL("./response.html", import.meta.url)),
       },
     },
@@ -277,5 +285,5 @@ export default defineConfig({
   define: {
     __BUILD__: JSON.stringify({ sha: (env["GITHUB_SHA"] ?? "local").slice(0, 7), date: new Date().toISOString().slice(0, 10) }),
   },
-  plugins: [checkData(), checkResponses(), jointCatalog(), coverageSources(), runCounts(), engineSites(), npmEngines(), sweepCoverage(), dataStamps(), siteKpi(kpiInput, env)],
+  plugins: [checkData(), checkLoaded(), jointCatalog(), coverageSources(), runCounts(), engineSites(), npmEngines(), sweepCoverage(), dataStamps(), siteKpi(kpiInput, env)],
 });

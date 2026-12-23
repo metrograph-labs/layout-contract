@@ -53,7 +53,9 @@ export type SupportedValues = readonly ParamValue[] | SupportedRange;
 
 /** The range form of `SupportedValues`: the least and the largest supported value of a numeric dimension. */
 export interface SupportedRange {
+  /** The least supported value. */
   readonly min?: number;
+  /** The largest supported value. */
   readonly max?: number;
 }
 
@@ -721,15 +723,19 @@ export function createFamilyRegistry<O = LayoutInput>(families: Iterable<CorpusF
 
 /** A step of a composed family: a pure function that changes an input after its base family, as `edgeStep` does. */
 export interface CorpusStep {
+  /** The name of the step. */
   readonly name: string;
+  /** The version of the step. A change of the result of the step raises it. */
   readonly version: number;
   /** The engine that owns the definition of the step. */
   readonly owner: string;
+  /** The meaning of the step, in words. */
   readonly meaning: string;
   /** The dimensions of the step. Their names are not names of the dimensions of the base family. */
   readonly dimensions: readonly CorpusDimension[];
   /** The text of the rule that gives the random numbers of the step from the seed. */
   readonly seeding: string;
+  /** The state of the step across the engines. */
   readonly crossEngine: CrossEngine;
   /** This function gives the part of the family of the input that tells the values of the step. Without it, the family does not change. */
   readonly familyPart?: (dims: DimensionValues) => string;

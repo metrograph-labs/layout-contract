@@ -12,6 +12,9 @@ export const CURRENT_DAYS = 3;
 /** The shortest time between the starts of two runs, in hours. So 4 releases in 2 days give at most 2 runs. */
 export const RUN_GAP_HOURS = 24;
 
+/** The start of the title of a run of some pairs. The field `run-name` of `joint-bench.yml` writes it, so the list of the runs shows the kind of a run. */
+export const SHORT_TITLE = "Joint bench, short run";
+
 const MS_PER_HOUR = 3_600_000;
 
 /** The newest stable release of an engine on npm. */
@@ -38,6 +41,8 @@ export interface BenchRun {
   /** The conclusion of a complete run, or an empty text while the run waits or runs. */
   readonly conclusion: string;
   readonly created: string;
+  /** The title of the run. A list with no title gives an empty text. */
+  readonly title: string;
 }
 
 /**
@@ -76,8 +81,12 @@ export interface ReleaseFacts {
   readonly now: Date;
 }
 
-/** This function tells if a run is a run of the full corpus. A pull request runs only a slice, and it takes no place of a day. */
-function isFull(run: BenchRun): boolean {
+/**
+ * This function tells if a run is a run of the full corpus. A pull request runs only a slice, and it takes no place of a day.
+ * A run of some pairs is not a full run either, so it cannot stand for the run of a release.
+ */
+export function isFull(run: BenchRun): boolean {
+  if (run.title.startsWith(SHORT_TITLE)) return false;
   return run.event === "schedule" || run.event === "workflow_dispatch";
 }
 
@@ -135,14 +144,14 @@ export function releaseLines(plan: ReleasePlan): string[] {
   return [...rows, plan.reason];
 }
 
-/** This function reads the output of `gh run list --json databaseId,event,status,conclusion,createdAt`, or it gives a problem as text. */
+/** This function reads the output of `gh run list --json databaseId,event,status,conclusion,createdAt,displayTitle`, or it gives a problem as text. */
 export function readBenchRuns(value: unknown): BenchRun[] | string {
   if (!Array.isArray(value)) return "The run list is not a JSON array.";
   const runs: BenchRun[] = [];
   for (const [i, entry] of (value as readonly (Readonly<Record<string, unknown>> | null)[]).entries()) {
-    const { databaseId, event, status, conclusion, createdAt } = entry ?? {};
+    const { databaseId, event, status, conclusion, createdAt, displayTitle } = entry ?? {};
     if (typeof databaseId !== "number" || typeof event !== "string" || typeof status !== "string" || typeof createdAt !== "string") return `The run ${i} of the list has no databaseId, event, status or createdAt.`;
-    runs.push({ id: String(databaseId), event, status, conclusion: typeof conclusion === "string" ? conclusion : "", created: createdAt });
+    runs.push({ id: String(databaseId), event, status, conclusion: typeof conclusion === "string" ? conclusion : "", created: createdAt, title: typeof displayTitle === "string" ? displayTitle : "" });
   }
   return runs;
 }

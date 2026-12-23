@@ -15,15 +15,19 @@ export type FrameState = (typeof FRAME_STATES)[number];
 
 /** One box of a frame: its rectangle, its turn, its presence and its state. */
 export interface FrameBox extends PlacedBox {
+  /** The turn of the box, in degrees: 0 or 90. */
   readonly turn?: 0 | 90;
   /** The visible share of the box, from 0 (not visible) to 1 (fully visible). */
   readonly presence: number;
+  /** The state of the box: in the two layouts, only in the end layout, or only in the start layout. */
   readonly state: FrameState;
 }
 
 /** A frame: the boxes of a layout by id, at one time of a change. Each id occurs one time. */
 export interface LayoutFrame {
+  /** The name of the format of the frame. */
   readonly schema: typeof FRAME_SCHEMA;
+  /** The boxes of the frame. Each id occurs one time. */
   readonly boxes: readonly FrameBox[];
 }
 

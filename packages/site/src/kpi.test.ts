@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { spaceSize, STRATEGY_SPACE_SCHEMA, type StrategySpace } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
 import { latestFull, shownAge, shownRuns, type JointData } from "./data.ts";
-import { COUNT_SOURCES_SCHEMA, countOverRuns, countSources, coverageRun, coverageRuns, enginesCurrent, enginesOnNpm, failedReadStops, type KpiCatalog, type NpmRead, packersMeasured, routersOnCompare, siteKpiInput, SPACE_LEVELS, type SpaceFile, spaceConfigMeasures, START_MEASURE_FROM, startRead } from "./kpi.ts";
+import { COUNT_SOURCES_SCHEMA, countOverRuns, countSources, coverageRun, coverageRuns, enginesCurrent, enginesOnNpm, failedReadStops, type KpiCatalog, type NpmRead, packersMeasured, routersOnCompare, siteKpiInput, SPACE_LEVELS, type SpaceFile, spaceConfigMeasures, START_MEASURE_FROM, startRead, TARGET_DATES } from "./kpi.ts";
 
 /** A run of the fixture. Its id comes from its date, and its rankings have one group for each pair of a packer and a router. */
 const run = (date: string, pairs: number, versions: Record<string, string>, packers: readonly string[] = ["shelf", "rows"], routers: readonly string[] = ["corners", "trunks"]): JointData => {
@@ -71,7 +71,7 @@ describe("startRead and the measure engines-current-at-start", () => {
   it("reads npm at the start of the run, so a release after the start does not change the count", () => {
     const start = startRead({ at, versions }, times);
     expect(start).toEqual({ at, engines: [{ engine: "packing", used: "0.19.0", latest: "0.19.0" }, { engine: "highways", used: "0.19.3", latest: "0.19.3" }], within: 2 });
-    expect(measureOf(start)).toEqual({ id: "engines-current-at-start", value: 2, unit: "engines", at });
+    expect(measureOf(start)).toMatchObject({ id: "engines-current-at-start", value: 2, unit: "engines", at });
   });
 
   it("counts an engine at 1 minor version behind, and does not count one at 2", () => {
@@ -160,8 +160,11 @@ describe("siteKpiInput", () => {
       "pairs-in-run": "2026-10-28T00:00:00Z",
       "pairs-shown": "2026-10-28T00:00:00Z",
       "packers-measured": "2026-10-28T00:00:00Z",
+      "packers-without-result": commitAt,
       "routers-on-compare": "2026-10-28T00:00:00Z",
       "routers-keyed": commitAt,
+      "pairs-covered": "2026-10-28T00:00:00Z",
+      "pairs-keyed": commitAt,
       "engines-current": npm.at,
       "engine-releases-behind-highways": npm.at,
       "engine-releases-behind-packing": npm.at,
@@ -176,12 +179,12 @@ describe("siteKpiInput", () => {
 
   it("leaves out each measure that reads npm when the read failed", () => {
     const input = siteKpiInput([run("2026-10-28", 130, {})], catalog, undefined, entries, commitAt, keyed);
-    expect(input?.measures.map((m) => m.id)).toEqual(["pairs-in-run", "pairs-shown", "packers-measured", "routers-on-compare", "routers-keyed"]);
+    expect(input?.measures.map((m) => m.id)).toEqual(["pairs-in-run", "pairs-shown", "packers-measured", "packers-without-result", "routers-on-compare", "routers-keyed", "pairs-covered", "pairs-keyed"]);
   });
 
   it("gives coverage-shown 1 only when the page shows a week view, with the date of the latest night (L52)", () => {
     const measure = (shown: boolean) => siteKpiInput([run("2026-10-28", 130, {})], catalog, undefined, entries, commitAt, keyed, { shown, night: "2026-11-10" })?.measures.find((m) => m.id === "coverage-shown");
-    expect(measure(true)).toEqual({ id: "coverage-shown", value: 1, at: "2026-11-10T00:00:00Z" });
+    expect(measure(true)).toMatchObject({ id: "coverage-shown", value: 1, at: "2026-11-10T00:00:00Z" });
     expect(measure(false)).toMatchObject({ value: 0 });
     expect(siteKpiInput([run("2026-10-28", 130, {})], catalog, undefined, entries, commitAt, keyed)?.measures.some((m) => m.id === "coverage-shown")).toBe(false);
   });
@@ -194,9 +197,23 @@ describe("siteKpiInput", () => {
       "pairs-in-run": [650, "2026-11-04T00:00:00Z"],
       "pairs-shown": [1, "2026-11-10T00:00:00Z"],
       "packers-measured": [3, "2026-11-04T00:00:00Z"],
+      "packers-without-result": [1, commitAt],
       "routers-on-compare": [3, "2026-11-04T00:00:00Z"],
       "routers-keyed": [3, commitAt],
+      "pairs-covered": [9, "2026-11-04T00:00:00Z"],
+      "pairs-keyed": [12, commitAt],
     });
+  });
+
+  it("counts each strategy of the registry with no result, and a short run on another corpus closes the gap", () => {
+    const withSkyline = [...entries, { id: "skyline", strategy: "skyline" }];
+    const gap = (files: readonly JointData[]) => siteKpiInput(files, catalog, npm, withSkyline, commitAt, keyed)?.measures.find((m) => m.id === "packers-without-result");
+    const now = { packing: "0.10.2", highways: "0.15.0" };
+    const cover = coverOf(run("2026-11-07", 650, now, ["shelf", "rows"]));
+    const pairs = (versions: Record<string, string>) => ({ ...shortOf(run("2026-11-08", 6, versions, ["anneal-maxrects-bl-k16", "skyline"])), corpus: "joint-v3" });
+    expect(gap([cover])).toEqual({ id: "packers-without-result", value: 2, unit: "packers", at: commitAt, targets: [{ value: 0, by: TARGET_DATES.packers }] });
+    expect(gap([cover, pairs(now)])?.value).toBe(0);
+    expect(gap([cover, pairs({ ...now, packing: "0.9.0" })])?.value).toBe(2);
   });
 
   it("counts only the strategies of the runs at the engines of the latest run", () => {
@@ -206,6 +223,52 @@ describe("siteKpiInput", () => {
     expect(input?.measures.find((m) => m.id === "packers-measured")?.value).toBe(1);
     expect(input?.measures.find((m) => m.id === "routers-on-compare")?.value).toBe(1);
     expect(input?.measures.find((m) => m.id === "routers-keyed")?.value).toBe(3);
+  });
+});
+
+describe("the measures pairs-covered and pairs-keyed", () => {
+  const now = { packing: "0.10.2", highways: "0.15.0" };
+  const covered = (files: readonly JointData[]) => siteKpiInput(files, catalog, npm, entries, commitAt, keyed)?.measures.find((m) => m.id === "pairs-covered")?.value;
+
+  it("counts a pair of a strategy one time, also with two entries of the strategy", () => {
+    expect(covered([coverOf(run("2026-11-07", 4, now, ["shelf", "shelf-next"], ["corners", "trunks"]))])).toBe(2);
+  });
+
+  it("counts no pair of a router outside the registry, and no pair of a strategy that is not in the catalog", () => {
+    expect(covered([coverOf(run("2026-11-07", 6, now, ["shelf", "gone"], ["corners", "portfolio", "shared-p2"]))])).toBe(1);
+  });
+
+  it("adds the pairs of a short run at the engines of the cover run, and not of other engines", () => {
+    const cover = coverOf(run("2026-11-07", 2, now, ["shelf"], ["corners", "trunks"]));
+    const added = shortOf(run("2026-11-08", 2, now, ["rows"], ["corners", "steiner"]));
+    expect(covered([cover, added])).toBe(4);
+    expect(covered([cover, { ...added, versions: { packing: "0.7.0", highways: "0.14.0" } }])).toBe(2);
+  });
+});
+
+describe("the targets of the measures", () => {
+  const start = { at: "2026-11-22T00:00:00Z", engines: [{ engine: "packing", used: "0.8.0", latest: "0.8.0" }], within: 1 };
+  const space = (engine: string): SpaceFile => ({ schema: "site-space/1", source: `${engine} 1.0.0`, date: "2026-11-05", space: { schema: STRATEGY_SPACE_SCHEMA, engine, version: "1", stages: [{ name: "path", options: [{ id: "a", params: [] }] }] } });
+  const input = (names: readonly string[]) => siteKpiInput([run("2026-11-22", 130, {})], catalog, { ...npm, start }, entries, commitAt, names, { shown: true, night: "2026-11-21" })!;
+
+  it("gives each measure a target or the reason for none, and not the two", () => {
+    const measures = [...input(keyed).measures, ...spaceConfigMeasures([space("pack"), space("route")])];
+    expect(measures).toHaveLength(16);
+    expect(measures.filter((m) => (m.targets === undefined) === (m.noTarget === undefined)).map((m) => m.id)).toEqual([]);
+    expect(measures.filter((m) => m.targets?.length === 0 || m.noTarget?.trim() === "").map((m) => m.id)).toEqual([]);
+  });
+
+  it("puts the target of a share of the registry at the count of the registry", () => {
+    const targets = Object.fromEntries(input(keyed).measures.flatMap((m) => (m.targets === undefined ? [] : [[m.id, m.targets.map((t) => t.value)]])));
+    expect(targets).toEqual({ "packers-without-result": [0], "routers-on-compare": [3], "pairs-covered": [12], "engines-current": [2], "engines-current-at-start": [1], "coverage-shown": [1] });
+  });
+
+  it("puts the first power of ten before each pair, when the catalogs have more pairs", () => {
+    const many = Array.from({ length: 300 }, (_, i) => `r${i}`);
+    expect(input(many).measures.find((m) => m.id === "pairs-covered")?.targets).toEqual([
+      { value: 1000, by: TARGET_DATES.pairsFirst },
+      { value: 1200, by: TARGET_DATES.pairsAll },
+    ]);
   });
 });
 
@@ -222,7 +285,10 @@ describe("coverageRuns and countOverRuns", () => {
       "pairs-in-run": [650, "2026-11-07T00:00:00Z"],
       "pairs-shown": [5, "2026-11-07T00:00:00Z"],
       "packers-measured": [3, "2026-11-07T00:00:00Z"],
+      "packers-without-result": [1, commitAt],
       "routers-on-compare": [3, "2026-11-07T00:00:00Z"],
+      "pairs-covered": [5, "2026-11-07T00:00:00Z"],
+      "pairs-keyed": [12, commitAt],
     });
   });
 
@@ -309,7 +375,7 @@ describe("short runs and the age of the shown pairs (L132)", () => {
     const short = shortOf(run("2026-11-08", 12, {}, ["shelf"], ["corners"]));
     const input = siteKpiInput([full, short], catalog, npm, entries, commitAt, keyed);
     expect(input?.at).toBe("2026-11-04T00:00:00Z");
-    expect(input?.measures.find((m) => m.id === "pairs-shown")).toEqual({ id: "pairs-shown", value: 4, unit: "pairs", at: "2026-11-04T00:00:00Z" });
+    expect(input?.measures.find((m) => m.id === "pairs-shown")).toMatchObject({ id: "pairs-shown", value: 4, unit: "pairs", at: "2026-11-04T00:00:00Z" });
   });
 
   it("takes the newest full run for the pairs when no run is a cover run", () => {
@@ -370,7 +436,7 @@ describe("spaceConfigMeasures", () => {
   const file = (space: StrategySpace, date: string): SpaceFile => ({ schema: "site-space/1", source: `${space.engine} 1.0.0`, date, space });
 
   it("counts the configs of each space and of the product, with the date of the older file for the product", () => {
-    expect(spaceConfigMeasures([file(pack, "2026-11-07"), file(route, "2026-11-05")])).toEqual([
+    expect(spaceConfigMeasures([file(pack, "2026-11-07"), file(route, "2026-11-05")])).toMatchObject([
       { id: "space-configs-pack", value: 12, unit: "configs", at: "2026-11-07T00:00:00Z" },
       { id: "space-configs-route", value: 2, unit: "configs", at: "2026-11-05T00:00:00Z" },
       { id: "space-configs-product", value: 24, unit: "configs", at: "2026-11-05T00:00:00Z" },

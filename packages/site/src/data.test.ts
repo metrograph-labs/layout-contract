@@ -5,7 +5,11 @@ import { checkDataFile, checkJoint, checkNews, checkSpaceFile, lastMeasured, lat
 import { HEADLINE, jointData } from "./joint-data.ts";
 
 const raw = import.meta.glob<string>("../data/**/*.json", { eager: true, query: "?raw", import: "default" });
-const files = Object.entries(raw).map(([path, text]) => [path.replace(/^\.\.\/data\//, ""), text] as const);
+/** The folders of the files that a page loads by address. Each one has its own check, in `response-data.test.ts` and `your-objective.test.ts`. */
+const LOADED = ["response/", "vectors/"];
+const files = Object.entries(raw)
+  .map(([path, text]) => [path.replace(/^\.\.\/data\//, ""), text] as const)
+  .filter(([path]) => !LOADED.some((folder) => path.startsWith(folder)));
 const joints = files.filter(([p]) => p.startsWith("joint/")).map(([, t]) => JSON.parse(t) as JointData);
 
 describe("the data files", () => {
@@ -66,6 +70,14 @@ describe("the checks", () => {
     expect(checkJoint(rest).some((p) => p.includes("joint.headline"))).toBe(true);
     expect(checkJoint({ ...good, date: "28 October" }).some((p) => p.includes("joint.date"))).toBe(true);
     expect(checkDataFile("joint/1.json", JSON.stringify(good)).some((p) => p.includes("file name"))).toBe(true);
+  });
+
+  it("refuses a joint file with no row of a router whose id has the pair separator", () => {
+    const run = joints.find((d) => d.stress.byRouter.some((r) => r.id === "corridors+stretch"))!;
+    expect(run).toBeDefined();
+    const byRouter = run.stress.byRouter.filter((r) => r.id !== "corridors+stretch");
+    expect(checkJoint({ ...run, stress: { ...run.stress, byRouter } })).toEqual(["joint.stress.byRouter has no row of corridors+stretch"]);
+    expect(checkJoint({ ...run, stress: { ...run.stress, byRouter: [...run.stress.byRouter, { ...byRouter[0]!, id: "x+stretch" }] } })).toEqual(["joint.stress.byRouter has a row of x+stretch, and no pair of the ranking has it"]);
   });
 
   it("refuses news out of order and a bad PR number", () => {

@@ -1,6 +1,6 @@
 // The compaction of a layout after its route (`docs/JOINT-BENCH.md`, "The compaction after the route"). It moves the boxes and the route points together.
 // `compactLeft` and `compactUp` of `packing` move the boxes only, so the routes of the layout are then wrong. This module does not use Node.
-import { boundsOf, marginSides, type LayoutInput } from "@mark1russell7/layout-contract";
+import { boundsOf, countOutside, grow, marginSides, rectInRegion, roomInRegion, type LayoutInput, type Rect, type Region } from "@mark1russell7/layout-contract";
 import type { Point, Result } from "@mark1russell7/highways";
 import { LANE_CLEARANCE, LANE_SPACE } from "./lanes.ts";
 
@@ -43,10 +43,10 @@ export interface CompactLayout {
 }
 
 /** An axis of the board. */
-type Axis = "x" | "y";
+export type Axis = "x" | "y";
 
 /** A box or an obstacle with its margins. The margins of an obstacle are 0. */
-interface Body {
+export interface Body {
   readonly id: string;
   /** The start of the body on each axis. A pass changes it. */
   readonly at: Record<Axis, number>;
@@ -60,7 +60,7 @@ interface Body {
 }
 
 /** The state of a compaction: the bodies, the different route points, the routes as point indexes, and the different segments. */
-interface Board {
+export interface Board {
   readonly bodies: readonly Body[];
   readonly points: readonly Record<Axis, number>[];
   readonly routes: readonly (readonly number[])[];
@@ -70,10 +70,16 @@ interface Board {
   readonly gapOf: (a: Body, b: Body, axis: Axis) => number;
   readonly clearance: number;
   readonly space: number;
+  /** The shape of the container, or `undefined` for a container without a shape. */
+  readonly region?: Region;
+  /** The space between the border of the container and the boxes with their margins. */
+  readonly inset: number;
+  /** The bodies that keep the container only by a finer test than their rectangle, for example a circle in a circle. They do not move. */
+  readonly held: ReadonlySet<number>;
 }
 
 /** The groups of the parts that move together. Part 0 is the board, so its group does not move. */
-class Groups {
+export class Groups {
   readonly #up: Int32Array;
 
   constructor(count: number) {
@@ -98,7 +104,7 @@ class Groups {
 }
 
 /** The order rules of a pass: part `b` stays after part `a`, and their distance decreases by no more than `slack`. */
-interface Rule {
+export interface Rule {
   readonly a: number;
   readonly b: number;
   readonly slack: number;
@@ -106,10 +112,9 @@ interface Rule {
 
 /**
  * This function gives the reason why `compactLayout` does not take a layout, or `undefined`.
- * It does not take a container with a shape, a box in another box, or a layout above the limit.
+ * It does not take a box in another box, a box without a position, or a layout above the limit.
  */
 export function compactMiss(input: LayoutInput, result: Result, options: CompactOptions = {}): string | undefined {
-  if (input.container?.shape !== undefined) return "The compaction does not take a container with a shape.";
   const ids = new Set(input.boxes.map((b) => b.id));
   if (input.boxes.some((b) => b.parent !== undefined && ids.has(b.parent))) return "The compaction does not take a box in another box.";
   if (input.boxes.some((b) => b.x === undefined || b.y === undefined)) return "The compaction does not take a box without a position.";
@@ -130,6 +135,7 @@ export function compactMiss(input: LayoutInput, result: Result, options: Compact
  * - The distance of two parts does not go below its limit. The limit is the margins and the gap for two boxes, `clearance` for a route and a box, and `space` for two routes.
  *   A distance that is below its limit before the pass does not decrease.
  * - The end of a route moves with its box. A locked box and an obstacle do not move.
+ * - A box that is inside the shape of the container stays inside it, with its margins and the inset. A route point inside the shape stays inside it too.
  * - The hull of the boxes does not grow on any axis. In the room that remains, the function takes the positions with the shortest routes.
  *
  * The function does not change an argument. The same layout gives the same result.
@@ -169,7 +175,7 @@ function keyOf(p: Point): string {
 }
 
 /** This function gives the board of a layout. */
-function boardOf(input: LayoutInput, result: Result, options: CompactOptions): Board {
+export function boardOf(input: LayoutInput, result: Result, options: CompactOptions): Board {
   const zero = { x: 0, y: 0 };
   const bodies: Body[] = input.boxes.map((box) => {
     const m = marginSides(box.margin);
@@ -210,11 +216,25 @@ function boardOf(input: LayoutInput, result: Result, options: CompactOptions): B
   const own = new Map((input.pairGaps ?? []).flatMap((g) => [[`${g.a}\n${g.b}`, g.gap], [`${g.b}\n${g.a}`, g.gap]] as [string, number][]));
   const gap = input.gap ?? 0;
   const gapOf = (a: Body, b: Body, axis: Axis): number => own.get(`${a.id}\n${b.id}`) ?? a.after[axis] + b.before[axis] + (a.obstacle || b.obstacle ? 0 : gap);
-  return { bodies, points, routes, segments: [...segments.values()], ends, gapOf, clearance: options.clearance ?? LANE_CLEARANCE, space: options.space ?? LANE_SPACE };
+  const region = input.container?.shape;
+  const held = new Set<number>();
+  if (region !== undefined)
+    input.boxes.forEach((box, i) => {
+      if (rectInRegion(region, rectOf(bodies[i]!, input.container!.inset ?? 0))) return;
+      // A container with a free side has a bounding test only, but not for a circle in a circle. A move toward the start of the hull does not break the bounding test.
+      const exact = input.container!.fixed === "size" || (region.kind === "circle" && box.shape?.kind === "circle");
+      if (exact && countOutside({ ...input, boxes: [box] }) === 0) held.add(i);
+    });
+  return { bodies, points, routes, segments: [...segments.values()], ends, gapOf, ...(region === undefined ? {} : { region }), inset: input.container?.inset ?? 0, held, clearance: options.clearance ?? LANE_CLEARANCE, space: options.space ?? LANE_SPACE };
+}
+
+/** This function gives the rectangle of a body with its margins and the inset of the container. */
+function rectOf(b: Body, inset: number): Rect {
+  return grow({ x: b.at.x - b.before.x, y: b.at.y - b.before.y, w: b.size.x + b.before.x + b.after.x, h: b.size.y + b.before.y + b.after.y }, inset);
 }
 
 /** This function gives the hull of the boxes with their margins on one axis: its start and its end. An obstacle is not in the hull. */
-function hullOf(board: Board, axis: Axis): { lo: number; hi: number } {
+export function hullOf(board: Board, axis: Axis): { lo: number; hi: number } {
   let lo = Infinity;
   let hi = -Infinity;
   for (const b of board.bodies) {
@@ -260,6 +280,19 @@ function pass(board: Board, axis: Axis): boolean {
     if (!b.obstacle) tighten(0, body(i), b.at[axis] - b.before[axis] - hull.lo);
   });
   points.forEach((p, i) => tighten(0, point(i), p[axis] - firstPoint));
+  // The walls of the shape: a part that is inside the shape stops at its border.
+  if (board.region !== undefined) {
+    const { region, inset, held } = board;
+    const wall = (part: number, rect: Rect): void => {
+      if (rectInRegion(region, rect)) tighten(0, part, roomInRegion(region, rect, axis === "x" ? "left" : "top"));
+    };
+    bodies.forEach((b, i) => {
+      if (b.obstacle) return;
+      if (held.has(i)) tighten(0, body(i), 0);
+      else wall(body(i), rectOf(b, inset));
+    });
+    points.forEach((p, i) => wall(point(i), { x: p.x, y: p.y, w: 0, h: 0 }));
+  }
   const near = shortest(nodes, 0, (u, v) => slack[u * nodes + v]!);
   const least = Float64Array.from(near, (d) => (Number.isFinite(d) ? 0 - d : 0));
 
@@ -306,7 +339,7 @@ function pass(board: Board, axis: Axis): boolean {
 }
 
 /** This function makes the groups of one pass, and gives the order rules between the parts. */
-function rulesOf(board: Board, axis: Axis, groups: Groups, body: (i: number) => number, point: (i: number) => number): Rule[] {
+export function rulesOf(board: Board, axis: Axis, groups: Groups, body: (i: number) => number, point: (i: number) => number): Rule[] {
   const { bodies, points, segments, clearance, space } = board;
   const cross: Axis = axis === "x" ? "y" : "x";
   const rules: Rule[] = [];
@@ -467,7 +500,7 @@ function lengthWith(board: Board, axis: Axis, shift: Float64Array, node: Int32Ar
 }
 
 /** This function gives the function that finds the new place of a route point, of a trunk point or of a run point. */
-function moverOf(before: readonly Point[], after: readonly Point[]): (p: Point) => Point {
+export function moverOf(before: readonly Point[], after: readonly Point[]): (p: Point) => Point {
   const known = new Map(before.map((p, i) => [keyOf(p), i]));
   return (p) => {
     let i = known.get(keyOf(p));
@@ -487,7 +520,7 @@ function moverOf(before: readonly Point[], after: readonly Point[]): (p: Point) 
 }
 
 /** This function gives a result with each point moved, and without the parts that the move makes wrong. */
-function withoutRoom(result: Result, move: (p: Point) => Point): Result {
+export function withoutRoom(result: Result, move: (p: Point) => Point): Result {
   const { levels: _levels, ...rest } = result;
   return {
     ...rest,

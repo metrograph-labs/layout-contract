@@ -228,7 +228,9 @@ function checkFamilies<I>(inputs: readonly I[], familyBy: FamilyBy, familyMin: n
 
 /** The id and the hash of one input of a corpus. */
 export interface CorpusEntry {
+  /** The id of the input. */
   readonly id: string;
+  /** The hash of the input file. */
   readonly hash: string;
 }
 
@@ -245,13 +247,17 @@ export const SPLIT_SCHEMA = "corpus-split/1";
 
 /** One fold of a split: the seeds that fit a selector and the seeds that score it. */
 export interface SplitFold {
+  /** The seeds that fit a selector. */
   readonly train: readonly number[];
+  /** The seeds that score the selector. */
   readonly heldOut: readonly number[];
 }
 
 /** A split file `corpus-split/1`. Its name is `<corpus id>.<corpus hash>.json`. It is beside the corpus, so the corpus does not change. */
 export interface CorpusSplit {
+  /** The name of the format of the split file. */
   readonly schema: typeof SPLIT_SCHEMA;
+  /** The id of the corpus. */
   readonly corpus: string;
   /** The hash of the corpus: `corpusHashOf` of its manifest. */
   readonly corpusHash: string;

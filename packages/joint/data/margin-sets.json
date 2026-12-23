@@ -1,5 +1,5 @@
 {
-  "note": "The margin sets of the shard plan (L143). Each set has the key of its corpus and pairs. The command bench.mjs margins writes a set.",
+  "note": "The margin sets of the shard plan (L143). Each set has the key of its corpus and pairs. The command bench.ts margins writes a set.",
   "sets": [
     {
       "id": "d440b203454d987e",

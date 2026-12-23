@@ -2,7 +2,7 @@
 // `node scripts/measure-survey.ts <YYYY-MM-DD>` writes `docs/measure-survey.json`. A test compares the file with `measureSurvey`.
 import { createRequire } from "node:module";
 import { MEASURES } from "@mark1russell7/highways";
-import { MEASURE_REGISTRY, MEASURE_SURVEY_SCHEMA, type MeasureSpec, type MeasureSurvey, type SurveyMeasure, type SurveySource } from "@mark1russell7/layout-contract";
+import { MEASURE_REGISTRY, MEASURE_SURVEY_SCHEMA, type MeasureSpec, type MeasureSurvey, type SurveyMeasure, type SurveySource, STRUCTURE_MEASURES } from "@mark1russell7/layout-contract";
 import { MEASURE_SPECS } from "@mark1russell7/packing";
 
 const require = createRequire(import.meta.url);
@@ -19,7 +19,7 @@ export function surveyVersion(range: string | undefined, installed: string): str
 const versionOf = (name: string): string => surveyVersion(ownDeps[name], (require(`${name}/package.json`) as { version: string }).version);
 
 /** This function gives the survey row of a spec of the contract type. JSON has no `Infinity`, so a spec without an upper limit gets `max: null`. */
-export function surveyRow(spec: MeasureSpec): SurveyMeasure {
+export function surveyRow(spec: MeasureSpec & Pick<SurveyMeasure, "states">): SurveyMeasure {
   return {
     id: spec.id,
     unit: spec.unit,
@@ -27,7 +27,28 @@ export function surveyRow(spec: MeasureSpec): SurveyMeasure {
     ...(spec.family === undefined ? {} : { family: spec.family }),
     min: spec.min,
     max: Number.isFinite(spec.max) ? spec.max : null,
+    ...(spec.states === undefined ? {} : { states: spec.states }),
   };
+}
+
+/** A row of the table `MEASURES` of `highways`. The version 0.20.0 has no range, and the version after it has one on each row. */
+interface RouteRow {
+  readonly id: string;
+  readonly name: string;
+  readonly unit: string;
+  readonly better: "lower" | "higher";
+  readonly min?: number;
+  readonly max?: number;
+}
+
+/**
+ * This function gives the survey row of a measure of `highways`. The id is the name of the row, and the family is the id of the row.
+ * JSON has no `Infinity`. Thus a row without a lower limit gets no `min`, and a row without an upper limit gets `max: null`.
+ */
+export function routeRow(m: RouteRow): SurveyMeasure {
+  const min = m.min !== undefined && Number.isFinite(m.min) ? { min: m.min } : {};
+  const max = m.max === undefined ? {} : { max: Number.isFinite(m.max) ? m.max : null };
+  return { id: m.name, unit: m.unit, direction: m.better, family: m.id, ...min, ...max };
 }
 
 const byId = (a: SurveyMeasure, b: SurveyMeasure): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -35,20 +56,20 @@ const byId = (a: SurveyMeasure, b: SurveyMeasure): number => (a.id < b.id ? -1 :
 /**
  * This function gives the survey of the measures of the installed packages, on the day `date`.
  *
- * - The contract gives its registry, `MEASURE_REGISTRY`.
+ * - The contract gives `MEASURE_REGISTRY` and `STRUCTURE_MEASURES`.
  * - `@mark1russell7/packing` gives `MEASURE_SPECS`, with the balance specs of the contract.
- * - `@mark1russell7/highways` gives `MEASURES`. Its rows have no range. The id is the name of the row, and the family is the id of the row.
+ * - `@mark1russell7/highways` gives `MEASURES`. `routeRow` keeps the range of a row that has one.
  *
  * The versions are the versions that the joint bench installs. Thus the survey changes when the bench updates an engine.
  */
 export function measureSurvey(date: string): MeasureSurvey {
   const sources: SurveySource[] = [
-    { package: "@mark1russell7/layout-contract", version: versionOf("@mark1russell7/layout-contract"), measures: MEASURE_REGISTRY.map(surveyRow).sort(byId) },
+    { package: "@mark1russell7/layout-contract", version: versionOf("@mark1russell7/layout-contract"), measures: [...MEASURE_REGISTRY, ...STRUCTURE_MEASURES].map(surveyRow).sort(byId) },
     { package: "@mark1russell7/packing", version: versionOf("@mark1russell7/packing"), measures: Object.values(MEASURE_SPECS).map(surveyRow).sort(byId) },
     {
       package: "@mark1russell7/highways",
       version: versionOf("@mark1russell7/highways"),
-      measures: MEASURES.map((m): SurveyMeasure => ({ id: m.name, unit: m.unit, direction: m.better, family: m.id })).sort(byId),
+      measures: MEASURES.map(routeRow).sort(byId),
     },
   ];
   return { schema: MEASURE_SURVEY_SCHEMA, date, sources };

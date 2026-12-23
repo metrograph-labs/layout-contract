@@ -88,7 +88,7 @@ export function compactRun(input: LayoutInput, base: PairRun, options: CompactRu
 }
 
 /** This function gives the output of the pack with the new positions of the boxes. A side of a free size decreases by the same length as the hull. */
-function movedPack(input: LayoutInput, pack: PackOutput, moved: LayoutInput, saved: { readonly w: number; readonly h: number }): PackOutput {
+export function movedPack(input: LayoutInput, pack: PackOutput, moved: LayoutInput, saved: { readonly w: number; readonly h: number }): PackOutput {
   const at = new Map(moved.boxes.map((b) => [b.id, b]));
   const free = (side: number | null | undefined): boolean => side === null || side === undefined || !Number.isFinite(side);
   return {
@@ -102,7 +102,7 @@ function movedPack(input: LayoutInput, pack: PackOutput, moved: LayoutInput, sav
 }
 
 /** The measures, the hard counts and the hash of one layout, with the layout. */
-interface LayoutFacts {
+export interface LayoutFacts {
   readonly packed: PackedInput;
   readonly pack: PackOutput;
   readonly result: Result;
@@ -111,8 +111,11 @@ interface LayoutFacts {
   readonly hash: string;
 }
 
-/** This function measures one layout with the measures and the hard rules of the runner. It gives no time of a router, because no router ran. */
-function layoutFacts(input: LayoutInput, packed: PackedInput, pack: PackOutput, result: Result): LayoutFacts {
+/**
+ * This function measures one layout with the measures and the hard rules of the runner. It gives no time of a router, because no router ran.
+ * Thus a layout that no pair of the bench made gets the same values as a pair with the same boxes and routes.
+ */
+export function layoutFacts(input: LayoutInput, packed: PackedInput, pack: PackOutput, result: Result): LayoutFacts {
   const score = packInputOf(input);
   const graph = inputGraph(packed.input as unknown as Parameters<typeof inputGraph>[0]);
   const { row } = benchRun({ name: COMPACT_VARIANT, route: () => result }, packed.input.id, graph, 2);

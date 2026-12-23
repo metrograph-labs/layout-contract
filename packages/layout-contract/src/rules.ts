@@ -9,11 +9,14 @@ import {
   marginSides,
   overlapOf,
   pointInRings,
+  signedRegionDistance,
+  translate,
   type Margin,
   type Point,
   type Rect,
   type Region,
   type Ring,
+  type Side,
 } from "@mark1russell7/layout-geometry";
 import type { LayoutBox, LayoutContainer, LayoutInput, Obstacle, PairGap } from "./input.ts";
 import { applyPack, type PackOutput } from "./output.ts";
@@ -42,8 +45,11 @@ export function placedRect(box: LayoutBox): Rect | undefined {
  *   It counts against the input. An output cannot change a fixed side of the container or move an obstacle without `move`.
  *   A turn of a box without `turnable` counts in `size-kept`.
  *   The counts of an output without a problem of `outputProblems` do not change.
+ * - Version 5 counts a circle beside another shape or an obstacle by the distance to the true border.
+ *   A circle in a polygon or an ellipse container counts by that distance too.
+ *   A count of version 5 is the count of version 4 or less. The counts of an input without a circle do not change.
  */
-export const HARD_RULE_VERSION = 4;
+export const HARD_RULE_VERSION = 5;
 
 /** A circle at its place on the board: its center and its radius, without a margin. */
 export interface PlacedCircle {
@@ -91,6 +97,9 @@ function nearerThan(a: PlacedCircle, b: PlacedCircle, need: number): boolean {
  *
  * - Two circles break the rule when their centers are nearer than the two radii and the two margins, less `tolerance`. The margin of a circle is the largest side of its margin.
  * - Another pair breaks the rule when the bounding boxes with their margins overlap by more than `tolerance` on each axis. With a shape that is not a rectangle, this test is an upper bound.
+ * - A pair of a circle and another shape also needs the center to be near the shape. The limit is the radius and the margins, less `tolerance`.
+ *   Thus that pair is exact.
+ *   A rectangle grows by its margin. The margin of another shape is its largest side, as for a circle.
  * - A pair with a convex polygon and no margin also needs an overlap over `tolerance` on the normal of each side (`convexOverlap`). Thus that pair is exact.
  * - With `gap`, the gap replaces the two margins. Two circles are then apart by the two radii and the gap. For another pair, one box grows by the gap.
  * - A box without a position does not overlap.
@@ -104,7 +113,30 @@ export function shapesOverlap(a: LayoutBox, b: LayoutBox, tolerance: number = DE
   if (ra === undefined || rb === undefined) return false;
   const o = gap === undefined ? overlapOf(grow(ra, a.margin), grow(rb, b.margin)) : overlapOf(grow(ra, gap), rb);
   if (!(o.x > tolerance && o.y > tolerance)) return false;
-  return gap !== undefined || !convexApart(a, b, tolerance);
+  return !(circleApart(a, b, tolerance, gap) || (gap === undefined && convexApart(a, b, tolerance)));
+}
+
+/** This function gives the outline of a placed box on the board, without its margin. A box without a shape gives its rectangle, and a box without a position gives `undefined`. */
+function placedRegion(box: LayoutBox): Region | undefined {
+  if (box.x === undefined || box.y === undefined) return undefined;
+  return box.shape === undefined ? { kind: "rect", x: box.x, y: box.y, w: box.w, h: box.h } : translate(box.shape, box.x, box.y);
+}
+
+/**
+ * This function tells if a circle and a box of another shape are apart, for `no-overlap` of version 5. It reads the distance from the center to the true border of the shape.
+ * A pair without a circle and a pair of two circles give `false`, so their counts do not change. With `gap`, the gap replaces the two margins.
+ */
+function circleApart(a: LayoutBox, b: LayoutBox, tolerance: number, gap: number | undefined): boolean {
+  const ca = placedCircle(a);
+  const cb = placedCircle(b);
+  if ((ca === undefined) === (cb === undefined)) return false;
+  const [round, disc, other] = ca === undefined ? [b, cb!, a] : [a, ca, b];
+  const region = placedRegion(other);
+  if (region === undefined) return false;
+  const reach = disc.r + (gap ?? marginReach(round.margin)) - tolerance;
+  const center = { x: disc.cx, y: disc.cy };
+  if (region.kind === "rect") return signedRegionDistance(center, gap === undefined ? { kind: "rect", ...grow(region, other.margin) } : region) >= reach;
+  return signedRegionDistance(center, region) >= reach + (gap === undefined ? marginReach(other.margin) : 0);
 }
 
 /**
@@ -130,7 +162,7 @@ function gapsOf(pairGaps: readonly PairGap[] | undefined): Map<string, number> {
 
 /**
  * This function counts the pairs of placed boxes that break `no-overlap`. `shapesOverlap` is the rule for one pair.
- * Two circles count by the distance of their centers. Each other pair counts by the bounding boxes, so a circle beside another shape is an upper bound (roadmap item L107).
+ * Two circles count by the distance of their centers, and a circle beside another shape counts by the distance to that shape (version 5). Each other pair counts by the bounding boxes.
  * A pair with a convex polygon and no margin also needs an overlap on the normal of each side, so it is exact (version 3).
  *
  * A pair of `pairGaps`, in either order, uses its `gap` in place of the two margins. One box grows by the gap, and the other box does not grow.
@@ -199,7 +231,7 @@ export function circleOverlaps(boxes: readonly LayoutBox[], tolerance: number = 
 
 /**
  * This function counts the overlaps by the bounding boxes with their margins. It skips the pairs of `skip` and the pairs of two circles.
- * A pair that `convexApart` puts apart does not count.
+ * A pair that `circleApart` or `convexApart` puts apart does not count.
  */
 function marginOverlaps(boxes: readonly LayoutBox[], tolerance: number, skip: ReadonlyMap<string, number> | undefined): number {
   const rects: { readonly box: LayoutBox; readonly id: string; readonly r: Rect; readonly circle: boolean }[] = [];
@@ -217,7 +249,8 @@ function marginOverlaps(boxes: readonly LayoutBox[], tolerance: number, skip: Re
       if (rects[i]!.circle && rects[j]!.circle) continue;
       if (skip !== undefined && skip.has(pairKey(rects[i]!.id, rects[j]!.id))) continue;
       const o = overlapOf(a, b);
-      if (o.x > tolerance && o.y > tolerance && !convexApart(rects[i]!.box, rects[j]!.box, tolerance)) count++;
+      if (!(o.x > tolerance && o.y > tolerance)) continue;
+      if (!circleApart(rects[i]!.box, rects[j]!.box, tolerance, undefined) && !convexApart(rects[i]!.box, rects[j]!.box, tolerance)) count++;
     }
   }
   return count;
@@ -383,6 +416,8 @@ export function countLinksThroughShapes(boxes: readonly LayoutBox[], links: read
  * An input without a container gives 0.
  *
  * A circle in a circle container does not use `rectInRegion`. It counts by distance, as in `circlesOutside`, also when the size is free.
+ * A circle in a polygon or an ellipse counts by the distance from its center to the border (version 5).
+ * It is inside when that distance is its radius, its margin and `inset` or more, less `tolerance`.
  * A box of a `polygon` shape with `placedConvex` in a convex shape does not use `rectInRegion`. It counts by its corners (`cornersInConvex`), so the count is exact (version 3).
  */
 export function countOutside(input: LayoutInput, tolerance: number = DEFAULT_TOLERANCE.overlap, options: ContainerTest = {}): number {
@@ -411,8 +446,10 @@ export function countOutside(input: LayoutInput, tolerance: number = DEFAULT_TOL
   return count;
 }
 
-/** This function tells if a placed box is inside a container shape for `countOutside`. A convex polygon box in a convex shape counts by its corners. */
+/** This function tells if a placed box is inside a container shape for `countOutside`. A circle counts by its distance to the border, and a convex polygon box in a convex shape by its corners. */
 function inShape(box: LayoutBox, shape: Region, r: Rect, inset: number, tolerance: number): boolean {
+  const disc = placedCircle(box);
+  if (disc !== undefined && signedRegionDistance({ x: disc.cx, y: disc.cy }, shape) + disc.r + marginReach(box.margin) + inset <= tolerance) return true;
   const inner = box.shape?.kind === "polygon" ? placedConvex(box) : undefined;
   const outer = inner === undefined ? undefined : convexCorners(shape);
   if (inner !== undefined && outer !== undefined) return cornersInConvex(inner, outer, inset, tolerance);
@@ -436,9 +473,13 @@ export function countPortsOffBorder(boxes: readonly LayoutBox[], eps: number = R
 
 /** The count of the breaks of each hard rule of a pack. */
 export interface PackHard {
+  /** The count of the pairs with an overlap or too small a gap, of two boxes or of a box and an obstacle. */
   readonly "no-overlap": number;
+  /** The count of the items that are not inside the container. */
   readonly "in-container": number;
+  /** The count of the locked boxes that moved or have no placement. */
   readonly "locked-kept": number;
+  /** The count of the boxes with no good placement that are not in the overflow. */
   readonly complete: number;
   /**
    * The count of the placements whose size, shape or turn does not fit their box (`countResizeBreaks`).
@@ -454,7 +495,8 @@ export interface PackHard {
 
 /**
  * The hard rules of a pack, with the shape kinds that each rule supports.
- * `no-overlap` and `in-container` are exact for a `rect` and a `circle`. `limit` tells the inputs where the count of a circle is only safe (roadmap item L107).
+ * `no-overlap` and `in-container` are exact for a `rect` and a `circle`.
+ * The circle is exact beside another shape or an obstacle too, and in a shaped container (version 5).
  * For the other kinds, these rules test the bounding box. The count is safe: a shape is inside its bounding box, so the count is an upper bound. A count of 0 tells that the rule has no break.
  * `locked-kept` and `complete` read only the positions and the ids, so they support each kind.
  *
@@ -466,13 +508,11 @@ export const PACK_HARD_RULES: readonly ShapeSupport<keyof PackHard>[] = /* @__PU
     id: "no-overlap",
     shapes: ["rect", "circle"],
     safe: ["polygon", "free"],
-    limit: { reads: "neighbours", because: "A circle beside another shape kind or an obstacle counts by its bounding box.", until: "2026-11-28" },
   },
   {
     id: "in-container",
     shapes: ["rect", "circle"],
     safe: ["polygon", "free"],
-    limit: { reads: "container", because: "A circle in a polygon or an ellipse container counts by its bounding box.", until: "2026-11-28" },
   },
   { id: "locked-kept", shapes: SHAPE_KIND_IDS },
   { id: "complete", shapes: SHAPE_KIND_IDS },
@@ -540,6 +580,54 @@ export function rectInRegion(region: Region, rect: Rect): boolean {
         if (m !== undefined && deep(m[0], m[1])) return false;
       }
       return (region.holes ?? []).every((hole) => !regionHitsRect({ kind: "polygon", points: hole }, rect));
+    }
+  }
+}
+
+/**
+ * This function gives the largest move of `rect` toward one side that keeps all of it inside `region` on the full way.
+ * `rect` can be a point, with a width and a height of 0. A rectangle that is not inside the region gives 0.
+ *
+ * An edge of a polygon or of a hole stops the move only where the edge is in the way of the rectangle. The move can touch the border.
+ */
+export function roomInRegion(region: Region, rect: Rect, side: Side): number {
+  if (!rectInRegion(region, rect)) return 0;
+  const flat = side === "left" || side === "right";
+  const sign = side === "left" || side === "top" ? -1 : 1;
+  const [start, length] = flat ? [rect.x, rect.w] : [rect.y, rect.h];
+  const [from, cross] = flat ? [rect.y, rect.h] : [rect.x, rect.w];
+  const face = sign * (sign < 0 ? start : start + length);
+  const to = from + cross;
+  /** This function gives the room up to the border of an ellipse. The nearest border is at one of the two ends of the band. */
+  const round = (c: number, r: number, cc: number, cr: number): number => {
+    const reach = (at: number): number => r * Math.sqrt(Math.max(0, 1 - ((at - cc) / cr) ** 2));
+    return Math.max(0, sign * c + Math.min(reach(from), reach(to)) - face);
+  };
+  switch (region.kind) {
+    case "rect": {
+      const border = flat ? (sign < 0 ? region.x : region.x + region.w) : sign < 0 ? region.y : region.y + region.h;
+      return Math.max(0, sign * border - face);
+    }
+    case "circle":
+      return flat ? round(region.cx, region.r, region.cy, region.r) : round(region.cy, region.r, region.cx, region.r);
+    case "ellipse":
+      return flat ? round(region.cx, region.rx, region.cy, region.ry) : round(region.cy, region.ry, region.cx, region.rx);
+    case "polygon": {
+      let room = Infinity;
+      const wide = cross > 2 * EPS;
+      for (const ring of [region.points, ...(region.holes ?? [])])
+        for (let i = 0; i < ring.length; i++) {
+          const [a, b] = [ring[i]!, ring[(i + 1) % ring.length]!];
+          const [p, pc, q, qc] = flat ? [a[0], a[1], b[0], b[1]] : [a[1], a[0], b[1], b[0]];
+          const low = Math.max(from, Math.min(pc, qc));
+          const high = Math.min(to, Math.max(pc, qc));
+          // An edge that only touches the way of a rectangle does not stop it. An edge that touches the way of a point stops it.
+          if (wide ? high <= from + EPS || low >= to - EPS : low > high + EPS) continue;
+          const at = (c: number): number => (pc === qc ? p : p + ((c - pc) / (qc - pc)) * (q - p));
+          const near = Math.min(sign * (pc === qc ? p : at(low)), sign * (pc === qc ? q : at(high))) - face;
+          if (near >= -EPS) room = Math.min(room, Math.max(0, near));
+        }
+      return Number.isFinite(room) ? room : 0;
     }
   }
 }
@@ -613,7 +701,7 @@ function clipMid(ax: number, ay: number, bx: number, by: number, r: Rect): reado
 
 /**
  * This function counts the pairs of a placed box and an obstacle that overlap by more than `tolerance`.
- * The box counts with its margin. A box with a shape counts as its bounding box.
+ * The box counts with its margin. A circle counts by the distance from its center to the obstacle (version 5). A box with another shape counts as its bounding box.
  */
 export function countObstacleHits(
   boxes: readonly LayoutBox[],
@@ -627,7 +715,12 @@ export function countObstacleHits(
     if (r0 === undefined) continue;
     const r = grow(r0, box.margin);
     const small = { x: r.x + tolerance, y: r.y + tolerance, w: r.w - 2 * tolerance, h: r.h - 2 * tolerance };
-    for (const o of obstacles) if (regionHitsRect(o.region, small)) count++;
+    const disc = placedCircle(box);
+    const reach = disc === undefined ? 0 : disc.r + marginReach(box.margin) - tolerance;
+    for (const o of obstacles) {
+      if (!regionHitsRect(o.region, small)) continue;
+      if (disc === undefined || signedRegionDistance({ x: disc.cx, y: disc.cy }, o.region) < reach) count++;
+    }
   }
   return count;
 }

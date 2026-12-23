@@ -123,7 +123,7 @@ export interface ShardOptions<R> {
   readonly rows: readonly ShardRow<R>[];
   /** The ids of the pairs of each input. */
   readonly pairs: readonly string[];
-  /** The count of the records of each input after `pairs`: its lane pairs and its iteration pairs. The default is 0. */
+  /** The count of the records of each input after `pairs`, for example its iteration pairs. The default is 0. */
   readonly extra?: number;
   /** The pairs that a run with the same stamp recorded, from `doneKey`. */
   readonly done: ReadonlySet<string>;
@@ -133,9 +133,9 @@ export interface ShardOptions<R> {
   /** The clock in milliseconds. */
   readonly now: () => number;
   /** This function runs one input. `missing` is undefined when each pair of the input is missing. */
-  readonly runPairs: (row: R, missing: readonly string[] | undefined) => Iterable<{ readonly record: { readonly strategy: string } }>;
+  readonly runPairs: (row: R, missing: readonly string[] | undefined) => Iterable<{ readonly record: { readonly strategy: string; readonly skipped?: string } }>;
   /** This function writes one finished pair. It must not return before the pair is on the disk. */
-  readonly write: <T extends { readonly strategy: string }>(record: T, line: PairLine) => void;
+  readonly write: <T extends { readonly strategy: string; readonly skipped?: string }>(record: T, line: PairLine) => void;
   /** This function is called after an input that the deadline did not cut. */
   readonly onInput?: (row: R, ms: number) => void;
 }

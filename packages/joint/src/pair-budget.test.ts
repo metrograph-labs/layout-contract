@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { budgetCases, budgetMarginError, budgetTag, earlierOverruns, keyParts, longestPairMs, pairBudgetMs, parsePairBudget } from "./pair-budget.ts";
+import { budgetCases, budgetMarginError, budgetTag, earlierOverruns, keyParts, longestPairMs, pairBudgetMs, pairOptions, parsePairBudget, runPairIds } from "./pair-budget.ts";
 import type { LayoutRecord } from "@mark1russell7/layout-contract";
 import { budgetLines, budgetReport, NOT_RUN_OVER_BUDGET, OVER_BUDGET } from "./analysis.ts";
 import { pairRuns, PACK_ENTRIES } from "./runner.ts";
+import { laneEntries } from "./lanes.ts";
+import { skeletonEntries } from "./skeleton.ts";
 import { doneKey, SHARD_DEADLINE_MINUTES, SHARD_STEP_MINUTES, type PairLine } from "./shard-run.ts";
 
 describe("parsePairBudget", () => {
@@ -71,7 +73,7 @@ describe("budgetMarginError", () => {
 // The two limits of the margin are in the workflow and in the script. A change of one of them fails this test (L142).
 describe("the limits of a bench shard", () => {
   const workflow = readFileSync(new URL("../../../.github/workflows/joint-bench.yml", import.meta.url), "utf8").split("\n");
-  const bench = readFileSync(new URL("../scripts/bench.mjs", import.meta.url), "utf8");
+  const bench = readFileSync(new URL("../scripts/bench.ts", import.meta.url), "utf8");
   const at = workflow.findIndex((line) => line.trim() === "- name: Run one shard");
   const end = workflow.findIndex((line, i) => i > at && line.trim().startsWith("- name:"));
   const step = workflow.slice(at, end);
@@ -85,7 +87,7 @@ describe("the limits of a bench shard", () => {
   });
 
   it("runs each shard to SHARD_DEADLINE_MINUTES, the default of the script", () => {
-    const run = step.find((line) => line.includes("node scripts/bench.mjs run"));
+    const run = step.find((line) => /node scripts\/bench\.(mjs|ts) run/.test(line));
     expect(run).toBeDefined();
     expect(run).not.toContain("--deadline-minutes");
     expect(bench.split('Number(args["deadline-minutes"] ?? SHARD_DEADLINE_MINUTES)').length - 1).toBe(2);
@@ -201,5 +203,33 @@ describe("pairRuns with a budget", () => {
     expect((runs[0]!.record.options as { budget?: unknown }).budget).toEqual({ budget: "5" });
     expect(stages.every((pair) => pair.startsWith("shelf+"))).toBe(true);
     expect(runs[2]!.record.skipped).toBeUndefined();
+  });
+
+  const derived = { lanes: laneEntries(undefined, ["rows"], ["corners"]), skeletons: skeletonEntries(["rows"], ["corners"]) };
+
+  it("tells each stage of a lane pair and of a skeleton pair one time, so the margin of 2 stages holds for them", () => {
+    const stages: string[] = [];
+    const runs = [...pairRuns(input, undefined, { packs: options.packs, routers: ["corners"], pairs: [], ...derived, onStart: (pair, phase) => stages.push(`${phase} ${pair}`) })];
+    const ids = runPairIds([], derived);
+    expect(ids.length).toBeGreaterThan(derived.skeletons.length);
+    expect(runs.map((run) => [run.record.strategy, run.record.skipped])).toEqual(ids.map((id) => [id, undefined]));
+    expect(stages).toEqual(ids.flatMap((id) => [`pack ${id}`, `route ${id}`]));
+  });
+
+  it("gives a tagged lane pair and a tagged skeleton pair their records, with no stage", () => {
+    const stages: string[] = [];
+    for (const id of runPairIds([], derived)) {
+      const tags = new Map([[id, { reason: OVER_BUDGET, facts: { budget: "5" } }]]);
+      const runs = [...pairRuns(input, undefined, { ...options, ...pairOptions([id], derived), tags, onStart: (pair) => stages.push(pair) })];
+      expect(runs.map((run) => [run.record.strategy, run.record.skipped, run.record.options["budget"]])).toEqual([[id, OVER_BUDGET, { budget: "5" }]]);
+    }
+    expect(stages).toEqual([]);
+  });
+
+  it("splits the pairs of an input into the plain pairs, the lane pairs and the skeleton pairs", () => {
+    const skeleton = runPairIds([], { lanes: [], skeletons: derived.skeletons })[0]!;
+    expect(pairOptions(["rows+corners", skeleton], derived)).toEqual({ pairs: ["rows+corners"], lanes: [], skeletons: derived.skeletons });
+    const all = runPairIds(["rows+corners"], derived);
+    expect(pairOptions(all, derived)).toEqual({ pairs: ["rows+corners"], ...derived });
   });
 });

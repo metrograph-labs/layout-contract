@@ -155,8 +155,8 @@ export function nearestGaps(boxes: readonly Rect[]): number[] {
 export function balanceOf(boxes: readonly Rect[], container: Rect): Balance {
   const gaps = boxes.length < 2 ? [] : nearestGaps(boxes);
   const mean = gaps.length === 0 ? 0 : meanOf(gaps);
-  // The standard deviation has the divisor n (a population), and `sd` of `rigor-statistics` has the divisor n - 1, so the sum stays here.
-  const sd = gaps.length === 0 ? 0 : Math.sqrt(gaps.reduce((s, g) => s + (g - mean) ** 2, 0) / gaps.length);
+  // The gaps are the whole population of the layout. So the deviation is the root of the mean square, and not `sd` of `rigor-statistics`, which has the divisor n - 1.
+  const sd = gaps.length === 0 ? 0 : Math.sqrt(meanOf(gaps.map((g) => (g - mean) ** 2)));
   const gapCv = mean > 0 ? sd / mean : 0;
 
   const area = container.w * container.h;

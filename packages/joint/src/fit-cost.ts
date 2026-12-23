@@ -1,5 +1,5 @@
 // The fit of the cost model of the shard plan (`docs/JOINT-BENCH.md`, roadmap items L29 and L35). The rows go in and the model comes out.
-// `scripts/fit-cost.mjs` reads the logs and the old model, calls these functions and writes `data/cost-margins.json`.
+// `scripts/fit-cost.ts` reads the logs and the old model, calls these functions and writes `data/cost-margins.json`.
 import { type CostFit, type CostModel } from "./plan.ts";
 import { marginsOf } from "./margin-sets.ts";
 

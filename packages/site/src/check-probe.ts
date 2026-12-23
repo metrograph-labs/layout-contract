@@ -53,6 +53,24 @@ click("#pg-start");
 check("the run of the other input ends", await until(done, RUN_MS), text("#pg-status"));
 check("the run of the other input has another caption", await until(() => text(".result-figure figcaption") !== secondCaption), text(".result-figure figcaption"));
 
+// The stage form gives a control for each stage of the engine, and the worker packs the config of the stages (L80).
+click('[data-side="pack"][data-stages="true"]');
+check("the stage form shows the stage placement", await until(() => $('#pg-pack [data-stage="placement"]') !== null), text("#pg-pack").slice(0, 200));
+check("the address holds the config of the stages", await until(() => location.hash.includes("packStages=")), location.hash.slice(0, 80));
+const thirdCaption = text(".result-figure figcaption");
+click("#pg-start");
+check("the run of the stages ends", await until(done, RUN_MS), text("#pg-status"));
+check("the run of the stages draws its config", await until(() => text(".result-figure figcaption") !== thirdCaption && text(".result-figure figcaption").includes("cfg-")), text(".result-figure figcaption"));
+check("the run of the stages has no error", $("#pg-result .problems") === null, text("#pg-result .problems"));
+
+// The compaction after the route gives a picture before and a picture after, and the address holds the choice (L88).
+location.hash = "pair=lanes-max.maxrects-cp.portfolio%2Bportfolio&compact=1";
+check("the address of a compaction starts the run", await until(() => done() && $("#pg-before svg") !== null, RUN_MS), text("#pg-status"));
+check("the page has the layout before and after", $("#pg-layout svg") !== null && text("#pg-layout figcaption").includes("compact."), text("#pg-layout figcaption"));
+check("the page tells what the compaction moved", /moved\./.test(text("#pg-before figcaption")), text("#pg-before figcaption"));
+check("the choice of the compaction is on", ($("#pg-compact") as HTMLInputElement | null)?.checked === true);
+check("the address keeps the choice of the compaction", location.hash.includes("compact=1"), location.hash.slice(0, 80));
+
 // A link to the first state changes only the hash. The page follows it: the input, the config and a new run.
 location.hash = firstHash;
 check("a changed address changes the input", await until(() => text("#pg-size") === firstSize), text("#pg-size"));
@@ -68,7 +86,7 @@ check("the file of measures has a data time", !Number.isNaN(Date.parse(kpi?.at ?
 // The probe checks the names of the measures, not their count, so a new measure changes one list here.
 // Each measure of the joint data is present. With no answer from npm, the build leaves out each measure that reads npm.
 const kpiIds = (kpi?.measures ?? []).map((measure) => String((measure as { id?: unknown }).id));
-const JOINT_MEASURES = ["pairs-in-run", "pairs-shown", "packers-measured", "routers-on-compare", "routers-keyed"];
+const JOINT_MEASURES = ["pairs-in-run", "pairs-shown", "packers-measured", "packers-without-result", "routers-on-compare", "routers-keyed", "pairs-covered", "pairs-keyed"];
 // The build reads the spaces of the engines from data/spaces/ of this package: a count for each engine, and the count of the pairs (L148).
 const SPACE_MEASURES = ["space-configs-highways", "space-configs-packing", "space-configs-product"];
 // The build gives coverage-shown only when it read the branch sweep-data (L52).
