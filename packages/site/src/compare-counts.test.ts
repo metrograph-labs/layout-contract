@@ -7,8 +7,8 @@ import { PACK_NEEDS } from "./catalog.ts";
 import { compareCountsHtml } from "./compare-counts.ts";
 import type { JointData } from "./data.ts";
 import { keyedRouterNames, registryIds } from "./engines.ts";
-import { countSources } from "./kpi.ts";
-import { compareCounts, coverageFaults, type PinnedEngines } from "./run-counts.ts";
+import { countSources, coverageRun, packSkips } from "./kpi.ts";
+import { compareCounts, coverageFaults, shapeExceptions, type PinnedEngines } from "./run-counts.ts";
 
 const run = (more: Partial<JointData> & { packers: readonly string[]; routers: readonly string[] }): JointData =>
   ({ run: "42", date: "2026-11-22", corpus: "joint-v2", cover: true, pairs: 1690, versions: { packing: "0.19.0", highways: "0.19.3" }, headline: { inputs: 0, ranking: [] }, stress: { inputs: 0, ranking: [], byPacker: more.packers.map((id) => ({ id })), byRouter: more.routers.map((id) => ({ id })) }, ...more }) as unknown as JointData;
@@ -75,10 +75,17 @@ describe("coverageFaults", () => {
     const version = (name: string): string => (require(`@mark1russell7/${name}/package.json`) as { version: string }).version;
     const versions = { packing: version("packing"), highways: version("highways") };
     const read = (list: readonly JointData[]) => compareCounts(list, countSources(list, { about }, [...PACK_ENTRIES, ...coverEntries()], names.highways), { names, versions })!;
-    expect(coverageFaults(read(files), PACK_NEEDS)).toEqual([]);
+    expect(coverageFaults(read(files), shapeExceptions(packSkips(files)))).toEqual([]);
     // The same runs without the rows of one keyed router do not land.
     const cut = files.map((f) => ({ ...f, stress: { ...f.stress, byRouter: f.stress.byRouter.filter((r) => r.id !== "corridors+stretch") } }));
-    if (read(files).engines[1]!.used === versions.highways) expect(coverageFaults(read(cut), PACK_NEEDS)).toEqual([`corridors+stretch of highways ${versions.highways} has no result, and no exception names it`]);
+    if (read(files).engines[1]!.used === versions.highways) expect(coverageFaults(read(cut), shapeExceptions(packSkips(cut)))).toEqual([`corridors+stretch of highways ${versions.highways} has no result, and no exception names it`]);
+    // A shape run at the engines of the newest full run gives the three packers a result, and its data lands with no exception.
+    const newest = coverageRun(files)!;
+    const shape = files.find((f) => f.short === true && f.corpus === "joint-v3")!;
+    const landed = [...files, { ...shape, run: "shape", date: "2099-01-01", versions: newest.versions }];
+    expect(shapeExceptions(packSkips(landed))).toEqual({});
+    expect(coverageFaults(read(landed), shapeExceptions(packSkips(landed)))).toEqual([]);
+    if (newest.versions["packing"] === versions.packing) for (const name of Object.keys(PACK_NEEDS)) expect(read(landed).engines[0]!.excluded.map((x) => x.name)).not.toContain(name);
   });
 });
 

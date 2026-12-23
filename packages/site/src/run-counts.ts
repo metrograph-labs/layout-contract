@@ -1,5 +1,6 @@
 // The counts of the compare page, at build time. The counts come from the rows of the runs, and the denominators come from the registries of the pinned engines.
 // No list of the site is a source.
+import { PACK_NEEDS, type PackSkip } from "./catalog.ts";
 import type { CompareCounts, EngineCount } from "./compare-counts.ts";
 import type { JointData } from "./data.ts";
 import { coverageRun, type CountSources } from "./kpi.ts";
@@ -36,6 +37,17 @@ export function compareCounts(files: readonly JointData[], sources: CountSources
     return { engine, noun, measured: names.length - excluded.length, of: names.length, pinned: version, used, excluded };
   };
   return { run: run.run, date: run.date, pairs: run.pairs, engines: [count("packing", "packers", sources.packers), count("highways", "routers", sources.routers)] };
+}
+
+/**
+ * This function gives the exceptions of the coverage: the packers of `PACK_NEEDS` that still have no result at the engines of the newest full run.
+ * A shape run gives them a result. Then they are no exception, and the data of that run can land with no change to a list.
+ *
+ * @param skips - The entries that the newest full run skipped on each input, from `packSkips`.
+ */
+export function shapeExceptions(skips: readonly PackSkip[]): Record<string, string> {
+  const waits = new Set(skips.filter((skip) => skip.last?.current !== true).map((skip) => skip.id));
+  return Object.fromEntries(Object.entries(PACK_NEEDS).filter(([id]) => waits.has(id)));
 }
 
 /**
