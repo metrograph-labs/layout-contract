@@ -3,7 +3,7 @@
 import { type AtlasRegion, type AtlasStrategy, type JointAtlas, readAtlas, type TheoryClaim } from "@layout-contract/joint/browser";
 import { details, type IntervalRow, intervalChart, MAP_EPOCHS, td, th } from "./efficacy.ts";
 import { type Fetch, SWEEP_RAW } from "./sweep.ts";
-import { esc, f3, pct } from "./ui.ts";
+import { esc, f3, longSelect, onLongSelect, pct } from "./ui.ts";
 
 const BRANCH = "https://github.com/metrograph-labs/layout-contract/blob/sweep-data";
 /** The time limit of each read, in milliseconds. */
@@ -156,7 +156,7 @@ export function atlasHtml(state: AtlasState, width: number = START_WIDTH): strin
   const { atlas, latest } = state;
   const old = atlas.epoch === latest ? "" : `<p class="week-note flat" role="status"><span class="badge warn">Older engines</span> The newest epoch <code>${esc(latest)}</code> has no atlas yet. This atlas is of the epoch before it.</p>`;
   const first = atlas.strategies[0];
-  const options = atlas.strategies.map((s, i) => `<option value="${i}">${esc(`${s.stage}: ${s.option}`)}</option>`).join("");
+  const strategyNames = atlas.strategies.map((s) => `${s.stage}: ${s.option}`);
   const steps = atlas.steps.map((s) => `<tr>${td(esc(s.name))}${td(esc(s.from))}${td(esc(s.to))}${td(String(s.pairs), true)}${td(`${signed(s.change.estimate)} <span class="ci">[${signed(s.change.low)}, ${signed(s.change.high)}]</span>`, true)}</tr>`).join("");
   return `
     <p class="dataline">Data of <a href="${BRANCH}/${path(atlas.epoch)}"><code>atlas.json</code></a>, night ${esc(atlas.night)} · epoch <code>${esc(atlas.epoch)}</code> · ${atlas.configs} configs on ${atlas.inputs} inputs of ${atlas.specs} specs</p>
@@ -179,7 +179,7 @@ export function atlasHtml(state: AtlasState, width: number = START_WIDTH): strin
       first === undefined
         ? ""
         : `<details class="more"><summary>The response of one strategy to the input</summary>
-      <p><label>Strategy <select data-atlas-option>${options}</select></label></p>
+      ${longSelect("Strategy", "data-atlas-option", strategyNames)}
       <div class="scroll scroll-cue" tabindex="0" aria-label="The response of one strategy"><table class="table"><thead><tr>${th("Region")}${th("Score", true)}${th("Leader", true)}${th("Difference", true)}</tr></thead><tbody data-atlas-response aria-live="polite">${responseRows(atlas, first)}</tbody></table></div>
     </details>`
     }`;
@@ -193,8 +193,8 @@ export async function renderAtlas(root: HTMLElement, get: Fetch, epochs: Promise
   root.innerHTML = atlasHtml(state);
   if (state.kind !== "ready") return;
   const { atlas } = state;
-  root.querySelector<HTMLSelectElement>("[data-atlas-option]")?.addEventListener("change", (event) => {
-    const strategy = atlas.strategies[Number((event.currentTarget as HTMLSelectElement).value)];
+  onLongSelect(root.querySelector("[data-atlas-option]"), (index) => {
+    const strategy = atlas.strategies[index];
     const body = root.querySelector<HTMLElement>("[data-atlas-response]");
     if (strategy !== undefined && body !== null) body.innerHTML = responseRows(atlas, strategy);
   });

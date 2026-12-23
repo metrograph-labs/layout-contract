@@ -236,6 +236,8 @@ Below the maps, `src/atlas.ts` shows the file `epochs/<epoch>/atlas.json` of the
 - The table of the strategies with their method, cost and guarantee. Each claim has its basis.
 - The response of one strategy to each feature value, next to the leader of the region. A list selects the strategy.
 
+The two lists come from `longSelect` in `src/ui.ts`. A name in these lists can be longer than the screen of a phone. The name wraps in the closed control, and the control stays inside the screen. The names come from the sweep of the night, so the site check sees a new name only after it lands. `src/select-width.test.ts` finds a list with no width limit before that.
+
 The first nights of an epoch have no map. So the page looks back along the chain of the epochs, over at most `MAP_EPOCHS` (3) epochs. It tells when a map is of older engines. With no map in these epochs, the page tells that there is no map yet. A failed read or a file that the parser refuses shows its reason, and no older map hides it.
 
 ## The joint pages

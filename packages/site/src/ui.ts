@@ -46,6 +46,26 @@ export function barChart(bars: readonly Bar[], options: { readonly title: string
   return `<figure class="chart"><figcaption>${esc(options.title)}</figcaption><ol class="bars">${rows}</ol></figure>`;
 }
 
+/**
+ * This function gives a list of long names as HTML: its label, and a select where the value of each option is its index.
+ * The closed control stays inside the screen of a phone and shows the full name. The name wraps in the control,
+ * or it stands below the control in a browser that has only one line in a select.
+ * `attribute` is the data attribute of the select.
+ */
+export function longSelect(label: string, attribute: string, names: readonly string[], selected = 0): string {
+  const options = names.map((name, i) => `<option value="${i}"${i === selected ? " selected" : ""}>${esc(name)}</option>`).join("");
+  return `<label class="field long"><span class="field-name">${esc(label)}</span><select ${attribute}>${options}</select><span class="long-name" aria-hidden="true">${esc(names[selected] ?? "")}</span></label>`;
+}
+
+/** This function calls `pick` with the index of each new choice in a list of `longSelect`, after it changes the name below the control. */
+export function onLongSelect(select: HTMLSelectElement | null, pick: (index: number) => void): void {
+  select?.addEventListener("change", () => {
+    const name = select.parentElement?.querySelector(".long-name");
+    if (name) name.textContent = select.selectedOptions[0]?.text ?? "";
+    pick(Number(select.value));
+  });
+}
+
 /** This function gives the element with the id, and throws when the page has no such element. */
 export function byId<T extends HTMLElement = HTMLElement>(id: string): T {
   const el = document.getElementById(id);
