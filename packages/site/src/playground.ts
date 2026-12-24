@@ -1,5 +1,6 @@
 // The page "Playground": one packer and one router with each of their options, on one input. The forms come from the strategy spaces.
 import { checkConfig, configId, joinConfigs, splitConfig, type LayoutRecord, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
+import { copyText } from "@mark1russell7/site-pages/chrome";
 import { marked } from "marked";
 import aboutText from "../content/playground.md?raw";
 import { followAddress } from "./address.ts";
@@ -7,10 +8,11 @@ import { LANE_STAGE, laneFormSpace, LANE_NONE, LANE_TEXT, namedOf, PACK_STAGE, p
 import { initBuild, initTheme } from "./chrome.ts";
 import { beforeHtml, compactionText } from "./compaction.ts";
 import { pairSvg } from "./draw.ts";
-import { configOfState, formHtml, parseValue, stateOfConfig, type FormState } from "./form.ts";
+import { configOfState, formHtml, parseValue, sliderNumber, sliderPosition, stateOfConfig, type FormState } from "./form.ts";
 import { boxesOf, parsePicked, pickedText, pickerHtml, PRESETS, readPicker, refOf, shortId, type Picked } from "./inputs.ts";
+import { JobWorker, jointWorker } from "./job-worker.ts";
 import { catalog } from "./joint-catalog.ts";
-import { crossingsText, throughText, type PairView, type RunJob, type WorkerMessage } from "./protocol.ts";
+import { crossingsText, throughText, type PairView, type WorkerMessage } from "./protocol.ts";
 import { RECIPES, type Recipe } from "./recipes.ts";
 import { changeConfig, firstConfig, movedStages, stagesHtml, type StageChange } from "./stage-form.ts";
 import "./style.css";
@@ -146,7 +148,7 @@ byId("playground").innerHTML = `
     <p class="hint">Each button sets steps 3, 4 and 5. Then change any option. You can also set each step yourself and skip this step.</p>
     <div id="pg-recipes" class="recipes"></div>
     <details class="more"><summary>Or start from a pair of the benchmark</summary>
-    <label class="field wide"><span class="field-name">Pair</span><select id="pg-named">${named.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("")}</select></label>
+    <label class="field wide"><span class="field-name">Pair</span><select id="pg-named"><option value="" disabled selected>A custom pair</option>${named.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("")}</select></label>
     <p class="hint">The ${named.length} pairs: ${Object.keys(catalog.pack.named ?? {}).length} pack entries × ${catalog.routers.length} routers, and ${catalog.jointPairs.length} joint pairs with lanes. The router list of step 4 also has ${catalog.openRouters.length} open routers that the benchmark does not race.${catalog.packWaiting.length > 0 ? ` These routers and ${catalog.packWaiting.length} strategies have no bench result: they are waiting for the first cover run.` : ""}</p>
     </details>
   </div>
@@ -284,11 +286,17 @@ function current(): { readonly problems: string[]; readonly pair?: Current } {
 /** This function gives the config of the pair as JSON. With a stage form, the text has the config of each side in place of the joint config. */
 const configText = (c: Current): string => JSON.stringify(c.joint ?? { pack: c.pack.config, route: c.route.config, ...(c.lane === undefined ? {} : { lanes: c.lane }) }, null, 2);
 
-/** This function shows the config ids of the chosen config, and writes it in the hash of the address. */
-function renderIds(): void {
+/** This function sets the two buttons of the run. A run and a bad config disable the start. */
+function renderGo(good: boolean): void {
+  byId<HTMLButtonElement>("pg-start").disabled = jobs.running || !good;
+  byId<HTMLButtonElement>("pg-stop").disabled = !jobs.running;
+}
+
+/** This function shows the config ids of the chosen config, and writes it in the hash of the address. With `write` as `false`, the address stays. */
+function renderIds(write = true): void {
   const { problems, pair: c } = current();
   const box = byId("pg-ids");
-  byId<HTMLButtonElement>("pg-start").disabled = c === undefined;
+  renderGo(c !== undefined);
   if (c === undefined) {
     box.innerHTML = `<p class="problems">The config is not good: ${problems.map((p) => esc(p)).join("; ")}.</p>`;
     return;
@@ -305,6 +313,9 @@ function renderIds(): void {
     </dl>
     <details class="more"><summary>The config as JSON (<code>strategy-space/1</code>)</summary><pre class="code scroll-cue" tabindex="0" aria-label="The config">${esc(configText(c))}</pre>
     <button type="button" id="pg-copy">Copy the config</button></details>`;
+  // The list has an entry for a custom pair. Without it, the list shows a pair that is not the pair of the forms, and a person cannot choose that pair.
+  byId<HTMLSelectElement>("pg-named").value = name ?? "";
+  if (!write) return;
   const h = new URLSearchParams({ input: pickedText(picked) });
   const pairName = name ?? namedById.get(configId(catalog.joint, c.base));
   if (pairName !== undefined) h.set("pair", pairName);
@@ -312,21 +323,18 @@ function renderIds(): void {
   if (compact) h.set("compact", "1");
   for (const [side, s] of Object.entries(stageStates)) h.set(`${side}Stages`, JSON.stringify(s.config));
   history.replaceState(null, "", `#${h.toString()}`);
-  const sel = byId<HTMLSelectElement>("pg-named");
-  if (name !== undefined) sel.value = name;
 }
 
-let worker: Worker | undefined;
-let job = 0;
-
-function workerOf(): Worker {
-  worker ??= new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
-  worker.onmessage = (e: MessageEvent<WorkerMessage>) => onMessage(e.data);
-  return worker;
+/** The choices of a run. The forms can change during the run, so the result uses these values. */
+interface Asked {
+  readonly picked: Picked;
+  readonly compact: boolean;
 }
+
+const jobs = new JobWorker<Asked>(jointWorker, onMessage);
 
 /** This function draws the result of one pair: the drawing, the joint measures, the hard breaks and the record. A compacted pair also has its layout before the compaction. */
-function renderResult(view: PairView, record: LayoutRecord, before?: { readonly view: PairView; readonly measures: Readonly<Record<string, number>> }): void {
+function renderResult(asked: Asked, view: PairView, record: LayoutRecord, before?: { readonly view: PairView; readonly measures: Readonly<Record<string, number>> }): void {
   const m = record.measures;
   const pass = view.breaks["route.no-pass-through"] ?? 0;
   const rows = (o: Readonly<Record<string, number>>, keys: string[]): string =>
@@ -338,7 +346,7 @@ function renderResult(view: PairView, record: LayoutRecord, before?: { readonly 
     view.skipped !== undefined
       ? `<p class="note">The pair <code>${esc(view.pair)}</code> skipped this input: ${esc(view.skipped)}</p>`
       : `<div class="result">
-      ${before === undefined ? (compact ? `<p class="note">The layout is above the limit of the compaction, or it has a form that the compaction does not take.</p>` : "") : beforeHtml(before.view, view, compactionText(before.measures, m))}
+      ${before === undefined ? (asked.compact ? `<p class="note">The layout is above the limit of the compaction, or it has a form that the compaction does not take.</p>` : "") : beforeHtml(before.view, view, compactionText(before.measures, m))}
       <figure class="result-figure" id="pg-layout">${pairSvg(view, `The layout of ${view.pair}`, before?.view)}<figcaption><code>${esc(view.pair)}</code> on ${esc(byId("pg-status").dataset["input"] ?? "")}</figcaption></figure>
       <div class="tiles">
         ${fact("<code>joint.fill</code>", m["joint.fill"] === undefined ? "–" : f3(m["joint.fill"]))}
@@ -348,20 +356,19 @@ function renderResult(view: PairView, record: LayoutRecord, before?: { readonly 
         ${fact("crossings", crossingsText(m))}
         ${fact("time", `${Math.round(view.ms)} ms`)}
       </div>
-      <p class="hint">The floor and the score compare a pair with the other pairs of the input. <a href="compare.html#${esc(new URLSearchParams({ input: pickedText(picked) }).toString())}">Compare each pair</a> to see them.</p>
+      <p class="hint">The floor and the score compare a pair with the other pairs of the input. <a href="compare.html#${esc(new URLSearchParams({ input: pickedText(asked.picked) }).toString())}">Compare each pair</a> to see them.</p>
       ${Object.keys(view.breaks).length === 0 ? `<p class="dataline"><span class="badge good">No hard breaks</span></p>` : `<h3>The hard breaks</h3><table class="table"><tbody>${rows(view.breaks, Object.keys(view.breaks))}</tbody></table>`}
       <details class="more"><summary>Each measure (${joint.length + others.length})</summary><div class="scroll scroll-cue" tabindex="0" aria-label="Each measure"><table class="table"><tbody>${rows(m, [...joint, ...others])}</tbody></table></div></details>
       <details class="more"><summary>The record (<code>layout-record/1</code>)</summary><pre class="code scroll-cue" tabindex="0" aria-label="The record">${esc(JSON.stringify(record, null, 2))}</pre></details>
     </div>`;
 }
 
-function onMessage(m: WorkerMessage): void {
-  if (m.job !== job) return;
+function onMessage(m: WorkerMessage, asked: Asked): void {
   const status = byId("pg-status");
   if (m.type === "input") {
     status.dataset["input"] = `${shortId(m.input.id)} (${m.input.boxes} boxes, ${m.input.edges} edges, edge key ${m.input.edgeKey})`;
     status.textContent = `Packing and routing ${m.input.boxes} boxes…`;
-  } else if (m.type === "pair") renderResult(m.view, m.record, m.before);
+  } else if (m.type === "pair") renderResult(asked, m.view, m.record, m.before);
   else if (m.type === "error") {
     finish();
     status.textContent = "";
@@ -373,8 +380,7 @@ function onMessage(m: WorkerMessage): void {
 }
 
 function finish(): void {
-  byId<HTMLButtonElement>("pg-start").disabled = false;
-  byId<HTMLButtonElement>("pg-stop").disabled = true;
+  renderGo(current().pair !== undefined);
 }
 
 /** This function packs and routes the input with the chosen pair. */
@@ -382,19 +388,14 @@ function start(): void {
   const c = current().pair;
   const input = refOf(catalog, picked);
   if (c === undefined || input === undefined) return;
-  job++;
-  byId<HTMLButtonElement>("pg-start").disabled = true;
-  byId<HTMLButtonElement>("pg-stop").disabled = false;
   byId("pg-status").textContent = "Making the input…";
   const lane = c.lane?.stages[LANE_STAGE];
-  const message: RunJob = { type: "run", job, input, packs: [c.pack.entry], routers: [c.route.entry], ...(lane === undefined || lane === null ? {} : { lane }), ...(compact ? { compact } : {}) };
-  workerOf().postMessage(message);
+  jobs.start({ picked, compact }, { input, packs: [c.pack.entry], routers: [c.route.entry], ...(lane === undefined || lane === null ? {} : { lane }), ...(compact ? { compact } : {}) });
+  renderGo(true);
 }
 
 function stop(): void {
-  worker?.terminate();
-  worker = undefined;
-  job++;
+  jobs.stop();
   finish();
   byId("pg-status").textContent = "Stopped.";
 }
@@ -409,11 +410,12 @@ function syncNumber(el: HTMLInputElement): void {
   const box = row.querySelector<HTMLInputElement>("input[type=number]")!;
   const log = slider.dataset["log"] === "1";
   if (el === slider) {
-    const v = log ? Math.exp(Number(slider.value)) : Number(slider.value);
-    const step = box.step === "any" ? 0 : Number(box.step);
-    box.value = String(step > 0 ? Math.round((v - Number(box.min)) / step) * step + Number(box.min) : Number(v.toPrecision(3)));
-    box.value = String(Number(Number(box.value).toFixed(6)));
-  } else slider.value = String(log ? Math.log(Number(box.value)) : Number(box.value));
+    box.value = String(sliderNumber(Number(slider.value), { min: Number(box.min), max: Number(box.max), log, ...(box.step === "any" ? {} : { step: Number(box.step) }) }));
+  } else {
+    // An empty box and a 0 on a log scale have no position, so the slider stays.
+    const position = sliderPosition(box.value, log);
+    if (position !== undefined) slider.value = String(position);
+  }
 }
 
 /** This function reads the two forms again. With `redraw`, it draws them again, so a changed option or condition shows its params. */
@@ -461,8 +463,23 @@ function showFault(fault: unknown): void {
   byId("pg-result").innerHTML = `<p class="problems">The page did not open the stages of the engine: ${esc(fault instanceof Error ? fault.message : String(fault))}</p>`;
 }
 
+/** The count of the changes of each stage form. A form that waits for its space stays closed when a newer change came. */
+const opens: Record<Side, number> = { pack: 0, route: 0 };
+
+/** The count of the reads of an address and of the starting points. An address that waits for a space stops when a newer one came. */
+let reads = 0;
+
+/** This function closes the two stage forms, also a form or an address that waits for a space. */
+function closeStages(): void {
+  reads++;
+  opens.pack++;
+  opens.route++;
+  stageStates = {};
+}
+
 /** This function opens the stage form of a side, or goes back to the form of one strategy. */
 async function setForm(side: Side, stages: boolean): Promise<void> {
+  const mine = ++opens[side];
   if (stages === (stageStates[side] !== undefined)) return;
   if (stages) {
     // The address keeps the form of one strategy, so a bad value of that form goes back to its default.
@@ -472,6 +489,7 @@ async function setForm(side: Side, stages: boolean): Promise<void> {
       else routeState = { option: state.option, params: {} };
     }
     const next = await stageStateOf(side, null);
+    if (mine !== opens[side]) return;
     stageStates = { ...stageStates, [side]: next };
   } else {
     const { [side]: _, ...rest } = stageStates;
@@ -500,7 +518,7 @@ page.addEventListener("change", (e) => {
   }
   if (t.id === "pg-named") {
     fromNamed((t as HTMLSelectElement).value);
-    stageStates = {};
+    closeStages();
     recipe = undefined;
     renderRecipes();
     renderForms();
@@ -533,7 +551,7 @@ page.addEventListener("click", (e) => {
     const r = RECIPES.find((x) => x.id === d["recipe"]);
     if (r === undefined) return;
     fromRecipe(r);
-    stageStates = {};
+    closeStages();
     recipe = r.id;
     renderRecipes();
     renderForms();
@@ -546,8 +564,7 @@ page.addEventListener("click", (e) => {
   if (side !== undefined) return updateStages(side, changeOf(t), true);
   if (t.id === "pg-copy") {
     const c = current().pair;
-    if (c !== undefined) void navigator.clipboard?.writeText(configText(c));
-    t.textContent = "Copied";
+    if (c !== undefined) void copyText(t as HTMLButtonElement, configText(c));
     return;
   }
   if (d["inputMode"] !== undefined) {
@@ -564,27 +581,36 @@ page.addEventListener("click", (e) => {
   }
 });
 
-/** The count of the address reads. A read that waits for a space stops when a newer read started. */
-let reads = 0;
-
 /** This function draws the state of an address and starts its pair. The stage forms of the address wait for the spaces of their engines. */
 async function openAddress(params: URLSearchParams): Promise<void> {
-  const mine = ++reads;
-  if (worker !== undefined) stop();
-  stageStates = {};
+  if (jobs.running) stop();
+  closeStages();
+  const mine = reads;
   readState(params);
-  for (const side of ["pack", "route"] as const) {
+  const sides = (["pack", "route"] as const).flatMap((side) => {
     const text = params.get(`${side}Stages`);
-    if (text === null) continue;
-    const next = await stageStateOf(side, text);
-    if (mine !== reads) return;
-    stageStates = { ...stageStates, [side]: next };
-    recipe = undefined;
-  }
+    return text === null ? [] : [{ side, text }];
+  });
+  if (sides.length > 0) recipe = undefined;
+  // The page draws its forms before it waits. So a file that does not load leaves a page with forms.
   renderInput();
   renderRecipes();
   renderForms();
   byId<HTMLInputElement>("pg-compact").checked = compact;
+  try {
+    for (const { side, text } of sides) {
+      const next = await stageStateOf(side, text);
+      if (mine !== reads) return;
+      stageStates = { ...stageStates, [side]: next };
+    }
+  } catch (fault) {
+    if (mine !== reads) return;
+    // The forms do not hold the pair of the address. The address stays, so a new load of the page can open that pair.
+    stageStates = {};
+    renderIds(false);
+    throw fault;
+  }
+  if (sides.length > 0) renderForms();
   renderIds();
   start();
 }
