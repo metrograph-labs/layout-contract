@@ -1,5 +1,5 @@
 // The completeness test of the joint pages: each strategy and each option of the engines has a place on the compare page and in the playground.
-import { COVER_EXCEPTIONS, coverEntries, iterEntries, JOINT_SPACE, laneEntries, laneSpace, OPEN_ROUTERS, PACK_ENTRIES, pairId, ROUTERS } from "@layout-contract/joint/browser";
+import { COVER_EXCEPTIONS, coverEntries, iterEntries, JOINT_SPACE, laneEntries, laneSpace, OPEN_ROUTERS, optimizeEntries, PACK_ENTRIES, pairId, ROUTERS } from "@layout-contract/joint/browser";
 import { checkSpace } from "@mark1russell7/layout-contract";
 import { strategyCatalog as packCatalog } from "@mark1russell7/packing/strategy-catalog";
 import { describe, expect, it } from "vitest";
@@ -93,22 +93,24 @@ describe("the lists of the joint pages", () => {
 
   it("has a pair of the joint space for each pack entry and each router, and each lane pair and iteration pair", () => {
     const named = Object.keys(catalog.joint.named ?? {});
-    expect(named).toHaveLength(packs.length * catalog.routers.length + catalog.jointPairs.length);
+    const spaced = catalog.jointPairs.filter((j) => j.kind !== "optimize");
+    expect(named).toHaveLength(packs.length * catalog.routers.length + spaced.length);
     for (const p of packs) for (const r of catalog.routers) expect(named).toContain(`${p.id}+${r}`);
-    for (const j of catalog.jointPairs) expect(named).toContain(j.pair);
+    for (const j of spaced) expect(named).toContain(j.pair);
   });
 
-  it("has each lane pair and each iteration pair of the joint package, with the names of JOINT_SPACE", () => {
-    const expected = [...laneEntries().map((e) => pairId(e.id, e.router)), ...iterEntries().map((e) => pairId(e.id, e.router))];
+  it("has each lane pair, iteration pair and optimizer pair of the joint package, with the names of JOINT_SPACE", () => {
+    const expected = [...laneEntries(), ...iterEntries(), ...optimizeEntries()].map((e) => pairId(e.id, e.router));
     expect(catalog.jointPairs.map((j) => j.pair)).toEqual(expected);
     const plain = new Set(PACK_ENTRIES.flatMap((p) => ROUTERS.map((r) => pairId(p.id, r))));
     const joint = Object.keys(JOINT_SPACE.named ?? {}).filter((n) => !plain.has(n));
-    expect(catalog.jointPairs.map((j) => j.pair).sort()).toEqual(joint.sort());
+    expect(catalog.jointPairs.filter((j) => j.kind !== "optimize").map((j) => j.pair).sort()).toEqual(joint.sort());
     for (const j of catalog.jointPairs) {
-      const base = j.lane ?? j.iter!;
+      const base = j.lane ?? j.iter ?? j.optimize!;
+      const variant = base.id.split(".")[0]!;
       expect(catalog.benchPacks.map((p) => p.id)).toContain(base.pack);
       expect(catalog.routers).toContain(base.router);
-      expect(VARIANT_TEXT[base.variant.name], base.variant.name).toBeTruthy();
+      expect(VARIANT_TEXT[variant], variant).toBeTruthy();
     }
   });
 

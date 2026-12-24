@@ -338,9 +338,9 @@ describe("the commands of the bench script on a run that stopped", () => {
     expect(() => start("bench.ts", ["carry-probe"])).toThrow();
   });
 
-  it("analyze prints the claims of a run with a skeleton pair, and gives no decision for a part of the pairs", { timeout: 120_000 }, () => {
-    // The job plan of the workflow takes a run of chosen pairs only with a pair budget, so the budget holds the skeleton pair too.
-    const pairs = ["--slice", "pr", "--pairs", "lanes-skeleton.rows.corners+corners", "--pair-budget", "5"];
+  it("analyze prints the claims of a run with a skeleton pair and an optimizer pair, and gives no decision for a part of the pairs", { timeout: 120_000 }, () => {
+    // The job plan of the workflow takes a run of chosen pairs only with a pair budget, so the budget holds the two joint pairs too.
+    const pairs = ["--slice", "pr", "--pairs", "lanes-skeleton.rows.corners+corners,lanes-optimize.rows.corners+corners", "--pair-budget", "5"];
     expect(start("bench.ts", ["run", ...pairs, "--out", at("skeleton")])).toMatch(/0 pairs missing, 0 over budget, 0 not run, 1 processes/);
     expect(start("bench.ts", ["analyze", "--slice", "pr", "--records", at("skeleton"), "--out", at("skeleton-report")])).toContain("Decision: The records give no decision.");
     const read = JSON.parse(readFileSync(at("skeleton-report/skeletons.json"), "utf8")) as { claims: { id: string; noRead?: true }[]; gains: { pair: string }[]; decision: string };
@@ -348,6 +348,7 @@ describe("the commands of the bench script on a run that stopped", () => {
     expect(read.gains.map((g) => g.pair)).toEqual(["lanes-skeleton.rows.corners+corners"]);
     expect(read.decision).toBe("no read");
     expect(readFileSync(at("skeleton-report/report.md"), "utf8")).toContain("### The predictions of the skeleton pairs");
+    expect(readFileSync(at("skeleton-report/report.md"), "utf8")).toMatch(/\| lanes-optimize\.rows\.corners\+corners \| headline \| \d+ \| \d+\.\d+ \|/);
   });
 
   it("confirm writes the decision of the first default from the records of the fresh seeds", { timeout: 120_000 }, () => {

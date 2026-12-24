@@ -80,17 +80,18 @@ export function operate(job: RunJob, post: (m: WorkerMessage) => void): void {
   const only = job.lane === undefined ? undefined : laneRuns(job, job.lane);
   const lanes = only?.lanes ?? job.lanes ?? [];
   const iterate = only?.iterate ?? job.iterate ?? [];
+  const optimized = only === undefined ? (job.optimized ?? []) : [];
   // With a lane choice, the runner operates no pair without lanes, because the list `pairs` holds only the lane pairs and the iteration pairs.
-  const total = (only === undefined ? job.packs.length * job.routers.length : 0) + lanes.length + iterate.length;
+  const total = (only === undefined ? job.packs.length * job.routers.length : 0) + lanes.length + iterate.length + optimized.length;
   // The worker makes the entry of a config again with its own engine, so a config that is not in the space of the engine stops the job.
   const packs = job.packs.map((p) => (p.config === undefined ? p : configEntry(p.config, p.id)));
   const routers = job.routers.map((r) => (r.config === undefined ? r : routeConfigEntry(r.config, r.id)));
-  const options = { packs, routers, lanes, iterate, repeat: 1, corpus: SET_V2, ...(only === undefined ? {} : { pairs: only.pairs }) };
+  const options = { packs, routers, lanes, iterate, optimized, repeat: 1, corpus: SET_V2, ...(only === undefined ? {} : { pairs: only.pairs }) };
   const records: LayoutRecord[] = [];
-  // The pack part and the router of each pair id. A lane pair and an iteration pair name the pack entry of their base pair.
+  // The pack part and the router of each pair id. A joint pair names the pack entry of its base pair.
   const partsOf = new Map<string, { readonly pack: string; readonly router: string }>();
   for (const p of job.packs) for (const r of job.routers) partsOf.set(pairId(p.id, r.id), { pack: p.id, router: r.id });
-  for (const e of [...lanes, ...iterate]) partsOf.set(pairId(e.id, e.router), { pack: e.pack, router: e.router });
+  for (const e of [...lanes, ...iterate, ...optimized]) partsOf.set(pairId(e.id, e.router), { pack: e.pack, router: e.router });
   /** This function gives the view of a run. The base pair names the pack entry and the router, also after a compaction. */
   const viewOf = (run: PairRun, pair: string): PairView =>
     pairView({

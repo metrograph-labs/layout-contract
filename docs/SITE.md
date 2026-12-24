@@ -271,7 +271,7 @@ The Vite plugin `jointCatalog` makes the module `virtual:joint-catalog` at build
 | The routers | `listStrategies(STRATEGIES, "router")` of `@mark1russell7/highways`, the highway strategies of `HIGHWAY_ROUTERS`, then `portfolio`. They are `ROUTERS` of the joint benchmark. The list then has the open routers of `OPEN_ROUTERS`. The benchmark does not race those routers, and only the playground uses them. |
 | The options of a router | The field `schema` of each strategy, with `optionDefaults`. An option with no declaration stops the build. The strategy catalog of `highways` takes the place of this list after its release. |
 | The options of a packer | The strategy catalog of `packing` (`@mark1russell7/packing/strategy-catalog`): the line of each strategy, and the range, the default and the text of each option. An option without a default starts on "default", so the engine keeps its own rule. `PACK_SPACE_OPTIONS` and `packSpace` give the members, the conditions, and the names of the tables of `select`, `portfolio`, `restarts` and `side-anchors`. |
-| The joint pairs | `laneEntries()` and `iterEntries()` of `@layout-contract/joint`: 18 lane pairs and 18 iteration pairs. They are the named configs of `JOINT_SPACE` after the pairs of the product. |
+| The joint pairs | `laneEntries()` and `iterEntries()` of `@layout-contract/joint`: 18 lane pairs and 18 iteration pairs. They are the named configs of `JOINT_SPACE` after the pairs of the product. `optimizeEntries()` gives 6 optimizer pairs more ([OPTIMIZER.md](OPTIMIZER.md)). They are on the compare page only. |
 | The joint options | `laneSpace()` of `@layout-contract/joint`. |
 | The inputs | `jointCorpus("joint-v2")`. The build compares each hash with the committed manifest. |
 
@@ -289,7 +289,7 @@ The two forms stay side by side, because `routeSpace` of `highways` 0.20.0 has n
 
 The joint space is `jointSpace(pack, route)` of `@layout-contract/joint`, the function that also makes `JOINT_SPACE`. Thus the site and the benchmark have one joint space. Its named pairs are each pack entry of the site with each router of `ROUTERS`, then the joint pairs. The playground gives the current counts.
 
-The worker gives the joint pairs to `pairRuns` as `lanes` and `iterate`. For a lane choice of the playground, `configRun` gives the lane entry or the iteration entry.
+The worker gives the joint pairs to `pairRuns` as `lanes`, `iterate` and `optimized`. For a lane choice of the playground, `configRun` gives the lane entry or the iteration entry.
 
 The test `src/completeness.test.ts` fails when a strategy, a router or an option has no place on the pages.
 

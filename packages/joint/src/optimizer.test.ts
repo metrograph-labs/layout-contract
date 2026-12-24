@@ -2,7 +2,8 @@ import { edgeStep, type LayoutBox, type LayoutInput, orbitIntrusion, packHard, t
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { BALANCE_TERM, CROSSINGS_TERM, ENERGY_TERMS, type EnergyTerm, energyProblem, GROUP_TERM, LENGTH_TERM, moveTerm, ORBIT_TERM, OVERLAP_TERM, placesOf, STRESS_TERM } from "./energy.ts";
-import { type EnergyMove, LOCAL_MOVES, NUDGE_MOVE, optimizeFrom, optimizePack, optimizerMiss, repackMove, SHIFT_MOVE, SWAP_MOVE } from "./optimizer.ts";
+import { type EnergyMove, LOCAL_MOVES, NUDGE_MOVE, optimizePack, optimizerMiss, SHIFT_MOVE, SWAP_MOVE } from "./optimizer.ts";
+import { optimizeFrom, repackMove } from "./optimizer-starts.ts";
 import { type PackEntry, packEntry, packInputOf } from "./runner.ts";
 
 const SEED = 68;

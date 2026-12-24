@@ -7,6 +7,7 @@ import { FIRST_RUN_MS, joinClaims, PACK_ENTRIES, runInput, SECOND_RUN_MS, type R
 import { recordMethod, sameTwice, sentinelRows } from "./same-twice.ts";
 import { doneKey } from "./shard-run.ts";
 import { iterEntries, laneEntries } from "./lanes.ts";
+import { optimizeEntries } from "./optimize-pairs.ts";
 import { skeletonEntries } from "./skeleton.ts";
 import type { ConfigRun } from "./space.ts";
 
@@ -86,13 +87,14 @@ describe("the second timed run of a slow stage", () => {
     expect(sentinelRows(records)).toEqual([]);
   });
 
-  it("applies the limit to each pack and route of the lane pairs, the iteration pairs and the skeleton pairs", () => {
+  it("applies the limit to each pack and route of the lane pairs, the iteration pairs, the skeleton pairs and the optimizer pairs", () => {
     const lanes = laneEntries().slice(0, 1);
     const iterate = iterEntries().slice(0, 1);
     const skeletons = skeletonEntries(["skyline"], ["corners"]);
-    const extra = (limitMs: number): LayoutRecord[] => run({ lanes, iterate, skeletons, secondRun: { limitMs } }).slice(4);
+    const optimized = optimizeEntries(["skyline"], ["corners"]);
+    const extra = (limitMs: number): LayoutRecord[] => run({ lanes, iterate, skeletons, optimized, secondRun: { limitMs } }).slice(4);
     const once = extra(TINY);
-    expect(once).toHaveLength(3);
+    expect(once).toHaveLength(4);
     for (const r of once) expect(r).toMatchObject({ deterministic: null, oneRun: true });
     for (const r of extra(ONE_RUN_LIMIT_MS)) expect(r.deterministic).toBe(true);
   });
@@ -134,6 +136,7 @@ const earlier: readonly LayoutRecord[] = [
   timed("x/s2", "sky", "b", 200, 61),
   timed("x/s2", "lane", "a", 900, 900, { lanes: {} }),
   timed("x/s2", "skeleton", "a", 900, 900, { skeleton: {} }),
+  timed("x/s2", "optimize", "a", 900, 900, { optimize: {} }),
 ];
 
 describe("the plan of the slow stages", () => {

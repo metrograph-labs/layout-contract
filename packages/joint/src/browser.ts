@@ -26,6 +26,8 @@ export * from "./engine-space.ts";
 export * from "./pair-stability.ts";
 export * from "./energy.ts";
 export * from "./optimizer.ts";
+export * from "./optimizer-starts.ts";
+export * from "./optimize-pairs.ts";
 export * from "./co-terms.ts";
 export * from "./turn-pass.ts";
 export * from "./joint-search.ts";

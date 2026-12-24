@@ -1487,7 +1487,7 @@ Routers run in the process of the runner and do not yield, so only a hard stop e
 - A new child runs the pairs that are left. The pairs before it stay on the disk. Only an overrun costs a new child, so the other pairs keep the caches of a normal run.
 - After 2 pairs of one router pass the budget on one input, the other pairs of that router on that input get the reason `not run: over budget on this input`. These records name the 2 pairs. The same rule holds for 2 pack stages of one pack entry. An overrun is measured, and a skip is not.
 - An overrun in a pack stage counts for the pack entry, and an overrun in a route stage counts for the router. A slow router thus does not count against a packer.
-- A lane pair and a skeleton pair have the same 2 stages. Their stage `route` is the last route, and their stage `pack` holds each step before it. Such a pair has its own pack group, and its last route counts for the router.
+- A lane pair, a skeleton pair and an optimizer pair have the same 2 stages. Their stage `route` is the last route, and their stage `pack` holds each step before it. Such a pair has its own pack group, and its last route counts for the router.
 - The budget does not go with the iteration pairs or with the option `--confirm`.
 - A tagged pair is a result, so a resume does not run it again. Its time does not go into the costs of the plan. A run with a larger budget has another stamp, and that run can fill these rows.
 - A resume counts the overruns of the earlier run, so a stop does not change the rows. A group with 1 overrun before a stop reaches its limit at the next overrun.
@@ -2443,7 +2443,7 @@ Start `joint-bench.yml` with the corpus `joint-v2` and these 8 ids in the input 
 lanes-skeleton.rows.corners+corners,lanes-skeleton.rows.portfolio+portfolio,lanes-skeleton.maxrects-cp.corners+corners,lanes-skeleton.maxrects-cp.portfolio+portfolio,lanes-skeleton.select.corners+corners,lanes-skeleton.select.portfolio+portfolio,lanes-sides.maxrects-cp.corners+corners,lanes-sides.rows.corners+corners
 ```
 
-Set the input `pair-budget` to `5`. The job plan refuses a run of chosen pairs with no pair budget. A resume does not take a lane pair or a skeleton pair, so a new run replaces a run that a deadline stopped.
+Set the input `pair-budget` to `5`. The job plan refuses a run of chosen pairs with no pair budget. A resume takes no lane pair, no skeleton pair and no optimizer pair. Thus a new run replaces a run that a deadline stopped.
 
 ## The learned select rule (L38)
 

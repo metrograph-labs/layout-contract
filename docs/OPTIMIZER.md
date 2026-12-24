@@ -24,7 +24,7 @@ The energy is a weighted sum of terms. Each term has no unit, and a lower number
 
 ## The starts and the moves
 
-- The start is the output of a named strategy. `optimizeFrom(input, entries)` tries many of them, and the lowest energy wins.
+- The start is the output of a named strategy. `optimizeFrom(input, entries)` of `packages/joint/src/optimizer-starts.ts` tries many of them, and the lowest energy wins.
 - `swap` changes the places of two boxes. `shift` moves a box to the mean center of its neighbours. `nudge` moves a box by a random step that gets smaller.
 - `repackMove(entry)` makes a move from a named strategy. It changes two boxes in the reading order and packs again.
 - A move is a plug-in too: an object with an `id` and `prepare(problem, input)`.
@@ -51,4 +51,26 @@ The search is simulated annealing. The first temperature is the median energy ch
 
 The trace of the output has the stage `optimize` with the count of the tries and the two energies. `moves` counts the tries and the taken tries of each move.
 
-The bench does not run the optimizer yet, so its records and its epoch stay.
+## The pairs in the bench
+
+An optimizer pair has a base pack entry and a router. Its id is `lanes-optimize.<pack entry>.<router>+<router>`, for example `lanes-optimize.rows.corners+corners`. The base pair is `<pack entry>+<router>`.
+
+1. The base pack gives the start.
+2. `optimizePack` improves the start with the default energy and the three moves without a strategy.
+3. The router draws the result. The measures and the hard rules read the input of the corpus, as for each other pair.
+
+The runner operates the optimizer two times, for its time and for the rule "same twice". The option `optimize` of a record has the base pair, the weights of the terms and the moves. A record has these measures:
+
+- `optimize.start` and `optimize.end`: the energy of the start and of the result
+- `optimize.tried` and `optimize.taken`: the count of the tries, and of the tries that the optimizer took
+- `time.optimize.ms`: the time of one run of the optimizer. It is also a part of `pack.ms` and of `joint.ms`.
+
+An input that the optimizer does not read gives a skipped record with the reason. The report compares each optimizer pair with its base pair in the tables of the lane pairs. The table "The energy of the optimizer pairs" has the energies.
+
+The default plan has no optimizer pair, so the default records stay. The option `--pairs` of `bench.ts` and the input `pairs` of `joint-bench.yml` name the pairs, and they add the base pairs. The runner has new code, so the records of such a run have a new stamp. Set the input `pair-budget` to `5`, because the job plan refuses chosen pairs with no pair budget. This is the list of the 6 pairs:
+
+```text
+lanes-optimize.rows.corners+corners,lanes-optimize.rows.portfolio+portfolio,lanes-optimize.maxrects-cp.corners+corners,lanes-optimize.maxrects-cp.portfolio+portfolio,lanes-optimize.select.corners+corners,lanes-optimize.select.portfolio+portfolio
+```
+
+The compare page of the site has a chip for each of the 6 pairs. It runs them in the browser, and it ranks them next to the named strategies.

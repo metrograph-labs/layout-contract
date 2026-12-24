@@ -292,7 +292,7 @@ if (args["lanes"] !== undefined && args["lanes"] !== "on" && args["lanes"] !== "
 if (args["confirm"] !== undefined && args["confirm"] !== "on" && args["confirm"] !== "off") throw new RangeError(`The option --confirm is on or off, not "${args["confirm"]}".`);
 const confirming = args["confirm"] === "on";
 const pairBudget = args["pair-budget"] === undefined ? undefined : parsePairBudget(args["pair-budget"]);
-if (pairBudget !== undefined && (confirming || args["iterate"] === "on")) throw new RangeError("The option --pair-budget holds the plain pairs, the lane pairs and the skeleton pairs, so it does not go with --confirm or --iterate.");
+if (pairBudget !== undefined && (confirming || args["iterate"] === "on")) throw new RangeError("The option --pair-budget holds the plain pairs, the lane pairs, the skeleton pairs and the optimizer pairs, so it does not go with --confirm or --iterate.");
 // The supervisor of a shard with a budget starts this script again with --child on, so one process runs each pair until a pair passes its budget.
 const supervised = args["child"] === "on";
 if (confirming && (args["lanes"] !== undefined || args["iterate"] !== undefined)) throw new RangeError("The option --confirm replaces --lanes and --iterate.");
@@ -305,18 +305,20 @@ if (confirming && args["cover"] === "on") throw new RangeError("The option --con
 // `--cover-size <n>` lets the cover grow to the first n pairs of `fullCoverPairs`. Each command of one run needs the same size, as it needs the same `--cover`.
 if (args["cover-size"] !== undefined && args["cover"] !== "on") throw new RangeError("The option --cover-size needs the option --cover on.");
 // `--pairs <id,id>` runs only these pairs of the cover and the baseline pair (L98). It replaces `--cover`, `--lanes` and `--iterate`.
-// The list can also name lane pairs and skeleton pairs. Their base pairs then run too (`chosenOptions`).
+// The list can also name lane pairs, skeleton pairs and optimizer pairs. Their base pairs then run too (`chosenOptions`).
 if (args["pairs"] !== undefined && (confirming || args["cover"] !== undefined || args["lanes"] !== undefined || args["iterate"] !== undefined)) {
   throw new RangeError("The option --pairs replaces --cover, --lanes and --iterate, and --confirm replaces --pairs.");
 }
 const cover: Partial<ReturnType<typeof chosenOptions>> = args["pairs"] !== undefined ? chosenOptions(args["pairs"].split(",").map((id) => id.trim()).filter((id) => id !== "")) : args["cover"] === "on" ? coverOptions(args["cover-size"] === undefined ? undefined : Number(args["cover-size"])) : {};
 const lanes = confirming ? confirmLanes() : args["lanes"] === "on" ? laneEntries() : (cover.lanes ?? []);
 const skeletons = cover.skeletons ?? [];
+const optimized = cover.optimized ?? [];
+const derived = { lanes, skeletons, optimized };
 // A resume needs one list of the pairs of each input, so the lane pairs, the iteration pairs and `--confirm` do not take `--prior`.
-if (args["prior"] !== undefined && (confirming || lanes.length > 0 || iterate.length > 0 || skeletons.length > 0)) throw new RangeError("The option --prior does not go with --confirm, --lanes, --iterate or a skeleton pair.");
+if (args["prior"] !== undefined && (confirming || lanes.length > 0 || iterate.length > 0 || skeletons.length > 0 || optimized.length > 0)) throw new RangeError("The option --prior does not go with --confirm, --lanes, --iterate, a skeleton pair or an optimizer pair.");
 const expectedPairs = confirming ? CONFIRM_PLAIN_PAIRS : (cover.pairs ?? PACK_ENTRIES.flatMap((entry) => ROUTERS.map((router) => pairId(entry.id, router))));
 // The ids of all the pairs of an input, in the order of the records. The iteration pairs have no id here, because a budget and a resume do not take them.
-const runIds = runPairIds(expectedPairs, { lanes, skeletons });
+const runIds = runPairIds(expectedPairs, derived);
 
 /** This function tells if each name has a version. The text `name` with no `=` has none. */
 const namedVersions = (engines: Readonly<Record<string, string | undefined>>): engines is Record<string, string> => Object.values(engines).every((v) => v !== undefined && v !== "");
@@ -367,8 +369,8 @@ async function shardPlan(): Promise<ShardWork> {
   }
   // The lane passes use the lane term of the cost model. The rounds of the iteration pairs have no fit yet, so they cost `LANE_PASS_COST` pairs.
   const pairs = expectedPairs.length + iterPlanPairs(iterate);
-  // A skeleton pair has 1 more pack and 1 route, so it costs one lane pass.
-  const passes = lanePasses(lanes) + skeletons.length;
+  // A skeleton pair has 1 more pack and 1 route, and an optimizer pair has 1 run of the optimizer and 1 route. Each one costs one lane pass.
+  const passes = lanePasses(lanes) + skeletons.length + optimized.length;
   const prior = await priorLines(rows);
   // The margins of the pair set of this plan, or of the set with the largest overlap (L143). The note says which set the plan uses.
   const pick = pickMarginSet(MARGIN_SETS, set, expectedPairs);
@@ -416,7 +418,7 @@ async function superviseShard({ rows, budget, done, prior, file, pairFile, progr
       const { input: id, pair } = keyParts(ended.id);
       const { input, entry } = byId.get(id)!;
       const tag = budgetTag(ended, budget);
-      const first = pairRuns(input, entry.cell, { env, corpus: set, ...cover, ...pairOptions([pair], { lanes, skeletons }), tags: new Map([[pair, tag]]), ...(commit === undefined ? {} : { commit }) }).next().value;
+      const first = pairRuns(input, entry.cell, { env, corpus: set, ...cover, ...pairOptions([pair], derived), tags: new Map([[pair, tag]]), ...(commit === undefined ? {} : { commit }) }).next().value;
       if (first === undefined) throw new Error(`The pair ${pair} on ${id} gave no record for its tag.`);
       const { record } = first;
       appendFileSync(file, JSON.stringify(record) + "\n");
@@ -640,7 +642,7 @@ if (command === "check") {
     now: () => performance.now(),
     // freeRoutes frees the routes that no lane pair and no iteration pair reads, so a large input fits in the heap (L63).
     runPairs: ({ input, entry }, missing) =>
-      pairRuns(input, entry.cell, { env, corpus: set, lanes, iterate, freeRoutes: true, ...(progress === undefined ? {} : { onStart: (pair, phase) => progress.start(doneKey(input.id, pair), phase) }), ...cover, ...(confirming ? { pairs: CONFIRM_PLAIN_PAIRS } : {}), ...(missing === undefined ? {} : pairOptions(missing, { lanes, skeletons })), ...(oneRun === undefined ? {} : { secondRun: secondRunRule(oneRun, input.id, plainPairs) }), ...(commit === undefined ? {} : { commit }) }),
+      pairRuns(input, entry.cell, { env, corpus: set, lanes, iterate, freeRoutes: true, ...(progress === undefined ? {} : { onStart: (pair, phase) => progress.start(doneKey(input.id, pair), phase) }), ...cover, ...(confirming ? { pairs: CONFIRM_PLAIN_PAIRS } : {}), ...(missing === undefined ? {} : pairOptions(missing, derived)), ...(oneRun === undefined ? {} : { secondRun: secondRunRule(oneRun, input.id, plainPairs) }), ...(commit === undefined ? {} : { commit }) }),
     write: (record, line) => {
       appendFileSync(file, JSON.stringify(record) + "\n");
       appendFileSync(pairFile, JSON.stringify(line) + "\n");

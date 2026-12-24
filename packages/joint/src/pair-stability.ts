@@ -117,7 +117,7 @@ export interface PairStabilityOptions {
   /** The seed that picks the box of each change. The default is the seed of the input. */
   readonly seed?: number;
   /** The options of the runs. The pack entry and the router of the call replace their lists. */
-  readonly run?: Omit<RunOptions, "packs" | "routers" | "pairs" | "lanes" | "iterate" | "skeletons" | "freeRoutes">;
+  readonly run?: Omit<RunOptions, "packs" | "routers" | "pairs" | "lanes" | "iterate" | "skeletons" | "optimized" | "freeRoutes">;
 }
 
 /** The stability of one pair on one input. */
