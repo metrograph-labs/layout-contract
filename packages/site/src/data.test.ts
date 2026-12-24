@@ -2,6 +2,7 @@ import { checkSpace, spaceSize, type StrategySpace } from "@mark1russell7/layout
 import { describe, expect, it } from "vitest";
 import { ENGINE_SPACES } from "./engine-spaces.ts";
 import { checkDataFile, checkJoint, checkNews, checkSpaceFile, lastMeasured, latestFull, latestJoint, type JointData, type SpaceFile } from "./data.ts";
+import { methodNote } from "./joint.ts";
 import { HEADLINE, jointData } from "./joint-data.ts";
 
 const raw = import.meta.glob<string>("../data/**/*.json", { eager: true, query: "?raw", import: "default" });
@@ -190,6 +191,28 @@ describe("jointData", () => {
     expect(lastMeasured([carried, short, full])).toBe(full);
     expect(latestFull([carried, short, full])).toBe(carried);
     expect(lastMeasured([carried, short])).toBeUndefined();
+  });
+
+  it("keeps the counts of the check same twice, and refuses bad counts (L117)", () => {
+    const sameTwice = { twice: 9, differ: 1, oneRun: 2, skipped: 3, unstated: 0, differs: [{ strategy: "a+r1", input: "i" }] };
+    const d = jointData({ ...report, sameTwice }, facts);
+    expect(d.sameTwice).toEqual({ twice: 9, differ: 1, oneRun: 2 });
+    expect(checkJoint(d)).toEqual([]);
+    expect(jointData(report, facts).sameTwice).toBeUndefined();
+    expect(checkJoint({ ...d, sameTwice: "yes" })).toContain("joint.sameTwice is not an object");
+    expect(checkJoint({ ...d, sameTwice: { twice: 9, differ: -1 } })).toEqual(["joint.sameTwice.differ is not a count", "joint.sameTwice.oneRun is not a count"]);
+  });
+
+  it("states the method of the timed runs in the text of the page (L117)", () => {
+    const note = (sameTwice?: object): string => methodNote(jointData({ ...report, ...(sameTwice === undefined ? {} : { sameTwice }) }, facts));
+    expect(note()).toContain("does not hold the counts");
+    const each = note({ twice: 1200, differ: 0, oneRun: 0 });
+    expect(each).toContain("1,200 layouts have two timed runs, and the two runs gave the same output each time.");
+    expect(each).not.toContain("one timed run");
+    expect(note({ twice: 9, differ: 0, oneRun: 1 })).toContain("1 slow layout has one timed run. Such a layout makes no claim about a second run");
+    const differ = note({ twice: 9, differ: 2, oneRun: 0 });
+    expect(differ).toContain("11 layouts have two timed runs, and 2 of them gave a different output in the second run.");
+    expect(differ).toContain('class="note"');
   });
 
   it("keeps the facts of a carry, and refuses bad facts (L147)", () => {

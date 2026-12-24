@@ -84,6 +84,8 @@ import {
 import { checkPackId, pairId } from "./pair-id.ts";
 import { compareRecords } from "./pick.ts";
 import { corridorObstacles, corridorUse, growOf, leastMargin, skeletonOf, type SkeletonEntry } from "./skeleton.ts";
+import type { OptimizeEntry } from "./optimize-pairs.ts";
+import { DEFAULT_ENERGY, LOCAL_MOVES, optimizePack, optimizerMiss, type Optimized } from "./optimizer.ts";
 
 export { checkPackId, PAIR_SEPARATOR, pairId, partsOfPair, type PairIdParts } from "./pair-id.ts";
 
@@ -350,10 +352,10 @@ export interface RunOptions {
   readonly now?: () => number;
   /**
    * This function is called before each stage of a pair. A time budget starts its clock here.
-   * A lane pair and a skeleton pair also have the two stages, each one time. Their stage `route` is the last route, and their stage `pack` holds each step before it.
+   * A lane pair, a skeleton pair and an optimizer pair also have the two stages, each one time. Their stage `route` is the last route, and their stage `pack` holds each step before it.
    */
   readonly onStart?: (pair: string, phase: PairPhase) => void;
-  /** The plain pairs, the lane pairs and the skeleton pairs that did not finish in an earlier process. Each gives its tagged record, with no pack and no route. */
+  /** The plain pairs, the lane pairs, the skeleton pairs and the optimizer pairs that did not finish in an earlier process. Each gives its tagged record, with no pack and no route. */
   readonly tags?: ReadonlyMap<string, PairTag>;
   /**
    * The lane pairs of the joint strategy of L13 (`laneEntries`). The default is none, so the default plan does not change.
@@ -375,7 +377,12 @@ export interface RunOptions {
    */
   readonly skeletons?: readonly SkeletonEntry[];
   /**
-   * With `true`, the runner frees the routes of each router that no lane pair and no iteration pair reads. It frees them after the first pair that yields them.
+   * The optimizer pairs (`optimizeEntries`). The default is none, so the default plan does not change.
+   * Each optimizer pair gives one more record after the records of the skeleton pairs.
+   */
+  readonly optimized?: readonly OptimizeEntry[];
+  /**
+   * With `true`, the runner frees the routes of each router that no lane pair, iteration pair, skeleton pair or optimizer pair reads. It frees them after the first pair that yields them.
    * The runner keeps their measures and joint values, so the records do not change. A later pair with the same pack output then has no `result`.
    * The default is `false`. The bench sets it, because the routes of all routers of a large input do not fit in the heap (L63).
    */
@@ -608,6 +615,26 @@ type PackRun =
     }
   | { readonly ok: false; readonly reason: string };
 
+/** This function operates a step that gives a pack output two times, for the time and for the rule "same twice". A first run over `limitMs` has no second run. */
+function timedPack(step: () => PackOutput, score: PackInput, now: () => number, limitMs: number): Extract<PackRun, { ok: true }> {
+  const t0 = now();
+  const output = step();
+  const t1 = now();
+  const first = t1 - t0;
+  const hash = packHash(output);
+  let runs: StageTimes = { first };
+  let deterministic: boolean | null = null;
+  if (first <= limitMs) {
+    const t2 = now();
+    const again = step();
+    runs = { first, second: now() - t2 };
+    deterministic = packHash(again) === hash;
+  }
+  const hard = Object.fromEntries(Object.entries(checkHard(score, output, undefined, { exactContainer: true })).map(([k, v]) => [`pack.${k}`, v]));
+  const measures = finite(measure(score, output) as unknown as Record<string, number>);
+  return { ok: true, output, hash, ms: runs.second === undefined ? first : (first + runs.second) / 2, runs, deterministic, measures, hard };
+}
+
 /**
  * This function packs one input with one entry two times, for the time and for the rule "same twice".
  * A first pack over `limitMs` has no second pack, so it gives its own time and no claim.
@@ -617,22 +644,7 @@ function packOnce(entry: PackEntry, input: PackInput, cell: Readonly<Record<stri
   const miss = cellMiss(entry, cell);
   if (miss !== undefined) return { ok: false, reason: unsupportedReason(miss) };
   try {
-    const t0 = now();
-    const output = packEntry(entry, input, seed);
-    const t1 = now();
-    const first = t1 - t0;
-    const hash = packHash(output);
-    let runs: StageTimes = { first };
-    let deterministic: boolean | null = null;
-    if (first <= limitMs) {
-      const t2 = now();
-      const again = packEntry(entry, input, seed);
-      runs = { first, second: now() - t2 };
-      deterministic = packHash(again) === hash;
-    }
-    const hard = Object.fromEntries(Object.entries(checkHard(score, output, undefined, { exactContainer: true })).map(([k, v]) => [`pack.${k}`, v]));
-    const measures = finite(measure(score, output) as unknown as Record<string, number>);
-    return { ok: true, output, hash, ms: runs.second === undefined ? first : (first + runs.second) / 2, runs, deterministic, measures, hard };
+    return timedPack(() => packEntry(entry, input, seed), score, now, limitMs);
   } catch (e) {
     // A config entry has no cell check before the pack, so its refusal is a skip, not an error. A registry entry keeps the reason of earlier records.
     if (entry.config !== undefined && e instanceof UnsupportedCell) return { ok: false, reason: unsupportedReason(e) };
@@ -672,7 +684,7 @@ export interface PairRun {
 export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unknown>> | undefined, options: RunOptions = {}): Generator<PairRun, void, undefined> {
   const packs = options.packs ?? PACK_ENTRIES;
   // Each reader of a record cuts its pair id at the first separator, so no pack part can hold one.
-  for (const entry of [packs, options.lanes ?? [], options.iterate ?? [], options.skeletons ?? []].flat()) checkPackId(entry.id);
+  for (const entry of [packs, options.lanes ?? [], options.iterate ?? [], options.skeletons ?? [], options.optimized ?? []].flat()) checkPackId(entry.id);
   const routerEntries = (options.routers ?? ROUTERS).map(routerEntryOf);
   const routers = routerEntries.map((r) => r.id);
   const byId = new Map(routerEntries.map((r) => [r.id, r]));
@@ -702,7 +714,7 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
   const iterating = (options.iterate?.length ?? 0) > 0;
   const free = options.freeRoutes ?? false;
   // The lane pairs and the iteration pairs read the routes of their routers, so the runner keeps them.
-  const keep = new Set([...(options.lanes ?? []).map((l) => l.router), ...(options.iterate ?? []).map((i) => i.router), ...(options.skeletons ?? []).map((s) => s.router)]);
+  const keep = new Set([...(options.lanes ?? []).map((l) => l.router), ...(options.iterate ?? []).map((i) => i.router), ...[...(options.skeletons ?? []), ...(options.optimized ?? [])].map((s) => s.router)]);
   const jointOf = new WeakMap<RouteRun, JointValues>();
 
   const factsOf = (entry: PackEntry, router: string, id: string = entry.id, extra: Readonly<Record<string, unknown>> = {}) => ({
@@ -1125,6 +1137,61 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
     const deterministic = joinClaims(base.deterministic, joinClaims(run.deterministic, route.deterministic));
     yield { record: recordOf(entry, pair.router, run, g, route, base.ms + run.ms, base.ms + run.ms + route.ms, deterministic, pair.id, extra, more), packed: g.packed, pack: run.output, result: route.result };
   }
+
+  // The optimizer pairs. The base pack is the start, so an optimizer pair has 1 pack, 1 run of the optimizer and 1 route.
+  for (const pair of options.optimized ?? []) {
+    const entry = packs.find((p) => p.id === pair.pack) ?? PACK_ENTRIES.find((p) => p.id === pair.pack);
+    if (entry === undefined) throw new RangeError(`There is no pack entry "${pair.pack}" for the optimizer pair "${pair.id}".`);
+    const extra = { optimize: { base: pairId(pair.pack, pair.router), terms: Object.fromEntries(DEFAULT_ENERGY.map((t) => [t.term.id, t.weight])), moves: LOCAL_MOVES.map((m) => m.id) } };
+    const skip = (reason: string, more: Readonly<Record<string, unknown>> = {}): PairRun => ({ record: skippedRecord(entry, pair.router, reason, pair.id, { ...extra, ...more }) });
+    const optimizerPair = pairId(pair.id, pair.router);
+    const tag = options.tags?.get(optimizerPair);
+    if (tag !== undefined) {
+      yield skip(tag.reason, { budget: tag.facts });
+      continue;
+    }
+    options.onStart?.(optimizerPair, "pack");
+    const base = packRuns.get(pair.pack) ?? packOnce(entry, inputFor(entry), cell, seed, now, limitMs, packInput);
+    packRuns.set(pair.pack, base);
+    if (!base.ok) {
+      yield skip(base.reason);
+      continue;
+    }
+    // Without the optimizer, the record of the pair would be a copy of its base record.
+    const missed = optimizerMiss(input);
+    if (missed !== undefined) {
+      yield skip(`The optimizer does not read this input. ${missed}`);
+      continue;
+    }
+    let done: Optimized | undefined;
+    let run: PackRun;
+    try {
+      run = timedPack(() => (done = optimizePack(input, base.output)).output, packInput, now, limitMs);
+    } catch (e) {
+      run = { ok: false, reason: `error: ${messageOf(e)}` };
+    }
+    if (!run.ok || done === undefined) {
+      yield skip(run.ok ? "error: the optimizer gave no layout" : run.reason);
+      continue;
+    }
+    const g = groupOf(run, pair.id);
+    options.onStart?.(optimizerPair, "route");
+    const route = routeOf(g, pair.router);
+    if (!route.ok) {
+      yield { ...skip(route.reason), packed: g.packed, pack: run.output };
+      continue;
+    }
+    const counts = Object.values(done.moves);
+    const more = {
+      "optimize.start": done.start.total,
+      "optimize.end": done.end.total,
+      "optimize.tried": counts.reduce((s, c) => s + c.tried, 0),
+      "optimize.taken": counts.reduce((s, c) => s + c.taken, 0),
+      "time.optimize.ms": run.ms,
+    };
+    const deterministic = joinClaims(base.deterministic, joinClaims(run.deterministic, route.deterministic));
+    yield { record: recordOf(entry, pair.router, run, g, route, base.ms + run.ms, base.ms + run.ms + route.ms, deterministic, pair.id, extra, more), packed: g.packed, pack: run.output, result: route.result };
+  }
 }
 
 /**
@@ -1138,6 +1205,7 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
  * - The measures `time.*` hold the time of the steps after the pack, in milliseconds. `docs/JOINT-BENCH.md` ("The runner") tells each step.
  * - With `lanes`, each lane pair gives one more record. Its pack part is the id of the lane entry, and `docs/JOINT-BENCH.md` ("The lane pairs") tells its passes.
  * - With `skeletons`, each skeleton pair gives one more record (`docs/JOINT-BENCH.md`, "The route-first skeleton").
+ * - With `optimized`, each optimizer pair gives one more record (`docs/OPTIMIZER.md`, "The pairs in the bench").
  * - A router entry with options or with an id that is not its router name also writes `routerStrategy` and `routerOptions` in `options`.
  */
 export function runInput(input: LayoutInput, cell: Readonly<Record<string, unknown>> | undefined, options: RunOptions = {}): LayoutRecord[] {

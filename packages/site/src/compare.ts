@@ -27,7 +27,7 @@ const packs: readonly PackChoice[] = [...catalog.benchPacks, ...catalog.extraPac
 const routers: readonly RouterChoice[] = catalog.routers.map((r) => ({ id: r, router: r, options: {} }));
 const onPacks = new Set(packs.map((p) => p.id));
 const onRouters = new Set(routers.map((r) => r.id));
-/** The lane pairs of L13 and the iteration pairs of L11. Each one has a fixed pack entry and router, so a chip turns on one pair. */
+/** The lane pairs of L13, the iteration pairs of L11 and the optimizer pairs. Each one has a fixed pack entry and router, so a chip turns on one pair. */
 const joints: readonly JointPair[] = catalog.jointPairs;
 const jointOf = new Map(joints.map((j) => [j.pair, j]));
 const onJoints = new Set(joints.map((j) => j.pair));
@@ -108,14 +108,15 @@ function routerChips(): string {
     .join("");
 }
 
-/** This function gives the name of the variant of a lane pair or of an iteration pair, for example `lanes-sides2`. */
+/** This function gives the name of the variant of a joint pair, for example `lanes-sides2`. */
 function variantOf(j: JointPair): string {
-  return j.lane?.variant.name ?? j.iter?.variant.name ?? "";
+  return j.lane?.variant.name ?? j.iter?.variant.name ?? j.optimize?.id.split(".")[0] ?? "";
 }
 
-/** This function gives the pack entry and the router of a lane pair or of an iteration pair. */
+/** This function gives the pack entry and the router of the base pair of a joint pair. */
 function baseOf(j: JointPair): { readonly pack: string; readonly router: string } {
-  return { pack: j.lane?.pack ?? j.iter?.pack ?? "", router: j.lane?.router ?? j.iter?.router ?? "" };
+  const e = j.lane ?? j.iter ?? j.optimize;
+  return { pack: e?.pack ?? "", router: e?.router ?? "" };
 }
 
 /** This function gives the chips of the joint pairs: one group for each variant. */
@@ -246,7 +247,7 @@ root.innerHTML = `
     <div class="filter"><button type="button" data-all="routers">All</button><button type="button" data-none="routers">None</button></div>
     <div id="setup-routers" class="chips"></div>
     ${compareCountsHtml(runCounts)}
-    <h2 class="panel-title">4. The joint pairs <span class="count-note">(${joints.length}: ${joints.filter((j) => j.kind === "lanes").length} lane pairs, ${joints.filter((j) => j.kind === "iter").length} iteration pairs)</span></h2>
+    <h2 class="panel-title">4. The joint pairs <span class="count-note">(${joints.length}: ${joints.filter((j) => j.kind === "lanes").length} lane pairs, ${joints.filter((j) => j.kind === "iter").length} iteration pairs, ${joints.filter((j) => j.kind === "optimize").length} optimizer pairs)</span></h2>
     <p class="hint">A joint pair packs, routes, then packs again with more space where the routes are crowded. Each chip is one pack entry and one router.</p>
     <div class="filter"><button type="button" data-all="joint">All</button><button type="button" data-none="joint">None</button></div>
     <div id="setup-joints" class="strategy-rows"></div>
@@ -304,8 +305,10 @@ function cardHtml(view: PairView): string {
   const m = view.measures;
   const pass = view.breaks["route.no-pass-through"] ?? 0;
   const others = Object.entries(view.breaks).filter(([k]) => k !== "route.no-pass-through");
-  const href = `playground.html#${new URLSearchParams({ input: pickedText(asked), pair: view.pair }).toString()}`;
   const j = jointOf.get(view.pair);
+  // The joint space has no config of an optimizer pair, so its card opens the base pair.
+  const opens = j?.optimize === undefined ? view.pair : `${view.pack}+${view.router}`;
+  const href = `playground.html#${new URLSearchParams({ input: pickedText(asked), pair: opens }).toString()}`;
   const variant = j === undefined ? "" : ` <span class="tag">${esc(variantOf(j))}</span>`;
   const head = `<div class="pc-head"><span class="pc-rank">–</span><span class="pc-name"><code>${esc(view.pack)}</code> + <code>${esc(view.router)}</code>${variant}</span><span class="badge pc-verdict"></span></div>`;
   if (view.skipped !== undefined) return `${head}<p class="pc-skip">${esc(view.skipped)}</p>`;
@@ -320,7 +323,7 @@ function cardHtml(view: PairView): string {
       <dt>time</dt><dd>${Math.round(view.ms)} ms</dd>
     </dl>
     ${others.length === 0 ? "" : `<p class="pc-breaks">Other hard breaks: ${others.map(([k, v]) => `<code>${esc(k)}</code> ${v}`).join(", ")}</p>`}
-    <a class="pc-open" href="${esc(href)}">Open in the playground</a>`;
+    <a class="pc-open" href="${esc(href)}">${j?.optimize === undefined ? "Open in the playground" : "Open the base pair in the playground"}</a>`;
 }
 
 /** This function sets the rank, the verdict, the score and the hard count of a card. It writes text only. */
@@ -439,7 +442,8 @@ function start(): void {
   const chosen = joints.filter((j) => onJoints.has(j.pair));
   const lanes = chosen.flatMap((j) => (j.lane === undefined ? [] : [j.lane]));
   const iterate = chosen.flatMap((j) => (j.iter === undefined ? [] : [j.iter]));
-  jobs.start(picked, { input, packs: packs.filter((p) => onPacks.has(p.id)), routers: routers.filter((r) => onRouters.has(r.id)), lanes, iterate });
+  const optimized = chosen.flatMap((j) => (j.optimize === undefined ? [] : [j.optimize]));
+  jobs.start(picked, { input, packs: packs.filter((p) => onPacks.has(p.id)), routers: routers.filter((r) => onRouters.has(r.id)), lanes, iterate, optimized });
   renderGo();
   renderNeat();
   ask();

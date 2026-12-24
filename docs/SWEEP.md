@@ -185,6 +185,14 @@ A walk sample balances only the largest stage. Thus an option of a small stage c
 - The stratum takes the stage nearest to full first: the stage with the smallest sum of `floor - count`. In that stage, the option with the smallest count is the target.
 - When the pool has no config with the target option, the stratum draws new configs with the sample option `fixed` of the contract. It skips an option that the contract refuses, for example a meta option.
 
+Each night prints the way of each stage to its floor in `night.md` (`floorReach`). The count has the configs of the sample with a record in this epoch.
+
+- The nights to the floor come from the rate of the option with the fewest configs. An option with no config gives no number.
+- The expected length of an epoch is the median of the nights of the epochs before it in `index.json`. The configs of an epoch do not count in the next epoch.
+- A stage that reaches its floor before that length reads each option. Until then, an option under its floor gives no comparison.
+- A stage that does not reach its floor reads families of options. The night gives the size of a family that has the floor at the end of the epoch.
+- When two such families do not fit in the stage, the stage reads no comparison in this epoch.
+
 The pin of `src/option-floor.test.ts` reads a routeSpace sample of 216 picks with the seed 20261105 and the walk draw, on `highways` 0.20.0:
 
 | Stage | Floor | Smallest count, no stratum | Smallest count, stratum 0.25 |
@@ -454,6 +462,7 @@ A skipped gate is green only after a pass on the same commit. When the last nigh
 - The groups of `JOINT_GROUPS` are the router, the lane mode (`none` without lanes) and the pack entry.
 - The response of a config is its mean score over the inputs where each config has a value. The race drops a config before it has each input, so only the shared inputs count. Thus the race gives no bias.
 - The index is the bias-corrected correlation ratio (`eps2`). A group with many levels gets a part of the noise in `eta2`, and `eps2` removes that part.
+- `correlationRatio` and `saltelliIndices` of `@mark1russell7/rigor-statistics` give the indices. They stop with an error when a score is not a finite number.
 - A bootstrap over the shared inputs gives the intervals, and the interval of the difference of each pair of groups. It is `bootstrap` of `@mark1russell7/rigor-statistics`, with its linear quantile rule.
 - The configs are a sample of the space, not a full design. A group that the sample confounds with another group shares its index. The total indices need the design of Saltelli.
 

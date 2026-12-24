@@ -26,7 +26,8 @@
 //   gate --probes <dir> --expected <file> [--limit-mb <n>]                 examines the probes of the jobs of <file> and writes <dir>/gate.md (L81)
 //   engine-change                                                           prints each version of this process that is not the version of the limits, or an empty line (L81)
 //   refit --probes <dir> --run <id> --url <url> --head <sha> --out <dir>   writes <dir>/refit.json and <dir>/refit.md: the refit of the limits from the probes (L81)
-//   refit-pr --run <id> [--trailer <text>] [--body-end <text>]             opens the draft pull request of the refit of the artifact memory-refit of a run (L81)
+//   refit-pr --run <id> [--causes <file>] [--trailer <text>] [--body-end <text>]   opens the draft pull request of the refit of the artifact memory-refit of a run (L81)
+//                                                                            <file> has the cause of each rise past the noise. Without it, a rise stops the command, and the command writes a file to fill in
 //                                                                            with lane pairs, also <dir>/report-without-lanes.json and .md
 //
 // The corpus is `joint-v2` by default. The slice `pr` is the small slice of the pull request: seed 1 of the specs with count 10 and of the fixed cases.
@@ -103,6 +104,10 @@ import {
   refitMarkdown,
   refitOfData,
   refitRefusal,
+  causeProblems,
+  causeTemplate,
+  LIMIT_DATA,
+  parseCauses,
   memoryGate,
   manifestJson,
   PACK_ENTRIES,
@@ -269,7 +274,7 @@ const [command, ...rest] = process.argv.slice(2);
 /** The options of the commands of this script. A name outside the table, a name with no value and a number that is not a number stop the script. */
 const OPTIONS: CliOptions = {
   ...Object.fromEntries(
-    ["allow-missing", "allow-partial", "audit", "baseline", "body-end", "child", "commit", "compare", "confirm", "corpus", "cover", "engines", "exclude-pack", "expected", "from", "from-commit", "groups", "head", "inputs", "iterate", "jobs", "lanes", "limit-repeats", "load-base", "limits", "logs", "modes", "one-run", "oracle-without", "out", "pair-budget", "pairs", "prior", "probes", "records", "response", "run", "seed", "slice", "subset", "times", "to", "trailer", "url"].map((name) => [name, {}]),
+    ["allow-missing", "allow-partial", "audit", "baseline", "body-end", "causes", "child", "commit", "compare", "confirm", "corpus", "cover", "engines", "exclude-pack", "expected", "from", "from-commit", "groups", "head", "inputs", "iterate", "jobs", "lanes", "limit-repeats", "load-base", "limits", "logs", "modes", "one-run", "oracle-without", "out", "pair-budget", "pairs", "prior", "probes", "records", "response", "run", "seed", "slice", "subset", "times", "to", "trailer", "url"].map((name) => [name, {}]),
   ),
   shards: { type: "integer", min: 1 },
   "cover-size": { type: "integer", min: 1 },
@@ -292,7 +297,7 @@ if (args["lanes"] !== undefined && args["lanes"] !== "on" && args["lanes"] !== "
 if (args["confirm"] !== undefined && args["confirm"] !== "on" && args["confirm"] !== "off") throw new RangeError(`The option --confirm is on or off, not "${args["confirm"]}".`);
 const confirming = args["confirm"] === "on";
 const pairBudget = args["pair-budget"] === undefined ? undefined : parsePairBudget(args["pair-budget"]);
-if (pairBudget !== undefined && (confirming || args["iterate"] === "on")) throw new RangeError("The option --pair-budget holds the plain pairs, the lane pairs and the skeleton pairs, so it does not go with --confirm or --iterate.");
+if (pairBudget !== undefined && (confirming || args["iterate"] === "on")) throw new RangeError("The option --pair-budget holds the plain pairs, the lane pairs, the skeleton pairs and the optimizer pairs, so it does not go with --confirm or --iterate.");
 // The supervisor of a shard with a budget starts this script again with --child on, so one process runs each pair until a pair passes its budget.
 const supervised = args["child"] === "on";
 if (confirming && (args["lanes"] !== undefined || args["iterate"] !== undefined)) throw new RangeError("The option --confirm replaces --lanes and --iterate.");
@@ -305,18 +310,20 @@ if (confirming && args["cover"] === "on") throw new RangeError("The option --con
 // `--cover-size <n>` lets the cover grow to the first n pairs of `fullCoverPairs`. Each command of one run needs the same size, as it needs the same `--cover`.
 if (args["cover-size"] !== undefined && args["cover"] !== "on") throw new RangeError("The option --cover-size needs the option --cover on.");
 // `--pairs <id,id>` runs only these pairs of the cover and the baseline pair (L98). It replaces `--cover`, `--lanes` and `--iterate`.
-// The list can also name lane pairs and skeleton pairs. Their base pairs then run too (`chosenOptions`).
+// The list can also name lane pairs, skeleton pairs and optimizer pairs. Their base pairs then run too (`chosenOptions`).
 if (args["pairs"] !== undefined && (confirming || args["cover"] !== undefined || args["lanes"] !== undefined || args["iterate"] !== undefined)) {
   throw new RangeError("The option --pairs replaces --cover, --lanes and --iterate, and --confirm replaces --pairs.");
 }
 const cover: Partial<ReturnType<typeof chosenOptions>> = args["pairs"] !== undefined ? chosenOptions(args["pairs"].split(",").map((id) => id.trim()).filter((id) => id !== "")) : args["cover"] === "on" ? coverOptions(args["cover-size"] === undefined ? undefined : Number(args["cover-size"])) : {};
 const lanes = confirming ? confirmLanes() : args["lanes"] === "on" ? laneEntries() : (cover.lanes ?? []);
 const skeletons = cover.skeletons ?? [];
+const optimized = cover.optimized ?? [];
+const derived = { lanes, skeletons, optimized };
 // A resume needs one list of the pairs of each input, so the lane pairs, the iteration pairs and `--confirm` do not take `--prior`.
-if (args["prior"] !== undefined && (confirming || lanes.length > 0 || iterate.length > 0 || skeletons.length > 0)) throw new RangeError("The option --prior does not go with --confirm, --lanes, --iterate or a skeleton pair.");
+if (args["prior"] !== undefined && (confirming || lanes.length > 0 || iterate.length > 0 || skeletons.length > 0 || optimized.length > 0)) throw new RangeError("The option --prior does not go with --confirm, --lanes, --iterate, a skeleton pair or an optimizer pair.");
 const expectedPairs = confirming ? CONFIRM_PLAIN_PAIRS : (cover.pairs ?? PACK_ENTRIES.flatMap((entry) => ROUTERS.map((router) => pairId(entry.id, router))));
 // The ids of all the pairs of an input, in the order of the records. The iteration pairs have no id here, because a budget and a resume do not take them.
-const runIds = runPairIds(expectedPairs, { lanes, skeletons });
+const runIds = runPairIds(expectedPairs, derived);
 
 /** This function tells if each name has a version. The text `name` with no `=` has none. */
 const namedVersions = (engines: Readonly<Record<string, string | undefined>>): engines is Record<string, string> => Object.values(engines).every((v) => v !== undefined && v !== "");
@@ -367,8 +374,8 @@ async function shardPlan(): Promise<ShardWork> {
   }
   // The lane passes use the lane term of the cost model. The rounds of the iteration pairs have no fit yet, so they cost `LANE_PASS_COST` pairs.
   const pairs = expectedPairs.length + iterPlanPairs(iterate);
-  // A skeleton pair has 1 more pack and 1 route, so it costs one lane pass.
-  const passes = lanePasses(lanes) + skeletons.length;
+  // A skeleton pair has 1 more pack and 1 route, and an optimizer pair has 1 run of the optimizer and 1 route. Each one costs one lane pass.
+  const passes = lanePasses(lanes) + skeletons.length + optimized.length;
   const prior = await priorLines(rows);
   // The margins of the pair set of this plan, or of the set with the largest overlap (L143). The note says which set the plan uses.
   const pick = pickMarginSet(MARGIN_SETS, set, expectedPairs);
@@ -416,7 +423,7 @@ async function superviseShard({ rows, budget, done, prior, file, pairFile, progr
       const { input: id, pair } = keyParts(ended.id);
       const { input, entry } = byId.get(id)!;
       const tag = budgetTag(ended, budget);
-      const first = pairRuns(input, entry.cell, { env, corpus: set, ...cover, ...pairOptions([pair], { lanes, skeletons }), tags: new Map([[pair, tag]]), ...(commit === undefined ? {} : { commit }) }).next().value;
+      const first = pairRuns(input, entry.cell, { env, corpus: set, ...cover, ...pairOptions([pair], derived), tags: new Map([[pair, tag]]), ...(commit === undefined ? {} : { commit }) }).next().value;
       if (first === undefined) throw new Error(`The pair ${pair} on ${id} gave no record for its tag.`);
       const { record } = first;
       appendFileSync(file, JSON.stringify(record) + "\n");
@@ -640,7 +647,7 @@ if (command === "check") {
     now: () => performance.now(),
     // freeRoutes frees the routes that no lane pair and no iteration pair reads, so a large input fits in the heap (L63).
     runPairs: ({ input, entry }, missing) =>
-      pairRuns(input, entry.cell, { env, corpus: set, lanes, iterate, freeRoutes: true, ...(progress === undefined ? {} : { onStart: (pair, phase) => progress.start(doneKey(input.id, pair), phase) }), ...cover, ...(confirming ? { pairs: CONFIRM_PLAIN_PAIRS } : {}), ...(missing === undefined ? {} : pairOptions(missing, { lanes, skeletons })), ...(oneRun === undefined ? {} : { secondRun: secondRunRule(oneRun, input.id, plainPairs) }), ...(commit === undefined ? {} : { commit }) }),
+      pairRuns(input, entry.cell, { env, corpus: set, lanes, iterate, freeRoutes: true, ...(progress === undefined ? {} : { onStart: (pair, phase) => progress.start(doneKey(input.id, pair), phase) }), ...cover, ...(confirming ? { pairs: CONFIRM_PLAIN_PAIRS } : {}), ...(missing === undefined ? {} : pairOptions(missing, derived)), ...(oneRun === undefined ? {} : { secondRun: secondRunRule(oneRun, input.id, plainPairs) }), ...(commit === undefined ? {} : { commit }) }),
     write: (record, line) => {
       appendFileSync(file, JSON.stringify(record) + "\n");
       appendFileSync(pairFile, JSON.stringify(line) + "\n");
@@ -947,7 +954,7 @@ if (command === "check") {
   writeFileSync(join(out, "refit.md"), refitMarkdown(refit, run));
   console.log(refit.data === undefined ? `refit: refused. ${refit.refused.join(" ")}` : "refit: valid.");
 } else if (command === "refit-pr") {
-  refitPullRequest(Number(args["run"]), args["trailer"], args["body-end"]);
+  refitPullRequest(Number(args["run"]), args["trailer"], args["body-end"], args["causes"]);
 } else if (command === "gate") {
   // Each folder under --probes with an input.txt is the probe of one input: input.txt, mode.txt, status.txt, probe.jsonl and summary.jsonl. A job of one family has a folder for each seed.
   const dir = args["probes"] ?? "probes";
@@ -1140,9 +1147,10 @@ function run(file: string, argv: readonly string[], options: Pick<SpawnSyncOptio
 /**
  * This function opens the draft pull request of the refit of the run `id` (`docs/JOINT-BENCH.md`, "The refit of the limits").
  * It reads the artifact memory-refit of the run, and refuses a refused refit and a commit that is not an ancestor of `origin/main`.
+ * It also refuses a refit with a rise past the noise that has no cause in the file `causesFile`, and writes a file of causes to fill in.
  * It prints the change of each input before the push. The branch starts at `origin/main` in a worktree of its own, and only `data/memory-limits.json` changes.
  */
-function refitPullRequest(id: number, trailer: string | undefined, bodyEnd: string | undefined): void {
+function refitPullRequest(id: number, trailer: string | undefined, bodyEnd: string | undefined, causesFile: string | undefined): void {
   if (!(Number.isInteger(id) && id > 0)) throw new RangeError("The command refit-pr needs --run <id>.");
   const work = mkdtempSync(join(tmpdir(), "memory-refit-"));
   run("gh", ["run", "download", String(id), "--name", "memory-refit", "--dir", join(work, "artifact")]);
@@ -1155,9 +1163,17 @@ function refitPullRequest(id: number, trailer: string | undefined, bodyEnd: stri
   if (refusal !== undefined) throw new RangeError(refusal);
   if (refit.data == null) throw new RangeError(`The refit of the run ${id} has no data.`);
   // The body comes from the code of this checkout, so a refit of an older run also gets the noise bands and the verdicts of each measure.
-  const body = refitMarkdown(refitOfData(refit.data), refit);
+  const fresh = refitOfData(refit.data);
+  const causes = causesFile === undefined ? [] : parseCauses(readFileSync(causesFile, "utf8"));
+  const body = refitMarkdown(fresh, refit, LIMIT_DATA, causes);
   // The change of each input, before the push.
   console.log(body);
+  const problems = causeProblems(fresh, causes);
+  if (problems.length > 0) {
+    const template = join(work, "causes.json");
+    writeFileSync(template, JSON.stringify(causeTemplate(fresh), null, 2) + "\n");
+    throw new RangeError(`The refit of the run ${id} needs a cause for each rise past the noise. ${problems.join(" ")} Fill in ${template}, then use --causes <file>.`);
+  }
   const branch = `memory-refit-${id}`;
   const tree = join(work, "tree");
   run("git", ["worktree", "add", "-q", "-b", branch, tree, "origin/main"]);

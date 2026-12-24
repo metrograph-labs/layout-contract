@@ -1,7 +1,7 @@
 // This file makes the catalog of the joint pages from the registries of the two engines. The build imports it, so the pages get the catalog as data.
 // Each strategy is one option of the space of its engine, because a record names a strategy and its options.
 // The strategy catalog of `packing` gives the ranges, the defaults and the text of the options of each packer. `packSpace` gives the members, the conditions and the names of the tables.
-import { COVER_EXCEPTIONS, coverEntries, HIGHWAY_ROUTERS, highwayRouterOf, iterEntries, jointSpace, laneEntries, laneSpace, OPEN_ROUTERS, openRouterOf, PACK_ENTRIES, pairId, PORTFOLIO_ROUTER, ROUTERS } from "@layout-contract/joint/browser";
+import { COVER_EXCEPTIONS, coverEntries, HIGHWAY_ROUTERS, highwayRouterOf, iterEntries, jointSpace, laneEntries, laneSpace, OPEN_ROUTERS, openRouterOf, optimizeEntries, PACK_ENTRIES, pairId, PORTFOLIO_ROUTER, ROUTERS } from "@layout-contract/joint/browser";
 import {
   STRATEGY_SPACE_SCHEMA,
   type SpaceParam,
@@ -231,9 +231,9 @@ function spaceOf(engine: "packing" | "highways", version: string, stage: string,
 /** The facts of the catalog that come from the engines, without the inputs. */
 export type EngineCatalog = Omit<JointCatalog, "measures" | "inputs" | "grid" | "compareMaxBoxes" | "packNoResult" | "packSkips" | "sizesNoResult">;
 
-/** This function gives the lane pairs of L13 and the iteration pairs of L11, as the joint space names them. */
+/** This function gives the lane pairs of L13 and the iteration pairs of L11, as the joint space names them, then the optimizer pairs. */
 function jointPairs(): JointPair[] {
-  return [...laneEntries().map((lane): JointPair => ({ pair: pairId(lane.id, lane.router), kind: "lanes", lane })), ...iterEntries().map((iter): JointPair => ({ pair: pairId(iter.id, iter.router), kind: "iter", iter }))];
+  return [...laneEntries().map((lane): JointPair => ({ pair: pairId(lane.id, lane.router), kind: "lanes", lane })), ...iterEntries().map((iter): JointPair => ({ pair: pairId(iter.id, iter.router), kind: "iter", iter })), ...optimizeEntries().map((optimize): JointPair => ({ pair: pairId(optimize.id, optimize.router), kind: "optimize", optimize }))];
 }
 
 /**

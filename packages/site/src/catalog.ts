@@ -1,6 +1,6 @@
 // The catalog of the joint pages: the strategy spaces of the two engines, the controls of each option and the inputs.
 // This file does not import the engines. `src/engines.ts` makes the catalog at build time, and the pages read it as data.
-import type { IterEntry, LaneEntry } from "@layout-contract/joint/browser";
+import type { IterEntry, LaneEntry, OptimizeEntry } from "@layout-contract/joint/browser";
 import { canonicalConfig, configId, type MeasureSurvey, type ParamValue, type SpaceParam, type StageChoice, type StageOption, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
 import { esc } from "./ui.ts";
 
@@ -23,13 +23,17 @@ export const ROUTE_STAGE = "router";
 /** The name of the stage of the space of the joint options (`laneSpace` of the joint package). The joint space names it `lanes.mode`. */
 export const LANE_STAGE = "mode";
 
-/** One pair of the joint space after the pairs of the product: a lane pair of L13 or an iteration pair of L11. */
+/**
+ * One pair of the bench after the pairs of the product: a lane pair of L13, an iteration pair of L11 or an optimizer pair.
+ * The joint space names the lane pairs and the iteration pairs. An optimizer pair has no config, so the playground does not have it.
+ */
 export interface JointPair {
   /** The pair id, for example `lanes-sides.rows.corners+corners`. */
   readonly pair: string;
-  readonly kind: "lanes" | "iter";
+  readonly kind: "lanes" | "iter" | "optimize";
   readonly lane?: LaneEntry;
   readonly iter?: IterEntry;
+  readonly optimize?: OptimizeEntry;
 }
 
 /** One pack entry: an id, a strategy of `packing` and its options. It is the `PackEntry` of the joint runner. */
@@ -95,6 +99,7 @@ export const VARIANT_TEXT: Readonly<Record<string, string>> = {
   "lanes-iter1": "pack, route, widen the crowded sides and narrow the empty sides: at most 1 round",
   "lanes-iter2": "the same, at most 2 rounds",
   "lanes-iter3": "the same, at most 3 rounds",
+  "lanes-optimize": "the optimizer moves the boxes of the pack for shorter edges with fewer crossings, then the router draws them",
 };
 
 /** The option of the form of the joint option that tells "no lane pass". The stage `lanes.mode` is optional, and this option gives no choice. */
@@ -148,7 +153,7 @@ export interface JointCatalog {
   readonly joint: StrategySpace;
   /** The space of the joint options: the stage `mode` with no lane pass, `max`, `sides` or `iter`. */
   readonly lanes: StrategySpace;
-  /** The lane pairs and the iteration pairs of the joint space, in the order of the benchmark. */
+  /** The lane pairs and the iteration pairs of the joint space, then the optimizer pairs, in the order of the benchmark. */
   readonly jointPairs: readonly JointPair[];
   readonly controls: readonly Control[];
   /** One line for each strategy of each engine. */

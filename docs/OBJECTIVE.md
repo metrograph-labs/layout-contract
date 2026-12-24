@@ -121,9 +121,20 @@ A run stores the measures of each layout, and an objective only reads measures. 
 The first file has 80 pairs (10 packers and 8 routers) on 58 inputs of `joint-v2` with 100 boxes or fewer. It gives two results:
 
 - The best pair depends on the objective and on the region. Each named objective has 5 to 17 different leaders over the 47 regions.
-- The prediction is not a good chooser yet. It beats one pair for all inputs in 3 of the 10 named objectives, and each time by approximately 0.02 or less. For the neat lines, it gets 0.77 and the one pair gets 0.81.
+- The prediction is not a good chooser yet. For most of the 10 named objectives, one pair for all inputs is the safer choice.
 
-So the page of the site shows the two scores beside each prediction. More inputs and more features can make the prediction better.
+So the page of the site shows the two scores beside each prediction. It also counts the objectives where the prediction wins. The page calculates this count from the file, so no text holds an old count. A win is a difference of more than one place among the pairs.
+
+### The larger file
+
+More inputs and more pairs can make the prediction better. `VECTOR_SETS` in `packages/joint/src/vector-sets.ts` holds the two sets of a run:
+
+- `first` is the set of the first file.
+- `large` has 180 pairs (15 packers and 12 routers), and it adds the inputs with 1,000 boxes. On such an input, one pair takes 1 to 10 seconds. So this set runs in CI, in 8 parts.
+
+`partOf` deals the inputs to the parts by their count of boxes. `mergeVectorFiles` joins the parts, and refuses parts of different runs. A test holds that the joined file is equal to the file of one run.
+
+The workflow `vectors.yml` runs the parts and uploads the joined file. It is in `notes/all-workflow-changes.workflow.patch`, and it does not run before a person applies that patch.
 
 ## The compare page
 

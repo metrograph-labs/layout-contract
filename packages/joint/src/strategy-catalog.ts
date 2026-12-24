@@ -4,6 +4,7 @@ import { catalogKey, type AnyOption, type CatalogEntry, type CatalogLimit, type 
 import { listStrategies, portfolioStrategy, STRATEGIES, type Strategy } from "@mark1russell7/highways";
 import { strategyCatalog as packCatalog } from "@mark1russell7/packing/strategy-catalog";
 import { ITER_ROUNDS, ITER_VARIANTS, LANE_CAP, LANE_CLEARANCE, LANE_SEPARATOR, LANE_SPACE, type IterEntry, type LaneEntry, type LaneMode } from "./lanes.ts";
+import { optimizeEntries, type OptimizeEntry } from "./optimize-pairs.ts";
 import { HIGHWAY_ROUTERS, highwayRouterOf, PACK_ENTRIES, PORTFOLIO_ROUTER, ROUTERS, type PackEntry } from "./runner.ts";
 import { ITER_OPTION, ITER_PARAMS, JOINT_ENGINE, LANE_PARAMS, laneVariantName } from "./space.ts";
 
@@ -21,6 +22,9 @@ export const CATALOG_PAIR_STEP = "pair";
 export const PLAIN_PAIR = "plain";
 /** The id of the pair that packs again with the margins of the lanes. */
 export const LANES_PAIR = "lanes";
+
+/** The id of the pair whose boxes the optimizer moves after the pack. */
+export const OPTIMIZE_PAIR = "optimize";
 
 /** The default pack entry of a pair in the catalog. */
 const DEFAULT_PACK = "rows";
@@ -153,6 +157,7 @@ export const jointCatalog: StrategyCatalogSource = Object.freeze({
       ...numberOptions(LANE_PARAMS),
     }),
     pairCatalogEntry(ITER_OPTION, "This strategy packs and routes in rounds. It widens the crowded sides and narrows the empty sides.", numberOptions(ITER_PARAMS)),
+    pairCatalogEntry(OPTIMIZE_PAIR, "This strategy packs the boxes, then the optimizer moves them for shorter edges with fewer crossings. A router draws the edges of the result.", {}),
   ],
 });
 
@@ -163,6 +168,7 @@ export interface CatalogPairRun {
   readonly router: string;
   readonly lane?: LaneEntry;
   readonly iter?: IterEntry;
+  readonly optimize?: OptimizeEntry;
 }
 
 /** This function gives the id of a strategy option of a pair: the key without its step. */
@@ -197,5 +203,6 @@ export function catalogPairRun(id: string, options: Readonly<Record<string, unkn
     if (variant === undefined) throw new RangeError(`The pair "${id}" takes 1 to ${ITER_ROUNDS} rounds, and not ${rounds}.`);
     return { pack, router, iter: { id: [variant.name, pack, router].join(LANE_SEPARATOR), variant, pack, router } };
   }
+  if (id === OPTIMIZE_PAIR) return { pack, router, optimize: optimizeEntries([pack], [router])[0]! };
   return { pack, router };
 }

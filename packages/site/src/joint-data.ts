@@ -112,6 +112,7 @@ export function jointData(report: Obj, facts: RunFacts): JointData {
     ...(facts.cover === true ? { cover: true } : {}),
     ...(facts.short === true ? { short: true } : {}),
     ...(facts.carry === undefined ? {} : { carry: { ...facts.carry, ...(facts.carry.code === undefined ? {} : { code: { ...facts.carry.code } }) } }),
+    ...(report["sameTwice"] === undefined ? {} : { sameTwice: { twice: report["sameTwice"]["twice"], differ: report["sameTwice"]["differ"], oneRun: report["sameTwice"]["oneRun"] } }),
     versions: { ...facts.versions },
     records: report["records"],
     pairs: report["pairs"],

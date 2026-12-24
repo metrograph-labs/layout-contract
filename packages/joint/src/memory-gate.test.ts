@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import { jointCorpus, SET_V2 } from "./corpus.ts";
 import { straightCrossings } from "./joint-measures.ts";
 import {
+  causeProblems,
+  causeTemplate,
   ENGINE_NAMES,
   engineChange,
   expectedProbes,
@@ -28,6 +30,7 @@ import {
   memoryGate,
   noiseBand,
   noiseVerdict,
+  parseCauses,
   parseLimitData,
   type ProbeResult,
   REFIT_PROBES,
@@ -415,6 +418,41 @@ describe("the refit of the limits", () => {
     const again = refitOfData(refit.data!, source);
     expect(again.rows).toEqual(refit.rows.map((r) => ({ ...r, old: limitsOf(source)["a"] })));
     expect(refitMarkdown(again, run, source)).toBe(refitMarkdown(refitLimits(five, run, limitsOf(source)), run, source));
+  });
+
+  it("names the cause of each rise in the body, and an open box without a cause", () => {
+    const refit = refitLimits(five, run, old);
+    const cause = { input: "a", measure: "live heap", engine: "highways", why: "The commit 1234567 keeps the index of each lane." };
+    expect(causeProblems(refit, [cause], source)).toEqual([]);
+    const text = refitMarkdown(refit, run, source, [cause]);
+    expect(text).toContain("- [x] a, live heap: 392 to 393 MB to 395 to 395 MB. Cause: highways 0.10.0 to 0.13.0. The commit 1234567 keeps the index of each lane.");
+    expect(text).not.toContain("- [ ]");
+  });
+
+  it("refuses a rise with no cause, an empty cause, two causes, an engine with no change and a cause of no rise", () => {
+    const refit = refitLimits(five, run, old);
+    const cause = { input: "a", measure: "live heap", engine: "highways", why: "A larger index." };
+    expect(causeProblems(refit, [], source)).toEqual(["The rise of a, live heap has no cause."]);
+    expect(causeProblems(refit, [{ ...cause, why: " " }], source)).toEqual(["The cause of a, live heap has no text."]);
+    expect(causeProblems(refit, [cause, cause], source)).toEqual(["The rise of a, live heap has 2 causes, and it needs one."]);
+    expect(causeProblems(refit, [{ ...cause, engine: "node" }], source)).toEqual(['The cause of a, live heap names "node", and the versions that changed are: highways, packing.']);
+    // The allocation of these probes falls, so it needs no cause.
+    expect(causeProblems(refit, [cause, { ...cause, measure: "allocation" }], source)).toEqual(["The refit has no rise of a, allocation."]);
+  });
+
+  it("gives a cause to fill in for each rise, with the engine when only one version changed", () => {
+    expect(causeTemplate(refitLimits(five, run, old), source)).toEqual([{ input: "a", measure: "live heap", engine: "", why: "" }]);
+    const one = five.map((p) => ({ ...p, engines: { ...source.engines, packing: "0.6.1" } }));
+    expect(causeTemplate(refitLimits(one, run, old), source)).toEqual([{ input: "a", measure: "live heap", engine: "packing", why: "" }]);
+    const template = causeTemplate(refitLimits(one, run, old), source);
+    expect(causeProblems(refitLimits(one, run, old), template, source)).toEqual(["The cause of a, live heap has no text."]);
+    expect(parseCauses(JSON.stringify(template))).toEqual(template);
+    expect(() => parseCauses('[{ "input": "a" }]')).toThrow(/each entry has the texts input, measure, engine, why/);
+  });
+
+  it("needs no cause when no measure rises", () => {
+    const same = [392, 393, 393, 392, 393].map((live, i) => probe(source.probes.a.allocMb[i]!, { liveMaxMb: live }));
+    expect(causeProblems(refitLimits(same, run, old), [], source)).toEqual([]);
   });
 
   it("refuses limit data with too few probes, no version of a name or a bad value", () => {

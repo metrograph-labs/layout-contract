@@ -370,6 +370,8 @@ node scripts/staleness.ts read --base base.jsonl --first first --second second -
 - The sample is a grid and not a random draw, so the read gives no rate for the other pairs.
 - A sample that matches does not prove that the cases outside the sample match.
 
+`read` also writes `verdict.json` (`staleness-verdict/1`): the full run, the engines, the time, the outcome and the counts. Copy this file to `packages/site/data/staleness.json`. The stamp line of each measured page then gives the result of the read and its limit. The page uses the file only for the run of its stamp, and only while npm has the minor versions of the read. Without such a read, the page tells that it does not know if the minor versions change the result.
+
 Run the sample in CI only. Some inputs have 1,000 boxes.
 
 ## The iteration pairs
@@ -499,6 +501,8 @@ The runner runs each pack and each route two times. The field `deterministic` of
 - The line lists the first 20 pairs that differ, in the order of the strategy and the input.
 - `pnpm bench analyze` writes the report, and then fails when a record differs.
 - A record with `oneRun: true` and `deterministic: null` makes no claim. The check counts it apart, and it does not fail on it.
+- The result file of the site has the counts in the field `sameTwice`. The section "Joint benchmark" of the home page states how many layouts have two timed runs and how many have one.
+- A result file from before this field has no counts, and the page says so.
 
 The base of the check: the 4 nights of the runs 41270043640, 41384329446, 41573500756 and 41962938304 have 31,590 records in 82 files. Each of them has `deterministic: true`.
 
@@ -1487,7 +1491,7 @@ Routers run in the process of the runner and do not yield, so only a hard stop e
 - A new child runs the pairs that are left. The pairs before it stay on the disk. Only an overrun costs a new child, so the other pairs keep the caches of a normal run.
 - After 2 pairs of one router pass the budget on one input, the other pairs of that router on that input get the reason `not run: over budget on this input`. These records name the 2 pairs. The same rule holds for 2 pack stages of one pack entry. An overrun is measured, and a skip is not.
 - An overrun in a pack stage counts for the pack entry, and an overrun in a route stage counts for the router. A slow router thus does not count against a packer.
-- A lane pair and a skeleton pair have the same 2 stages. Their stage `route` is the last route, and their stage `pack` holds each step before it. Such a pair has its own pack group, and its last route counts for the router.
+- A lane pair, a skeleton pair and an optimizer pair have the same 2 stages. Their stage `route` is the last route, and their stage `pack` holds each step before it. Such a pair has its own pack group, and its last route counts for the router.
 - The budget does not go with the iteration pairs or with the option `--confirm`.
 - A tagged pair is a result, so a resume does not run it again. Its time does not go into the costs of the plan. A run with a larger budget has another stamp, and that run can fill these rows.
 - A resume counts the overruns of the earlier run, so a stop does not change the rows. A group with 1 overrun before a stop reaches its limit at the next overrun.
@@ -2188,11 +2192,20 @@ The table of the body gives these columns for the live heap and the allocation o
 
 Each rise past the noise needs a named cause before the merge. The cause is a change of a version, with the commit of that engine if its history shows it. A rise with no cause is a finding for the owner of its engine, and it does not become a new limit. A fall stays in the refit as a ratchet.
 
+The command `refit-pr` holds this rule. When a measure rises and the causes are not complete, the command stops before the push. It writes a file `causes.json` with one entry for each rise:
+
+```json
+[{ "input": "joint-v2/…/s1", "measure": "live heap", "engine": "highways", "why": "The commit abc1234 keeps the index of each lane." }]
+```
+
+Fill in `why`, and start the command again with `--causes <file>`. The field `engine` is `node`, `highways` or `packing`, and its version changed between the two sets. The body then gives the cause at each rise.
+
 The command `refit-pr` refuses these refits:
 
 - A refit with fewer than 5 probes of an input, a probe without `engines.json`, or probes on more than one set of versions.
 - A refit of a commit that is not an ancestor of `origin/main`.
 - A refit of a commit before a change of `data/memory-limits.json` on `origin/main`.
+- A refit with a rise past the noise that has no cause, or whose cause names an engine with no change of version (`causeProblems`).
 
 The command prints the change of each input before it pushes. A pull request of the workflow token starts no checks, so a person or a session runs this command. Its push starts the checks of the pull request.
 
@@ -2443,7 +2456,7 @@ Start `joint-bench.yml` with the corpus `joint-v2` and these 8 ids in the input 
 lanes-skeleton.rows.corners+corners,lanes-skeleton.rows.portfolio+portfolio,lanes-skeleton.maxrects-cp.corners+corners,lanes-skeleton.maxrects-cp.portfolio+portfolio,lanes-skeleton.select.corners+corners,lanes-skeleton.select.portfolio+portfolio,lanes-sides.maxrects-cp.corners+corners,lanes-sides.rows.corners+corners
 ```
 
-Set the input `pair-budget` to `5`. The job plan refuses a run of chosen pairs with no pair budget. A resume does not take a lane pair or a skeleton pair, so a new run replaces a run that a deadline stopped.
+Set the input `pair-budget` to `5`. The job plan refuses a run of chosen pairs with no pair budget. A resume takes no lane pair, no skeleton pair and no optimizer pair. Thus a new run replaces a run that a deadline stopped.
 
 ## The learned select rule (L38)
 

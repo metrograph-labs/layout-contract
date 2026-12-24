@@ -80,6 +80,9 @@ import {
   waitAgeLines,
   epochEnd,
   epochEndLines,
+  floorLines,
+  floorReach,
+  optionCounts,
   pairRuns,
   planDesign,
   planRound1,
@@ -703,10 +706,21 @@ if (command === "plan") {
   index.latest = state.epoch;
   index.epochs[state.epoch] = { corpus: state.corpus, nights: rest.nights.length, last: plan.date, missing: night.missing, ...(night.sameTwice === undefined ? {} : { differ: night.sameTwice.differ }), configs: Object.keys(state.configs).length, counts, ...(step === undefined ? {} : { step }), cost: costIndexFacts(night, facts) };
   writeJson(indexFile, index);
-  writeFileSync(join(out, "night.md"), nightMarkdown(state, night, counts, facts, `${efficacy.line}\n\n${atlas.line}\n\n${selector.line}`));
+  writeFileSync(join(out, "night.md"), nightMarkdown(state, night, counts, facts, `${efficacy.line}\n\n${atlas.line}\n\n${selector.line}\n\n${optionFloorText(state, index)}`));
   console.log(readFileSync(join(out, "night.md"), "utf8"));
 } else {
   throw new RangeError(`The command is plan, run, promote-plan, promote, race, gate-estimate or summarize, not "${command}".`);
+}
+
+/**
+ * This function gives the way of each stage to its floor, for the page of a night (`docs/SWEEP.md`, "The floor per option and the stratum").
+ * It counts the configs of the sample with a record. The configs of the baseline arm are not in the sample. The epochs before this one give the expected length.
+ */
+function optionFloorText(state: State, index: IndexFile): string {
+  const configs = Object.values(state.configs).filter((c) => c.status !== "baseline" && c.ran !== undefined).map((c) => c.config);
+  const lengths = Object.entries(index.epochs).filter(([epoch]) => epoch !== state.epoch).map(([, facts]) => facts.nights);
+  const expected = lengths.length === 0 ? undefined : median(lengths);
+  return floorLines(floorReach(optionCounts(configs), state.nights.length, expected), state.nights.length, expected).join("\n");
 }
 
 /** This function gives the step from the state in the file `file` to `state`, or `undefined` with no such file. */

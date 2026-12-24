@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import type { DataStamps } from "@mark1russell7/site-pages";
 import { describe, expect, it } from "vitest";
 import { type JointData, latestFull } from "./data.ts";
-import { inFlightFaults, MINORS_NOT_KNOWN, NPM_NOT_READ, npmLine, readStamps, stampFaults, startOfRun, withDataStamp } from "./stamps.ts";
+import { inFlightFaults, MINORS_NOT_KNOWN, NPM_NOT_READ, npmLine, readStamps, SAMPLE_LIMIT, stampFaults, startOfRun, withDataStamp } from "./stamps.ts";
 
 const data = new URL("../data/", import.meta.url);
 const stamps = readStamps(readFileSync(new URL("stamps.json", data), "utf8"));
@@ -100,6 +100,22 @@ describe("inFlightFaults", () => {
 describe("npmLine", () => {
   const packing = { engine: "packing", used: "0.7.0", latest: "0.8.0", behind: 1, minors: 1 };
   const highways = { engine: "highways", used: "0.14.0", latest: "0.14.0", behind: 0, minors: 0 };
+  const read = { schema: "staleness-verdict/1", run: "7", engines: { packing: "0.8.0" }, at: "2026-12-20T10:00:00Z", outcome: "same", cases: 300, compared: 292, moved: 0, measuresOnly: 0, over: 8 } as const;
+
+  it("gives the result of a staleness read of this run on the newest minor version, with the limit of the sample", () => {
+    const same = npmLine({ engines: [packing] }, read, "7");
+    expect(same).toContain(`On 2026-12-20, a staleness read ran a fixed sample of 300 pairs on packing 0.8.0. Each of the 292 compared pairs has the same result as this run. ${SAMPLE_LIMIT}`);
+    expect(same).not.toContain(MINORS_NOT_KNOWN);
+    expect(npmLine({ engines: [packing] }, { ...read, outcome: "changed", moved: 12, measuresOnly: 3 }, "7")).toContain(`12 of the 292 compared pairs have another result than this run, and 3 of them have the same boxes and routes. ${SAMPLE_LIMIT}`);
+  });
+
+  it("does not use a staleness read of another run, of an older minor version or with no verdict", () => {
+    expect(npmLine({ engines: [packing] }, read, "8")).toBe(npmLine({ engines: [packing] }));
+    expect(npmLine({ engines: [{ ...packing, latest: "0.9.0" }] }, read, "7")).toBe(npmLine({ engines: [{ ...packing, latest: "0.9.0" }] }));
+    expect(npmLine({ engines: [{ ...packing, latest: "0.8.3" }] }, read, "7")).not.toContain(MINORS_NOT_KNOWN);
+    expect(npmLine({ engines: [packing] }, { ...read, outcome: "no read" }, "7")).toContain(`It gave no verdict. ${MINORS_NOT_KNOWN}`);
+    expect(npmLine({ engines: [highways] }, read, "7")).not.toContain("staleness read");
+  });
 
   it("names the versions of the run and of npm, and the run that closes the gap", () => {
     expect(npmLine({ engines: [highways, packing] })).toBe(

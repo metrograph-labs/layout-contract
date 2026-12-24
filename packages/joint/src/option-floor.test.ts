@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { configId, STRATEGY_SPACE_SCHEMA, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
 import { routeSpace } from "@mark1russell7/highways";
 import { optionFloor } from "@mark1russell7/rigor-statistics";
-import { FLOOR_DELTA, FLOOR_SIGMA, optionCounts, STRATUM_SHARE, stageFloors, stratumTarget } from "./option-floor.ts";
+import { FLOOR_DELTA, FLOOR_SIGMA, floorLines, floorReach, optionCounts, type OptionCount, STRATUM_SHARE, stageFloors, stratumTarget } from "./option-floor.ts";
 import { JOINT_SPACE } from "./space.ts";
 import { sampleConfigs } from "./sweep.ts";
 
@@ -42,6 +42,44 @@ describe("the floor of each stage", () => {
     // Flip: twice the difference needs fewer configs for each stage.
     const wide = stageFloors(ROUTE, { delta: 2 * FLOOR_DELTA });
     for (const stage of ROUTE.stages) expect(wide[stage.name]).toBeLessThan(floors[stage.name]!);
+  });
+});
+
+describe("the way of a stage to its floor", () => {
+  /** This function gives the rows of one stage from its counts. */
+  const stage = (name: string, floor: number, counts: readonly number[]): OptionCount[] =>
+    counts.map((count, i) => ({ stage: name, option: `o${i}`, count, uniform: counts.reduce((s, c) => s + c, 0) / counts.length, floor }));
+
+  it("counts the nights at the rate of the option with the fewest configs", () => {
+    // 4 configs in 2 nights: 2 a night, so 10 more configs need 5 nights.
+    expect(floorReach(stage("a", 14, [4, 8, 20]), 2, 10)).toEqual([{ stage: "a", options: 3, floor: 14, low: { option: "o0", count: 4 }, under: 2, nights: 5, reads: "options" }]);
+    expect(floorReach(stage("a", 14, [14, 15]), 3, 3)[0]).toMatchObject({ under: 0, nights: 0, reads: "options" });
+    expect(floorReach(stage("a", 14, [0, 28]), 3, 30)[0]!.nights).toBe(Infinity);
+  });
+
+  it("reads families when the epoch ends before the floor, and nothing when two families do not fit", () => {
+    // Each of 12 options has 2 configs after 1 night, so 6 after the 3 nights of an epoch. A family of 3 has 18.
+    const slow = stage("a", 14, Array.from({ length: 12 }, () => 2));
+    expect(floorReach(slow, 1, 3)[0]).toMatchObject({ nights: 6, reads: 3 });
+    // Flip: a longer epoch reads each option.
+    expect(floorReach(slow, 1, 7)[0]!.reads).toBe("options");
+    expect(floorReach(slow.slice(0, 5), 1, 3)[0]!.reads).toBe("none");
+    expect(floorReach(stage("a", 14, [0, 0]), 1, 3)[0]!.reads).toBe("none");
+  });
+
+  it("uses only the count so far when the length of an epoch is not known, or is over", () => {
+    expect(floorReach(stage("a", 14, [13, 14]), 5)[0]!.reads).toBe("none");
+    expect(floorReach(stage("a", 14, [13, 14]), 5, 3)).toEqual(floorReach(stage("a", 14, [13, 14]), 5));
+    expect(() => floorReach([], 0)).toThrow(RangeError);
+  });
+
+  it("gives one table row for each stage, with what the stage reads", () => {
+    const rows = [...stage("a", 14, Array.from({ length: 12 }, () => 2)), ...stage("b", 10, [0, 3])];
+    const text = floorLines(floorReach(rows, 1, 3), 1, 3).join("\n");
+    expect(text).toContain("after 1 night of this epoch. The expected length of an epoch is 3 nights");
+    expect(text).toContain("| a | 14 | 12 of 12 | 2 (`o0`) | 6 | families of 3 options |");
+    expect(text).toContain("| b | 10 | 2 of 2 | 0 (`o0`) | not known, an option has no config | no comparison in this epoch |");
+    expect(floorLines([], 1).join("\n")).toContain("No earlier epoch gives a length");
   });
 });
 

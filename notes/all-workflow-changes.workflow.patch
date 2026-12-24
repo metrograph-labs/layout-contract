@@ -846,6 +846,118 @@ index 85e3659..d6dd0aa 100644
              packages/layout-contract/scripts/bench-text.ts
              packages/layout-contract/scripts/text-labels.ts
              .github/workflows/text-bench.yml
+diff --git a/.github/workflows/vectors.yml b/.github/workflows/vectors.yml
+new file mode 100644
+index 0000000..2037bc9
+--- /dev/null
++++ b/.github/workflows/vectors.yml
+@@ -0,0 +1,106 @@
++# The measure vectors of the page objective.html (docs/OBJECTIVE.md, "The answer from stored vectors").
++# A person starts this workflow after a release of an engine, or after a change of the measures.
++# Each job runs one part of the inputs, and the last job joins the parts into one file. The file holds no time, so the runner does not change it.
++# A part of the large set takes approximately 30 minutes and 1.3 GB, so it runs in CI only. The workflow writes nothing to the repository.
++name: Vectors
++
++on:
++  workflow_dispatch:
++    inputs:
++      set:
++        description: The set of pairs and inputs of packages/joint/src/vector-sets.ts
++        type: choice
++        options: [large, first]
++        default: large
++
++permissions:
++  contents: read
++
++concurrency:
++  group: vectors-${{ github.ref }}
++  cancel-in-progress: true
++
++defaults:
++  run:
++    shell: bash
++
++jobs:
++  # One date for all parts, also when a part starts after midnight.
++  day:
++    runs-on: ubuntu-latest
++    timeout-minutes: 5
++    outputs:
++      date: ${{ steps.day.outputs.date }}
++    steps:
++      - id: day
++        run: echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
++
++  part:
++    needs: day
++    runs-on: ubuntu-latest
++    # The limit leaves a margin of 3 times the estimate.
++    timeout-minutes: 90
++    strategy:
++      matrix:
++        part: [1, 2, 3, 4, 5, 6, 7, 8]
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          persist-credentials: false
++      - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
++        with:
++          node-version: 26
++          cache: pnpm
++      - uses: mark1russell7/template/.github/actions/pnpm-install@88d867839b2a903ee8c988bdb51044a843fb070b # main
++      - name: Run one part
++        working-directory: packages/joint
++        env:
++          SET: ${{ inputs.set }}
++          PART: ${{ matrix.part }}
++          DATE: ${{ needs.day.outputs.date }}
++        run: |
++          mkdir -p "$RUNNER_TEMP/part"
++          node scripts/vectors.ts --out "$RUNNER_TEMP/part/$PART.json" --date "$DATE" --set "$SET" --part "$PART/8"
++      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        with:
++          name: vectors-part-${{ matrix.part }}
++          path: ${{ runner.temp }}/part/
++          if-no-files-found: error
++
++  join:
++    needs: part
++    runs-on: ubuntu-latest
++    timeout-minutes: 15
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          persist-credentials: false
++      - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
++        with:
++          node-version: 26
++          cache: pnpm
++      - uses: mark1russell7/template/.github/actions/pnpm-install@88d867839b2a903ee8c988bdb51044a843fb070b # main
++      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
++        with:
++          pattern: vectors-part-*
++          merge-multiple: true
++          path: ${{ runner.temp }}/parts
++      - name: Join the parts
++        working-directory: packages/joint
++        env:
++          SET: ${{ inputs.set }}
++        run: |
++          mkdir -p "$RUNNER_TEMP/vectors"
++          node scripts/vectors.ts --out "$RUNNER_TEMP/vectors/joint-v2.json" --merge "$RUNNER_TEMP/parts" --set "$SET" | tee -a "$GITHUB_STEP_SUMMARY"
++      # The tests of the page read the new file: its schema, its measures, its inputs and the count of the objectives.
++      - name: Examine the file with the tests of the page
++        run: |
++          cp "$RUNNER_TEMP/vectors/joint-v2.json" packages/site/data/vectors/joint-v2.json
++          pnpm --filter @layout-contract/site exec vitest run src/your-objective.test.ts
++      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        with:
++          name: vectors
++          path: ${{ runner.temp }}/vectors/
++          if-no-files-found: error
 diff --git a/.github/workflows/weekly-check.yml b/.github/workflows/weekly-check.yml
 index b1e427c..e2b885a 100644
 --- a/.github/workflows/weekly-check.yml
@@ -873,3 +985,37 @@ index b1e427c..e2b885a 100644
            done
        - name: Compare the runs with the stamps
          working-directory: packages/site
+diff --git a/package.json b/package.json
+index a83df08..1f224e8 100644
+--- a/package.json
++++ b/package.json
+@@ -46,13 +46,6 @@
+           "packages/site/src/check-probe.ts"
+         ],
+         "reason": "This file is the probe of the site check, not a page. It reads the address to check the page, and it writes the address to check that the page follows it."
+-      },
+-      "typed-scripts": {
+-        "ignore": [
+-          "packages/joint/scripts/bench.mjs",
+-          "packages/joint/scripts/sweep.mjs"
+-        ],
+-        "reason": "Each file is one import of its TypeScript script, because the workflows name these paths. notes/all-workflow-changes.workflow.patch moves the workflows, and then the two files go."
+       }
+     }
+   }
+diff --git a/packages/joint/scripts/bench.mjs b/packages/joint/scripts/bench.mjs
+deleted file mode 100644
+index 4181550..0000000
+--- a/packages/joint/scripts/bench.mjs
++++ /dev/null
+@@ -1,2 +0,0 @@
+-// This file starts `bench.ts`, because the workflows name this path.
+-import "./bench.ts";
+diff --git a/packages/joint/scripts/sweep.mjs b/packages/joint/scripts/sweep.mjs
+deleted file mode 100644
+index 2933fea..0000000
+--- a/packages/joint/scripts/sweep.mjs
++++ /dev/null
+@@ -1,2 +0,0 @@
+-// This file starts `sweep.ts`, because the workflows name this path.
+-import "./sweep.ts";

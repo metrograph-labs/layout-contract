@@ -117,7 +117,7 @@ describe("the stamp of this repository", () => {
   it("holds the code of the contract and of the measures, and the two engines", async () => {
     const result = await benchStamp(root, FACTS);
     expect(result.stamp).toMatch(/^[0-9a-f]{16}$/);
-    const files = ["packages/joint/src/runner.ts", "packages/joint/src/cover.ts", "packages/joint/src/joint-measures.ts", "packages/joint/src/lanes.ts", "packages/joint/src/pick.ts", "packages/joint/src/skeleton.ts", "packages/layout-contract/src/record.ts"];
+    const files = ["packages/joint/src/runner.ts", "packages/joint/src/cover.ts", "packages/joint/src/joint-measures.ts", "packages/joint/src/lanes.ts", "packages/joint/src/energy.ts", "packages/joint/src/optimizer.ts", "packages/joint/src/pick.ts", "packages/joint/src/skeleton.ts", "packages/layout-contract/src/record.ts"];
     for (const file of files) expect(result.code.inputs).toContain(file);
     // A file that no pair runs, and a test, do not move the stamp.
     for (const file of ["packages/joint/src/promote.ts", "packages/layout-contract/src/contract.test.ts"]) expect(result.code.inputs).not.toContain(file);

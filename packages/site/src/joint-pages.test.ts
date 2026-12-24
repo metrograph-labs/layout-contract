@@ -230,6 +230,23 @@ describe("the jobs of the worker", () => {
     expect(last.total).toBe(3);
   });
 
+  it("shows an optimizer pair next to its named strategy, with the pack and the router of the base pair", () => {
+    const optimize = catalog.jointPairs.find((j) => j.pair === "lanes-optimize.rows.corners+corners")!.optimize!;
+    const all: WorkerMessage[] = [];
+    const packs = catalog.benchPacks.filter((p) => p.id === "rows");
+    operate({ type: "run", job: 5, input: refOf(catalog, { kind: "preset", id: "quick" })!, packs, routers: [{ id: "corners", router: "corners", options: {} }], optimized: [optimize] }, (m) => all.push(m));
+    const pairs = all.flatMap((m) => (m.type === "pair" ? [m] : []));
+    expect(pairs.map((m) => [m.view.pair, m.view.pack, m.view.router, m.total])).toEqual([
+      ["rows+corners", "rows", "corners", 2],
+      ["lanes-optimize.rows.corners+corners", "rows", "corners", 2],
+    ]);
+    const { record, ranks, view } = pairs[1]!;
+    expect(view.skipped).toBeUndefined();
+    expect(record.measures["optimize.end"]).toBeLessThan(record.measures["optimize.start"]!);
+    expect(view.boxes).not.toEqual(pairs[0]!.view.boxes);
+    expect(ranks.map((r) => r.pair).sort()).toEqual(["lanes-optimize.rows.corners+corners", "rows+corners"]);
+  });
+
   it("refuses an input of the corpus with another hash", () => {
     const row = catalog.inputs[0]!;
     expect(() => operate({ type: "run", job: 2, input: { kind: "corpus", spec: row.spec, seed: row.seed, hash: "bad" }, packs: [], routers: [] }, () => undefined)).toThrow(/hash/);

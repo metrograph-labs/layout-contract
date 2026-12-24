@@ -79,6 +79,9 @@ describe("the commands of the sweep script", () => {
     expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/^Efficacy maps: no map of this night\. efficacyMap: 0 configs /m);
     expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/^Atlas: no atlas of this night\. jointAtlas: 0 configs /m);
     expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/^Selector: no read of this night\. readSelector: 0 configs /m);
+    // The first epoch has no epoch before it, so its page gives no expected length. Each stage of the space has a row.
+    expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/^Floor of each option, after 1 night of this epoch\. No earlier epoch gives a length/m);
+    for (const stage of ["packing.entry", "highways.router", "lanes.mode"]) expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(new RegExp(`^\\| ${stage.replace(".", "\\.")} \\| \\d+ \\| \\d+ of \\d+ \\|`, "m"));
     const index1 = JSON.parse(readFileSync(join(tree, "index.json"), "utf8")) as { latest: string };
     const state1 = JSON.parse(readFileSync(join(tree, "epochs", index1.latest, "state.json"), "utf8")) as { nights: { shards: { costModel?: string }[] }[] };
     expect(state1.nights[0]!.shards.map((s) => s.costModel)).toEqual([CONFIG_COST_ID, CONFIG_COST_ID]);
@@ -133,15 +136,15 @@ describe("the commands of the sweep script", () => {
     const at = (name: string): string => join(dir, "carry", name);
     // The budget reads the measured speed of this computer. On a slow computer, the baseline arm takes all of a small budget, and no pair of the audit fits. So this night has many shards.
     const wide = ["--max-shards", "200", "--target-minutes", "30", "--max-configs", "4", "--budget-minutes", "12000", "--lanes", "3"];
-    start("sweep.mjs", ["plan", "--data", data, "--out", at("night"), "--date", "2026-01-03", ...wide]);
+    start("sweep.ts", ["plan", "--data", data, "--out", at("night"), "--date", "2026-01-03", ...wide]);
     const planned = JSON.parse(readFileSync(at("night/state.json"), "utf8")) as { epoch: string; carry: { from: string; open: { audit: unknown[] } } };
     expect(planned.epoch).toBe(index.latest);
     expect(planned.carry.from).toBe(old);
     expect(planned.carry.open.audit.length).toBeGreaterThan(0);
     expect((JSON.parse(readFileSync(at("night/carry-state.json"), "utf8")) as { epoch: string; summary: unknown[] }).epoch).toBe(old);
     trim("carry/night");
-    start("sweep.mjs", ["run", "--plan", at("night"), "--shard", "0", "--out", at("records1"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
-    start("sweep.mjs", ["race", "--night", at("night"), "--records", at("records1"), "--out", at("night2"), ...LIMITS]);
+    start("sweep.ts", ["run", "--plan", at("night"), "--shard", "0", "--out", at("records1"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
+    start("sweep.ts", ["race", "--night", at("night"), "--records", at("records1"), "--out", at("night2"), ...LIMITS]);
     const raced = JSON.parse(readFileSync(at("night2/state.json"), "utf8")) as { carry: unknown; nights: { carry: { from: string; status: string; baseline: { pairs: number; moved: number }; audit: { moved: number } } }[] };
     expect(raced.nights[0]!.carry).toMatchObject({ from: old, status: "no read", baseline: { pairs: 9, moved: 0 }, audit: { moved: 0 } });
     expect(raced.carry).not.toHaveProperty("open");
@@ -338,9 +341,9 @@ describe("the commands of the bench script on a run that stopped", () => {
     expect(() => start("bench.ts", ["carry-probe"])).toThrow();
   });
 
-  it("analyze prints the claims of a run with a skeleton pair, and gives no decision for a part of the pairs", { timeout: 120_000 }, () => {
-    // The job plan of the workflow takes a run of chosen pairs only with a pair budget, so the budget holds the skeleton pair too.
-    const pairs = ["--slice", "pr", "--pairs", "lanes-skeleton.rows.corners+corners", "--pair-budget", "5"];
+  it("analyze prints the claims of a run with a skeleton pair and an optimizer pair, and gives no decision for a part of the pairs", { timeout: 120_000 }, () => {
+    // The job plan of the workflow takes a run of chosen pairs only with a pair budget, so the budget holds the two joint pairs too.
+    const pairs = ["--slice", "pr", "--pairs", "lanes-skeleton.rows.corners+corners,lanes-optimize.rows.corners+corners", "--pair-budget", "5"];
     expect(start("bench.ts", ["run", ...pairs, "--out", at("skeleton")])).toMatch(/0 pairs missing, 0 over budget, 0 not run, 1 processes/);
     expect(start("bench.ts", ["analyze", "--slice", "pr", "--records", at("skeleton"), "--out", at("skeleton-report")])).toContain("Decision: The records give no decision.");
     const read = JSON.parse(readFileSync(at("skeleton-report/skeletons.json"), "utf8")) as { claims: { id: string; noRead?: true }[]; gains: { pair: string }[]; decision: string };
@@ -348,6 +351,7 @@ describe("the commands of the bench script on a run that stopped", () => {
     expect(read.gains.map((g) => g.pair)).toEqual(["lanes-skeleton.rows.corners+corners"]);
     expect(read.decision).toBe("no read");
     expect(readFileSync(at("skeleton-report/report.md"), "utf8")).toContain("### The predictions of the skeleton pairs");
+    expect(readFileSync(at("skeleton-report/report.md"), "utf8")).toMatch(/\| lanes-optimize\.rows\.corners\+corners \| headline \| \d+ \| \d+\.\d+ \|/);
   });
 
   it("confirm writes the decision of the first default from the records of the fresh seeds", { timeout: 120_000 }, () => {

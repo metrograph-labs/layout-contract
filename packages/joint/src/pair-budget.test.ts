@@ -5,6 +5,7 @@ import type { LayoutRecord } from "@mark1russell7/layout-contract";
 import { budgetLines, budgetReport, NOT_RUN_OVER_BUDGET, OVER_BUDGET } from "./analysis.ts";
 import { pairRuns, PACK_ENTRIES } from "./runner.ts";
 import { laneEntries } from "./lanes.ts";
+import { optimizeEntries } from "./optimize-pairs.ts";
 import { skeletonEntries } from "./skeleton.ts";
 import { doneKey, SHARD_DEADLINE_MINUTES, SHARD_STEP_MINUTES, type PairLine } from "./shard-run.ts";
 
@@ -205,9 +206,9 @@ describe("pairRuns with a budget", () => {
     expect(runs[2]!.record.skipped).toBeUndefined();
   });
 
-  const derived = { lanes: laneEntries(undefined, ["rows"], ["corners"]), skeletons: skeletonEntries(["rows"], ["corners"]) };
+  const derived = { lanes: laneEntries(undefined, ["rows"], ["corners"]), skeletons: skeletonEntries(["rows"], ["corners"]), optimized: optimizeEntries(["rows"], ["corners"]) };
 
-  it("tells each stage of a lane pair and of a skeleton pair one time, so the margin of 2 stages holds for them", () => {
+  it("tells each stage of a lane pair, a skeleton pair and an optimizer pair one time, so the margin of 2 stages holds for them", () => {
     const stages: string[] = [];
     const runs = [...pairRuns(input, undefined, { packs: options.packs, routers: ["corners"], pairs: [], ...derived, onStart: (pair, phase) => stages.push(`${phase} ${pair}`) })];
     const ids = runPairIds([], derived);
@@ -216,7 +217,7 @@ describe("pairRuns with a budget", () => {
     expect(stages).toEqual(ids.flatMap((id) => [`pack ${id}`, `route ${id}`]));
   });
 
-  it("gives a tagged lane pair and a tagged skeleton pair their records, with no stage", () => {
+  it("gives a tagged lane pair, skeleton pair and optimizer pair their records, with no stage", () => {
     const stages: string[] = [];
     for (const id of runPairIds([], derived)) {
       const tags = new Map([[id, { reason: OVER_BUDGET, facts: { budget: "5" } }]]);
@@ -226,9 +227,9 @@ describe("pairRuns with a budget", () => {
     expect(stages).toEqual([]);
   });
 
-  it("splits the pairs of an input into the plain pairs, the lane pairs and the skeleton pairs", () => {
-    const skeleton = runPairIds([], { lanes: [], skeletons: derived.skeletons })[0]!;
-    expect(pairOptions(["rows+corners", skeleton], derived)).toEqual({ pairs: ["rows+corners"], lanes: [], skeletons: derived.skeletons });
+  it("splits the pairs of an input into the plain pairs, the lane pairs, the skeleton pairs and the optimizer pairs", () => {
+    const skeleton = runPairIds([], { lanes: [], skeletons: derived.skeletons, optimized: [] })[0]!;
+    expect(pairOptions(["rows+corners", skeleton], derived)).toEqual({ pairs: ["rows+corners"], lanes: [], skeletons: derived.skeletons, optimized: [] });
     const all = runPairIds(["rows+corners"], derived);
     expect(pairOptions(all, derived)).toEqual({ pairs: ["rows+corners"], ...derived });
   });
