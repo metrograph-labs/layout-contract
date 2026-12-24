@@ -234,10 +234,19 @@ describe("the step between two epochs", () => {
   });
 
   it("states the ratios and the dropped pairs, or that no pair passed", () => {
-    const facts = { from: "old-epoch", pairs: 909, dropped: 3, fill: 1.002, hard: 1, crossings: 0.98, routes: [] };
+    const facts = { from: "old-epoch", pairs: 909, dropped: 3, fill: 1.002, hard: 1, crossings: 0.98, zeros: [], routes: [] };
     expect(stepNote(facts)).toContain("fill ×1.002, hard constraints ×1.000 and crossings ×0.980, over 909 pairs, with 3 dropped");
     expect(stepNote({ ...facts, pairs: 0 })).toContain("no pair passed the rule");
     expect(stepNote(null)).toBe("");
+  });
+
+  it("states the pairs that rose from zero, because the ratio does not have them", () => {
+    const entry = { corpus: "joint-v2", nights: 1, last: "2026-11-05", configs: 9, step: { ...step, zeros: { hard: { pairs: 700, above: 12 }, "joint.fill": { pairs: 0, above: 0 }, "joint.straight.crossings": { pairs: "x" } } } };
+    const read = checkSweepIndex({ schema: "sweep-index/1", latest: EPOCH, epochs: { [EPOCH]: entry } });
+    expect(read).toMatchObject({ entry: { step: { zeros: [{ label: "hard constraints", pairs: 700, above: 12 }] } } });
+    const facts = { from: "old-epoch", pairs: 909, dropped: 3, fill: 1.002, hard: 1, crossings: 0.98, routes: [] };
+    expect(stepNote({ ...facts, zeros: [{ label: "hard constraints", pairs: 700, above: 12 }] })).toContain("The ratios leave out the pairs with an old value of 0: hard constraints 700 pairs, 12 now above 0.");
+    expect(stepNote({ ...facts, zeros: [] })).not.toContain("old value of 0");
   });
 
   it("reads the route values of a step, and leaves out a value in a bad form", () => {
@@ -268,7 +277,7 @@ describe("the step between two epochs", () => {
   });
 
   it("states the route values with their limits, and no old value is no pass", () => {
-    const facts = { from: "old-epoch", pairs: 909, dropped: 3, fill: 1.002, hard: 1, crossings: 0.98 };
+    const facts = { from: "old-epoch", pairs: 909, dropped: 3, fill: 1.002, hard: 1, crossings: 0.98, zeros: [] };
     const route = { label: "mean detour", median: 1.01, n: 900, noOld: 9, noNew: 0, oldZero: 0, mixed: 0 };
     const shown = stepNote({ ...facts, routes: [route] });
     expect(shown).toContain("mean detour ×1.010 over 900 pairs, 9 with no old value");

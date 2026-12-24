@@ -4,8 +4,8 @@ import { nextNightProblem, readNights } from "../src/next-night.ts";
 
 const [treeDir, branchDir] = process.argv.slice(2);
 if (!treeDir || !branchDir) throw new Error("Usage: node scripts/next-night.ts <tree> <branch copy>");
-const { tree, branch } = readNights(treeDir, branchDir);
-const problem = nextNightProblem(tree, branch);
+const { tree, branch, others } = readNights(treeDir, branchDir);
+const problem = nextNightProblem(tree, branch, others);
 if (problem) {
   console.error(problem);
   process.exit(1);

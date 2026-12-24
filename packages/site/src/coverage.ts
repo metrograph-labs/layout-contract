@@ -64,8 +64,17 @@ export interface StepFacts {
   readonly fill: number;
   readonly hard: number;
   readonly crossings: number;
+  /** The metrics that have pairs with an old value of 0. The medians leave out these pairs. A step from before this field has none. */
+  readonly zeros: readonly StepZeroFacts[];
   /** The route values of the step. A step from before this field has none. */
   readonly routes: readonly StepRouteFacts[];
+}
+
+/** The pairs of one metric of a step with an old value of 0, and the count of them with a new value above 0. */
+export interface StepZeroFacts {
+  readonly label: string;
+  readonly pairs: number;
+  readonly above: number;
 }
 
 /** The facts of one route value of a step. */
@@ -344,6 +353,23 @@ const STEP_ROUTE_LABELS: readonly (readonly [string, string])[] = [
   ["route.crossings.pairs", "crossings between routes"],
 ];
 
+/** The raw metrics of a step and their words on the page. */
+const STEP_LABELS: readonly (readonly [string, string])[] = [
+  ["joint.fill", "fill"],
+  ["hard", "hard constraints"],
+  ["joint.straight.crossings", "crossings"],
+];
+
+/** This function gives the metrics of a step that have pairs with an old value of 0. A count in a bad form is left out. */
+function stepZerosOf(zeros: unknown): StepZeroFacts[] {
+  if (!isObject(zeros)) return [];
+  return STEP_LABELS.flatMap(([name, label]) => {
+    const metric = zeros[name];
+    if (!isObject(metric) || !isCount(metric["pairs"]) || !isCount(metric["above"]) || metric["pairs"] === 0) return [];
+    return [{ label, pairs: metric["pairs"], above: metric["above"] }];
+  });
+}
+
 /** This function gives the route values that `routes` of a step holds. A value in a bad form is left out, so it does not read as a pass. */
 function stepRoutesOf(routes: unknown): StepRouteFacts[] {
   if (!isObject(routes)) return [];
@@ -366,7 +392,7 @@ function stepOf(v: unknown): StepFacts | null {
   const [fill, hard, crossings] = [storedRatio("joint.fill"), storedRatio("hard"), storedRatio("joint.straight.crossings")];
   if (fill === null || hard === null || crossings === null) return null;
   const dropped = Object.values(v["dropped"]).reduce<number>((sum, n) => sum + (typeof n === "number" ? n : 0), 0);
-  return { from: v["from"], pairs: v["pairs"], dropped, fill, hard, crossings, routes: stepRoutesOf(v["routes"]) };
+  return { from: v["from"], pairs: v["pairs"], dropped, fill, hard, crossings, zeros: stepZerosOf(v["zeros"]), routes: stepRoutesOf(v["routes"]) };
 }
 
 function costClaimOf(v: unknown): CostClaimFacts | null {

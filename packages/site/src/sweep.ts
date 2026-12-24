@@ -408,7 +408,8 @@ export function stepNote(step: StepFacts | null): string {
   if (step === null) return "";
   const ratio = (v: number): string => `×${v.toFixed(3)}`;
   if (step.pairs === 0) return `<p class="week-note flat"><span class="badge warn">Step</span> The engines changed, and no pair passed the rule: ${step.dropped} pairs dropped.</p>`;
-  return `<p class="week-note"><span class="badge">Step</span> The engines changed. On the baseline arm, the median ratio of new to old is fill ${ratio(step.fill)}, hard constraints ${ratio(step.hard)} and crossings ${ratio(step.crossings)}, over ${step.pairs} pairs, with ${step.dropped} dropped.</p>${stepRoutesNote(step)}`;
+  const zeros = step.zeros.length === 0 ? "" : ` The ratios leave out the pairs with an old value of 0: ${step.zeros.map((z) => `${z.label} ${z.pairs} pairs, ${z.above} now above 0`).join("; ")}.`;
+  return `<p class="week-note"><span class="badge">Step</span> The engines changed. On the baseline arm, the median ratio of new to old is fill ${ratio(step.fill)}, hard constraints ${ratio(step.hard)} and crossings ${ratio(step.crossings)}, over ${step.pairs} pairs, with ${step.dropped} dropped.${zeros}</p>${stepRoutesNote(step)}`;
 }
 
 /** This function gives the words of one route value of a step. A value with no ratio says why, and it does not read as a pass. */

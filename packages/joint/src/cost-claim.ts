@@ -120,7 +120,9 @@ export function costBand(ratios: readonly number[]): CostBand | null {
 
 /**
  * This function gives the history of the night `date`: only nights before it, and only shards of the model `model`.
- * A stopped shard counts with the planned minutes of the units that it ran. A night with no wall in its record gives no ratio for the wall band.
+ * The ratio of a stopped shard is over the planned minutes of the units that it ran.
+ * The ratio of a round reads the minutes that each job held (`shardWallMinutes`), because the score of a night reads them too.
+ * A night with no wall in its record gives no ratio for the wall band.
  */
 export function costHistory(nights: readonly CostNight[], model: string, date: string): CostHistory {
   const prior = nights
@@ -139,7 +141,7 @@ export function costHistory(nights: readonly CostNight[], model: string, date: s
     for (const round of new Set(shards.map((s) => s.round))) {
       const inRound = shards.filter((s) => s.round === round);
       const planned = inRound.reduce((sum, s) => sum + s.planned, 0);
-      const real = inRound.reduce((sum, s) => sum + s.real, 0);
+      const real = inRound.reduce((sum, s) => sum + shardWallMinutes(s), 0);
       if (!(planned > 0)) continue;
       if (real > 0) roundRatios.push(real / planned);
       const wall = night.wall?.rounds[String(round)];

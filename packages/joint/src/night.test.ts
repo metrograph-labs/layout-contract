@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LayoutRecord } from "@mark1russell7/layout-contract";
 import { nightLine, nightVerdict } from "./night-check.ts";
-import { applyRecords, emptyState, labelLine, lostLine, lostPairs, noReferenceRecords, noteLost, planRound1, planRound2, raceLines, raceNight, RACE_NOTE_2026_11_02, statusCounts, valueMaps, applyKept, censoredLimit, censoredLines, nightOf, noteMisses, settleRows, waitingLine, waitAgeLines, WAIT_BOUND, epochEnd, epochEndLines, checkStateSpace, type SweepState } from "./night.ts";
+import { applyRecords, emptyState, labelLine, lostLine, lostPairs, noReferenceRecords, noteLost, planDesign, planRound1, planRound2, raceLines, raceNight, RACE_NOTE_2026_11_02, statusCounts, valueMaps, applyKept, censoredLimit, censoredLines, nightOf, noteMisses, settleRows, waitingLine, waitAgeLines, WAIT_BOUND, epochEnd, epochEndLines, checkStateSpace, type SweepState } from "./night.ts";
 import { configRun, JOINT_SPACE, spaceFingerprint } from "./space.ts";
 import { baselineIds, jobCost, SWEEP_FILL, takeBudget, takeFitting, type SweepInput } from "./sweep.ts";
 
@@ -54,6 +54,31 @@ describe("a night of the sweep on small inputs", () => {
     // The same date gives the same plan.
     const again = planRound1(emptyState("test", "test", INPUTS), INPUTS, OPTIONS);
     expect(Object.keys(again.configs)).toEqual(Object.keys(night.configs));
+  });
+
+  it("counts each input of a design config one time, also when the race dropped the config before", () => {
+    const options = { ...OPTIONS, n: 2 };
+    // The date seeds the design, so a second state gets the same configs.
+    const planned = emptyState("test", "test", INPUTS);
+    planDesign(planned, INPUTS, options);
+    const [id, facts] = Object.entries(planned.configs).find(([, c]) => c.status === "design")!;
+    // An earlier night measured the config on the screen, and its race dropped it.
+    const state = emptyState("test", "test", INPUTS);
+    state.configs[id] = { ...facts, status: "screened", first: "2026-10-27" };
+    state.values[id] = INPUTS.map(() => null);
+    const screen = INPUTS.filter((i) => i.seed === 1);
+    const base = baselineIds();
+    const run = (date: string) => applyRecords(state, screen.flatMap((i) => [...base, id].map((c) => record(c, i.id, 0.5))), INPUTS, date);
+    const counted = () => state.summary.filter((r) => r.config === id).reduce((sum, r) => sum + r.n, 0);
+    run("2026-10-27");
+    expect(counted()).toBe(screen.length);
+    state.configs[id].status = "dropped";
+    const baseRows = structuredClone(state.summary.filter((r) => base.includes(r.config)));
+    planDesign(state, INPUTS, options);
+    expect(counted()).toBe(0);
+    expect(state.summary.filter((r) => base.includes(r.config))).toEqual(baseRows);
+    run(options.date);
+    expect(counted()).toBe(screen.length);
   });
 
   it("keeps the time of each value, and no time for a skip or for a config that the race stops", () => {
