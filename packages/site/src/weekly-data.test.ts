@@ -64,6 +64,16 @@ describe("the stamps of the weekly run", () => {
     expect(next.pages.map((p) => p.inFlight)).toEqual([later, later]);
   });
 
+  it("removes the hold of a slow run with that run, and keeps the hold of a run that is still in flight", () => {
+    const hold = { until: "2026-12-29T00:00:00Z", stallHours: 6, reason: "The shared queue of CI is full." };
+    const held = (inFlight: typeof FLIGHT): DataStamps => ({ ...stamps, pages: stamps.pages.map((p) => ({ ...p, inFlight, hold })) });
+    // The freshness gate refuses a hold with no run in flight, so a hold that stays would stop the next deploy.
+    expect(withRun(held(FLIGHT), NEW, ENGINES).pages.map((p) => "hold" in p)).toEqual([false, false]);
+    expect(withRun(held({ ...FLIGHT, date: "2026-12-21T11:41:52Z" }), NEW, ENGINES).pages).toMatchObject([{ hold }, { hold }]);
+    // The stamps of the build keep the hold, because the gate reads the same file.
+    expect(readStamps(JSON.stringify(held(FLIGHT))).pages).toMatchObject([{ hold }, { hold }]);
+  });
+
   it("warns when the committed run is near the end of its artifacts", () => {
     const at = (days: number): Date => new Date(Date.parse(OLD.date) + days * 86_400_000);
     expect(sourceWarning(stamps, at(SOURCE_DAYS - 1))).toBeUndefined();
