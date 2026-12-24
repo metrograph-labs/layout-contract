@@ -1,6 +1,7 @@
 // The section "Joint benchmark": the headline cell of a result, the misses by router and by packer,
 // the ranked pairs, the baselines, the cells and the predictions.
 import { partsOfPair } from "@layout-contract/joint/pair-id";
+import { countOf } from "@mark1russell7/text";
 import { lastMeasured, latestFull, runKind, shownAge, type CellView, type JointData } from "./data.ts";
 import type { CountSource, CountSources } from "./kpi.ts";
 import { barChart, esc, f3, interval, pct } from "./ui.ts";
@@ -174,10 +175,9 @@ export function carryNote(d: JointData): string {
  */
 export function methodNote(d: JointData): string {
   const s = d.sameTwice;
-  const count = (n: number, one: string, more: string): string => `${n.toLocaleString("en")} ${n === 1 ? one : more}`;
   if (s === undefined) return `<p class="hint">The file of this run does not hold the counts of the check "same twice". The report of the CI run has them.</p>`;
-  const claim = `${count(s.twice + s.differ, "layout has", "layouts have")} two timed runs, and ${s.differ === 0 ? "the two runs gave the same output each time" : `${s.differ.toLocaleString("en")} of them gave a different output in the second run`}.`;
-  const once = s.oneRun === 0 ? "" : ` ${count(s.oneRun, "slow layout has", "slow layouts have")} one timed run. Such a layout makes no claim about a second run, and its time holds the first start of the engine.`;
+  const claim = `${countOf(s.twice + s.differ, "layout has", "layouts have")} two timed runs, and ${s.differ === 0 ? "the two runs gave the same output each time" : `${s.differ.toLocaleString("en")} of them gave a different output in the second run`}.`;
+  const once = s.oneRun === 0 ? "" : ` ${countOf(s.oneRun, "slow layout has", "slow layouts have")} one timed run. Such a layout makes no claim about a second run, and its time holds the first start of the engine.`;
   return `<p class="${s.differ === 0 ? "hint" : "note"}">${claim}${once}</p>`;
 }
 
