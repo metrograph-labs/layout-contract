@@ -48,7 +48,7 @@ export interface BenchRun {
 /**
  * The state of the newest release of an engine:
  *
- * - `measured`: a data file of the site has this version.
+ * - `measured`: a data file of a full run on the site has this version. The file of a short run has only some pairs, so it does not count.
  * - `run-ended`: a run on this version ended with success, and its data is not on the site yet.
  * - `running`: a run on this version has not ended.
  * - `no-pin`: the lock file has an older version, so no run can measure the release.
@@ -76,7 +76,7 @@ export interface ReleasePlan {
 export interface ReleaseFacts {
   readonly releases: readonly EngineRelease[];
   readonly pins: Readonly<Record<string, EnginePin>>;
-  readonly files: readonly Pick<JointData, "versions">[];
+  readonly files: readonly Pick<JointData, "versions" | "short">[];
   readonly runs: readonly BenchRun[];
   readonly now: Date;
 }
@@ -99,7 +99,7 @@ function timeOf(text: string, what: string): number {
 
 /** This function gives the state of the newest release of one engine. */
 function stateOf(release: EngineRelease, facts: ReleaseFacts, full: readonly BenchRun[]): ReleaseState {
-  if (facts.files.some((file) => file.versions[release.engine] === release.version)) return "measured";
+  if (facts.files.some((file) => file.short !== true && file.versions[release.engine] === release.version)) return "measured";
   const pin = facts.pins[release.engine];
   if (pin?.version !== release.version) return "no-pin";
   const since = timeOf(pin.since, `the pin of ${release.engine}`);

@@ -4,7 +4,7 @@ import { pairId, partsOfPair } from "@layout-contract/joint/pair-id";
 import { spaceSize, type StrategySpace } from "@mark1russell7/layout-contract";
 import { compareVersions, latestAt, MAX_MINORS_BEHIND, minorsBehind, parseVersion } from "@mark1russell7/site-pages";
 import type { JointCatalog, PackSkip } from "./catalog.ts";
-import { latestFull, latestJoint, runKind, shownAge, skippedPacks, type JointData, type RunKind } from "./data.ts";
+import { latestFull, latestJoint, newestFirst, runKind, shownAge, skippedPacks, type JointData, type RunKind } from "./data.ts";
 import { explorerShown, type ResponseFile } from "./response-data.ts";
 
 /** The npm scope of the engines of a joint run. */
@@ -321,11 +321,8 @@ export interface CoverageCount {
  */
 export function countOverRuns(runs: readonly JointData[], namesOf: (run: JointData) => readonly string[], fallback: string): CoverageCount {
   const newest = new Map<string, JointData>();
-  for (const run of runs) {
-    for (const name of namesOf(run)) {
-      const seen = newest.get(name);
-      if (seen === undefined || run.date > seen.date) newest.set(name, run);
-    }
+  for (const run of newestFirst(runs)) {
+    for (const name of namesOf(run)) if (!newest.has(name)) newest.set(name, run);
   }
   if (newest.size === 0) return { value: 0, at: fallback, sources: [] };
   const sources = [...newest.entries()]

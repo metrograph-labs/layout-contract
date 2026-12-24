@@ -132,6 +132,18 @@ describe("jointData", () => {
     expect(d.stress.inputs).toBe(2);
   });
 
+  it("names each bad part of a portfolio of a baseline, because the card of the baseline reads it", () => {
+    const d = jointData(report, facts);
+    const gain = { mean: 0.1, lo: 0, hi: 0.2, open: false, n: 3 };
+    const baseline = (portfolios: unknown) => ({ pair: "a+r1", misses: 1, score: 0.5, bestGain: gain, oracleGain: gain, portfolios });
+    const problems = (portfolios: unknown) => checkJoint({ ...d, headline: { ...d.headline, baselines: [baseline(portfolios)] } });
+    expect(problems([{ k: 3, misses: 1, gain }])).toEqual([]);
+    expect(problems([{ k: 3, misses: 1 }])).toEqual([expect.stringContaining("baselines[0].portfolios[0].gain is not an interval")]);
+    expect(problems([{ k: 3, gain }])).toEqual([expect.stringContaining("baselines[0].portfolios[0].misses is not a number")]);
+    expect(problems([null])).toEqual([expect.stringContaining("baselines[0].portfolios[0] is not an object")]);
+    expect(problems("x")).toEqual([expect.stringContaining("baselines[0].portfolios is not an array")]);
+  });
+
   it("keeps a prediction with no read apart from a prediction that missed", () => {
     const predictions = [{ id: "P2", held: false, detail: "x" }, { id: "P3", held: false, noRead: true, detail: "y" }];
     const d = jointData({ ...report, predictions }, facts);

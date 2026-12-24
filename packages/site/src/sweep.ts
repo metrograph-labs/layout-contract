@@ -2,13 +2,16 @@
 // The build does not read the branch, so the page reads it at runtime. A failed read shows a link to the data.
 import { LOST_METHOD_NOTE, nightDue, nightVerdict } from "@layout-contract/joint/browser";
 import { chainLine, checkSweepIndex, type CoverageWeek, coverageWeek, epochStarts, spaceCoverage, type SpaceCoverage, type CostClaimFacts, type CostFacts, dayOf, FLAT_WEEK, mainLine, parseTrend, type StepFacts, type StepMove, type StepRouteFacts, type SweepIndex, type TrendRecord, WEEK_DAYS, type WeekView, weekView } from "./coverage.ts";
-import { esc, pct } from "./ui.ts";
+import { esc, f3, pct } from "./ui.ts";
 
 const REPO = "https://github.com/metrograph-labs/layout-contract";
 /** The raw files of the branch `sweep-data`. This host sends `Access-Control-Allow-Origin: *`. */
 export const SWEEP_RAW = "https://raw.githubusercontent.com/metrograph-labs/layout-contract/sweep-data";
 /** The time limit of each read, in milliseconds. */
 const READ_LIMIT_MS = 15_000;
+
+/** This function gives the options of one read, with its own time limit. A page makes them again for each read, so a slow read does not take the time of the next read. */
+export const readInit = (): { readonly signal?: AbortSignal } => (typeof AbortSignal.timeout === "function" ? { signal: AbortSignal.timeout(READ_LIMIT_MS) } : {});
 
 /** The state of the section. */
 export type SweepState =
@@ -36,12 +39,11 @@ export const runUrl = (run: string): string => `${REPO}/actions/runs/${encodeURI
 
 /**
  * This function reads `index.json` and the trend file of the latest epoch. It gives the state `ready` or `failed`.
- * When the epoch has no trend file yet (HTTP 404), the state is `ready` with no records.
+ * When the epoch has no trend file yet (HTTP 404), the state is `ready` with no records of it. The week view then reads the epochs before it.
  */
 export async function loadSweep(get: Fetch): Promise<SweepState> {
-  const init = typeof AbortSignal.timeout === "function" ? { signal: AbortSignal.timeout(READ_LIMIT_MS) } : {};
   try {
-    const res = await get(`${SWEEP_RAW}/index.json`, init);
+    const res = await get(`${SWEEP_RAW}/index.json`, readInit());
     if (!res.ok) return { kind: "failed", message: `index.json gave HTTP ${res.status}` };
     let value: unknown;
     try {
@@ -51,17 +53,16 @@ export async function loadSweep(get: Fetch): Promise<SweepState> {
     }
     const index = checkSweepIndex(value);
     if (Array.isArray(index)) return { kind: "failed", message: index.join("; ") };
-    const trend = await get(`${SWEEP_RAW}/epochs/${segment(index.latest)}/surrogate-trend.jsonl`, init);
-    if (trend.status === 404) return { kind: "ready", index, line: [], bad: 0, week: { kind: "none" } };
-    if (!trend.ok) return { kind: "failed", message: `surrogate-trend.jsonl gave HTTP ${trend.status}` };
-    const file = parseTrend(await trend.text());
+    const trend = await get(`${SWEEP_RAW}/epochs/${segment(index.latest)}/surrogate-trend.jsonl`, readInit());
+    if (!trend.ok && trend.status !== 404) return { kind: "failed", message: `surrogate-trend.jsonl gave HTTP ${trend.status}` };
+    const file = trend.ok ? parseTrend(await trend.text()) : { records: [], bad: 0 };
     const line = mainLine(file.records.filter((r) => r.epoch === index.latest));
     const from = index.entry.step?.from;
     // A failed read of the epoch before the step is no failure of the section. The chain of the week view ends there, because a gap in the middle gives a wrong change.
-    const prior = await priorLine(get, from, init).catch(() => undefined);
+    const prior = await priorLine(get, from).catch(() => undefined);
     const inChain = from !== undefined && from === index.chain[1];
     const chain = inChain && prior === undefined ? index.chain.slice(0, 1) : index.chain;
-    const chained = await weekLine(get, chain, [line, ...(inChain && prior !== undefined ? [prior] : [])], init);
+    const chained = await weekLine(get, chain, [line, ...(inChain && prior !== undefined ? [prior] : [])]);
     return { kind: "ready", index, line, prior: prior ?? [], weekLine: chained, bad: file.bad, week: weekView(chained) };
   } catch (error) {
     return { kind: "failed", message: error instanceof Error ? error.message : String(error) };
@@ -72,7 +73,7 @@ export async function loadSweep(get: Fetch): Promise<SweepState> {
  * This function gives the line of the week view. It starts with the lines that it has, newest epoch first.
  * It reads the next epoch of the chain until the line covers `WEEK_DAYS` days or the chain ends. A failed read of an older epoch ends the chain there, so the view is only shorter.
  */
-async function weekLine(get: Fetch, chain: readonly string[], have: readonly (readonly TrendRecord[])[], init: Parameters<Fetch>[1]): Promise<TrendRecord[]> {
+async function weekLine(get: Fetch, chain: readonly string[], have: readonly (readonly TrendRecord[])[]): Promise<TrendRecord[]> {
   const lines = [...have];
   for (const epoch of chain.slice(lines.length)) {
     const line = chainLine(lines);
@@ -80,7 +81,7 @@ async function weekLine(get: Fetch, chain: readonly string[], have: readonly (re
     const last = line.at(-1);
     if (first !== undefined && last !== undefined && dayOf(last.night) - dayOf(first.night) >= WEEK_DAYS) break;
     try {
-      lines.push(await priorLine(get, epoch, init));
+      lines.push(await priorLine(get, epoch));
     } catch {
       break;
     }
@@ -88,15 +89,16 @@ async function weekLine(get: Fetch, chain: readonly string[], have: readonly (re
   return chainLine(lines);
 }
 
-/** This function reads the line of an older epoch. An HTTP error gives no records. A read that the network cuts rejects, and each caller decides what the page shows then. */
-async function priorLine(get: Fetch, epoch: string | undefined, init: Parameters<Fetch>[1]): Promise<readonly TrendRecord[]> {
+/** This function reads the line of an older epoch. An epoch with no trend file (HTTP 404) gives no records. Each other HTTP error and a read that the network cuts reject, and each caller decides what the page shows then. */
+async function priorLine(get: Fetch, epoch: string | undefined): Promise<readonly TrendRecord[]> {
   if (epoch === undefined) return [];
-  const res = await get(`${SWEEP_RAW}/epochs/${segment(epoch)}/surrogate-trend.jsonl`, init);
-  return res.ok ? mainLine(parseTrend(await res.text()).records.filter((r) => r.epoch === epoch)) : [];
+  const res = await get(`${SWEEP_RAW}/epochs/${segment(epoch)}/surrogate-trend.jsonl`, readInit());
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`surrogate-trend.jsonl gave HTTP ${res.status}`);
+  return mainLine(parseTrend(await res.text()).records.filter((r) => r.epoch === epoch));
 }
 
 // The numbers and the dates of the section.
-const f3 = (v: number): string => v.toFixed(3);
 const signed = (v: number): string => `${v >= 0 ? "+" : ""}${v.toFixed(3)}`;
 /** This function gives the words for a count of engine steps, for example `2 engine steps`. */
 const stepWords = (steps: number): string => `${steps} engine ${steps === 1 ? "step" : "steps"}`;
@@ -406,7 +408,7 @@ export function nightNote(index: SweepIndex, now: Date): string {
 /** This function gives the line on the step between two epochs. The step is a measure of the engines, not a part of the skill line. */
 export function stepNote(step: StepFacts | null): string {
   if (step === null) return "";
-  const ratio = (v: number): string => `×${v.toFixed(3)}`;
+  const ratio = (v: number | null): string => (v === null ? "no ratio" : `×${v.toFixed(3)}`);
   if (step.pairs === 0) return `<p class="week-note flat"><span class="badge warn">Step</span> The engines changed, and no pair passed the rule: ${step.dropped} pairs dropped.</p>`;
   const zeros = step.zeros.length === 0 ? "" : ` The ratios leave out the pairs with an old value of 0: ${step.zeros.map((z) => `${z.label} ${z.pairs} pairs, ${z.above} now above 0`).join("; ")}.`;
   return `<p class="week-note"><span class="badge">Step</span> The engines changed. On the baseline arm, the median ratio of new to old is fill ${ratio(step.fill)}, hard constraints ${ratio(step.hard)} and crossings ${ratio(step.crossings)}, over ${step.pairs} pairs, with ${step.dropped} dropped.${zeros}</p>${stepRoutesNote(step)}`;
@@ -465,7 +467,7 @@ export function sweepHtml(state: SweepState, width: number = START_WIDTH, now: D
   const source = `<a href="${trendFileUrl(index.latest)}"><code>surrogate-trend.jsonl</code></a>`;
   const night = `${nightNote(index, now)}${stepNote(index.entry.step)}${costNote(index.entry.cost)}`;
   if (latest === undefined)
-    return `<p class="dataline"><span class="badge">L52</span> Data of ${source} · epoch <code>${esc(index.latest)}</code></p>${night}${weekNote(week)}${bads}`;
+    return `<p class="dataline"><span class="badge">L52</span> Data of ${source} · epoch <code>${esc(index.latest)}</code></p>${night}${weekNote({ kind: "none" })}${week.kind === "none" ? "" : `<p class="hint">The next note is of the epochs before it.</p>${weekNote(week)}`}${bads}`;
   return `
     <p class="dataline"><span class="badge">L52</span> Data of ${source}, night ${esc(latest.night)} · <a href="${runUrl(latest.run)}">CI run ${esc(latest.run)}</a> · epoch <code>${esc(index.latest)}</code> · ${line.length} trend ${line.length === 1 ? "record" : "records"} in ${index.entry.nights} ${index.entry.nights === 1 ? "night" : "nights"}</p>
     ${night}

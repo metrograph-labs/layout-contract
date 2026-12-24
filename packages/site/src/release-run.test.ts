@@ -37,6 +37,12 @@ describe("releasePlan", () => {
     expect(releasePlan(facts({ files: [{ versions: { highways: "0.9.0", packing: "0.5.0" } }] }))).toMatchObject({ start: false, reason: "No release waits for a run." });
   });
 
+  it("does not take the file of a short run as the measure of a release", () => {
+    const short = { versions: { highways: "0.9.0", packing: "0.5.0" }, short: true };
+    expect(stateOf({ files: [...facts().files, short] })?.state).toBe("due");
+    expect(stateOf({ files: [...facts().files, { ...short, short: false }] })?.state).toBe("measured");
+  });
+
   it("starts no run for a release that the lock file does not have", () => {
     const pins = { ...facts().pins, packing: { version: "0.4.0", since: ago(600) } };
     expect(releasePlan(facts({ pins })).start).toBe(false);

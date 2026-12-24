@@ -59,12 +59,20 @@ describe("the read of the map", () => {
     const now = await loadEfficacy(fake({ [at("e2")]: JSON.stringify(MAP) }), ["e2", "e1"]);
     expect(now).toEqual({ kind: "ready", latest: "e2", map: MAP });
     expect(efficacyHtml(now)).not.toContain("Older engines");
+    // The map can be two epochs back, so the page names its epoch.
+    expect(efficacyHtml(await loadEfficacy(fake({ [at("e2")]: JSON.stringify(MAP) }), ["e4", "e3", "e2"]))).toContain("This map is of the older epoch <code>e2</code>.");
     const older = await loadEfficacy(fake({ [at("e2")]: JSON.stringify(MAP) }), ["e3", "e2"]);
     expect(efficacyHtml(older)).toContain("The newest epoch <code>e3</code> has no map yet.");
   });
 
   it("says that there is no map yet when each of the newest epochs gives 404", async () => {
-    const state = await loadEfficacy(fake({ [at("e1")]: JSON.stringify(MAP) }), ["e5", "e4", "e3", "e1"]);
+    const signals: unknown[] = [];
+    const state = await loadEfficacy(async (url, init) => {
+      signals.push(init?.signal);
+      return fake({ [at("e1")]: JSON.stringify(MAP) })(url, init);
+    }, ["e5", "e4", "e3", "e1"]);
+    // Each read has its own time limit, so a slow read does not take the time of the next read.
+    expect(new Set(signals).size).toBe(signals.length);
     expect(state).toEqual({ kind: "none", latest: "e5" });
     expect(efficacyHtml(state)).toContain("No map yet");
   });

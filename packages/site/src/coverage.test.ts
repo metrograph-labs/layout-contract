@@ -141,6 +141,8 @@ describe("the index of sweep-data", () => {
   it("gives the problems of a bad index", () => {
     expect(checkSweepIndex({ ...INDEX, schema: "x" })).toEqual(["schema is not sweep-index/1"]);
     expect(checkSweepIndex({ ...INDEX, latest: "other" })).toEqual(["epochs has no entry for other"]);
+    // The line of the last night does arithmetic with this date, so a text with no date is a problem of the index.
+    for (const last of ["Nov 3", "2026-13-40", ""]) expect(checkSweepIndex({ ...INDEX, epochs: { [EPOCH]: { ...INDEX.epochs[EPOCH]!, last } } })).toEqual([`the entry of ${EPOCH} has no corpus, nights, last or configs`]);
   });
 });
 
@@ -192,6 +194,19 @@ describe("the section", () => {
     expect(sweepHtml(state)).toContain("no trend record yet");
   });
 
+  it("gives each read its own time limit", async () => {
+    const step = { from: "old", pairs: 1, dropped: {}, metrics: {} };
+    const index = { ...INDEX, epochs: { ...INDEX.epochs, [EPOCH]: { ...INDEX.epochs[EPOCH]!, step }, old: INDEX.epochs[EPOCH]! } };
+    const signals: unknown[] = [];
+    await loadSweep(async (url, init) => {
+      signals.push(init?.signal);
+      return fake({ [`${SWEEP_RAW}/index.json`]: JSON.stringify(index), [trendPath]: `${FIRST}\n` })(url, init);
+    });
+    expect(signals).toHaveLength(3);
+    expect(signals.every((s) => s instanceof AbortSignal)).toBe(true);
+    expect(new Set(signals).size).toBe(3);
+  });
+
   it("shows the loading state", () => {
     expect(sweepHtml({ kind: "loading" })).toContain("Loading");
   });
@@ -238,6 +253,16 @@ describe("the step between two epochs", () => {
     expect(stepNote(facts)).toContain("fill ×1.002, hard constraints ×1.000 and crossings ×0.980, over 909 pairs, with 3 dropped");
     expect(stepNote({ ...facts, pairs: 0 })).toContain("no pair passed the rule");
     expect(stepNote(null)).toBe("");
+  });
+
+  it("gives no ratio for a metric whose pairs all have an old value of 0", () => {
+    // The sweep stores the median 0 over 0 pairs. That is not a fall to 0.
+    const metrics = { ...step.metrics, hard: { n: 0, median: 0, q10: 0, q90: 0 } };
+    const entry = { corpus: "joint-v2", nights: 1, last: "2026-11-05", configs: 9, step: { ...step, metrics } };
+    const read = checkSweepIndex({ schema: "sweep-index/1", latest: EPOCH, epochs: { [EPOCH]: entry } });
+    if (Array.isArray(read)) throw new Error("the index did not read");
+    expect(read.entry.step).toMatchObject({ fill: 1.002, hard: null, crossings: 0.98 });
+    expect(stepNote(read.entry.step)).toContain("fill ×1.002, hard constraints no ratio and crossings ×0.980");
   });
 
   it("states the pairs that rose from zero, because the ratio does not have them", () => {
@@ -482,6 +507,17 @@ describe("the week view across epochs (L52)", () => {
     expect(lost).toMatchObject({ kind: "ready", week: { kind: "young", steps: 1 } });
   });
 
+  it("keeps the week view of the older epochs while the newest epoch has no trend file", async () => {
+    const path = (e: string): string => `${SWEEP_RAW}/epochs/${e}/surrogate-trend.jsonl`;
+    const lineOf = (...records: TrendRecord[]): string => records.map((r) => JSON.stringify(r)).join("\n");
+    const state = await loadSweep(fake({ [`${SWEEP_RAW}/index.json`]: JSON.stringify(chained), [path(B)]: lineOf(at(B, "2026-11-05", 0.078)), [path(A)]: lineOf(at(A, "2026-10-28", 0.109)) }));
+    expect(state).toMatchObject({ kind: "ready", line: [], week: { kind: "falling", steps: 1 } });
+    const html = sweepHtml(state);
+    expect(html).toContain("no trend record yet");
+    expect(html).toContain("The next note is of the epochs before it.");
+    expect(html).toContain("Falling");
+  });
+
   it("shows the latest epoch when the read of the epoch before the step fails", async () => {
     const path = (e: string): string => `${SWEEP_RAW}/epochs/${e}/surrogate-trend.jsonl`;
     const files = {
@@ -490,7 +526,8 @@ describe("the week view across epochs (L52)", () => {
       [path(A)]: `${JSON.stringify(at(A, "2026-11-03", 0.109))}\n`,
     };
     const cut: Fetch = async () => ({ ok: true, status: 200, text: async () => Promise.reject(new Error("the body was cut")) });
-    for (const bad of [async () => Promise.reject(new Error("offline")), cut] satisfies Fetch[]) {
+    const refused: Fetch = async () => ({ ok: false, status: 503, text: async () => "" });
+    for (const bad of [async () => Promise.reject(new Error("offline")), cut, refused] satisfies Fetch[]) {
       const reads: string[] = [];
       const state = await loadSweep(async (url, init) => {
         reads.push(url);
