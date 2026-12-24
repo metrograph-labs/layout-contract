@@ -133,15 +133,15 @@ describe("the commands of the sweep script", () => {
     const at = (name: string): string => join(dir, "carry", name);
     // The budget reads the measured speed of this computer. On a slow computer, the baseline arm takes all of a small budget, and no pair of the audit fits. So this night has many shards.
     const wide = ["--max-shards", "200", "--target-minutes", "30", "--max-configs", "4", "--budget-minutes", "12000", "--lanes", "3"];
-    start("sweep.mjs", ["plan", "--data", data, "--out", at("night"), "--date", "2026-01-03", ...wide]);
+    start("sweep.ts", ["plan", "--data", data, "--out", at("night"), "--date", "2026-01-03", ...wide]);
     const planned = JSON.parse(readFileSync(at("night/state.json"), "utf8")) as { epoch: string; carry: { from: string; open: { audit: unknown[] } } };
     expect(planned.epoch).toBe(index.latest);
     expect(planned.carry.from).toBe(old);
     expect(planned.carry.open.audit.length).toBeGreaterThan(0);
     expect((JSON.parse(readFileSync(at("night/carry-state.json"), "utf8")) as { epoch: string; summary: unknown[] }).epoch).toBe(old);
     trim("carry/night");
-    start("sweep.mjs", ["run", "--plan", at("night"), "--shard", "0", "--out", at("records1"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
-    start("sweep.mjs", ["race", "--night", at("night"), "--records", at("records1"), "--out", at("night2"), ...LIMITS]);
+    start("sweep.ts", ["run", "--plan", at("night"), "--shard", "0", "--out", at("records1"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
+    start("sweep.ts", ["race", "--night", at("night"), "--records", at("records1"), "--out", at("night2"), ...LIMITS]);
     const raced = JSON.parse(readFileSync(at("night2/state.json"), "utf8")) as { carry: unknown; nights: { carry: { from: string; status: string; baseline: { pairs: number; moved: number }; audit: { moved: number } } }[] };
     expect(raced.nights[0]!.carry).toMatchObject({ from: old, status: "no read", baseline: { pairs: 9, moved: 0 }, audit: { moved: 0 } });
     expect(raced.carry).not.toHaveProperty("open");

@@ -26,7 +26,8 @@
 //   gate --probes <dir> --expected <file> [--limit-mb <n>]                 examines the probes of the jobs of <file> and writes <dir>/gate.md (L81)
 //   engine-change                                                           prints each version of this process that is not the version of the limits, or an empty line (L81)
 //   refit --probes <dir> --run <id> --url <url> --head <sha> --out <dir>   writes <dir>/refit.json and <dir>/refit.md: the refit of the limits from the probes (L81)
-//   refit-pr --run <id> [--trailer <text>] [--body-end <text>]             opens the draft pull request of the refit of the artifact memory-refit of a run (L81)
+//   refit-pr --run <id> [--causes <file>] [--trailer <text>] [--body-end <text>]   opens the draft pull request of the refit of the artifact memory-refit of a run (L81)
+//                                                                            <file> has the cause of each rise past the noise. Without it, a rise stops the command, and the command writes a file to fill in
 //                                                                            with lane pairs, also <dir>/report-without-lanes.json and .md
 //
 // The corpus is `joint-v2` by default. The slice `pr` is the small slice of the pull request: seed 1 of the specs with count 10 and of the fixed cases.
@@ -103,6 +104,10 @@ import {
   refitMarkdown,
   refitOfData,
   refitRefusal,
+  causeProblems,
+  causeTemplate,
+  LIMIT_DATA,
+  parseCauses,
   memoryGate,
   manifestJson,
   PACK_ENTRIES,
@@ -269,7 +274,7 @@ const [command, ...rest] = process.argv.slice(2);
 /** The options of the commands of this script. A name outside the table, a name with no value and a number that is not a number stop the script. */
 const OPTIONS: CliOptions = {
   ...Object.fromEntries(
-    ["allow-missing", "allow-partial", "audit", "baseline", "body-end", "child", "commit", "compare", "confirm", "corpus", "cover", "engines", "exclude-pack", "expected", "from", "from-commit", "groups", "head", "inputs", "iterate", "jobs", "lanes", "limit-repeats", "load-base", "limits", "logs", "modes", "one-run", "oracle-without", "out", "pair-budget", "pairs", "prior", "probes", "records", "response", "run", "seed", "slice", "subset", "times", "to", "trailer", "url"].map((name) => [name, {}]),
+    ["allow-missing", "allow-partial", "audit", "baseline", "body-end", "causes", "child", "commit", "compare", "confirm", "corpus", "cover", "engines", "exclude-pack", "expected", "from", "from-commit", "groups", "head", "inputs", "iterate", "jobs", "lanes", "limit-repeats", "load-base", "limits", "logs", "modes", "one-run", "oracle-without", "out", "pair-budget", "pairs", "prior", "probes", "records", "response", "run", "seed", "slice", "subset", "times", "to", "trailer", "url"].map((name) => [name, {}]),
   ),
   shards: { type: "integer", min: 1 },
   "cover-size": { type: "integer", min: 1 },
@@ -949,7 +954,7 @@ if (command === "check") {
   writeFileSync(join(out, "refit.md"), refitMarkdown(refit, run));
   console.log(refit.data === undefined ? `refit: refused. ${refit.refused.join(" ")}` : "refit: valid.");
 } else if (command === "refit-pr") {
-  refitPullRequest(Number(args["run"]), args["trailer"], args["body-end"]);
+  refitPullRequest(Number(args["run"]), args["trailer"], args["body-end"], args["causes"]);
 } else if (command === "gate") {
   // Each folder under --probes with an input.txt is the probe of one input: input.txt, mode.txt, status.txt, probe.jsonl and summary.jsonl. A job of one family has a folder for each seed.
   const dir = args["probes"] ?? "probes";
@@ -1142,9 +1147,10 @@ function run(file: string, argv: readonly string[], options: Pick<SpawnSyncOptio
 /**
  * This function opens the draft pull request of the refit of the run `id` (`docs/JOINT-BENCH.md`, "The refit of the limits").
  * It reads the artifact memory-refit of the run, and refuses a refused refit and a commit that is not an ancestor of `origin/main`.
+ * It also refuses a refit with a rise past the noise that has no cause in the file `causesFile`, and writes a file of causes to fill in.
  * It prints the change of each input before the push. The branch starts at `origin/main` in a worktree of its own, and only `data/memory-limits.json` changes.
  */
-function refitPullRequest(id: number, trailer: string | undefined, bodyEnd: string | undefined): void {
+function refitPullRequest(id: number, trailer: string | undefined, bodyEnd: string | undefined, causesFile: string | undefined): void {
   if (!(Number.isInteger(id) && id > 0)) throw new RangeError("The command refit-pr needs --run <id>.");
   const work = mkdtempSync(join(tmpdir(), "memory-refit-"));
   run("gh", ["run", "download", String(id), "--name", "memory-refit", "--dir", join(work, "artifact")]);
@@ -1157,9 +1163,17 @@ function refitPullRequest(id: number, trailer: string | undefined, bodyEnd: stri
   if (refusal !== undefined) throw new RangeError(refusal);
   if (refit.data == null) throw new RangeError(`The refit of the run ${id} has no data.`);
   // The body comes from the code of this checkout, so a refit of an older run also gets the noise bands and the verdicts of each measure.
-  const body = refitMarkdown(refitOfData(refit.data), refit);
+  const fresh = refitOfData(refit.data);
+  const causes = causesFile === undefined ? [] : parseCauses(readFileSync(causesFile, "utf8"));
+  const body = refitMarkdown(fresh, refit, LIMIT_DATA, causes);
   // The change of each input, before the push.
   console.log(body);
+  const problems = causeProblems(fresh, causes);
+  if (problems.length > 0) {
+    const template = join(work, "causes.json");
+    writeFileSync(template, JSON.stringify(causeTemplate(fresh), null, 2) + "\n");
+    throw new RangeError(`The refit of the run ${id} needs a cause for each rise past the noise. ${problems.join(" ")} Fill in ${template}, then use --causes <file>.`);
+  }
   const branch = `memory-refit-${id}`;
   const tree = join(work, "tree");
   run("git", ["worktree", "add", "-q", "-b", branch, tree, "origin/main"]);

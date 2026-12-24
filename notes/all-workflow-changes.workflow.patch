@@ -985,3 +985,37 @@ index b1e427c..e2b885a 100644
            done
        - name: Compare the runs with the stamps
          working-directory: packages/site
+diff --git a/package.json b/package.json
+index a83df08..1f224e8 100644
+--- a/package.json
++++ b/package.json
+@@ -46,13 +46,6 @@
+           "packages/site/src/check-probe.ts"
+         ],
+         "reason": "This file is the probe of the site check, not a page. It reads the address to check the page, and it writes the address to check that the page follows it."
+-      },
+-      "typed-scripts": {
+-        "ignore": [
+-          "packages/joint/scripts/bench.mjs",
+-          "packages/joint/scripts/sweep.mjs"
+-        ],
+-        "reason": "Each file is one import of its TypeScript script, because the workflows name these paths. notes/all-workflow-changes.workflow.patch moves the workflows, and then the two files go."
+       }
+     }
+   }
+diff --git a/packages/joint/scripts/bench.mjs b/packages/joint/scripts/bench.mjs
+deleted file mode 100644
+index 4181550..0000000
+--- a/packages/joint/scripts/bench.mjs
++++ /dev/null
+@@ -1,2 +0,0 @@
+-// This file starts `bench.ts`, because the workflows name this path.
+-import "./bench.ts";
+diff --git a/packages/joint/scripts/sweep.mjs b/packages/joint/scripts/sweep.mjs
+deleted file mode 100644
+index 2933fea..0000000
+--- a/packages/joint/scripts/sweep.mjs
++++ /dev/null
+@@ -1,2 +0,0 @@
+-// This file starts `sweep.ts`, because the workflows name this path.
+-import "./sweep.ts";

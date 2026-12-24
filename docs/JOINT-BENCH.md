@@ -2190,11 +2190,20 @@ The table of the body gives these columns for the live heap and the allocation o
 
 Each rise past the noise needs a named cause before the merge. The cause is a change of a version, with the commit of that engine if its history shows it. A rise with no cause is a finding for the owner of its engine, and it does not become a new limit. A fall stays in the refit as a ratchet.
 
+The command `refit-pr` holds this rule. When a measure rises and the causes are not complete, the command stops before the push. It writes a file `causes.json` with one entry for each rise:
+
+```json
+[{ "input": "joint-v2/…/s1", "measure": "live heap", "engine": "highways", "why": "The commit abc1234 keeps the index of each lane." }]
+```
+
+Fill in `why`, and start the command again with `--causes <file>`. The field `engine` is `node`, `highways` or `packing`, and its version changed between the two sets. The body then gives the cause at each rise.
+
 The command `refit-pr` refuses these refits:
 
 - A refit with fewer than 5 probes of an input, a probe without `engines.json`, or probes on more than one set of versions.
 - A refit of a commit that is not an ancestor of `origin/main`.
 - A refit of a commit before a change of `data/memory-limits.json` on `origin/main`.
+- A refit with a rise past the noise that has no cause, or whose cause names an engine with no change of version (`causeProblems`).
 
 The command prints the change of each input before it pushes. A pull request of the workflow token starts no checks, so a person or a session runs this command. Its push starts the checks of the pull request.
 
