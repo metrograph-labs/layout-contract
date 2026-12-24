@@ -1,7 +1,8 @@
 // The tests of the counts of the compare page.
 import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { coverEntries, PACK_ENTRIES } from "@layout-contract/joint/browser";
+import { coverEntries, OPEN_ROUTERS, PACK_ENTRIES, ROUTERS } from "@layout-contract/joint/browser";
+import { OPT_IN_STRATEGIES } from "@mark1russell7/highways";
 import { describe, expect, it } from "vitest";
 import { PACK_NEEDS } from "./catalog.ts";
 import { compareCountsHtml } from "./compare-counts.ts";
@@ -99,6 +100,34 @@ describe("coverageFaults", () => {
     expect(shapeExceptions(packSkips(landed))).toEqual({});
     expect(coverageFaults(read(landed), shapeExceptions(packSkips(landed)))).toEqual([]);
     if (newest.versions["packing"] === versions.packing) for (const name of Object.keys(PACK_NEEDS)) expect(read(landed).engines[0]!.excluded.map((x) => x.name)).not.toContain(name);
+  });
+});
+
+describe("the opt-in routers of highways", () => {
+  // `highways` keeps these routers out of `STRATEGIES`, so a list that reads only `STRATEGIES` loses them without a word.
+  const optIn = Object.values(OPT_IN_STRATEGIES).map((s) => s.name);
+  const dir = new URL("../data/joint/", import.meta.url);
+  const files = readdirSync(dir).filter((n) => n.endsWith(".json")).map((n) => JSON.parse(readFileSync(new URL(n, dir), "utf8")) as JointData);
+  const used = coverageRun(files)!.versions["highways"]!;
+  /** This function gives the opt-in routers with no row in the runs, by the gate of the coverage. */
+  const without = (list: readonly JointData[]): string[] => {
+    const names = { packing: [], highways: optIn };
+    const read = compareCounts(list, countSources(list, { about: { packing: {}, highways: {} } }, [], optIn), { names, versions: { packing: "", highways: used } })!;
+    return coverageFaults(read, {}).filter((fault) => fault.includes(" of highways "));
+  };
+
+  it("are in the registry of the site and in the cover of the joint bench", () => {
+    expect(optIn.length).toBeGreaterThan(10);
+    expect(optIn.filter((name) => !keyedRouterNames().includes(name))).toEqual([]);
+    expect(optIn.filter((name) => !ROUTERS.includes(name) && !OPEN_ROUTERS.includes(name))).toEqual([]);
+  });
+
+  it("each have a row in the stored runs, and a lost row is a fault", () => {
+    expect(without(files)).toEqual([]);
+    for (const name of optIn) {
+      const cut = files.map((f) => ({ ...f, stress: { ...f.stress, byRouter: f.stress.byRouter.filter((r) => r.id !== name) } }));
+      expect(without(cut), name).toEqual([`${name} of highways ${used} has no result, and no exception names it`]);
+    }
   });
 });
 
