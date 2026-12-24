@@ -7,6 +7,7 @@ import { CHOICES_KEY, parseChoices, weightsOf } from "./choices.ts";
 import { initBuild, initTheme } from "./chrome.ts";
 import { catalog } from "./joint-catalog.ts";
 import { DEFAULT_SPACING, registryOf } from "./objectives.ts";
+import { readStored } from "./stored.ts";
 import "./style.css";
 import { byId, esc } from "./ui.ts";
 import { ANSWER_CHOICES, answerNew, answerObjectiveOf, answerParams, type AnswerState, featureChoices, featureText, leaderCard, MAX_WEIGHT, MIX, MIX_PARTS, newAnswerHtml, readAnswerState, regionTable, skillText } from "./your-objective.ts";
@@ -35,7 +36,7 @@ async function load(): Promise<VectorFile> {
 /** This function connects the controls to the answers. */
 function start(file: VectorFile, fit: VectorFit): void {
   const registry = registryOf(catalog.measures);
-  const learned = weightsOf(parseChoices(localStorage.getItem(CHOICES_KEY)), registry);
+  const learned = weightsOf(parseChoices(readStored(CHOICES_KEY)), registry);
   const values = featureChoices(file);
   let state: AnswerState = readAnswerState(new URLSearchParams(), values);
   let only = false;

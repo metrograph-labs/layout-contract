@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { type CellView, type JointData, type RankRow, skippedPacks } from "./data.ts";
-import type { BenchRun } from "./release-run.ts";
+import { ANALYSIS_TITLE, type BenchRun, CONFIRM_TITLE } from "./release-run.ts";
 import { newerShapeRun, SHAPE_CORPUS, SHAPE_TITLE, SHAPE_TRIES, type ShapeFacts, shapeLine, shapePairs, shapePlan, shapeRunFault, type TitledRun } from "./shape-run.ts";
 
 const HOUR = 3_600_000;
@@ -123,5 +123,8 @@ describe("the title of a shape run", () => {
     const text = workflow.includes("run-name:") ? workflow : read("notes/all-workflow-changes.workflow.patch");
     const format = /run-name: .*format\('([^']+)', inputs\.corpus\)/.exec(text)?.[1];
     expect(format?.replace("{0}", SHAPE_CORPUS)).toBe(SHAPE_TITLE);
+    const name = /run-name: .*/.exec(text)?.[0];
+    expect(name).toContain(`inputs.records-run && format('${ANALYSIS_TITLE} of the run {0}', inputs.records-run)`);
+    expect(name).toContain(`inputs.confirm && '${CONFIRM_TITLE}'`);
   });
 });

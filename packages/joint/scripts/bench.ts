@@ -145,7 +145,9 @@ import {
   isPairFile,
   isShardEndFile,
   jointResponseFile,
+  readJsonLines,
   shardEndCheck,
+  type ShardEndCheck,
   shardEndFile,
   runShard,
   benchStamp,
@@ -440,12 +442,31 @@ function readFiles(dir: string): NamedText[] {
   return readdirSync(dir, { recursive: true }).map(String).sort().filter((name) => statSync(join(dir, name)).isFile()).map((name) => ({ name, text: readFileSync(join(dir, name), "utf8") }));
 }
 
-/** This function reads the records of a folder. The files can be in folders: `gh run download` writes each artifact into a folder of its name. */
+/**
+ * This function reads the records of a folder. The files can be in folders: `gh run download` writes each artifact into a folder of its name.
+ * It leaves out a last line that a stop cut, and it says so. The pair of that line then has no record.
+ */
 function readRecords(dir: string): LayoutRecord[] {
   const records: LayoutRecord[] = [];
-  for (const name of readdirSync(dir, { recursive: true }).map(String).filter((n) => n.endsWith(".jsonl")).sort())
-    for (const line of readFileSync(join(dir, name), "utf8").split("\n")) if (line.trim() !== "") records.push(JSON.parse(line) as LayoutRecord);
+  for (const name of readdirSync(dir, { recursive: true }).map(String).filter((n) => n.endsWith(".jsonl")).sort()) {
+    const read = readJsonLines<LayoutRecord>(readFileSync(join(dir, name), "utf8"));
+    for (const row of read.rows) records.push(row);
+    if (read.cut) console.log(`::warning::The last line of ${name} is cut, so its pair has no record.`);
+  }
   return records;
+}
+
+/** This function examines the end files of the shards of a folder. It gives `undefined` for a run with no end files. */
+function readShardEnds(dir: string): ShardEndCheck | undefined {
+  const names = readdirSync(dir, { recursive: true }).map(String).filter(isShardEndFile).sort();
+  return shardEndCheck(names.map((name) => readFileSync(join(dir, name), "utf8")));
+}
+
+/** This function fails the command when a shard has missing pairs. The report is complete at that time, so the workflow can show it. */
+function failOpenShards(ends: ShardEndCheck | undefined): void {
+  if (ends === undefined || ends.open.length === 0 || args["allow-partial"] === "on") return;
+  console.error(`${ends.open.length} of ${ends.shards} shards have missing pairs: ${ends.open.map((s) => `${s.shard} (${s.reason})`).join(", ")}. Resume the run, or permit a partial analysis with --allow-partial on.`);
+  process.exitCode = 1;
 }
 
 /** This function gives the rows of the slice `pr` of rows: seed 1 of the specs with count 10 and of the fixed cases. */
@@ -952,6 +973,7 @@ if (command === "check") {
   console.log(`The confirmation: ${report.confirmed ? "confirmed" : "not confirmed"}, the chosen pair ${report.chosen}.`);
   // Each no-read is a warning annotation, so it shows on the check and not only in this log.
   for (const text of confirmNoReads(report, cpuModels(confirmRecords))) console.log(`::warning::${text}`);
+  failOpenShards(readShardEnds(dir));
 } else if (command === "analyze") {
   const dir = args["records"] ?? "bench-out";
   const out = args["out"] ?? dir;
@@ -995,8 +1017,7 @@ if (command === "check") {
   if (args["jobs"] !== undefined && !Array.isArray(jobs)) throw new RangeError(`${args["jobs"]} has no list "jobs". Write it with gh run view <id> --json jobs.`);
   const rankTop = Number(args["rank-top"] ?? RANK_TOP);
   if (!(Number.isInteger(rankTop) && rankTop >= 0)) throw new RangeError(`The option --rank-top is an integer of 0 or more, not ${args["rank-top"]}.`);
-  const endFiles = readdirSync(dir, { recursive: true }).map(String).filter(isShardEndFile).sort();
-  const shardEnds = shardEndCheck(endFiles.map((name) => readFileSync(join(dir, name), "utf8")));
+  const shardEnds = readShardEnds(dir);
   const measured = new Set(slice.map(({ entry }) => entry.id));
   const crossings = crossingsReport(records.filter((r) => measured.has(r.input)), slice.map(({ entry }) => ({ id: entry.id, cell: entry.cell })));
   const options: AnalysisOptions = {
@@ -1071,11 +1092,7 @@ if (command === "check") {
     console.error(`The record count check fails: ${n.recorded} of ${n.manifest} inputs have measured records, ${n.missing.length - n.allowed.length} missing inputs are not allowed, ${n.holes.length} pairs have no record, ${n.unknown.length} inputs are outside the manifest.`);
     process.exitCode = 1;
   }
-  const open = shardEnds?.open ?? [];
-  if (shardEnds !== undefined && open.length > 0 && args["allow-partial"] !== "on") {
-    console.error(`${open.length} of ${shardEnds.shards} shards have missing pairs: ${open.map((s) => `${s.shard} (${s.reason})`).join(", ")}. Resume the run, or permit a partial analysis with --allow-partial on.`);
-    process.exitCode = 1;
-  }
+  failOpenShards(shardEnds);
   // The check "same twice": the two runs of each pack and each route give the same hash.
   if (report.sameTwice.differ > 0) {
     console.error(sameTwiceLine(report.sameTwice));

@@ -139,7 +139,36 @@ export function formHtml(space: StrategySpace, stage: string, state: FormState, 
   return `${head}<fieldset class="member"><legend>The strategy that <code>${esc(option.id)}</code> wraps (${why})</legend>${formHtml(space, stage, inner, facts, `${prefix}m.`, true)}</fieldset>`;
 }
 
-/** This function parses the value of one control. An enum value is JSON. A number box gives a number. */
+/** The limits of a slider. The value `step` is absent for a param that takes each number between its limits. */
+export interface SliderRange {
+  readonly min: number;
+  readonly max: number;
+  readonly step?: number;
+  readonly log: boolean;
+}
+
+/**
+ * This function gives the number for a position of a slider. A log slider has the log of the number as its position.
+ * The number stays between the limits. It is on the grid of the step, or it has 3 digits when the param has no step.
+ */
+export function sliderNumber(position: number, { min, max, step, log }: SliderRange): number {
+  const v = Math.min(max, Math.max(min, log ? Math.exp(position) : position));
+  if (step === undefined) return Math.min(max, Math.max(min, Number(v.toPrecision(3))));
+  const steps = Math.min(Math.floor((max - min) / step + 1e-9), Math.round((v - min) / step));
+  return Number((min + steps * step).toFixed(6));
+}
+
+/** This function gives the position of a slider for the text of its number box. It gives `undefined` for a text with no position. */
+export function sliderPosition(text: string, log: boolean): number | undefined {
+  const v = boxNumber(text);
+  const position = log ? Math.log(v) : v;
+  return Number.isFinite(position) ? position : undefined;
+}
+
+/** This function gives the number of a number box. An empty box gives `NaN`, because `Number("")` is 0 and a person did not type 0. */
+const boxNumber = (text: string): number => (text.trim() === "" ? Number.NaN : Number(text));
+
+/** This function parses the value of one control. An enum value is JSON. A number box gives a number, and an empty box gives `NaN`. */
 export function parseValue(kind: string, raw: string, checked: boolean): ParamValue {
   if (kind === "bool") return checked;
   if (kind === "enum") {
@@ -150,5 +179,5 @@ export function parseValue(kind: string, raw: string, checked: boolean): ParamVa
       return raw;
     }
   }
-  return Number(raw);
+  return boxNumber(raw);
 }

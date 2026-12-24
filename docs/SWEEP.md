@@ -478,7 +478,7 @@ The first-order table cannot show the share of an interaction. A design night gi
 - `saltelliDesign` takes `2n` configs of the space. The matrix `A` is the first half, and `B` is the second half. `AB_i` is the row of `A` with the choice of stage `i` from `B`.
 - `totalOrder` gives the first index of Saltelli (2010) and the total index of Jansen (1999) for each stage. A bootstrap over the rows gives the intervals.
 - A total index above the first index shows an interaction of that stage. Night 1 showed such an interaction of the lanes with the router.
-- A design can have a config that the race dropped or halved before. That config starts again, with no values and no rows in the summary.
+- A design can have a config that the race dropped or halved before. That config starts again, with no values, no censored rows and no rows in the summary.
 - The state keeps each design in `designs`. The race keeps the values of the configs of a design, so the rows stay full.
 - `node scripts/sensitivity.ts --state <state.json> --total [<date>]` gives the table of the design of that date, or of the last design.
 
@@ -706,7 +706,7 @@ The maps read the headline inputs. The stress inputs stay apart, as in the verdi
 The config with the best mean in a region is always a little lucky, because the same inputs choose it and measure it. So the rule corrects for the choice of the config, and also for the count of the regions:
 
 1. The config of a region is the config with the best mean on its specs. The two references are the best single config of all inputs and the incumbent.
-2. `bestOfMany` (`src/best-of-many.ts`) gives the p. Each draw flips the sign of all differences of a spec together, and it reads the largest standardized mean over all configs. Thus the p is also correct for a config that the same specs choose.
+2. `bestOfMany` (`src/best-of-many.ts`) gives the p. Each draw flips the sign of all differences of a spec together, and it reads the largest standardized mean over all configs. The p is the share of the draws where this value is at or above the standardized mean of the config of the region. Thus the p is also correct for a config that the same specs choose.
 3. `holm` corrects the p over the whole family of the read regions and the 2 references.
 4. The bootstrap over the specs gives the interval at the level `1 - 0.05 / m`, for the `m` tests of the family. Its width comes from the largest standardized distance over all configs. Thus the interval holds for each config at the same time.
 5. The specs also go into 5 folds. For each fold, the other 4 folds choose a config again. This gives the held-out gain, which is what a selector gets on new inputs.
@@ -846,6 +846,7 @@ The rules of the claim:
 - Each miss states its side, high or low, for each night. A miss on one side is a bias that a change can repair.
 - The wall of a round is the first start to the last end of its jobs. The wall of a night is the sum of its rounds, so it does not count the jobs between two rounds. If the read of the jobs fails, the wall reads "not read" and has no score.
 - A night with no wall in its record gives no ratio for the wall band.
+- A shard that left no file has no real minutes. The job minutes of such a night read "not read" and have no score.
 - The planned value of round 2 comes after the race. So the night claim is known in full only after the plan of round 2.
 - The night record keeps the facts of its budget (`budget`): the gate minutes, the gates that it read, a failed read and the fallback. The page shows a thin budget with a warning.
 

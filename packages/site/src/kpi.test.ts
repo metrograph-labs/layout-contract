@@ -319,6 +319,9 @@ describe("coverageRuns and countOverRuns", () => {
       ["rows", "2026-11-03"],
       ["shelf", "2026-11-05"],
     ]);
+    // Two runs of one date: the larger run id is the newer run, in each order of the files, as `latestJoint` has it.
+    const [a, b] = [{ ...run("2026-11-05", 1, now, ["shelf"]), run: "9" }, { ...run("2026-11-05", 1, now, ["shelf"]), run: "10" }];
+    for (const order of [[a, b], [b, a]]) expect(countOverRuns(order, names, "x").sources.map((s) => s.run)).toEqual(["10"]);
     expect(countOverRuns([], names, "2026-11-07T00:00:00Z")).toEqual({ value: 0, at: "2026-11-07T00:00:00Z", sources: [] });
   });
 });

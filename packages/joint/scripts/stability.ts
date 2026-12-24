@@ -22,6 +22,7 @@ const state = JSON.parse(readFileSync(stateFile, "utf8")) as SweepState;
 if (state.epoch !== epochName(state.corpus)) throw new Error(`The state is of the epoch ${state.epoch}, and the engines of this package make the epoch ${epochName(state.corpus)}.`);
 const mapFile = option("configs");
 const map = mapFile === undefined ? undefined : (JSON.parse(readFileSync(mapFile, "utf8")) as EfficacyMap);
+if (map !== undefined && map.epoch !== state.epoch) throw new Error(`The map ${mapFile} is of the epoch ${map.epoch}, and the state is of the epoch ${state.epoch}. The two are of one epoch.`);
 const front = map?.fronts.find((f) => f.kind === "all")?.points.map((p) => p.config) ?? [];
 const ids = map === undefined ? Object.keys(state.values).filter((id) => state.values[id]!.some((v) => v !== null)).sort() : [...new Set([...map.profiles.map((p) => p.config), ...front])];
 const configs = ids.map((id) => state.configs[id]!.config);

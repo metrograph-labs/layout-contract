@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type BenchRun, CURRENT_DAYS, readBenchRuns, releaseLines, type ReleaseFacts, releasePlan, SHORT_TITLE } from "./release-run.ts";
+import { ANALYSIS_TITLE, type BenchRun, CONFIRM_TITLE, CURRENT_DAYS, readBenchRuns, releaseLines, type ReleaseFacts, releasePlan, SHORT_TITLE } from "./release-run.ts";
 
 const HOUR = 3_600_000;
 const NOW = new Date("2026-03-10T06:00:00Z");
@@ -35,6 +35,12 @@ describe("releasePlan", () => {
 
   it("starts no run when the site has data of each newest release", () => {
     expect(releasePlan(facts({ files: [{ versions: { highways: "0.9.0", packing: "0.5.0" } }] }))).toMatchObject({ start: false, reason: "No release waits for a run." });
+  });
+
+  it("does not take the file of a short run as the measure of a release", () => {
+    const short = { versions: { highways: "0.9.0", packing: "0.5.0" }, short: true };
+    expect(stateOf({ files: [...facts().files, short] })?.state).toBe("due");
+    expect(stateOf({ files: [...facts().files, { ...short, short: false }] })?.state).toBe("measured");
   });
 
   it("starts no run for a release that the lock file does not have", () => {
@@ -84,6 +90,15 @@ describe("releasePlan", () => {
     const short = { event: "workflow_dispatch", title: `${SHORT_TITLE} on joint-v3` };
     expect(stateOf({ runs: [bench("7", 5, short)] })?.state).toBe("due");
     expect(stateOf({ runs: [bench("7", 5, { ...short, title: "Joint bench" })] })?.state).toBe("run-ended");
+  });
+
+  it("does not take an analysis or a confirmation as the run of a release", () => {
+    // Before this rule, an analysis of old records hid a release that no run had measured.
+    for (const title of [ANALYSIS_TITLE, CONFIRM_TITLE]) {
+      const part = { event: "workflow_dispatch", title: `${title} of the run 12` };
+      expect(stateOf({ runs: [bench("8", 5, part)] })?.state).toBe("due");
+      expect(releasePlan(facts({ runs: [bench("8", 5, part)] })).start).toBe(true);
+    }
   });
 
   it("marks a release late only after the days of the rule", () => {

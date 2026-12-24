@@ -127,6 +127,17 @@ describe("costClaimScore", () => {
     expect(high.wall!.side).toBe("high");
   });
 
+  it("does not score the job minutes of a night with a shard that left no file", () => {
+    const night = { date: "d", history, cost, shards: [shard(1, 100, 150)], wall: { rounds: { "1": 50, "2": 25 } }, round1: { shards: 1 }, round2: { shards: 1 } };
+    const s = costClaimScore(night);
+    // The plan has 200 minutes and the one file has 150 of them, so a sum of the files reads as a night under its plan.
+    expect(s).toMatchObject({ jobMinutes: null, jobMinutesStatus: "not read", wallStatus: "scored" });
+    const whole = costClaimScore({ ...night, shards: [shard(1, 100, 150), shard(2, 100, 150)] });
+    expect(whole).toMatchObject({ jobMinutes: { real: 300, side: "hit" }, jobMinutesStatus: "scored" });
+    // With no history, the missing history is the reason.
+    expect(costClaimScore({ ...night, history: null }).jobMinutesStatus).toBe("no history");
+  });
+
   it("counts the shards by side, and a stopped shard is a high miss", () => {
     const s = costClaimScore({ date: "d", history, cost, shards: [shard(1, 10, 15), shard(1, 10, 5), shard(1, 10, 50), shard(1, 10, 11, { stopped: true, plannedDone: 2 })] });
     expect(s.shards).toMatchObject({ shards: 4, hits: 1, low: 1, high: 2, stopped: 1, width: 2, overCap: false });

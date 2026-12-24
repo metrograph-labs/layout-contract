@@ -54,6 +54,20 @@ export interface ShardFile {
   readonly elapsedMinutes?: number;
 }
 
+/**
+ * This function names each shard of a plan that did not run each of its units: a stopped shard, and a shard with no file.
+ * A job that ended with no upload has no file, so only the count of the shards of the plan shows it.
+ */
+export function openShardLines(shards: number, files: readonly ShardFile[]): string[] {
+  const byShard = new Map(files.map((file) => [file.shard, file]));
+  return Array.from({ length: shards }, (_, shard) => {
+    const file = byShard.get(shard);
+    if (file === undefined) return [`The shard ${shard} has no shard file, so its job gave no result.`];
+    if (file.stopped !== true) return [];
+    return [`The shard ${shard} stopped after ${file.done ?? 0} of ${file.units ?? "an unknown count of"} units${file.censored === undefined ? "" : ` (${file.censored.reason})`}.`];
+  }).flat();
+}
+
 /** The facts of one stop. The times are in milliseconds from the epoch. */
 export interface ShardStop {
   readonly startedAt: number;
@@ -64,6 +78,21 @@ export interface ShardStop {
 /** This function gives a text up to its last line end. A stop can cut the last line of a file. */
 export function wholeLines(text: string): string {
   return text.slice(0, text.lastIndexOf("\n") + 1);
+}
+
+/**
+ * This function reads the lines of a JSONL text of a runner. `cut` is true when the last line has no line end and is no JSON text, so the stop of a runner cut it.
+ * That line is left out, and its pair reads as a pair with no record. A bad line at another place is no cut, so it is an error.
+ */
+export function readJsonLines<T>(text: string): { readonly rows: T[]; readonly cut: boolean } {
+  const lines = (part: string): T[] => part.split("\n").filter((line) => line.trim() !== "").map((line) => JSON.parse(line) as T);
+  const whole = wholeLines(text);
+  const rows = lines(whole);
+  try {
+    return { rows: [...rows, ...lines(text.slice(whole.length))], cut: false };
+  } catch {
+    return { rows, cut: true };
+  }
 }
 
 /** This function gives the keys of the records of a text, as `<strategy>|<input>`. */

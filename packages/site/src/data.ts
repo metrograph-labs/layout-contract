@@ -2,6 +2,7 @@
 // The Vite config and the tests use the checks. Thus a bad data file stops the build.
 
 import { partsOfPair, type PairIdParts } from "@layout-contract/joint/pair-id";
+import { isRecord } from "@mark1russell7/optional/read";
 import { checkCompaction } from "./compaction.ts";
 import { checkExactReference } from "./exact-reference.ts";
 
@@ -182,7 +183,6 @@ export interface SpaceFile {
 type Problems = string[];
 type Obj = Record<string, unknown>;
 
-const isObj = (v: unknown): v is Obj => v !== null && typeof v === "object" && !Array.isArray(v);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** This function adds a problem when the field `key` of `o` is not of the kind `kind`. */
@@ -190,7 +190,7 @@ function need(out: Problems, o: Obj, key: string, kind: "string" | "number" | "b
   const v = o[key];
   const ok =
     kind === "array" ? Array.isArray(v)
-    : kind === "object" ? isObj(v)
+    : kind === "object" ? isRecord(v)
     : kind === "date" ? typeof v === "string" && DATE.test(v)
     : kind === "number" ? typeof v === "number" && Number.isFinite(v)
     : typeof v === kind;
@@ -198,7 +198,7 @@ function need(out: Problems, o: Obj, key: string, kind: "string" | "number" | "b
 }
 
 function checkInterval(out: Problems, v: unknown, at: string): void {
-  if (!isObj(v)) {
+  if (!isRecord(v)) {
     out.push(`${at} is not an interval`);
     return;
   }
@@ -207,20 +207,20 @@ function checkInterval(out: Problems, v: unknown, at: string): void {
 }
 
 function checkCell(out: Problems, v: unknown, at: string): void {
-  if (!isObj(v)) {
+  if (!isRecord(v)) {
     out.push(`${at} is not a cell`);
     return;
   }
   need(out, v, "rule", "string", at);
   need(out, v, "cap", "number", at);
-  if (!isObj(v["best"])) out.push(`${at}.best is not an object`);
+  if (!isRecord(v["best"])) out.push(`${at}.best is not an object`);
   else {
     need(out, v["best"], "pair", "string", `${at}.best`);
     need(out, v["best"], "misses", "number", `${at}.best`);
     need(out, v["best"], "score", "number", `${at}.best`);
   }
   const oracle = v["oracle"];
-  if (!isObj(oracle)) out.push(`${at}.oracle is not an object`);
+  if (!isRecord(oracle)) out.push(`${at}.oracle is not an object`);
   else {
     need(out, oracle, "score", "number", `${at}.oracle`);
     need(out, oracle, "wins", "number", `${at}.oracle`);
@@ -229,7 +229,7 @@ function checkCell(out: Problems, v: unknown, at: string): void {
   const portfolios = v["portfolios"];
   if (!Array.isArray(portfolios)) out.push(`${at}.portfolios is not an array`);
   else portfolios.forEach((p: unknown, i) => {
-    if (!isObj(p)) return void out.push(`${at}.portfolios[${i}] is not an object`);
+    if (!isRecord(p)) return void out.push(`${at}.portfolios[${i}] is not an object`);
     need(out, p, "k", "number", `${at}.portfolios[${i}]`);
     checkInterval(out, p["share"], `${at}.portfolios[${i}].share`);
   });
@@ -238,7 +238,7 @@ function checkCell(out: Problems, v: unknown, at: string): void {
 function checkParts(out: Problems, v: unknown, at: string): void {
   if (!Array.isArray(v) || v.length === 0) return void out.push(`${at} is not a list with rows`);
   v.forEach((p: unknown, i) => {
-    if (!isObj(p)) return void out.push(`${at}[${i}] is not an object`);
+    if (!isRecord(p)) return void out.push(`${at}[${i}] is not an object`);
     need(out, p, "id", "string", `${at}[${i}]`);
     need(out, p, "pair", "string", `${at}[${i}]`);
     need(out, p, "misses", "number", `${at}[${i}]`);
@@ -252,9 +252,9 @@ function checkParts(out: Problems, v: unknown, at: string): void {
  */
 function checkPartRows(out: Problems, ranking: unknown, rows: unknown, side: keyof PairIdParts, at: string): void {
   if (!Array.isArray(ranking) || !Array.isArray(rows)) return;
-  const members = ranking.flatMap((r: unknown) => (isObj(r) && Array.isArray(r["members"]) ? r["members"].map(String) : []));
+  const members = ranking.flatMap((r: unknown) => (isRecord(r) && Array.isArray(r["members"]) ? r["members"].map(String) : []));
   const want = new Set(members.map((pair) => partsOfPair(pair)[side]));
-  const have = new Set(rows.flatMap((r: unknown) => (isObj(r) ? [String(r["id"])] : [])));
+  const have = new Set(rows.flatMap((r: unknown) => (isRecord(r) ? [String(r["id"])] : [])));
   const lost = [...want].filter((id) => !have.has(id));
   const extra = [...have].filter((id) => !want.has(id));
   if (lost.length > 0) out.push(`${at} has no row of ${lost.join(", ")}`);
@@ -262,14 +262,14 @@ function checkPartRows(out: Problems, ranking: unknown, rows: unknown, side: key
 }
 
 function checkView(out: Problems, v: unknown, at: string): void {
-  if (!isObj(v)) return void out.push(`${at} is not an object`);
+  if (!isRecord(v)) return void out.push(`${at} is not an object`);
   need(out, v, "inputs", "number", at);
   checkCell(out, v["cell"], `${at}.cell`);
   const ranking = v["ranking"];
   if (!Array.isArray(ranking) || ranking.length === 0) out.push(`${at}.ranking is not a list with rows`);
   else ranking.forEach((r: unknown, i) => {
     const a = `${at}.ranking[${i}]`;
-    if (!isObj(r)) return void out.push(`${a} is not an object`);
+    if (!isRecord(r)) return void out.push(`${a} is not an object`);
     need(out, r, "rank", "number", a);
     need(out, r, "group", "string", a);
     need(out, r, "members", "array", a);
@@ -284,19 +284,27 @@ function checkView(out: Problems, v: unknown, at: string): void {
   if (!Array.isArray(baselines)) out.push(`${at}.baselines is not an array`);
   else baselines.forEach((b: unknown, i) => {
     const a = `${at}.baselines[${i}]`;
-    if (!isObj(b)) return void out.push(`${a} is not an object`);
+    if (!isRecord(b)) return void out.push(`${a} is not an object`);
     need(out, b, "pair", "string", a);
     need(out, b, "misses", "number", a);
     need(out, b, "score", "number", a);
     checkInterval(out, b["bestGain"], `${a}.bestGain`);
     checkInterval(out, b["oracleGain"], `${a}.oracleGain`);
-    need(out, b, "portfolios", "array", a);
+    const portfolios = b["portfolios"];
+    if (!Array.isArray(portfolios)) return void out.push(`${a}.portfolios is not an array`);
+    portfolios.forEach((p: unknown, j) => {
+      const at = `${a}.portfolios[${j}]`;
+      if (!isRecord(p)) return void out.push(`${at} is not an object`);
+      need(out, p, "k", "number", at);
+      need(out, p, "misses", "number", at);
+      checkInterval(out, p["gain"], `${at}.gain`);
+    });
   });
   const compare = v["compare"];
   if (!Array.isArray(compare)) out.push(`${at}.compare is not an array`);
   else compare.forEach((c: unknown, i) => {
     const a = `${at}.compare[${i}]`;
-    if (!isObj(c)) return void out.push(`${a} is not an object`);
+    if (!isRecord(c)) return void out.push(`${a} is not an object`);
     for (const k of ["a", "b"]) need(out, c, k, "string", a);
     for (const k of ["missesA", "missesB", "scoreA", "scoreB", "onlyA", "onlyB"]) need(out, c, k, "number", a);
     checkInterval(out, c["gain"], `${a}.gain`);
@@ -307,7 +315,7 @@ function checkView(out: Problems, v: unknown, at: string): void {
 const COMMIT = /^[0-9a-f]{7,40}$/;
 
 function checkCarry(out: Problems, c: unknown, date: unknown): void {
-  if (!isObj(c)) return void out.push("joint.carry is not an object");
+  if (!isRecord(c)) return void out.push("joint.carry is not an object");
   need(out, c, "run", "string", "joint.carry");
   need(out, c, "date", "date", "joint.carry");
   need(out, c, "kept", "number", "joint.carry");
@@ -316,7 +324,7 @@ function checkCarry(out: Problems, c: unknown, date: unknown): void {
   if (typeof c["date"] === "string" && typeof date === "string" && c["date"] > date) out.push("joint.carry.date is after the date of the run");
   const code = c["code"];
   if (code === undefined) return;
-  if (!isObj(code)) return void out.push("joint.carry.code is not an object");
+  if (!isRecord(code)) return void out.push("joint.carry.code is not an object");
   for (const k of ["from", "to"]) {
     need(out, code, k, "string", "joint.carry.code");
     if (typeof code[k] === "string" && !COMMIT.test(code[k])) out.push(`joint.carry.code.${k} is not a commit`);
@@ -331,7 +339,7 @@ function checkCarry(out: Problems, c: unknown, date: unknown): void {
 /** This function gives the problems of a joint benchmark file. An empty list tells that the file is good. */
 export function checkJoint(v: unknown): Problems {
   const out: Problems = [];
-  if (!isObj(v)) return ["the file is not an object"];
+  if (!isRecord(v)) return ["the file is not an object"];
   if (v["schema"] !== JOINT_SCHEMA) out.push(`the schema is not ${JOINT_SCHEMA}`);
   need(out, v, "run", "string", "joint");
   need(out, v, "date", "date", "joint");
@@ -352,7 +360,7 @@ export function checkJoint(v: unknown): Problems {
   const predictions = v["predictions"];
   if (!Array.isArray(predictions)) out.push("joint.predictions is not an array");
   else predictions.forEach((p: unknown, i) => {
-    if (!isObj(p)) return void out.push(`joint.predictions[${i}] is not an object`);
+    if (!isRecord(p)) return void out.push(`joint.predictions[${i}] is not an object`);
     need(out, p, "id", "string", `joint.predictions[${i}]`);
     need(out, p, "held", "boolean", `joint.predictions[${i}]`);
     need(out, p, "detail", "string", `joint.predictions[${i}]`);
@@ -366,13 +374,13 @@ const TYPED_VERSION = /\b\d+\.\d+\.\d+\b/;
 /** This function gives the problems of the news file. The items go from the newest date to the oldest. */
 export function checkNews(v: unknown): Problems {
   const out: Problems = [];
-  if (!isObj(v)) return ["the file is not an object"];
+  if (!isRecord(v)) return ["the file is not an object"];
   if (v["schema"] !== NEWS_SCHEMA) out.push(`the schema is not ${NEWS_SCHEMA}`);
   const items = v["items"];
   if (!Array.isArray(items) || items.length === 0) return [...out, "news.items is not a list with items"];
   items.forEach((n: unknown, i) => {
     const a = `news.items[${i}]`;
-    if (!isObj(n)) return void out.push(`${a} is not an object`);
+    if (!isRecord(n)) return void out.push(`${a} is not an object`);
     need(out, n, "date", "date", a);
     need(out, n, "item", "string", a);
     need(out, n, "title", "string", a);
@@ -382,7 +390,7 @@ export function checkNews(v: unknown): Problems {
     for (const field of ["title", "summary"]) if (TYPED_VERSION.test(String(n[field]))) out.push(`${a}.${field} has a typed version: the release page has the versions`);
     const prs = n["prs"];
     if (!Array.isArray(prs) || !prs.every((p) => Number.isInteger(p) && (p as number) > 0)) out.push(`${a}.prs is not a list of PR numbers`);
-    const prev = i > 0 && isObj(items[i - 1]) ? (items[i - 1] as Obj)["date"] : undefined;
+    const prev = i > 0 && isRecord(items[i - 1]) ? (items[i - 1] as Obj)["date"] : undefined;
     if (typeof prev === "string" && typeof n["date"] === "string" && n["date"] > prev) out.push(`${a} is newer than the item before it`);
   });
   return out;
@@ -391,13 +399,13 @@ export function checkNews(v: unknown): Problems {
 /** This function gives the problems of the frame of a strategy-space file. `checkSpace` of `layout-contract` examines the space itself. */
 export function checkSpaceFile(v: unknown): Problems {
   const out: Problems = [];
-  if (!isObj(v)) return ["the file is not an object"];
+  if (!isRecord(v)) return ["the file is not an object"];
   if (v["schema"] !== SPACE_FILE_SCHEMA) out.push(`the schema is not ${SPACE_FILE_SCHEMA}`);
   need(out, v, "source", "string", "space file");
   need(out, v, "date", "date", "space file");
   if (v["example"] !== undefined) need(out, v, "example", "boolean", "space file");
   const space = v["space"];
-  if (!isObj(space)) out.push("space file.space is not an object");
+  if (!isRecord(space)) out.push("space file.space is not an object");
   else {
     if (space["schema"] !== "strategy-space/1") out.push("space file.space.schema is not strategy-space/1");
     need(out, space, "engine", "string", "space file.space");
@@ -420,20 +428,25 @@ export function checkDataFile(path: string, text: string): Problems {
   const name = path.split("/").pop() ?? path;
   if (path.startsWith("joint/")) {
     const out = checkJoint(value);
-    if (isObj(value) && `${String(value["run"])}.json` !== name) out.push(`the file name is not <run>.json for the run ${String(value["run"])}`);
+    if (isRecord(value) && `${String(value["run"])}.json` !== name) out.push(`the file name is not <run>.json for the run ${String(value["run"])}`);
     return out;
   }
   if (path.startsWith("spaces/") || path.startsWith("examples/")) return checkSpaceFile(value);
   if (path === "news.json") return checkNews(value);
   if (path === "joint-exact.json") return checkExactReference(value);
   if (path === "joint-compact.json") return checkCompaction(value);
-  if (path === "stamps.json") return isObj(value) && value["schema"] === "data-stamp/1" ? [] : ["the file does not have the schema data-stamp/1"];
+  if (path === "stamps.json") return isRecord(value) && value["schema"] === "data-stamp/1" ? [] : ["the file does not have the schema data-stamp/1"];
   return [`the path ${path} is not a known data file`];
 }
 
-/** This function gives the latest joint result: the newest date, and then the largest run id. A cover run comes first as each other run does. Its floors do not compare with older runs, so the page tells this. */
+/** This function gives the runs in the order of their age: the newest date first, and then the largest run id. */
+export function newestFirst(files: readonly JointData[]): JointData[] {
+  return [...files].sort((a, b) => (a.date === b.date ? b.run.localeCompare(a.run, "en", { numeric: true }) : b.date.localeCompare(a.date)));
+}
+
+/** This function gives the latest joint result, which is the first run of `newestFirst`. A cover run comes first as each other run does. Its floors do not compare with older runs, so the page tells this. */
 export function latestJoint(files: readonly JointData[]): JointData | undefined {
-  return [...files].sort((a, b) => (a.date === b.date ? b.run.localeCompare(a.run, "en", { numeric: true }) : b.date.localeCompare(a.date)))[0];
+  return newestFirst(files)[0];
 }
 
 /** This function gives the newest run that is not a short run, or the newest run when each run is short. It is the headline of the page (L132). */

@@ -140,7 +140,7 @@ A code bridge is a bridge only. The next carry measures each record with `carrie
 
 A pull request that changes the measure code ends the plain carry of each earlier run with the code of the base. The workflow `carry-sources.yml` names each such run before the merge:
 
-1. It reads the list of each manual start of `joint-bench.yml` in the last 30 days.
+1. It reads the list of each manual run and each weekly run of `joint-bench.yml` of the last 30 days. A later weekly run carries the records of such a run.
 2. It compares the text of the measure files at the commit of each run with the text at the base (`carrySourceCheck` of `src/carry-sources.ts`).
 3. For each run with the code of the base, it gives the line "This pull request ends the plain carry of run <run>".
 4. It fails until a line `Carry-Source: <run>` names each such run. The line goes in the body or in a commit message of the pull request.

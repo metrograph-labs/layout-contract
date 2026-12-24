@@ -62,6 +62,18 @@ describe("the push of a night in the workflows", () => {
       expect(text, name).toContain("BASE: ${{ steps.next.outputs.base }}");
     }
   });
+
+  it("does not read a failed read of the branch as a branch that does not exist", () => {
+    for (const [name, reads] of [["sweep.yml", 3], ["sweep-summarize.yml", 2]] as const) {
+      const workflow = read(`.github/workflows/${name}`);
+      const patch = read("notes/all-workflow-changes.workflow.patch").split("diff --git ").find((part) => part.startsWith(`a/.github/workflows/${name} `)) ?? "";
+      // The lines of the file after the patch: each added line of the patch, or the file when a person applied it.
+      const text = workflow.includes("ls-remote") ? workflow : patch.split("\n").filter((line) => !line.startsWith("-")).join("\n");
+      expect(text, name).not.toContain("if git fetch");
+      expect(text.match(/git ls-remote --exit-code origin refs\/heads\/sweep-data/g), name).toHaveLength(reads);
+      expect(text.match(/The read of the branch sweep-data failed with the code \$code/g), name).toHaveLength(reads);
+    }
+  });
 });
 
 describe("readNights", () => {

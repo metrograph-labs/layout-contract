@@ -50,11 +50,32 @@ export const SWEEP_FILL = 0.9;
 /** The least part of the screen inputs that a config needs before the race decides on it. */
 export const SCREEN_SHARE = 0.8;
 
-/** The seed of a night: the date `YYYY-MM-DD` as the number `YYYYMMDD`. Thus each night has a new sample, and a rerun of a night has the same sample. */
+/**
+ * This function gives the largest count of the screen inputs that a config can miss in a race, for a screen of `count` inputs.
+ * The product `5 * (1 - 0.8)` is a little below 1 in floating point, so the function counts the needed inputs and rounds the error away.
+ */
+export function screenAbsentLimit(count: number): number {
+  return count - Math.ceil(count * SCREEN_SHARE - 1e-9);
+}
+
+/** The seed of a night: the date `YYYY-MM-DD` as the number `YYYYMMDD`. Thus each night has a new sample, and a rerun of a night has the same sample. A day that no calendar has is an error. */
 export function nightSeed(date: string): number {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (m === null) throw new RangeError(`The date of a night has the form YYYY-MM-DD, not "${date}".`);
+  const day = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== date) throw new RangeError(`The calendar has no day ${date}.`);
   return Number(`${m[1]}${m[2]}${m[3]}`);
+}
+
+/**
+ * This function gives the date of a plan: the date that the caller names, or `today`.
+ * A date after `today` is an error. The check of each night counts from the last date, so a night of next month hides each late night before it.
+ */
+export function planDate(named: string | undefined, today: string): string {
+  const date = named === undefined || named === "" ? today : named;
+  nightSeed(date);
+  if (date > today) throw new RangeError(`The date ${date} is after today, ${today}.`);
+  return date;
 }
 
 /** The facts of one input of the corpus that the sweep uses. */

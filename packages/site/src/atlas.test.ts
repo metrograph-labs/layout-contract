@@ -49,6 +49,8 @@ describe("the read of the atlas", () => {
     const now = await loadAtlas(fake({ [at("e2")]: JSON.stringify(ATLAS) }), ["e2", "e1"]);
     expect(now).toEqual({ kind: "ready", latest: "e2", atlas: ATLAS });
     expect(atlasHtml(now)).not.toContain("Older engines");
+    // The atlas can be two epochs back, so the page names its epoch.
+    expect(atlasHtml(await loadAtlas(fake({ [at("e2")]: JSON.stringify(ATLAS) }), ["e4", "e3", "e2"]))).toContain("This atlas is of the older epoch <code>e2</code>.");
     expect(atlasHtml(await loadAtlas(fake({ [at("e2")]: JSON.stringify(ATLAS) }), ["e3", "e2"]))).toContain("The newest epoch <code>e3</code> has no atlas yet.");
     expect(atlasHtml(await loadAtlas(fake({}), ["e3", "e2"]))).toContain("No atlas yet");
   });

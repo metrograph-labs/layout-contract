@@ -8,7 +8,7 @@ import jointText from "../content/joint.md?raw";
 import leadText from "../content/lead.md?raw";
 import spaceText from "../content/space.md?raw";
 import sweepText from "../content/sweep.md?raw";
-import { initBuild, initTheme } from "./chrome.ts";
+import { initBuild, initTheme, markSection } from "./chrome.ts";
 import { checkJoint, checkNews, checkSpaceFile, type JointData, type NewsData, type SpaceFile } from "./data.ts";
 import { renderAtlas } from "./atlas.ts";
 import { checkCompaction, compactionHtml, type CompactionData } from "./compaction.ts";
@@ -74,7 +74,7 @@ const observer = new IntersectionObserver(
   (entries) => {
     for (const e of entries) {
       if (!e.isIntersecting) continue;
-      for (const a of links) a.toggleAttribute("aria-current", a.hash === `#${e.target.id}`);
+      markSection(links, e.target.id);
     }
   },
   { rootMargin: "-40% 0px -55% 0px" },

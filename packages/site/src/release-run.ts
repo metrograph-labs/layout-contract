@@ -15,6 +15,15 @@ export const RUN_GAP_HOURS = 24;
 /** The start of the title of a run of some pairs. The field `run-name` of `joint-bench.yml` writes it, so the list of the runs shows the kind of a run. */
 export const SHORT_TITLE = "Joint bench, short run";
 
+/** The title of a run that analyzes the records of an earlier run again. It measures nothing. */
+export const ANALYSIS_TITLE = "Joint bench, analysis";
+
+/** The title of a run of the confirmation. It has 6 pairs on fresh seeds, so it gives no data for the site. */
+export const CONFIRM_TITLE = "Joint bench, confirmation";
+
+/** The start of the title of each manual run that is not a full run. */
+const PART_TITLES: readonly string[] = [SHORT_TITLE, ANALYSIS_TITLE, CONFIRM_TITLE];
+
 const MS_PER_HOUR = 3_600_000;
 
 /** The newest stable release of an engine on npm. */
@@ -48,7 +57,7 @@ export interface BenchRun {
 /**
  * The state of the newest release of an engine:
  *
- * - `measured`: a data file of the site has this version.
+ * - `measured`: a data file of a full run on the site has this version. The file of a short run has only some pairs, so it does not count.
  * - `run-ended`: a run on this version ended with success, and its data is not on the site yet.
  * - `running`: a run on this version has not ended.
  * - `no-pin`: the lock file has an older version, so no run can measure the release.
@@ -76,17 +85,17 @@ export interface ReleasePlan {
 export interface ReleaseFacts {
   readonly releases: readonly EngineRelease[];
   readonly pins: Readonly<Record<string, EnginePin>>;
-  readonly files: readonly Pick<JointData, "versions">[];
+  readonly files: readonly Pick<JointData, "versions" | "short">[];
   readonly runs: readonly BenchRun[];
   readonly now: Date;
 }
 
 /**
  * This function tells if a run is a run of the full corpus. A pull request runs only a slice, and it takes no place of a day.
- * A run of some pairs is not a full run either, so it cannot stand for the run of a release.
+ * A run of some pairs, an analysis and a confirmation are not full runs either. None of them can stand for the run of a release.
  */
-export function isFull(run: BenchRun): boolean {
-  if (run.title.startsWith(SHORT_TITLE)) return false;
+export function isFull(run: Pick<BenchRun, "event" | "title">): boolean {
+  if (PART_TITLES.some((title) => run.title.startsWith(title))) return false;
   return run.event === "schedule" || run.event === "workflow_dispatch";
 }
 
@@ -99,7 +108,7 @@ function timeOf(text: string, what: string): number {
 
 /** This function gives the state of the newest release of one engine. */
 function stateOf(release: EngineRelease, facts: ReleaseFacts, full: readonly BenchRun[]): ReleaseState {
-  if (facts.files.some((file) => file.versions[release.engine] === release.version)) return "measured";
+  if (facts.files.some((file) => file.short !== true && file.versions[release.engine] === release.version)) return "measured";
   const pin = facts.pins[release.engine];
   if (pin?.version !== release.version) return "no-pin";
   const since = timeOf(pin.since, `the pin of ${release.engine}`);

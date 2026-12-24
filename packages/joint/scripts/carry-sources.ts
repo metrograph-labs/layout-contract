@@ -1,5 +1,5 @@
 // The check of the carry sources of a pull request (L147 rule B): `node scripts/carry-sources.ts <base sha> <head ref> <runs.json> <names.txt> [days]`.
-// runs.json is the output of `gh run list --json databaseId,headSha,createdAt` for the manual runs of the joint bench.
+// runs.json is the output of `gh run list --json databaseId,headSha,createdAt` for the manual and the weekly runs of the joint bench.
 // names.txt holds the body and the commit messages of the pull request. The rule is in `src/carry-sources.ts`.
 // It stops with exit 1 when the change ends the plain carry of a run that no line `Carry-Source: <run>` names.
 import { spawnSync } from "node:child_process";
@@ -37,7 +37,7 @@ const since = Date.now() - days * 24 * 3600 * 1000;
 const runs = (JSON.parse(readFileSync(runsFile, "utf8")) as { databaseId: number; headSha: string; createdAt: string }[]).filter((r) => Date.parse(r.createdAt) >= since);
 const sources: CarrySource[] = runs.map((r) => ({ run: String(r.databaseId), text: hasCommit(r.headSha) ? textsAt(r.headSha) : undefined }));
 const check = carrySourceCheck(files, textsAt(base), textsAt(head), sources, namedCarrySources(readFileSync(namesFile, "utf8")));
-console.log(`Carry sources: ${runs.length} manual runs of the joint bench in the last ${days} days.`);
+console.log(`Carry sources: ${runs.length} manual and weekly runs of the joint bench in the last ${days} days.`);
 for (const line of carrySourceLines(check)) console.log(`- ${line}`);
 for (const run of check.bridged) {
   const line = `This pull request ends the plain carry of run ${run}. A carry from it is a code bridge after the merge (L147 rule B).`;

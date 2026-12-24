@@ -1,5 +1,7 @@
 // The trend of the space coverage (`docs/SWEEP.md`, "The trend"): the records of `surrogate-trend.jsonl`, their checks and the week view.
 // This module has no DOM and no network. The section in `sweep.ts` reads the files and shows the result.
+import { isRecord } from "@mark1russell7/optional/read";
+import { isCount } from "./values.ts";
 
 /** The schema of one line of `surrogate-trend.jsonl`. */
 export const TREND_SCHEMA = "surrogate-trend/1";
@@ -60,10 +62,10 @@ export interface StepFacts {
   readonly pairs: number;
   /** The count of the pairs that the rule dropped. */
   readonly dropped: number;
-  /** The median of new value over old value for the fill, the hard constraints and the crossings. */
-  readonly fill: number;
-  readonly hard: number;
-  readonly crossings: number;
+  /** The median of new value over old value for the fill, the hard constraints and the crossings. The value is `null` when no pair has a ratio, because each old value is 0. */
+  readonly fill: number | null;
+  readonly hard: number | null;
+  readonly crossings: number | null;
   /** The metrics that have pairs with an old value of 0. The medians leave out these pairs. A step from before this field has none. */
   readonly zeros: readonly StepZeroFacts[];
   /** The route values of the step. A step from before this field has none. */
@@ -144,8 +146,6 @@ export interface SweepIndex {
 /** The chain of the epochs has at most this count of epochs. */
 export const MAX_CHAIN = 8;
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const isCount = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
 const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -158,13 +158,13 @@ export function dayOf(date: string): number {
 
 function checkSkill(v: unknown, name: string): string[] {
   if (v === null) return [];
-  if (!isObject(v)) return [`${name} is not an object or null`];
+  if (!isRecord(v)) return [`${name} is not an object or null`];
   return (["q10", "median", "q90"] as const).filter((k) => !isFiniteNumber(v[k])).map((k) => `${name}.${k} is not a finite number`);
 }
 
 /** This function examines one record of the trend. It gives the problems, and an empty list for a good record. */
 export function checkTrendRecord(v: unknown): string[] {
-  if (!isObject(v)) return ["the line is not an object"];
+  if (!isRecord(v)) return ["the line is not an object"];
   const problems: string[] = [];
   if (v["schema"] !== TREND_SCHEMA) problems.push(`schema is not ${TREND_SCHEMA}`);
   for (const k of ["epoch", "variant", "run", "foldBy"] as const) if (typeof v[k] !== "string" || v[k] === "") problems.push(`${k} is not a text`);
@@ -362,41 +362,44 @@ const STEP_LABELS: readonly (readonly [string, string])[] = [
 
 /** This function gives the metrics of a step that have pairs with an old value of 0. A count in a bad form is left out. */
 function stepZerosOf(zeros: unknown): StepZeroFacts[] {
-  if (!isObject(zeros)) return [];
+  if (!isRecord(zeros)) return [];
   return STEP_LABELS.flatMap(([name, label]) => {
     const metric = zeros[name];
-    if (!isObject(metric) || !isCount(metric["pairs"]) || !isCount(metric["above"]) || metric["pairs"] === 0) return [];
+    if (!isRecord(metric) || !isCount(metric["pairs"]) || !isCount(metric["above"]) || metric["pairs"] === 0) return [];
     return [{ label, pairs: metric["pairs"], above: metric["above"] }];
   });
 }
 
 /** This function gives the route values that `routes` of a step holds. A value in a bad form is left out, so it does not read as a pass. */
 function stepRoutesOf(routes: unknown): StepRouteFacts[] {
-  if (!isObject(routes)) return [];
+  if (!isRecord(routes)) return [];
   return STEP_ROUTE_LABELS.flatMap(([name, label]) => {
     const metric = routes[name];
-    if (!isObject(metric) || !isCount(metric["noOld"]) || !isCount(metric["noNew"]) || !isCount(metric["oldZero"]) || !isCount(metric["mixed"])) return [];
+    if (!isRecord(metric) || !isCount(metric["noOld"]) || !isCount(metric["noNew"]) || !isCount(metric["oldZero"]) || !isCount(metric["mixed"])) return [];
     const ratio = metric["ratio"];
-    const read = isObject(ratio) && isFiniteNumber(ratio["median"]) && isCount(ratio["n"]) ? { median: ratio["median"], n: ratio["n"] } : { median: null, n: 0 };
+    const read = isRecord(ratio) && isFiniteNumber(ratio["median"]) && isCount(ratio["n"]) ? { median: ratio["median"], n: ratio["n"] } : { median: null, n: 0 };
     return [{ label, ...read, noOld: metric["noOld"], noNew: metric["noNew"], oldZero: metric["oldZero"], mixed: metric["mixed"] }];
   });
 }
 
 /** This function examines `index.json` of the branch `sweep-data`. It gives the latest epoch and its entry, or the problems. */
 function stepOf(v: unknown): StepFacts | null {
-  if (!isObject(v) || typeof v["from"] !== "string" || !isCount(v["pairs"]) || !isObject(v["dropped"]) || !isObject(v["metrics"])) return null;
-  const storedRatio = (name: string): number | null => {
-    const metric = (v["metrics"] as Record<string, unknown>)[name];
-    return isObject(metric) && typeof metric["median"] === "number" ? metric["median"] : null;
+  if (!isRecord(v) || typeof v["from"] !== "string" || !isCount(v["pairs"]) || !isRecord(v["dropped"]) || !isRecord(v["metrics"])) return null;
+  const metrics = v["metrics"];
+  // The value is undefined for a metric in a bad form. A metric over 0 pairs has the stored median 0, and that is no ratio.
+  const storedRatio = (name: string): number | null | undefined => {
+    const metric = metrics[name];
+    if (!isRecord(metric) || !isFiniteNumber(metric["median"])) return undefined;
+    return metric["n"] === 0 ? null : metric["median"];
   };
   const [fill, hard, crossings] = [storedRatio("joint.fill"), storedRatio("hard"), storedRatio("joint.straight.crossings")];
-  if (fill === null || hard === null || crossings === null) return null;
+  if (fill === undefined || hard === undefined || crossings === undefined) return null;
   const dropped = Object.values(v["dropped"]).reduce<number>((sum, n) => sum + (typeof n === "number" ? n : 0), 0);
   return { from: v["from"], pairs: v["pairs"], dropped, fill, hard, crossings, zeros: stepZerosOf(v["zeros"]), routes: stepRoutesOf(v["routes"]) };
 }
 
 function costClaimOf(v: unknown): CostClaimFacts | null {
-  if (!isObject(v)) return null;
+  if (!isRecord(v)) return null;
   const { lo, hi, real, side } = v;
   if (!isFiniteNumber(lo) || !isFiniteNumber(hi) || !isFiniteNumber(real) || (side !== "hit" && side !== "low" && side !== "high")) return null;
   return { lo, hi, real, side };
@@ -404,9 +407,9 @@ function costClaimOf(v: unknown): CostClaimFacts | null {
 
 /** This function gives the cost facts of an entry, or `null` for an entry from before them or in a bad form. */
 function costOf(v: unknown): CostFacts | null {
-  if (!isObject(v) || typeof v["date"] !== "string" || typeof v["jobMinutesStatus"] !== "string" || typeof v["wallStatus"] !== "string") return null;
+  if (!isRecord(v) || typeof v["date"] !== "string" || typeof v["jobMinutesStatus"] !== "string" || typeof v["wallStatus"] !== "string") return null;
   const s = v["shards"];
-  const shards = isObject(s) && isCount(s["hits"]) && isCount(s["shards"]) && isCount(s["low"]) && isCount(s["high"]) ? { hits: s["hits"], shards: s["shards"], low: s["low"], high: s["high"] } : null;
+  const shards = isRecord(s) && isCount(s["hits"]) && isCount(s["shards"]) && isCount(s["low"]) && isCount(s["high"]) ? { hits: s["hits"], shards: s["shards"], low: s["low"], high: s["high"] } : null;
   return {
     date: v["date"],
     jobMinutes: costClaimOf(v["jobMinutes"]),
@@ -421,14 +424,14 @@ function costOf(v: unknown): CostFacts | null {
 
 /** This function checks the value of `index.json`. It gives the facts of the latest epoch, or the list of the problems. */
 export function checkSweepIndex(v: unknown): SweepIndex | string[] {
-  if (!isObject(v)) return ["index.json is not an object"];
+  if (!isRecord(v)) return ["index.json is not an object"];
   if (v["schema"] !== SWEEP_INDEX_SCHEMA) return [`schema is not ${SWEEP_INDEX_SCHEMA}`];
   const latest = v["latest"];
   if (typeof latest !== "string" || latest === "") return ["latest is not a text"];
   const epochs = v["epochs"];
-  const entry = isObject(epochs) ? epochs[latest] : undefined;
-  if (!isObject(entry)) return [`epochs has no entry for ${latest}`];
-  if (typeof entry["corpus"] !== "string" || !isCount(entry["nights"]) || typeof entry["last"] !== "string" || !isCount(entry["configs"]))
+  const entry = isRecord(epochs) ? epochs[latest] : undefined;
+  if (!isRecord(entry)) return [`epochs has no entry for ${latest}`];
+  if (typeof entry["corpus"] !== "string" || !isCount(entry["nights"]) || typeof entry["last"] !== "string" || !Number.isFinite(dayOf(entry["last"])) || !isCount(entry["configs"]))
     return [`the entry of ${latest} has no corpus, nights, last or configs`];
   const missing = isCount(entry["missing"]) ? entry["missing"] : null;
   const chain = chainOf(epochs as Record<string, unknown>, latest);
@@ -443,9 +446,9 @@ export function checkSweepIndex(v: unknown): SweepIndex | string[] {
 function chainOf(epochs: Record<string, unknown>, latest: string): string[] {
   const chain = [latest];
   let entry = epochs[latest];
-  while (chain.length < MAX_CHAIN && isObject(entry)) {
+  while (chain.length < MAX_CHAIN && isRecord(entry)) {
     const step = entry["step"];
-    const from = isObject(step) ? step["from"] : undefined;
+    const from = isRecord(step) ? step["from"] : undefined;
     if (typeof from !== "string" || from === "" || chain.includes(from)) break;
     chain.push(from);
     entry = epochs[from];

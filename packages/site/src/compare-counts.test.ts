@@ -5,9 +5,9 @@ import { coverEntries, PACK_ENTRIES } from "@layout-contract/joint/browser";
 import { describe, expect, it } from "vitest";
 import { PACK_NEEDS } from "./catalog.ts";
 import { compareCountsHtml } from "./compare-counts.ts";
-import type { JointData } from "./data.ts";
+import { type JointData, skippedPacks } from "./data.ts";
 import { keyedRouterNames, registryIds } from "./engines.ts";
-import { countSources, coverageRun, packSkips } from "./kpi.ts";
+import { COUNT_SOURCES_SCHEMA, countSources, coverageRun, packSkips } from "./kpi.ts";
 import { compareCounts, coverageFaults, shapeExceptions, type PinnedEngines } from "./run-counts.ts";
 
 const run = (more: Partial<JointData> & { packers: readonly string[]; routers: readonly string[] }): JointData =>
@@ -33,6 +33,19 @@ describe("compareCounts", () => {
     const [packing, highways] = counts([run({ packers: ["rows"], routers: ["corners"] })])!.engines;
     expect(packing!.excluded[0]!.reason).toBe("The run has the same version of packing, and it has no row of this strategy.");
     expect(highways!.excluded[0]!.reason).toBe("The run used highways 0.19.3, and this site uses 0.20.0. The run has no row of this strategy.");
+  });
+
+  it("tells that the run skipped each input of a packer, because such a packer has rows", () => {
+    const dir = new URL("../data/joint/", import.meta.url);
+    const files = readdirSync(dir).filter((n) => n.endsWith(".json")).map((n) => JSON.parse(readFileSync(new URL(n, dir), "utf8")) as JointData);
+    // The newest cover run alone has no result of the packers that need a special input.
+    const full = coverageRun(files)!;
+    const skipped = skippedPacks(full).filter((id) => PACK_NEEDS[id] !== undefined);
+    expect(skipped.length).toBeGreaterThan(0);
+    const pins: PinnedEngines = { names: { packing: [...skipped, "no-row"], highways: [] }, versions: full.versions };
+    const { excluded } = compareCounts([full], { schema: COUNT_SOURCES_SCHEMA, packers: [], routers: [] }, pins)!.engines[0]!;
+    for (const id of skipped) expect(excluded.find((x) => x.name === id)?.reason).toBe(`The run skipped each of its inputs. ${PACK_NEEDS[id]!}`);
+    expect(excluded.at(-1)?.reason).toContain("it has no row of this strategy");
   });
 
   it("gives nothing with no run", () => {

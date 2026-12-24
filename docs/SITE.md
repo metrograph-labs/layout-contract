@@ -151,7 +151,7 @@ The workflow `weekly-check.yml` reads the runs of Joint bench on main from GitHu
 - The run in flight is not one of the 20 newest runs of Joint bench on main.
 - The run in flight ended with success more than 3 days ago, and its stamp is still in `inFlight`. Until 3 days, the check gives a warning.
 
-A later scheduled or manual run that ended with success replaces a failed scheduled run. The check gives a warning when no scheduled or manual run started in 9 days.
+A later full run that ended with success replaces a failed scheduled run. A run of some pairs, an analysis and a confirmation are not full runs, because they give no data for the site. The check gives a warning when no scheduled or manual run started in 9 days.
 
 #### The data file of a result
 

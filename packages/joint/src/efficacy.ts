@@ -346,7 +346,9 @@ export function efficacyMap(source: EfficacySource, options: EfficacyOptions = {
   const stability = new Map(contest.flatMap((id) => {
     const values = stabilityOf(id);
     if (values === undefined) return [];
-    return [[id, specs.map((s) => { const v = s.inputs.flatMap((i) => values.get(state.inputs[i]!) ?? []); return v.length === 0 ? undefined : mean(v); })] as const];
+    const bySpecs = specs.map((s) => { const v = s.inputs.flatMap((i) => values.get(state.inputs[i]!) ?? []); return v.length === 0 ? undefined : mean(v); });
+    // A read with values only on other inputs, for example the stress inputs, has no stability here. The config is then not in the front of three objectives.
+    return bySpecs.every((v) => v === undefined) ? [] : [[id, bySpecs] as const];
   }));
 
   const front = (kind: string, ids: readonly string[], objectives: readonly EfficacyMeasure[]): EfficacyFront | undefined => {
@@ -470,7 +472,7 @@ export function efficacyMarkdown(map: EfficacyMap): string {
     "",
     "## Win regions",
     "",
-    `The family has ${map.tests} tests. Each interval has the level ${(1 - map.level / map.tests).toFixed(5)}, and Holm corrects each p.`,
+    map.tests === 0 ? "The family has no tests, because each region has too few specs." : `The family has ${map.tests} tests. Each interval has the level ${(1 - map.level / map.tests).toFixed(5)}, and Holm corrects each p.`,
     "",
     ...table(["Region", "Specs", "Config", "Folds", "Against", "Gain and interval", "Held-out gain", "Corrected p", "Verdict"], read.flatMap((r) => r.versus.map((v) => [`${r.feature} = ${r.value}`, String(r.specs), name(r.config), `${r.folds} of ${map.folds}`, v.reference, ci(v), d4(v.heldOut), v.adjusted.toPrecision(2), v.verdict]))),
     "",

@@ -54,6 +54,16 @@ describe("the joint space of the sweep", () => {
     expect(named).toContain("lanes-sides2.select.portfolio+portfolio");
   });
 
+  it("has no lane config when the part of the joint options has no lane modes, so the space has no break", () => {
+    const other = jointSpace(undefined, undefined, { schema: "strategy-space/1", engine: "other", version: "1", stages: [{ name: "x", optional: true, options: [{ id: "a", params: [] }] }] });
+    expect(checkSpace(other)).toEqual([]);
+    expect(Object.keys(other.named ?? {})).toHaveLength(PACK_ENTRIES.length * ROUTERS.length);
+  });
+
+  it("refuses a name that is only a member of each object", () => {
+    for (const name of ["constructor", "toString", "hasOwnProperty", "__proto__"]) expect(() => namedId(name)).toThrow(RangeError);
+  });
+
   it("gives the size of the grid: 300 pairs times (1 + 2 lane options with 4 params + the option iter with 1 param)", () => {
     const pairs = BigInt(PACK_ENTRIES.length * ROUTERS.length);
     expect(spaceSize(JOINT_SPACE, { levels: 1 })).toEqual({ base: pairs * 4n, meta: 0n });

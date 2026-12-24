@@ -2,7 +2,7 @@
  * The rule of the shape run (`docs/SITE.md`, "The shape run").
  * Some packers have no input in the corpus of the weekly run, because they need a shape that the corpus does not have. The weekly run skips each input for them.
  * A short run on the corpus of the shapes gives them a result. This module tells which pairs it has, if it is due, and which finished run the site takes.
- * It has no file access and no network. The scripts `scripts/shape-run.ts` and `scripts/weekly-data.ts` read the facts.
+ * It has no file access and no network. The scripts `scripts/release-run.ts` and `scripts/weekly-data.ts` read the facts.
  */
 
 import { type JointData, latestFull } from "./data.ts";
