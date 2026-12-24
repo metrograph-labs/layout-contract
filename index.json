@@ -988,17 +988,17 @@
   },
   "joint-v2_packing-0.20.0_highways-0.20.0_space-bench-3": {
    "corpus": "joint-v2",
-   "nights": 20,
-   "last": "2026-12-23",
-   "missing": 0,
+   "nights": 21,
+   "last": "2026-12-24",
+   "missing": 61,
    "differ": 0,
-   "configs": 1143,
+   "configs": 1162,
    "counts": {
     "baseline": 3,
     "screened": 0,
-    "alive": 171,
-    "dropped": 638,
-    "halved": 331,
+    "alive": 174,
+    "dropped": 648,
+    "halved": 337,
     "design": 0
    },
    "step": {
@@ -1084,39 +1084,39 @@
     }
    },
    "cost": {
-    "date": "2026-12-23",
+    "date": "2026-12-24",
     "jobMinutes": {
-     "planned": 479.9543695967682,
-     "lo": 413.4479312672383,
-     "hi": 1743.0218104368287,
-     "real": 772.6156213673667,
+     "planned": 139.10292928458486,
+     "lo": 119.82767944011611,
+     "hi": 439.58128057410596,
+     "real": 427.2656143592166,
      "side": "hit",
      "brier": 0.03999999999999998
     },
     "jobMinutesStatus": "scored",
     "wall": {
-     "planned": 159.9847898655894,
-     "lo": 149.949998614903,
-     "hi": 719.9679847360825,
-     "real": 287.7833333333333,
-     "side": "hit",
-     "brier": 0.03999999999999998
+     "planned": 46.367689740414605,
+     "lo": 43.459350218185236,
+     "hi": 174.60652940700507,
+     "real": 201.3166666666667,
+     "side": "high",
+     "brier": 0.6400000000000001
     },
     "wallStatus": "scored",
     "shards": {
-     "lo": 0.8839286568808311,
-     "hi": 17.59180739429236,
-     "width": 19.901840784718487,
+     "lo": 0.5373819848993446,
+     "hi": 4.552991431852143,
+     "width": 8.4725419902287,
      "overCap": true,
-     "shards": 39,
-     "hits": 24,
-     "low": 15,
-     "high": 0,
-     "stopped": 0,
-     "brier": 0.27076923076923093
+     "shards": 8,
+     "hits": 1,
+     "low": 3,
+     "high": 4,
+     "stopped": 3,
+     "brier": 0.5650000000000002
     },
     "widthCap": 5,
-    "budget": null,
+    "budget": "The memory gate does not run after this night, because it runs only on a Sunday (UTC). Thus the budget holds no time for it.",
     "thin": false
    }
   }
