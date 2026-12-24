@@ -1,6 +1,6 @@
 // The page "Your objective": an objective that the reader makes, and its best config for each region, from the stored measure vectors.
 import { type LearnedWeights, type Objective, OBJECTIVE_SCHEMA, type MeasureEntry, rankByObjective } from "@mark1russell7/layout-contract";
-import { ALL_INPUTS, featureValues, type RegionAnswer, type VectorFile, type VectorFit, type VectorSkill } from "@layout-contract/joint/browser";
+import { ALL_INPUTS, featureValues, type RegionAnswer, type VectorFile, type VectorFit, type VectorSkill, vectorSkill } from "@layout-contract/joint/browser";
 import { BENCHMARK, OBJECTIVE_CHOICES, type ObjectiveChoice, objectiveOf } from "./objectives.ts";
 import { esc, pct } from "./ui.ts";
 
@@ -163,11 +163,56 @@ export function newAnswerHtml(answer: NewAnswer): string {
   return `<ol>${answer.configs.map((c) => `<li><code>${esc(c)}</code></li>`).join("")}</ol><p class="hint">The measured inputs with the most weight are ${near}.</p><p id="skill" class="note" role="status">The page measures how good this prediction is.</p>`;
 }
 
-/** This function tells how good the prediction is on inputs that it did not see, and which choice is the safer one. A difference of less than one place among the `configs` is no difference. */
-export function skillText(skill: VectorSkill, configs: number): string {
-  if (skill.inputs === 0) return "No held-out input has a prediction, so its quality is not known.";
-  const facts = `On ${skill.inputs} inputs that it did not see, the predicted choice beats or equals ${pct(skill.model)} of the other pairs. The one pair for all inputs does this for ${pct(skill.single)}.`;
+/** The safer choice for a new input: the prediction, the one pair for all inputs, or no difference. It is `undefined` when no held-out input has a prediction. */
+export type SkillVerdict = "prediction" | "single" | "equal" | undefined;
+
+/** This function gives the safer choice. A difference of less than one place among the `configs` is no difference. */
+export function skillVerdict(skill: VectorSkill, configs: number): SkillVerdict {
+  if (skill.inputs === 0) return undefined;
   const d = skill.model - skill.single;
   const step = 1 / configs;
-  return `${facts} ${d > step ? "For this objective, the prediction is the better choice." : d < -step ? "For this objective, the one pair for all inputs is the safer choice." : "For this objective, the two choices are equally good."}`;
+  return d > step ? "prediction" : d < -step ? "single" : "equal";
+}
+
+const VERDICT_TEXT: Readonly<Record<Exclude<SkillVerdict, undefined>, string>> = {
+  prediction: "For this objective, the prediction is the better choice.",
+  single: "For this objective, the one pair for all inputs is the safer choice.",
+  equal: "For this objective, the two choices are equally good.",
+};
+
+/** This function tells how good the prediction is on inputs that it did not see, and which choice is the safer one. */
+export function skillText(skill: VectorSkill, configs: number): string {
+  const verdict = skillVerdict(skill, configs);
+  if (verdict === undefined) return "No held-out input has a prediction, so its quality is not known.";
+  return `On ${skill.inputs} inputs that it did not see, the predicted choice beats or equals ${pct(skill.model)} of the other pairs. The one pair for all inputs does this for ${pct(skill.single)}. ${VERDICT_TEXT[verdict]}`;
+}
+
+/** The quality of the prediction for one named objective. */
+export interface ChoiceSkill {
+  readonly id: string;
+  readonly label: string;
+  readonly verdict: SkillVerdict;
+}
+
+/** This function measures the prediction for each choice of `ANSWER_CHOICES`, one at a time. So the page can draw between two of them. */
+export function* choiceSkills(file: VectorFile, fit: Pick<VectorFit, "heldOut">, spacing: number, learned: LearnedWeights, registry: readonly MeasureEntry[]): Generator<ChoiceSkill, void, undefined> {
+  for (const { id, label } of ANSWER_CHOICES) {
+    const objective = answerObjectiveOf({ choice: id, weights: {}, features: {} }, spacing, learned);
+    if (objective !== undefined) yield { id, label, verdict: skillVerdict(vectorSkill(file, fit, objective, registry), file.configs.length) };
+  }
+}
+
+/** This function tells in how many of the named objectives the prediction beats one pair for all inputs, and it names them. */
+export function countText(skills: readonly ChoiceSkill[]): string {
+  const better = skills.filter((s) => s.verdict === "prediction");
+  const names = better.length === 0 ? "" : ` They are: ${better.map((s) => s.label).join(", ")}.`;
+  return `The prediction beats one pair for all inputs in ${better.length} of ${skills.length} named objectives.${names}`;
+}
+
+/** This function tells what the stored file holds. */
+export function factsText(file: VectorFile): string {
+  const engines = Object.entries(file.versions).map(([name, version]) => `${name} ${version}`).join(" and ");
+  const most = Math.max(...file.inputs.map((i) => Number(i.features["count"])).filter(Number.isFinite));
+  const boxes = Number.isFinite(most) ? `, each with ${most} boxes or fewer` : "";
+  return `${file.configs.length} pairs on ${file.inputs.length} inputs of ${file.corpus}${boxes}. Measured on ${file.date} with ${engines}.`;
 }

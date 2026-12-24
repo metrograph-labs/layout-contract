@@ -38,4 +38,5 @@ export * from "./co-arms.ts";
 export * from "./placer-train.ts";
 export * from "./ablation.ts";
 export * from "./vectors.ts";
+export * from "./vector-sets.ts";
 export * from "./reader-measures.ts";

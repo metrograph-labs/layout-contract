@@ -300,11 +300,12 @@ The page `objective.html` answers an objective of the reader from the stored vec
 - The reader takes a named objective, or gives a weight from 0 to 5 to each part of a mix. The page then shows the best pair for all inputs and for each region.
 - A region with a leader other than the leader of all inputs has a tag. A button shows only these regions.
 - For a new input, the reader gives its features. The page gives three predicted pairs, and tells how good such a prediction is on inputs that it did not see.
+- One line tells in how many of the named objectives the prediction beats one pair for all inputs. The page calculates it from the file.
 - The address holds the objective, the weights and the features. A link opens the same answer.
 - The page loads the file of `data/vectors/` by address, so no other page loads it. A failed read shows its reason.
 - `src/your-objective.ts` holds the parts without a browser. Its test examines the file, and fails when the file has no values for a measure of the page.
 
-To make the file again, run `node scripts/vectors.ts ../site/data/vectors/joint-v2.json <date>` in `packages/joint`. It takes approximately 4 minutes on one core. The file holds no times, so the load of the computer does not change it.
+To make the file again, run `node scripts/vectors.ts --out ../site/data/vectors/joint-v2.json --date <date>` in `packages/joint`. It takes approximately 4 minutes on one core. The file holds no times, so the load of the computer does not change it. The larger set of `docs/OBJECTIVE.md` runs in CI.
 
 ## The response explorer
 
