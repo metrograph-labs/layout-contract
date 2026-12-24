@@ -253,7 +253,7 @@ importers:
         version: 0.2.45
       '@mark1russell7/strategy-search':
         specifier: ^0.1.4
-        version: 0.1.5
+        version: 0.1.6
       '@mark1russell7/vex':
         specifier: ^0.20.5
         version: 0.20.5
@@ -865,8 +865,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@mark1russell7/strategy-search@0.1.5':
-    resolution: {integrity: sha512-Szz7a8P9uvIEu2deHa1pocSGudDsuGsJ4rWDPLBJdA9JrYtXiu+FWYOiXkHFGOxjH2wYXW0R5ttF6M+BPb3G/g==}
+  '@mark1russell7/strategy-search@0.1.6':
+    resolution: {integrity: sha512-93njuAuiWl8FrAmnMDwSb8xlrtH+Y4lN3kIjcjOS1QKY5m8PJcHizoDOwQ/U/MXIaBQ00m61FhqQFLjk77aFxA==}
     engines: {node: '>=22'}
 
   '@mark1russell7/strategy-space@0.1.3':
@@ -2471,7 +2471,7 @@ snapshots:
       '@mark1russell7/files': 0.0.13
       js-tokens: 10.0.3
 
-  '@mark1russell7/strategy-search@0.1.5':
+  '@mark1russell7/strategy-search@0.1.6':
     dependencies:
       '@mark1russell7/rigor-generators': 0.2.10
       '@mark1russell7/strategy-space': 0.1.3
