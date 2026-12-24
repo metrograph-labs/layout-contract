@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CONFIG_COST, configFactor, fitConfigCost, fitConfigFactors, parseConfigCost, type ConfigCost, type CostRecord } from "./config-cost.ts";
+import { CONFIG_COST, configFactor, costRecordsOf, fitConfigCost, fitConfigFactors, parseConfigCost, runsOfPlans, type ConfigCost, type CostRecord } from "./config-cost.ts";
+import type { ConfigRun } from "./space.ts";
 
 const MODEL: ConfigCost = { run: 1, night: "2026-01-01", records: 9, level: 0.5, scale: 1.5, pack: { slow: 4 }, router: { search: 10 } };
 
@@ -41,6 +42,21 @@ describe("the fit of the cost factors", () => {
   it("refuses an empty list of records", () => {
     expect(() => fitConfigFactors([])).toThrow(RangeError);
   });
+
+  it("leaves out a skipped record, because its time is 0 and it has no layout", () => {
+    const run = (id: string) => ({ pack: id, router: "x" });
+    const records = [{ strategy: "a", input: "i", ms: 12 }, { strategy: "b", input: "i", ms: 0, skipped: "too large" }];
+    expect(costRecordsOf(records, run)).toEqual([{ input: "i", pack: "a", router: "x", ms: 12 }]);
+  });
+
+  it("reads the run of a config from the plans, then from the state, and refuses an id that neither has", () => {
+    const [audit, old] = [{ pack: "a" }, { pack: "b" }] as unknown as ConfigRun[];
+    // The state has no config of an audit whose epoch did not carry. The plan of round 1 has it.
+    const runOf = runsOfPlans([{}, { runs: { audit: audit! } }], (id) => (id === "old" ? old : undefined));
+    expect(runOf("audit")).toBe(audit);
+    expect(runOf("old")).toBe(old);
+    expect(() => runOf("none")).toThrow(/has the config none/);
+  });
 });
 
 describe("the fit of the cost of one night", () => {
@@ -63,6 +79,12 @@ describe("the fit of the cost of one night", () => {
     const stopped = [{ round: 1, shard: 0, real: (1000 * 1.25 * 0.64) / 60000, stopped: true, done: 1 }];
     const two = [{ round: 1, shards: [["u1", "u2"]], units: plans[0]!.units }];
     expect(fitConfigCost({ run: 7, night: "2026-01-01", records, plans: two, shards: stopped, job }).scale).toBe(1);
+  });
+
+  it("gives no ratio for a shard that stopped before its first unit ended", () => {
+    const shards = [{ round: 1, shard: 0, real: (1000 * 1.25 * 0.64 * 2) / 60000 }, { round: 1, shard: 1, real: 90, stopped: true, done: 0 }];
+    expect(fitConfigCost({ run: 7, night: "2026-01-01", records, plans, shards, job }).scale).toBe(2);
+    expect(() => fitConfigCost({ run: 7, night: "2026-01-01", records, plans, shards: shards.slice(1), job })).toThrow(/no shards with a unit/);
   });
 
   it("refuses a shard of a round without a plan", () => {

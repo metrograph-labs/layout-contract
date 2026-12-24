@@ -81,6 +81,34 @@ describe("a night of the sweep on small inputs", () => {
     expect(counted()).toBe(screen.length);
   });
 
+  it("runs a restarted design config on each input of the screen, also on an input with a censored row", () => {
+    const options = { ...OPTIONS, n: 2 };
+    const planned = emptyState("test", "test", INPUTS);
+    planDesign(planned, INPUTS, options);
+    const [id, facts] = Object.entries(planned.configs).find(([, c]) => c.status === "design")!;
+    const state = emptyState("test", "test", INPUTS);
+    const screen = INPUTS.filter((i) => i.seed === 1);
+    const miss = { nights: ["2026-10-25", "2026-10-26"], atLeastMs: null };
+    const row = { ...miss, input: screen[0]!.id, tag: "censored" as const, reason: "no-record" as const };
+    state.configs[id] = { ...facts, status: "dropped", first: "2026-10-25", ran: "2026-10-26", label: "worse", mean: -0.2, carried: "old_space-1", misses: { [screen[1]!.id]: miss }, censored: { [screen[0]!.id]: row }, waited: ["2026-10-26"] };
+    const night = planDesign(state, INPUTS, options);
+    const jobs = night.plan.units.filter((u) => u.configs.includes(id)).map((u) => u.input);
+    expect(jobs.sort()).toEqual(screen.map((i) => i.id).sort());
+    // Only the config and its first night stay. Each other field is of the values that went.
+    expect(state.configs[id]).toEqual({ config: facts.config, status: "design", first: "2026-10-25" });
+  });
+
+  it("races a screened config that misses exactly a fifth of the screen", () => {
+    const inputs: SweepInput[] = ["a", "b", "c", "d", "e"].map((s) => ({ id: `test/${s}/s1`, spec: `test/${s}`, kind: "cards", seed: 1, stress: false, boxes: 20, edges: 19 }));
+    const state = emptyState("test", "test", inputs);
+    const night = planRound1(state, inputs, OPTIONS);
+    const base = new Set(baselineIds());
+    const records = night.plan.units.flatMap((u) => u.configs.filter((c) => base.has(c) || u.input !== inputs[0]!.id).map((c) => record(c, u.input, 0.5)));
+    applyRecords(state, records, inputs, OPTIONS.date);
+    raceNight(state, inputs, { date: OPTIONS.date, runs: 200, draws: 400 });
+    expect(state.nights.at(-1)!.race).toMatchObject({ raced: night.facts.sampled, held: [] });
+  });
+
   it("keeps the time of each value, and no time for a skip or for a config that the race stops", () => {
     const state = emptyState("test", "test", INPUTS);
     const night = planRound1(state, INPUTS, OPTIONS);

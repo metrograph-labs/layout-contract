@@ -5,25 +5,20 @@
 // <dir> holds the artifacts `sweep-records-<round>-<shard>` of one run of `sweep.yml`. One call of gh downloads them:
 //   gh run download <run id> -R metrograph-labs/layout-contract -p "sweep-records-*" -D <dir>
 // The records give the times, and the files `shard-<round>-<shard>.json` give the real minutes of each shard.
-// <state.json> is the state of the last round of the run (the artifact `sweep-night-2`). It gives the config of each record and the corpus.
-// The plans are the `plan.json` files of the rounds of the run (the artifacts `sweep-night-1` and `sweep-night-2`).
+// <state.json> is the state of the last round of the run (the artifact `sweep-night-2`). It gives the corpus, and the config of a record that no plan has.
+// The plans are the `plan.json` files of the rounds of the run (the artifacts `sweep-night-1` and `sweep-night-2`). They give the run of each config.
 // `fitConfigCost` does the fit. `costScale` of `sweep.ts` uses its scale until the sweep has shards of the new model.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { configRun, fitConfigCost, jobCost, JOINT_SPACE, jointCorpus, parseCliOptions, type ConfigRun, type CostRecord, type FitPlan, type FitShard } from "../src/index.ts";
+import { configRun, costRecordsOf, fitConfigCost, jobCost, JOINT_SPACE, jointCorpus, parseCliOptions, runsOfPlans, type CostRecord, type FitPlan, type FitShard, type TimedRecord } from "../src/index.ts";
 
 const args = parseCliOptions(Object.fromEntries(["night", "out", "plans", "records", "run", "state"].map((name) => [name, {}])), process.argv.slice(2));
 for (const name of ["records", "state", "plans", "run", "night"]) if (args[name] === undefined) throw new Error(`give --${name}`);
 const out = args["out"] ?? "data/config-cost.json";
 
 const state = JSON.parse(readFileSync(args["state"]!, "utf8")) as { corpus: Parameters<typeof jointCorpus>[0]; configs: Record<string, { config: Parameters<typeof configRun>[0] }> };
-const runs = new Map<string, ConfigRun>();
-function runOf(id: string): ConfigRun {
-  const entry = state.configs[id];
-  if (entry === undefined) throw new Error(`The state has no config ${id}.`);
-  if (!runs.has(id)) runs.set(id, configRun(entry.config, JOINT_SPACE));
-  return runs.get(id)!;
-}
+const plans = args["plans"]!.split(",").map((file) => JSON.parse(readFileSync(file, "utf8")) as FitPlan);
+const runOf = runsOfPlans(plans, (id) => (state.configs[id] === undefined ? undefined : configRun(state.configs[id].config, JOINT_SPACE)));
 
 const records: CostRecord[] = [];
 const shards: FitShard[] = [];
@@ -32,12 +27,7 @@ for (const dir of readdirSync(args["records"]!)) {
     const text = readFileSync(join(args["records"]!, dir, file), "utf8");
     if (file.startsWith("shard-") && file.endsWith(".json")) shards.push(JSON.parse(text) as FitShard);
     if (!(file.startsWith("records-") && file.endsWith(".jsonl"))) continue;
-    for (const line of text.split("\n")) {
-      if (line.trim() === "") continue;
-      const r = JSON.parse(line) as { strategy: string; input: string; ms: number };
-      const c = runOf(r.strategy);
-      records.push({ input: r.input, pack: c.pack, router: c.router, ms: r.ms });
-    }
+    records.push(...costRecordsOf(text.split("\n").filter((line) => line.trim() !== "").map((line) => JSON.parse(line) as TimedRecord), runOf));
   }
 }
 
@@ -48,7 +38,7 @@ const model = fitConfigCost({
   night: args["night"]!,
   records,
   shards,
-  plans: args["plans"]!.split(",").map((file) => JSON.parse(readFileSync(file, "utf8")) as FitPlan),
+  plans,
   job: (id, input) => {
     const c = runOf(id);
     // The cost without the factors: the run without its pack entry and its router.

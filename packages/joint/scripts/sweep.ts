@@ -83,7 +83,9 @@ import {
   pairRuns,
   planDesign,
   planRound1,
+  planDate,
   plannedWall,
+  readJsonLines,
   planRound2,
   PROMOTE_AA_PAIRS,
   promoteConfigs,
@@ -360,13 +362,17 @@ function writePlan(out: string, state: State, night: NightPlan, options: RoundOp
   );
 }
 
-/** This function reads the records and the shard files of a folder, also in the folders of `gh run download`. */
+/** This function reads the records and the shard files of a folder, also in the folders of `gh run download`. It leaves out a last line that a stop cut, and it says so. */
 function readRecords(dir: string): { records: LayoutRecord[]; shards: ShardFile[] } {
   const records: LayoutRecord[] = [];
   const shards: ShardFile[] = [];
   if (!existsSync(dir)) return { records, shards };
   for (const name of readdirSync(dir, { recursive: true }).map(String).sort()) {
-    if (name.endsWith(".jsonl")) for (const line of readFileSync(join(dir, name), "utf8").split("\n")) if (line.trim() !== "") records.push(JSON.parse(line) as LayoutRecord);
+    if (name.endsWith(".jsonl")) {
+      const read = readJsonLines<LayoutRecord>(readFileSync(join(dir, name), "utf8"));
+      for (const row of read.rows) records.push(row);
+      if (read.cut) console.log(`::warning::The last line of ${name} is cut, so its pair has no record.`);
+    }
     if (/(^|[\\/])shard-\d+-\d+\.json$/.test(name)) shards.push(readJson(join(dir, name)) as ShardFile);
   }
   return { records, shards };
@@ -429,7 +435,7 @@ const COST_CLAIM = { p: 0.6, within: 0.25 };
 
 if (command === "plan") {
   const set = args["corpus"] ?? SET_V2;
-  const date = args["date"] || today();
+  const date = planDate(args["date"], today());
   const { sweep } = corpusOf(set);
   const epoch = epochName(set);
   const file = join(args["data"] ?? "data", "epochs", epoch, "state.json");

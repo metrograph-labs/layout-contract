@@ -19,7 +19,7 @@ import {
   race,
   rowKey,
   sampleConfigs,
-  SCREEN_SHARE,
+  screenAbsentLimit,
   screenInputs,
   strataCounts,
   SWEEP_FILL,
@@ -720,13 +720,15 @@ export function planRound1(state: SweepState, inputs: readonly SweepInput[], opt
     return missing.reduce((s, i) => s + jobCost(run, byId.get(i.id)!), 0);
   };
   const base = baselineIds(space).reduce((s, id) => s + costOf(id, inputs), 0);
-  const screened = Object.entries(state.configs)
-    .filter(([, c]) => c.status === "screened")
-    .map(([id]) => ({ id, missing: missingOf(state, id, screen, at) }))
-    .filter((s) => s.missing.length > 0);
   const full = options.maxShards * options.target * SWEEP_FILL - base;
   const audit = epochAuditJobs(state, (config, input) => jobCost(configRun(config, space), byId.get(input)!), full / 2);
   jobs.push(...audit.jobs);
+  // A carry can open on the second or the third night, so the state can have a config of the audit. One job then gives the value and the audit.
+  const inAudit = new Set(audit.jobs.map((j) => `${j.config}|${j.input}`));
+  const screened = Object.entries(state.configs)
+    .filter(([, c]) => c.status === "screened")
+    .map(([id]) => ({ id, missing: missingOf(state, id, screen, at).filter((i) => !inAudit.has(`${id}|${i.id}`)) }))
+    .filter((s) => s.missing.length > 0);
   const old = takeOldest(state, byAge(state, screened), byId, full - audit.cost, space, "screened", options.date);
   jobs.push(...old.jobs);
   const budget = full - audit.cost - old.cost;
@@ -745,7 +747,8 @@ export function planRound1(state: SweepState, inputs: readonly SweepInput[], opt
 /**
  * This function plans round 1 of a design night. The baseline arm runs on each input. The configs of a Saltelli design of `n` rows run on the screen.
  * A new config of the design gets the status `design`, and so does a config that the race dropped or halved.
- * Such an old config starts again: its values and its rows of the summary go, so the summary counts each input one time.
+ * Such an old config starts again: its values, its rows of the summary and its censored rows go.
+ * Thus the design measures each input of the screen, and the summary counts it one time.
  * A config of the state with values keeps its status. It runs only on the inputs of the screen with no value. The race keeps the values of each config of a design.
  * The race and round 2 of the night do not change.
  */
@@ -763,7 +766,8 @@ export function planDesign(state: SweepState, inputs: readonly SweepInput[], opt
     if (baseline.has(id)) continue;
     const known = state.configs[id];
     if (known === undefined || known.status === "dropped" || known.status === "halved") {
-      state.configs[id] = { ...(known ?? {}), config, status: "design", first: known?.first ?? options.date };
+      // The label, the misses and the censored rows are of the values that go. A censored row that stays takes its input out of the plan.
+      state.configs[id] = { config, status: "design", first: known?.first ?? options.date };
       state.values[id] = state.inputs.map(() => null);
       delete state.times?.[id];
       if (known !== undefined) restarted.add(id);
@@ -891,7 +895,7 @@ export function raceNight(state: SweepState, inputs: readonly SweepInput[], opti
     ...(options.draws === undefined ? {} : { draws: options.draws }),
   };
   const screened = Object.entries(state.configs)
-    .filter(([id, c]) => c.status === "screened" && absentOf(state, id, screen, at).length <= screen.length * (1 - SCREEN_SHARE))
+    .filter(([id, c]) => c.status === "screened" && absentOf(state, id, screen, at).length <= screenAbsentLimit(screen.length))
     .map(([id]) => id);
   const limit = censoredLimit(inputs.length);
   const full = Object.entries(state.configs)

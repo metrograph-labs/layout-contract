@@ -66,6 +66,21 @@ export function wholeLines(text: string): string {
   return text.slice(0, text.lastIndexOf("\n") + 1);
 }
 
+/**
+ * This function reads the lines of a JSONL text of a runner. `cut` is true when the last line has no line end and is no JSON text, so the stop of a runner cut it.
+ * That line is left out, and its pair reads as a pair with no record. A bad line at another place is no cut, so it is an error.
+ */
+export function readJsonLines<T>(text: string): { readonly rows: T[]; readonly cut: boolean } {
+  const lines = (part: string): T[] => part.split("\n").filter((line) => line.trim() !== "").map((line) => JSON.parse(line) as T);
+  const whole = wholeLines(text);
+  const rows = lines(whole);
+  try {
+    return { rows: [...rows, ...lines(text.slice(whole.length))], cut: false };
+  } catch {
+    return { rows, cut: true };
+  }
+}
+
 /** This function gives the keys of the records of a text, as `<strategy>|<input>`. */
 function recordKeys(recordText: string): Set<string> {
   const keys = new Set<string>();

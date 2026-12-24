@@ -8,9 +8,11 @@ import {
   coverageNeed,
   jobCost,
   nightSeed,
+  planDate,
   planRound,
   race,
   sampleConfigs,
+  screenAbsentLimit,
   strataCounts,
   strataOf,
   summaryRows,
@@ -39,6 +41,28 @@ describe("the seed of a night", () => {
   it("is the date as a number, and refuses another form", () => {
     expect(nightSeed("2026-10-28")).toBe(20261028);
     expect(() => nightSeed("2026-10-28T03:17")).toThrow(RangeError);
+  });
+
+  it("refuses a day that no calendar has", () => {
+    for (const date of ["2026-02-31", "2026-13-45", "2025-02-29"]) expect(() => nightSeed(date)).toThrow(/The calendar has no day/);
+    expect(nightSeed("2028-02-29")).toBe(20280229);
+  });
+
+  it("refuses a plan for a date after today, because it hides each late night before it", () => {
+    expect(planDate(undefined, "2026-10-28")).toBe("2026-10-28");
+    expect(planDate("", "2026-10-28")).toBe("2026-10-28");
+    expect(planDate("2026-10-01", "2026-10-28")).toBe("2026-10-01");
+    expect(() => planDate("2026-10-29", "2026-10-28")).toThrow(/after today/);
+    expect(() => planDate("2026-02-31", "2026-10-28")).toThrow(/no day/);
+  });
+});
+
+describe("the screen inputs that a config can miss", () => {
+  it("is an exact fifth of the screen, also where 1 - 0.8 is below 0.2 in floating point", () => {
+    for (const count of [5, 95, 140, 150]) expect(screenAbsentLimit(count)).toBe(count / 5);
+    expect(screenAbsentLimit(4)).toBe(0);
+    expect(screenAbsentLimit(9)).toBe(1);
+    expect(screenAbsentLimit(0)).toBe(0);
   });
 });
 

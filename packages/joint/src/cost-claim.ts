@@ -86,7 +86,7 @@ export interface CostClaimScore {
   readonly capNote: string;
   readonly history: CostHistory | null;
   readonly jobMinutes: CostNightClaim | null;
-  readonly jobMinutesStatus: "scored" | "no history";
+  readonly jobMinutesStatus: "scored" | "no history" | "not read";
   readonly wall: CostNightClaim | null;
   readonly wallStatus: "scored" | "no history" | "not read";
   readonly shards: CostShardClaims | null;
@@ -102,6 +102,9 @@ export interface CostRoundPlan {
 export interface CostScoredNight extends CostNight {
   readonly history?: CostHistory | null;
   readonly cost?: Readonly<Record<string, CostRoundPlan>>;
+  /** The facts of the plan of each round. The count of the shards tells if a shard left no file. */
+  readonly round1?: { readonly shards: number };
+  readonly round2?: { readonly shards: number };
 }
 
 /** This function gives the planned wall of a round: the longest shard, or the job minutes over the lanes when that is larger. */
@@ -189,6 +192,7 @@ function shardClaims(shards: readonly CostShard[], band: CostBand): CostShardCla
 /**
  * This function scores the claim of a night. The bands come from the history that the plan wrote before the shards ran, so a later fact does not move them.
  * The wall of the night is the sum of the walls of its rounds. It does not count the jobs between two rounds.
+ * A shard that left no file has planned minutes and no real minutes. The job minutes of such a night read "not read", because their sum is too low for the claim.
  */
 export function costClaimScore(night: CostScoredNight): CostClaimScore {
   const history = night.history ?? null;
@@ -197,7 +201,8 @@ export function costClaimScore(night: CostScoredNight): CostClaimScore {
   const wallPlanned = plans.reduce((sum, r) => sum + (r.plannedWall ?? 0), 0);
   const real = night.shards.reduce((sum, s) => sum + shardWallMinutes(s), 0);
   const walls = night.wall === undefined || night.wall === null ? null : Object.values(night.wall.rounds);
-  const jobMinutes = history?.round == null || !(planned > 0) ? null : nightClaim(planned, history.round, real);
+  const lost = (night.round1?.shards ?? 0) + (night.round2?.shards ?? 0) > night.shards.length;
+  const jobMinutes = history?.round == null || !(planned > 0) || lost ? null : nightClaim(planned, history.round, real);
   const wall = history?.wall == null || walls === null || walls.length === 0 || !(wallPlanned > 0) ? null : nightClaim(wallPlanned, history.wall, walls.reduce((sum, w) => sum + w, 0));
   return {
     p: COST_INTERVAL.p,
@@ -205,7 +210,7 @@ export function costClaimScore(night: CostScoredNight): CostClaimScore {
     capNote: COST_CAP_NOTE,
     history,
     jobMinutes,
-    jobMinutesStatus: jobMinutes === null ? "no history" : "scored",
+    jobMinutesStatus: jobMinutes !== null ? "scored" : history?.round != null && lost ? "not read" : "no history",
     wall,
     wallStatus: wall !== null ? "scored" : history?.wall == null ? "no history" : "not read",
     shards: history?.shard == null ? null : shardClaims(night.shards, history.shard),

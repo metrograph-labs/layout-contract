@@ -18,6 +18,7 @@ interface StateConfig {
   readonly config: StrategyConfig;
   readonly status: string;
   readonly first?: string;
+  readonly carried?: string;
   readonly mean?: number;
 }
 interface StateNight {
@@ -91,7 +92,8 @@ const costOf = (c: StrategyConfig): number => {
 const floors = stageFloors(space);
 
 const configOf = new Map(Object.entries(state.configs).map(([id, c]) => [id, c.config]));
-const held = new Set(Object.entries(state.configs).filter(([, c]) => c.status === "baseline").map(([id]) => id));
+// A config of a carry comes from the epoch before, and the sample of this epoch knew it from the first plan.
+const held = new Set(Object.entries(state.configs).filter(([, c]) => c.status === "baseline" || c.carried !== undefined).map(([id]) => id));
 const stratumNight = new Map<string, Set<string>>();
 const nights: NightRead[] = [];
 const armNone: StrategyConfig[] = [];

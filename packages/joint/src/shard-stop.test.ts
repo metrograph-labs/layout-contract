@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SHARD_CASE, shardWallMinutes, stopFlipFindings, stoppedShard, wholeLines, type ShardFile, type StopFlipFacts, type StopFlipRun, type StopPlan } from "./shard-stop.ts";
+import { readJsonLines, SHARD_CASE, shardWallMinutes, stopFlipFindings, stoppedShard, wholeLines, type ShardFile, type StopFlipFacts, type StopFlipRun, type StopPlan } from "./shard-stop.ts";
 
 const PLAN: StopPlan = {
   round: 1,
@@ -20,6 +20,17 @@ describe("wholeLines", () => {
     expect(wholeLines('{"a":1}\n')).toBe('{"a":1}\n');
     expect(wholeLines('{"b"')).toBe("");
     expect(wholeLines("")).toBe("");
+  });
+});
+
+describe("readJsonLines", () => {
+  it("leaves out only a last line that a stop cut, and says so", () => {
+    expect(readJsonLines('{"a":1}\n{"a":2}\n')).toEqual({ rows: [{ a: 1 }, { a: 2 }], cut: false });
+    expect(readJsonLines('{"a":1}\n{"a"')).toEqual({ rows: [{ a: 1 }], cut: true });
+    // A last line with no line end is whole when it is JSON.
+    expect(readJsonLines('{"a":1}\n\n{"a":2}')).toEqual({ rows: [{ a: 1 }, { a: 2 }], cut: false });
+    expect(readJsonLines("")).toEqual({ rows: [], cut: false });
+    expect(() => readJsonLines('{"a"\n{"a":2}\n')).toThrow(SyntaxError);
   });
 });
 
