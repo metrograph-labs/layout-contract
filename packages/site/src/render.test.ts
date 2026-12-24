@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type JointData, latestFull, type NewsData, type SpaceFile } from "./data.ts";
-import { renderJoint } from "./joint.ts";
+import { countSourcesHtml, renderJoint } from "./joint.ts";
+import { COUNT_SOURCES_SCHEMA } from "./kpi.ts";
 import { renderNews } from "./news.ts";
 import { renderSpace } from "./space.ts";
 
@@ -28,6 +29,27 @@ describe("the sections", () => {
     expect(root.innerHTML).toContain("do not compare");
     renderJoint(asElement(root), [{ ...newest, cover: false }]);
     expect(root.innerHTML).not.toContain("cover run");
+  });
+
+  it("marks the rows of a run as a short run or a full run, with the run id", () => {
+    const root = fakeRoot();
+    renderJoint(asElement(root), [{ ...newest, short: false }]);
+    expect(root.innerHTML).toContain('<span class="badge">full run</span>');
+    expect(root.innerHTML).toContain(`Each row is of the full run ${newest.run}.`);
+    expect(root.innerHTML).not.toContain('<span class="badge warn">short run</span>');
+    renderJoint(asElement(root), [{ ...newest, cover: false, short: true, run: "7" }]);
+    expect(root.innerHTML).toContain('<span class="badge warn">short run</span>');
+    expect(root.innerHTML).toContain("Each row is of the short run 7.");
+    renderJoint(asElement(root), [newest, { ...newest, cover: false, short: true, run: "7" }]);
+    expect(root.innerHTML).toMatch(/· short run( · carry| · code bridge)? · run 7</);
+    expect(root.innerHTML).toMatch(new RegExp(`· full run( · carry| · code bridge)? · run ${newest.run}<`));
+  });
+
+  it("marks the run of each counted name as a short run or a full run", () => {
+    const source = { corpus: "joint-v3", date: "2026-11-08" };
+    const html = countSourcesHtml({ schema: COUNT_SOURCES_SCHEMA, packers: [{ ...source, name: "beam", run: "7", kind: "short" }], routers: [{ ...source, name: "corners", run: "8", kind: "full" }] });
+    expect(html).toContain("<strong>1 packers</strong> from the short run 7,");
+    expect(html).toContain("<strong>1 routers</strong> from the full run 8,");
   });
 
   it("shows the date of the measure run next to the date of a carry, and the audit of a code bridge (L147)", () => {

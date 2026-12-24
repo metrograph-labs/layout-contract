@@ -64,7 +64,7 @@ The measure `pairs-covered` counts the pairs of a packing strategy and a keyed r
 
 The measure `space-configs-<engine>` of `kpi.json` counts the configs of the stored space of an engine in `data/spaces/` (L148). It is the count `base` of `spaceSize` with 3 levels of each numeric param, so it has no meta option. The measure `space-configs-product` counts the pairs of the two spaces. Its time is the date of the older file. A new release of an engine changes the count only after `scripts/engine-spaces.ts` writes the new space.
 
-A run changes `data/stamps.json`. Set `inFlight` when a run starts on newer engines. Move the run to `runs` in the pull request of its data file. While a run is in flight, a test refuses another version of `packing` or `highways` in the joint benchmark (`inFlightFaults`). So a raise of an engine lands between two runs. The `runs` of a page name only the newest joint run, because the figures of the page come from it. An older result shows its own date in the list of results. The build stops when the stamp does not agree with the newest joint run. The Pages workflow runs the freshness gate on this file at each build and each morning. The age limit is the field `limit` (14 days), or a newer run in flight. The engine limit is 1 minor version behind npm at the start of the run. A run in flight for more than 14 days fails the gate, also when it is complete. So move it to `runs`, remove it, or put a resume run in its place in `inFlight`. The text `reason` of the limit states its arithmetic: 7 days between two starts, 2 days for the run, and 5 days for a repeat.
+A run changes `data/stamps.json`. Set `inFlight` when a run starts on newer engines. Move the run to `runs` in the pull request of its data file. While a run is in flight, a test refuses another version of `packing` or `highways` in the joint benchmark (`inFlightFaults`). So a raise of an engine lands between two runs. The `runs` of a page name only the newest joint run, because the figures of the page come from it. An older result shows its own date in the list of results. The build stops when the stamp does not agree with the newest joint run. The Pages workflow runs the freshness gate on this file at each build and each morning. The age limit is the field `limit` (14 days), or a newer run in flight. The engine limit is 1 minor version behind npm at the start of the run. A run in flight for more than 14 days fails the gate, also when it is complete. So move it to `runs`, remove it, or put a resume run in its place in `inFlight`. A slow run whose jobs still end can also get the field `hold` in the stamp of each page. An example is `{ "until": "2027-01-12T04:14:00Z", "stallHours": 6, "reason": "The CI queue is full." }`. The gate then reads the jobs of the run. The hold ends 6 hours after the last end of a job, at `until`, or when the run fails. The time `until` is at most 24 hours after the age limit. The page always shows the real age of the data. The script `data:weekly` removes the hold with the run in flight. The text `reason` of the limit states its arithmetic: 7 days between two starts, 2 days for the run, and 5 days for a repeat.
 
 `src/data.ts` holds the formats and their checks:
 
@@ -83,6 +83,7 @@ Each measure of `kpi.json` has a target with its date, or the reason for no targ
 | `pairs-covered` | 1000 by 2027-01-31, then each keyed pair by 2027-03-31 | 370 pairs on 2026-12-22, and 300 more in each weekly run |
 | `engines-current`, `engines-current-at-start` | Each engine of the run by 2026-11-20 | The plan of L131 |
 | `coverage-shown` | 1 by 2026-12-31 | The page shows it at each read |
+| `explorer-live` | 1 by 2026-12-31 | The weekly run of 2026-12-28 is the first run with a `response.json` |
 
 The measures `pairs-in-run`, `pairs-shown`, `packers-measured`, `routers-keyed`, `pairs-keyed`, `engine-releases-behind-<engine>` and `space-configs-*` have no target. Each one gives its reason in the field `noTarget`. The file shows this field after the next release of `site-pages`.
 
@@ -115,6 +116,8 @@ The rule is in `src/release-run.ts`, and `scripts/release-run.ts` reads its fact
 - No full run is active, and no full run started in the last 24 hours. So 4 releases in 2 days give at most 2 runs.
 
 A run that failed also counts for the 24 hours. The next day gives the release a second try. The script prints the state of each engine, and it gives a warning for a release with no run after 3 days. A failed read of npm stops the script.
+
+The home page marks each result as a short run or a full run, with its run id. The mark is in the list of the results, above the figures and at the ranked pairs. The list of the coverage counts gives the same mark for the run of each name. The file `kpi-sources.json` has the mark in the field `kind`.
 
 The home page states the newest run that measured each of its records, next to the age of the data. A carry and a short run do not move that date.
 
@@ -310,6 +313,7 @@ The page `response.html` mounts the explorer of `site-pages` on the newest file 
 - The page states the sample, the run and the versions of the engines above the explorer.
 - The build examines each file, and a bad file stops the build. The limit of a file is 6 million characters.
 - Only this page loads the file. The other pages have a link to the page, and the link comes with the first file.
+- The measure `explorer-live` of `kpi.json` is 1 when the first view has points, a fit and its held-out error. It is 0 before the first file.
 - The first view shows the fill over the packers on one spec, because each packer of the sample ran on that spec.
 
 ## Local commands

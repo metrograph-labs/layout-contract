@@ -441,6 +441,14 @@ export function latestFull(files: readonly JointData[]): JointData | undefined {
   return latestJoint(files.filter((file) => file.short !== true)) ?? latestJoint(files);
 }
 
+/** The kind of a run: a short run has only some chosen pairs, and a full run has the pairs of its plan (L132). */
+export type RunKind = "short" | "full";
+
+/** This function gives the kind of a run, for the mark next to its id. */
+export function runKind(run: Pick<JointData, "short">): RunKind {
+  return run.short === true ? "short" : "full";
+}
+
 /** This function gives the pairs of a run: the members of the groups of its two rankings, each pair one time. */
 export function pairsOf(run: JointData): string[] {
   return [...new Set([run.headline, run.stress].flatMap((view) => view.ranking.flatMap((row) => row.members)))];

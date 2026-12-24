@@ -25,6 +25,9 @@ export interface WeeklyRun {
   readonly url: string;
 }
 
+/** The stamp of one page with its hold. The gate of the Pages workflow knows the field, and the types of `site-pages` have it from 0.10.0. */
+type Held = DataStamps["pages"][number] & { readonly hold?: unknown };
+
 /** This function gives the newest run of the stamps: the run that the pages show, and the run that the next weekly run carries from. */
 export function stampedRun(stamps: DataStamps): DataStamps["pages"][number]["runs"][number] {
   const newest = stamps.pages.flatMap((p) => p.runs).sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
@@ -67,15 +70,16 @@ export function measuredRun(source: { readonly id: string; readonly date: string
 /**
  * This function puts a run in the stamp of each page, in place of the run before it.
  * It removes a run in flight that started before the new run, because the new run takes its place. It keeps the limit of each page.
+ * The `hold` of a slow run goes with that run, because the freshness gate refuses a hold with no run in flight.
  */
 export function withRun(stamps: DataStamps, run: WeeklyRun, engines: Readonly<Record<string, string>>): DataStamps {
   const stamp = { id: String(run.databaseId), url: run.url, date: run.createdAt, engines: Object.fromEntries(Object.entries(engines).map(([name, version]) => [`${ENGINE_SCOPE}${name}`, version])) };
   return {
     ...stamps,
     pages: stamps.pages.map((page) => {
-      const { inFlight, ...rest } = page;
+      const { inFlight, hold, ...rest } = page as Held;
       const open = inFlight !== undefined && Date.parse(inFlight.date) > Date.parse(run.createdAt);
-      return { ...rest, runs: [stamp], ...(open ? { inFlight } : {}) };
+      return { ...rest, runs: [stamp], ...(open ? { inFlight, ...(hold === undefined ? {} : { hold }) } : {}) };
     }),
   };
 }

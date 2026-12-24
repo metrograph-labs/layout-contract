@@ -1,6 +1,6 @@
 // The tests of the data file of the response explorer: its check, its words, and its link in each page.
 import { describe, expect, it } from "vitest";
-import { checkResponse, checkResponseFile, firstView, newestResponse, REPORT_SCHEMA, RESPONSE_LINK_MARK, RESPONSE_MAX_LENGTH, responseFile, sampleText, withResponseLink } from "./response-data.ts";
+import { checkResponse, checkResponseFile, explorerShown, firstView, newestResponse, REPORT_SCHEMA, RESPONSE_LINK_MARK, RESPONSE_MAX_LENGTH, responseFile, sampleText, withResponseLink } from "./response-data.ts";
 import { report } from "../test/response-report.ts";
 
 const pages = import.meta.glob<string>("../*.html", { eager: true, query: "?raw", import: "default" });
@@ -69,6 +69,21 @@ describe("the first view", () => {
 
   it("is absent for a bad record", () => {
     expect(firstView({})).toBeUndefined();
+  });
+});
+
+describe("the live explorer", () => {
+  const file = responseFile(report(), facts);
+  const record = file.record as { models: unknown[]; folds: { errors: Record<string, unknown> }[] };
+
+  it("shows points, a fit and its held-out error for a run with a response.json", () => {
+    expect(explorerShown(file)).toBe(true);
+  });
+
+  it("is not live before the first file, without a fit, or without a held-out error", () => {
+    expect(explorerShown(undefined)).toBe(false);
+    expect(explorerShown({ record: { ...record, models: [] } })).toBe(false);
+    expect(explorerShown({ record: { ...record, folds: record.folds.map((f) => ({ ...f, errors: {} })) } })).toBe(false);
   });
 });
 

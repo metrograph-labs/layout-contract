@@ -4,7 +4,8 @@ import { pairId, partsOfPair } from "@layout-contract/joint/pair-id";
 import { spaceSize, type StrategySpace } from "@mark1russell7/layout-contract";
 import { compareVersions, latestAt, MAX_MINORS_BEHIND, minorsBehind, parseVersion } from "@mark1russell7/site-pages";
 import type { JointCatalog, PackSkip } from "./catalog.ts";
-import { latestFull, latestJoint, shownAge, skippedPacks, type JointData } from "./data.ts";
+import { latestFull, latestJoint, runKind, shownAge, skippedPacks, type JointData, type RunKind } from "./data.ts";
+import { explorerShown, type ResponseFile } from "./response-data.ts";
 
 /** The npm scope of the engines of a joint run. */
 export const ENGINE_SCOPE = "@mark1russell7/";
@@ -43,6 +44,8 @@ export const TARGET_DATES = Object.freeze({
   pairsAll: "2027-03-31",
   /** The page shows the coverage at each read. */
   coverage: "2026-12-31",
+  /** The weekly run of 2026-12-28 is the first run whose report has a `response.json`. */
+  explorer: "2026-12-31",
 });
 
 /** The first power of ten of the count of the covered pairs above the 370 pairs of 2026-12-22. */
@@ -296,6 +299,8 @@ export interface CountSource {
   readonly run: string;
   readonly corpus: string;
   readonly date: string;
+  /** The kind of the run, so a name of a short run does not read as a result of the full run (L132). */
+  readonly kind: RunKind;
 }
 
 /** A count over some runs, with the time of its oldest part. */
@@ -324,7 +329,7 @@ export function countOverRuns(runs: readonly JointData[], namesOf: (run: JointDa
   }
   if (newest.size === 0) return { value: 0, at: fallback, sources: [] };
   const sources = [...newest.entries()]
-    .map(([name, run]): CountSource => ({ name, run: run.run, corpus: run.corpus, date: run.date }))
+    .map(([name, run]): CountSource => ({ name, run: run.run, corpus: run.corpus, date: run.date, kind: runKind(run) }))
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   return { value: newest.size, at: `${sources.map((source) => source.date).sort()[0]!}T00:00:00Z`, sources };
 }
@@ -409,6 +414,16 @@ export function siteKpiInput(
       ...(sweep === undefined ? [] : [{ id: "coverage-shown", value: sweep.shown ? 1 : 0, at: `${sweep.night}T00:00:00Z`, targets: [{ value: 1, by: TARGET_DATES.coverage }] }]),
     ],
   };
+}
+
+/**
+ * This function gives the measure `explorer-live`. It is 1 when the response explorer shows points, a fit and its held-out error, and 0 when it does not.
+ *
+ * @param newest - The newest file of `data/response/`, or `undefined` before the first file.
+ * @param commitAt - The time of the commit of the build. It is the time of the measure before the first file.
+ */
+export function explorerMeasure(newest: Pick<ResponseFile, "record" | "date"> | undefined, commitAt: string): SiteMeasure {
+  return { id: "explorer-live", value: explorerShown(newest) ? 1 : 0, at: newest === undefined ? commitAt : `${newest.date}T00:00:00Z`, targets: [{ value: 1, by: TARGET_DATES.explorer }] };
 }
 
 /** One data file of `data/spaces/`, with the schema `site-space/1`: the strategy space of an engine, its source and its date. */

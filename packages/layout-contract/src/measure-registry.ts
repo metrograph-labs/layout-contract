@@ -36,9 +36,35 @@ export const SHARE_UNIT = "share";
 export const NO_UNIT = "no unit";
 
 /** A unit text that names a range, for example `0 to 1` or `-0.5 to 1`. */
-const RANGE_UNIT = /^-?\d+(?:\.\d+)? (?:to|or) -?\d+(?:\.\d+)?$/;
+const RANGE_UNIT = /^(-?\d+(?:\.\d+)?) (?:to|or) (-?\d+(?:\.\d+)?)$/;
 /** The other words of a share. */
 const SHARE_WORDS: ReadonlySet<string> = /* @__PURE__ */ new Set(["boolean", "fraction", "proportion"]);
+
+/** The other words of a unit, each with the word of the registry. The value of the measure does not change. */
+const UNIT_WORDS: Readonly<Record<string, string>> = /* @__PURE__ */ Object.freeze({ "container widths": "W" });
+
+/** A unit in the words of the registry. A unit text that names a range also gives `min` and `max`. */
+export interface UnitReading {
+  readonly unit: string;
+  readonly min?: number;
+  readonly max?: number;
+}
+
+/**
+ * This function gives the unit of the registry for a unit text of an engine.
+ *
+ * - A text that names the range 0 to 1, and each other word of a share, gives `SHARE_UNIT` with that range.
+ * - A text that names another range gives `NO_UNIT` with that range.
+ * - `container widths` gives `W`, because the two words name one length.
+ * - Each other text stays. A unit that divides by another length, for example `units of the board`, is not `W`.
+ */
+export function readUnit(text: string): UnitReading {
+  const range = RANGE_UNIT.exec(text);
+  if (range === null) return SHARE_WORDS.has(text) ? { unit: SHARE_UNIT, min: 0, max: 1 } : { unit: Object.hasOwn(UNIT_WORDS, text) ? UNIT_WORDS[text]! : text };
+  const min = Number(range[1]);
+  const max = Number(range[2]);
+  return { unit: min === 0 && max === 1 ? SHARE_UNIT : NO_UNIT, min, max };
+}
 
 /** This function gives the fault of a unit text, or `undefined` for a good unit. */
 export function unitFault(spec: Pick<MeasureSpec, "unit" | "min" | "max">): string | undefined {
@@ -117,6 +143,11 @@ export function defaultNormalize(spec: Pick<MeasureSpec, "min" | "max">): Measur
   return Number.isFinite(spec.min) && Number.isFinite(spec.max) ? { kind: "range" } : { kind: "none", reason: NO_FINITE_RANGE };
 }
 
+/** This function tells if a text is an order of growth: a `CostOrder` that `checkRegistry` accepts. */
+export function isCostOrder(v: unknown): v is CostOrder {
+  return typeof v === "string" && COST_ORDER.test(v);
+}
+
 /** This function makes a registry entry from a spec and the added facts. The noise is `exact` by default. */
 export function measureEntry<Id extends string>(spec: MeasureSpec<Id>, facts: EntryFacts): MeasureEntry<Id> {
   return Object.freeze({
@@ -173,7 +204,7 @@ export function checkRegistry(entries: readonly MeasureEntry[]): string[] {
     if (e.floor !== undefined && !(e.floor >= e.min && e.floor <= e.max)) out.push(`${at}: the floor is not in the range`);
     if (typeof e.source !== "string" || e.source.length === 0) out.push(`${at}: the source is empty`);
     if (!NOISE_KINDS.includes(e.noise)) out.push(`${at}: the noise is not one of ${NOISE_KINDS.join(", ")}`);
-    if (e.cost !== undefined && !COST_ORDER.test(e.cost)) out.push(`${at}: the cost ${JSON.stringify(e.cost)} is not an order of growth`);
+    if (e.cost !== undefined && !isCostOrder(e.cost)) out.push(`${at}: the cost ${JSON.stringify(e.cost)} is not an order of growth`);
     if (e.planned !== undefined && !(typeof e.planned === "string" && e.planned.length > 0)) out.push(`${at}: the planned reason is empty`);
     if (e.states !== undefined && !(Array.isArray(e.states) && e.states.length > 0 && e.states.every((s) => INTERACTION_STATES.includes(s)) && new Set(e.states).size === e.states.length)) out.push(`${at}: the states are not distinct values of ${INTERACTION_STATES.join(", ")}`);
     if (e.planned !== undefined && e.cost !== undefined) out.push(`${at}: a planned measure has no code, so it has no cost`);
@@ -201,7 +232,7 @@ const JOINT_FACTS: Readonly<Record<JointMeasureId, Omit<EntryFacts, "source">>> 
   "joint.stability.moved": { cost: "n + p^2" },
   "joint.proxy.rank": { cost: "n + p + e log e" },
   "joint.route.length": { cost: "p", normalize: { kind: "none", reason: "A length in layout units has no agreed scale." } },
-  "joint.ms": { noise: "timed", normalize: { kind: "none", reason: "A time of the machine has no agreed scale, and each read gives another value." } },
+  "joint.ms": { noise: "timed", cost: "1", normalize: { kind: "none", reason: "A time of the machine has no agreed scale, and each read gives another value." } },
 };
 
 /**

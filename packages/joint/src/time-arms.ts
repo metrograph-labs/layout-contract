@@ -148,6 +148,29 @@ export function timeCases(rows: readonly TimeCaseRow[], count: number, maxBoxes:
   return Array.from({ length: count }, (_, i) => pool[Math.round((i * (pool.length - 1)) / (count - 1))]!.id);
 }
 
+/** The settings that each job of a time run has in common, as `meta.json` keeps them. */
+const JOB_SETTINGS = ["candidate", "baseline", "rounds", "cases", "settings", "maxBoxes", "corpus", "commit"] as const;
+
+/** The file `meta.json` of a job, as the check of the settings reads it. */
+export type TimeJobMeta = { readonly job: string } & Partial<Readonly<Record<(typeof JOB_SETTINGS)[number], unknown>>>;
+
+/**
+ * This function gives the problem of the jobs of one time run, or `null` when a verdict can read them together.
+ * Each job has its own label, and the settings of all jobs are equal. The CPU, the time and the skips of a job can differ.
+ * Records of two runs have other cases or another commit, so their ratios do not go into one verdict.
+ */
+export function timeJobsProblem(metas: readonly TimeJobMeta[]): string | null {
+  const [first] = metas;
+  const seen = new Set<string>();
+  for (const meta of metas) {
+    if (seen.has(meta.job)) return `Two jobs have the label ${meta.job}. A verdict reads the jobs of one run.`;
+    seen.add(meta.job);
+    const fields = JOB_SETTINGS.filter((field) => JSON.stringify(meta[field]) !== JSON.stringify(first![field]));
+    if (fields.length > 0) return `The jobs ${first!.job} and ${meta.job} have different settings: ${fields.join(", ")}. A verdict reads the jobs of one run.`;
+  }
+  return null;
+}
+
 /** The verdict of one job alone. The result keeps it for each job, and the outcome of the result uses all jobs together. */
 export interface JobTime {
   readonly job: string;

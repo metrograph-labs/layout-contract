@@ -26,6 +26,7 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSyn
 import { dirname, join } from "node:path";
 import type { LayoutInput, LayoutRecord } from "@mark1russell7/layout-contract";
 import { caseProgress, startSupervisedProcess, superviseCases } from "@mark1russell7/rigor-bench/supervise";
+import { median } from "@mark1russell7/rigor-statistics";
 import {
   applyRecords,
   BASELINE_ARM,
@@ -293,8 +294,7 @@ function costScale(state: Pick<State, "nights">, data: string | undefined): numb
       .sort((a, b) => (last(a) < last(b) ? 1 : last(a) > last(b) ? -1 : 0));
     if (others.length > 0) ratios = ratiosOf(others[0]!);
   }
-  ratios.sort((a, b) => a - b);
-  return ratios.length === 0 ? CONFIG_COST.scale : ratios[Math.floor(ratios.length / 2)]!;
+  return ratios.length === 0 ? CONFIG_COST.scale : median(ratios);
 }
 
 /** This function gives each night of the state and of the other epochs of the data branch. */
@@ -697,7 +697,7 @@ if (command === "plan") {
   writeFileSync(join(out, "night.md"), nightMarkdown(state, night, counts, facts, `${efficacy.line}\n\n${atlas.line}\n\n${selector.line}`));
   console.log(readFileSync(join(out, "night.md"), "utf8"));
 } else {
-  throw new RangeError(`The command is plan, run, race or summarize, not "${command}".`);
+  throw new RangeError(`The command is plan, run, promote-plan, promote, race, gate-estimate or summarize, not "${command}".`);
 }
 
 /** This function gives the step from the state in the file `file` to `state`, or `undefined` with no such file. */

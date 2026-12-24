@@ -168,7 +168,6 @@ export interface LostPair {
   readonly reason: LostReason;
 }
 
-/** The configs that a plan left with inputs to run, and the count of those pairs. */
 /** The open configs at the end of an epoch. A new epoch starts with the baseline arm only, so these configs do not go on. */
 export interface EpochEnd {
   readonly epoch: string;
@@ -178,6 +177,7 @@ export interface EpochEnd {
   readonly leftOut: number | null;
 }
 
+/** The configs that a plan left with inputs to run, and the count of those pairs. */
 export interface WaitingCounts {
   readonly configs: number;
   readonly pairs: number;
@@ -745,6 +745,7 @@ export function planRound1(state: SweepState, inputs: readonly SweepInput[], opt
 /**
  * This function plans round 1 of a design night. The baseline arm runs on each input. The configs of a Saltelli design of `n` rows run on the screen.
  * A new config of the design gets the status `design`, and so does a config that the race dropped or halved.
+ * Such an old config starts again: its values and its rows of the summary go, so the summary counts each input one time.
  * A config of the state with values keeps its status. It runs only on the inputs of the screen with no value. The race keeps the values of each config of a design.
  * The race and round 2 of the night do not change.
  */
@@ -756,6 +757,7 @@ export function planDesign(state: SweepState, inputs: readonly SweepInput[], opt
   const jobs: SweepJob[] = [];
   for (const id of baselineIds(space)) for (const i of inputs) jobs.push({ config: id, input: i.id });
   const baseline = new Set(baselineIds(space));
+  const restarted = new Set<string>();
   for (const [id, config] of Object.entries(configs)) {
     // The baseline arm has its jobs on each input already.
     if (baseline.has(id)) continue;
@@ -764,9 +766,11 @@ export function planDesign(state: SweepState, inputs: readonly SweepInput[], opt
       state.configs[id] = { ...(known ?? {}), config, status: "design", first: known?.first ?? options.date };
       state.values[id] = state.inputs.map(() => null);
       delete state.times?.[id];
+      if (known !== undefined) restarted.add(id);
     }
     for (const i of missingOf(state, id, screen, at)) jobs.push({ config: id, input: i.id });
   }
+  if (restarted.size > 0) state.summary.splice(0, state.summary.length, ...state.summary.filter((r) => !restarted.has(r.config)));
   nightOf(state, options.date);
   const plan = finish(state, 1, jobs, [], inputs, options);
   nightOf(state, options.date).round1 = plan.facts;

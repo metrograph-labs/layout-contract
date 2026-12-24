@@ -59,6 +59,13 @@ export interface StepMetric {
   readonly q90: number;
 }
 
+/** The pairs of one metric with an old value of zero. Such a pair gives no ratio, so the ratios do not show its change. */
+export interface StepZeros {
+  readonly pairs: number;
+  /** The count of these pairs with a new value above zero. */
+  readonly above: number;
+}
+
 /** One route value of a step. Each count is a count of pairs that passed the rule and give no ratio for this value. */
 export interface StepRouteMetric {
   /** The ratios of new value over old value, or `null` when no pair has a ratio. A `null` is no pass. */
@@ -95,6 +102,8 @@ export interface EpochStep {
   readonly pairs: number;
   readonly dropped: StepDrops;
   readonly metrics: Readonly<Record<string, StepMetric>>;
+  /** The pairs with an old value of zero, for each metric of `metrics`. An index from before this field has none. */
+  readonly zeros: Readonly<Record<string, StepZeros>>;
   /** The route values of the pairs. No pick level reads them. */
   readonly routes: Readonly<Record<string, StepRouteMetric>>;
 }
@@ -156,6 +165,7 @@ function tallyRoute(tally: RouteTally, metric: string, before: Readonly<Record<s
 export function epochStep(from: StepSide, to: StepSide): EpochStep {
   const drops = { space: 0, input: 0, hash: 0, config: 0, missing: 0 };
   const ratios: Record<string, number[]> = Object.fromEntries(STEP_METRICS.map((m) => [m, []]));
+  const zeros: Record<string, { pairs: number; above: number }> = Object.fromEntries(STEP_METRICS.map((m) => [m, { pairs: 0, above: 0 }]));
   const tallies: Record<string, RouteTally> = Object.fromEntries(STEP_ROUTE_METRICS.map((m) => [m, { ratios: [], noOld: 0, noNew: 0, oldZero: 0, mixed: 0 }]));
   const inputAt = new Map(to.inputs.map((id, i) => [id, i]));
   const configAt = new Map(to.baseline.map((id, k) => [id, k]));
@@ -178,7 +188,12 @@ export function epochStep(from: StepSide, to: StepSide): EpochStep {
           pairs++;
           for (const metric of STEP_METRICS) {
             const [old, now] = [before[metric], after[metric]];
-            if (old !== undefined && now !== undefined && old > 0) ratios[metric]!.push(now / old);
+            if (old === undefined || now === undefined) continue;
+            if (old > 0) ratios[metric]!.push(now / old);
+            else {
+              zeros[metric]!.pairs++;
+              if (now > 0) zeros[metric]!.above++;
+            }
           }
           for (const metric of STEP_ROUTE_METRICS) tallyRoute(tallies[metric]!, metric, from.stepValues?.[i]?.[k], to.stepValues?.[j]?.[c]);
         }
@@ -191,5 +206,5 @@ export function epochStep(from: StepSide, to: StepSide): EpochStep {
       return [m, { ratio: list.length === 0 ? null : metricOf(list), ...counts }];
     }),
   );
-  return { from: from.epoch, to: to.epoch, pairs, dropped: drops, metrics: Object.fromEntries(STEP_METRICS.map((m) => [m, metricOf(ratios[m]!)])), routes };
+  return { from: from.epoch, to: to.epoch, pairs, dropped: drops, metrics: Object.fromEntries(STEP_METRICS.map((m) => [m, metricOf(ratios[m]!)])), zeros, routes };
 }

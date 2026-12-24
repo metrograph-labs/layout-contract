@@ -128,6 +128,18 @@ export function firstView(record: unknown): FirstView | undefined {
   return { measure: FIRST_MEASURE, x: FIRST_AXIS, hold: Object.fromEntries(hold) };
 }
 
+/**
+ * This function tells if the explorer shows points, a fit and its held-out error for the first view of a file.
+ * A file without a first view, or a record without a fit of the first measure, gives `false`.
+ */
+export function explorerShown(file: Pick<ResponseFile, "record"> | undefined): boolean {
+  const view = firstView(file?.record);
+  const parsed = openRecord(file?.record);
+  if (view === undefined || !parsed.ok) return false;
+  const { models, folds } = parsed.record;
+  return models.some((model) => model.measure === view.measure) && folds.some((fold) => (fold.errors[view.measure]?.n ?? 0) > 0);
+}
+
 const count = new Intl.NumberFormat("en-US");
 
 /** This function gives the sentences that state the sample, the run and the engines of a file. */

@@ -49,6 +49,28 @@ describe("epochStep", () => {
   });
 });
 
+describe("the old values of zero of a step", () => {
+  const all = (values: Record<string, number>): Partial<StepSide> => ({
+    reference: [
+      [values, values],
+      [values, pick(0.5, 3)],
+    ],
+  });
+
+  it("counts the pairs that rose from zero, because they give no ratio", () => {
+    const step = epochStep(side(OLD, 0.5, all(pick(0.5, 0))), side(NEW, 0.5, all(pick(0.5, 7))));
+    // The ratio alone reads "no change": it has only the pair with an old value above zero.
+    expect(step.metrics["hard"]).toMatchObject({ n: 1, median: 1 });
+    expect(step.zeros["hard"]).toEqual({ pairs: 3, above: 3 });
+  });
+
+  it("counts a pair that stays at zero, and no rise", () => {
+    const step = epochStep(side(OLD, 0.5, all(pick(0.5, 0))), side(NEW, 0.5, all(pick(0.5, 0))));
+    expect(step.zeros["hard"]).toEqual({ pairs: 3, above: 0 });
+    expect(step.zeros["joint.fill"]).toEqual({ pairs: 0, above: 0 });
+  });
+});
+
 /** This function gives the route values of each pair of a side. */
 const routed = (values: Record<string, number>): Partial<StepSide> => ({
   stepValues: [

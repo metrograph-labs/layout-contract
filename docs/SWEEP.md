@@ -330,6 +330,7 @@ The limits of the bound:
 - The workflow `sweep-summarize.yml` summarizes the night of an earlier run again, and pushes it to the branch `sweep-data`. Use it when the job `summarize` failed after the rounds ended.
 - `sweep-summarize.yml` refuses a night that is not the next night of the branch. Thus it does not write over the data of a later night.
 - Each job that pushes to `sweep-data` starts `scripts/next-night.ts` before the push. The job stops when the branch got another night after the run read it.
+- The check reads each epoch of the branch. Two runs with different engines write two epochs, and a push of one tree removes a night that only the branch has.
 - The concurrency group of `sweep.yml` has the event in its key. Thus a dispatched sweep does not cancel a pending scheduled night. `sweep-summarize.yml` has a group of its own.
 - The test `src/sweep-commands.test.ts` starts each command of `sweep.ts` with the flags of `sweep.yml`, each in its own process (L85). Thus a crash in a command fails the pull request, not the night.
 - The test runs two nights on the 3 inputs of each round that have the most configs. The second night starts from the tree of the first. Then the test starts `next-night.ts` and `sensitivity.ts`.
@@ -371,6 +372,7 @@ A new engine version starts a new epoch, and the trend of each epoch starts agai
 - The step needs no extra run. Round 1 of each night runs the baseline arm on each input.
 - The bench adds no noise to the step. With the same engines, each raw value of the 909 pairs was equal in the nights 2026-11-02 and 2026-11-03. Thus each ratio that is not 1 comes from the engines.
 - The step compares raw values: the fill, the hard constraints and the crossings of the baseline pick. A `sweep.score` does not pair across epochs, because it depends on the reference of its epoch.
+- A pair with an old value of 0 gives no ratio. The field `zeros` counts these pairs for each metric, and the pairs of them with a new value above 0. Read it beside the ratio of the hard constraints, because a board with no fault can get one.
 - A pair counts only when the input id, the input hash, the config id and `BENCH_SPACE_VERSION` are equal. Each other pair drops, and the step states the count.
 - The field `inputHashes` of a state has the hash of each input. An older state has no such field, so `LEGACY_INPUT_LISTS` has the hash of its list, from the manifest at its last night.
 - The step is a measure of the engines. It does not extend the skill line, and the charts stop that line at the step.
@@ -476,6 +478,7 @@ The first-order table cannot show the share of an interaction. A design night gi
 - `saltelliDesign` takes `2n` configs of the space. The matrix `A` is the first half, and `B` is the second half. `AB_i` is the row of `A` with the choice of stage `i` from `B`.
 - `totalOrder` gives the first index of Saltelli (2010) and the total index of Jansen (1999) for each stage. A bootstrap over the rows gives the intervals.
 - A total index above the first index shows an interaction of that stage. Night 1 showed such an interaction of the lanes with the router.
+- A design can have a config that the race dropped or halved before. That config starts again, with no values and no rows in the summary.
 - The state keeps each design in `designs`. The race keeps the values of the configs of a design, so the rows stay full.
 - `node scripts/sensitivity.ts --state <state.json> --total [<date>]` gives the table of the design of that date, or of the last design.
 
@@ -838,6 +841,7 @@ The claim is an interval at p 0.8. The real value is between the q10 and the q90
 The rules of the claim:
 
 - The history is the last 5 earlier nights of the same cost model (`costModel`), from all epochs. The plan of round 1 reads it once, and the night record keeps it. So a later fact does not move the band.
+- The ratio of a round reads the minutes that each job held, also for a stopped shard. The score of a night reads the same minutes.
 - A band has at least 3 ratios. With fewer, the claim reads "no history" and has no score.
 - Each miss states its side, high or low, for each night. A miss on one side is a bias that a change can repair.
 - The wall of a round is the first start to the last end of its jobs. The wall of a night is the sum of its rounds, so it does not count the jobs between two rounds. If the read of the jobs fails, the wall reads "not read" and has no score.
