@@ -27,12 +27,12 @@ pnpm --filter @layout-contract/joint corpus
 
 - `pack` has each pack entry of `PACK_ENTRIES`, with the facts of its strategy from the catalog of `packing`.
 - `route` has each router of `ROUTERS`.
-- `pair` has `plain`, `lanes` and `iter`. Their options `pack` and `router` name an entry of the other two steps.
+- `pair` has `plain`, `lanes`, `iter` and `optimize`. Their options `pack` and `router` name an entry of the other two steps.
 
-`catalogPairRun(id, options)` gives the lane entry or the iteration entry that the runner takes. After a change of an entry or an engine, write the file again and commit it:
+`catalogPairRun(id, options)` gives the lane entry, the iteration entry or the optimizer entry that the runner takes. After a change of an entry or an engine, write the file again and commit it:
 
 ```sh
-pnpm --filter @layout-contract/joint catalog
+pnpm --filter @layout-contract/joint run catalog
 ```
 
 ## The joint benchmark

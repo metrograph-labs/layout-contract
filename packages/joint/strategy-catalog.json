@@ -1095,6 +1095,32 @@
       }
     },
     {
+      "key": "pair/optimize",
+      "id": "optimize",
+      "step": "pair",
+      "family": "pair",
+      "kind": "composite",
+      "describe": "This strategy packs the boxes, then the optimizer moves them for shorter edges with fewer crossings. A router draws the edges of the result.",
+      "supports": {},
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "options": {
+        "pack": {
+          "type": "strategy",
+          "describe": "The pack entry that places the boxes.",
+          "step": "pack",
+          "default": "pack/rows"
+        },
+        "router": {
+          "type": "strategy",
+          "describe": "The router that draws the edges.",
+          "step": "route",
+          "default": "route/corners"
+        }
+      }
+    },
+    {
       "key": "pair/plain",
       "id": "plain",
       "step": "pair",
