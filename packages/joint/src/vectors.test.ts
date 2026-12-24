@@ -152,4 +152,16 @@ describe("the prediction for a new input", () => {
     const equal = fileOf([[1, 1, 1, 1], [1, 1, 1, 1]]);
     expect(vectorSkill(equal, fitVectors(equal), CHEAP, REGISTRY)).toEqual({ model: 1, single: 1, inputs: 4 });
   });
+
+  it("calculates the held-out candidates of an input one time, for all objectives", () => {
+    const own = fitVectors(SPLIT);
+    const [predicted, means] = [own.heldOut(2), own.heldOutMean(2)];
+    vectorSkill(SPLIT, own, CHEAP, REGISTRY);
+    expect(own.heldOut(2)).toBe(predicted);
+    expect(own.heldOutMean(2)).toBe(means);
+    // The mean does not read its own input, and each input has its own answer.
+    const changed = fileOf([[1, 1, 100, 1], [2, 2, 2, 2]]);
+    expect(fitVectors(changed).heldOutMean(2)[0]!.measures["cost"]).toBe(1);
+    expect(fitVectors(changed).heldOutMean(0)[0]!.measures["cost"]).toBe(34);
+  });
 });

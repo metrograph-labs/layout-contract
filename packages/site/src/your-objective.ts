@@ -195,7 +195,7 @@ export interface ChoiceSkill {
 }
 
 /** This function measures the prediction for each choice of `ANSWER_CHOICES`, one at a time. So the page can draw between two of them. */
-export function* choiceSkills(file: VectorFile, fit: Pick<VectorFit, "heldOut">, spacing: number, learned: LearnedWeights, registry: readonly MeasureEntry[]): Generator<ChoiceSkill, void, undefined> {
+export function* choiceSkills(file: VectorFile, fit: Pick<VectorFit, "heldOut" | "heldOutMean">, spacing: number, learned: LearnedWeights, registry: readonly MeasureEntry[]): Generator<ChoiceSkill, void, undefined> {
   for (const { id, label } of ANSWER_CHOICES) {
     const objective = answerObjectiveOf({ choice: id, weights: {}, features: {} }, spacing, learned);
     if (objective !== undefined) yield { id, label, verdict: skillVerdict(vectorSkill(file, fit, objective, registry), file.configs.length) };
