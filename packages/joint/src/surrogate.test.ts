@@ -114,6 +114,22 @@ describe("fitSurrogate", () => {
     expect(() => fitSurrogate(state(additive), { ...OPTIONS, minFloor: 0 })).toThrow(RangeError);
   });
 
+  it("refuses a minRows that is not a count, and a lambda that is not finite", () => {
+    for (const minRows of [Number.NaN, 0, 2.5]) expect(() => fitSurrogate(state(additive), { ...OPTIONS, minRows })).toThrow(/minRows is an integer/);
+    expect(() => fitSurrogate(state(additive), { ...OPTIONS, lambdas: [1, Infinity] })).toThrow(/lambdas is a list of finite numbers/);
+  });
+
+  it("refuses the features of the manifest of another corpus", () => {
+    const manifest = { inputs: [{ id: "other/alpha.x/s1", hash: "h", cell: { size: "small" } as unknown as JointEntry["cell"] }] };
+    expect(() => fitSurrogate(state(additive), { ...OPTIONS, ...surrogateTrendOptions("blocks", manifest) })).toThrow(/has no input toy\/alpha\.x\/s1/);
+  });
+
+  it("prints a dash for a measure with no cells", () => {
+    const text = surrogateMarkdown(fitSurrogate(state(additive), { ...OPTIONS, minRows: 20 }));
+    expect(text).not.toContain("NaN");
+    expect(text).toContain("The median ratio of RMSE to floor is -.");
+  });
+
   it("counts the cells with no rows, and does not cover them", () => {
     const s = state(additive);
     for (const [id, entry] of Object.entries(s.configs)) if (entry.config.stages["a.x"]?.option === "r") s.values[id] = INPUTS.map(() => null);

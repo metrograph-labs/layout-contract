@@ -50,6 +50,7 @@ export interface SurrogateOptions {
   readonly kindOf?: (inputId: string) => string;
   /**
    * This function gives the features of an input id: the dimensions of its cell, by name. The default gives no features.
+   * The value `undefined` tells that the input is not known. The fit then throws a `RangeError`.
    * The fit adds a block for each dimension with 2 values or more. The cells of the coverage stay the groups and the kind.
    */
   readonly features?: (inputId: string) => Readonly<Record<string, string>> | undefined;
@@ -273,12 +274,18 @@ export function fitSurrogate(state: SweepState, options: SurrogateOptions = {}):
     throw new RangeError(`fitSurrogate: productPenalties is a list of finite numbers above 0, not [${productPenalties.join(", ")}].`);
   }
   if (!(Number.isInteger(folds) && folds >= 2)) throw new RangeError(`fitSurrogate: folds is an integer of 2 or more, not ${folds}.`);
-  if (lambdas.length === 0 || !lambdas.every((l) => l > 0)) throw new RangeError(`fitSurrogate: lambdas is a list of numbers above 0, not [${lambdas.join(", ")}].`);
+  if (lambdas.length === 0 || !lambdas.every((l) => l > 0 && Number.isFinite(l))) throw new RangeError(`fitSurrogate: lambdas is a list of finite numbers above 0, not [${lambdas.join(", ")}].`);
+  if (!(Number.isInteger(minRows) && minRows >= 1)) throw new RangeError(`fitSurrogate: minRows is an integer of 1 or more, not ${minRows}.`);
   if (!(Number.isInteger(draws) && draws >= 2)) throw new RangeError(`fitSurrogate: draws is an integer of 2 or more, not ${draws}.`);
 
   // The measured values: one row for each config and input with a score.
   const kinds = state.inputs.map(kindOfInput);
-  const featureRows = state.inputs.map((id) => options.features?.(id) ?? {});
+  // An input with no features comes from the manifest of another corpus. A fit without its features is a wrong fit, so the function stops.
+  const featureRows = state.inputs.map((id) => {
+    const row = options.features === undefined ? {} : options.features(id);
+    if (row === undefined) throw new RangeError(`fitSurrogate: the option features has no input ${id}. Use the manifest of the corpus of the state.`);
+    return row;
+  });
   const measured: { config: string; levels: string[]; kind: string; input: number; y: number }[] = [];
   for (const [id, values] of Object.entries(state.values)) {
     const entry = state.configs[id];
@@ -558,7 +565,7 @@ export function fitSurrogate(state: SweepState, options: SurrogateOptions = {}):
 
 /** This function gives the Markdown report of a result of `fitSurrogate`, with the `worst` cells of the largest RMSE. */
 export function surrogateMarkdown(result: Surrogate, worst = 10): string {
-  const f = (v: number): string => v.toFixed(3);
+  const f = (v: number): string => (Number.isFinite(v) ? v.toFixed(3) : "-");
   const c = result.cells;
   return [
     `The surrogate: ${result.rows} rows of ${result.configs} configs, ${result.features} features, ${result.folds} folds by ${result.foldBy}, seed ${result.seed}.`,

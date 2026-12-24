@@ -129,7 +129,11 @@ function laneChoice(variant: LaneVariant): StageChoice {
 export function jointSpace(pack: StrategySpace = benchPackSpace(), route: StrategySpace = benchRouteSpace(), options: StrategySpace = laneSpace()): StrategySpace {
   const base = productSpace(pack, route, JOINT_ENGINE);
   const named: Record<string, StrategyConfig> = { ...base.named };
+  const extra = options.stages.map((x) => ({ ...x, name: `${options.engine}.${x.name}` }));
+  const modes = new Set(extra.find((s) => s.name === LANE_STAGE)?.options.map((o) => o.id));
   const add = (id: string, packId: string, router: string, choice: StageChoice): void => {
+    // Another part of joint options does not have the modes of the lanes, so it has no named config for them.
+    if (!modes.has(choice.option)) return;
     const p = pack.named?.[packId];
     const r = route.named?.[router];
     if (p === undefined || r === undefined) return;
@@ -141,7 +145,6 @@ export function jointSpace(pack: StrategySpace = benchPackSpace(), route: Strate
   };
   for (const lane of laneEntries()) add(lane.id, lane.pack, lane.router, laneChoice(lane.variant));
   for (const it of iterEntries()) add(it.id, it.pack, it.router, { option: ITER_OPTION, params: { rounds: it.variant.rounds } });
-  const extra = options.stages.map((x) => ({ ...x, name: `${options.engine}.${x.name}` }));
   return { ...base, version: `${base.version}+${options.engine}@${options.version}`, stages: [...base.stages, ...extra], named, parts: [pack, route, options] };
 }
 
@@ -284,7 +287,7 @@ export function entriesOfRuns(runs: Iterable<Pick<ConfigRun, "packEntry" | "rout
 
 /** This function gives the id of a named config of the joint space, for example of `rows+portfolio`. */
 export function namedId(name: string, space: StrategySpace = JOINT_SPACE): string {
-  const c = space.named?.[name];
+  const c = space.named !== undefined && Object.hasOwn(space.named, name) ? space.named[name] : undefined;
   if (c === undefined) throw new RangeError(`The space ${space.engine} has no named config "${name}".`);
   return configId(space, c);
 }
