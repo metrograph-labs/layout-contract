@@ -1,7 +1,7 @@
 // The section "Joint benchmark": the headline cell of a result, the misses by router and by packer,
 // the ranked pairs, the baselines, the cells and the predictions.
 import { partsOfPair } from "@layout-contract/joint/pair-id";
-import { lastMeasured, latestFull, shownAge, type CellView, type JointData } from "./data.ts";
+import { lastMeasured, latestFull, runKind, shownAge, type CellView, type JointData } from "./data.ts";
 import type { CountSource, CountSources } from "./kpi.ts";
 import { barChart, esc, f3, interval, pct } from "./ui.ts";
 
@@ -56,7 +56,7 @@ function charts(v: CellView, s: State): string {
   <p class="hint">A shorter bar is better. Each bar is the fewest misses of the pairs with that router or packer, on ${v.inputs} inputs. Select a bar to filter the ranking.</p>`;
 }
 
-function ranking(v: CellView, s: State): string {
+function ranking(d: JointData, v: CellView, s: State): string {
   const rows = s.pick ? v.ranking.filter((r) => r.members.some((m) => sideOf(m, s.pick!.side) === s.pick!.id)) : v.ranking;
   const shown = s.all || s.pick ? rows : rows.slice(0, TOP);
   const best = v.cell.best.pair;
@@ -73,7 +73,7 @@ function ranking(v: CellView, s: State): string {
         rows.length > TOP ? `<button type="button" data-all>${s.all ? `Show the first ${TOP}` : `Show all ${rows.length}`}</button>` : ""
       }</p>`;
   return `<h3>The ranked pairs</h3>
-    <p class="hint">The rank uses the misses first, and then the mean score. The pairs with the same output on each input are one group.</p>
+    <p class="hint">The rank uses the misses first, and then the mean score. The pairs with the same output on each input are one group. Each row is of the ${runKind(d)} run ${esc(d.run)}.</p>
     ${filter}
     <div class="scroll scroll-cue" tabindex="0" aria-label="The ranked pairs"><table class="table"><thead><tr><th class="num">Rank</th><th>Pair (packer+router)</th><th class="num">Misses</th><th class="num">Score</th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
@@ -146,7 +146,7 @@ export function countSourcesHtml(sources: CountSources | undefined): string {
       .map((part) => {
         const first = part[0]!;
         const names = part.map((source) => `<code>${esc(source.name)}</code>`).join(", ");
-        return `<li><strong>${part.length} ${kind}</strong> from run ${esc(first.run)}, corpus <code>${esc(first.corpus)}</code>, of ${esc(first.date)}: ${names}</li>`;
+        return `<li><strong>${part.length} ${kind}</strong> from the ${first.kind} run ${esc(first.run)}, corpus <code>${esc(first.corpus)}</code>, of ${esc(first.date)}: ${names}</li>`;
       });
   };
   const corpora = new Set([...sources.packers, ...sources.routers].map((source) => source.corpus));
@@ -187,11 +187,11 @@ export function renderJoint(root: HTMLElement, files: readonly JointData[], sour
       files.length > 1
         ? `<label class="runs">Result <select data-run>${[...files]
             .sort((a, b) => b.date.localeCompare(a.date) || b.run.localeCompare(a.run))
-            .map((f) => `<option value="${esc(f.run)}"${f.run === d.run ? " selected" : ""}>${esc(f.date)} · ${esc(f.item)}${f.cover === true ? " · cover" : ""}${f.short === true ? " · short" : ""}${f.carry === undefined ? "" : f.carry.code === undefined ? " · carry" : " · code bridge"} · run ${esc(f.run)}</option>`)
+            .map((f) => `<option value="${esc(f.run)}"${f.run === d.run ? " selected" : ""}>${esc(f.date)} · ${esc(f.item)}${f.cover === true ? " · cover" : ""} · ${runKind(f)} run${f.carry === undefined ? "" : f.carry.code === undefined ? " · carry" : " · code bridge"} · run ${esc(f.run)}</option>`)
             .join("")}</select></label>`
         : "";
     root.innerHTML = `
-      <p class="dataline"><span class="badge">${esc(d.item)}</span>${d.cover === true ? ` <span class="badge warn">cover run</span>` : ""}${d.short === true ? ` <span class="badge warn">short run</span>` : ""}${d.carry === undefined ? "" : ` <span class="badge warn">${d.carry.code === undefined ? "carry" : "code bridge"}</span>`} Data of <a href="${REPO}/actions/runs/${esc(d.run)}">run ${esc(d.run)}</a>, ${esc(d.date)}${d.carry === undefined ? "" : ` (measured ${esc(d.carry.date)}, <a href="${REPO}/actions/runs/${esc(d.carry.run)}">run ${esc(d.carry.run)}</a>)`} · ${versions} · corpus <code>${esc(d.corpus)}</code> · ${d.records.toLocaleString("en")} records, ${d.pairs} pairs</p>
+      <p class="dataline"><span class="badge">${esc(d.item)}</span>${d.cover === true ? ` <span class="badge warn">cover run</span>` : ""}${d.short === true ? ` <span class="badge warn">short run</span>` : ` <span class="badge">full run</span>`}${d.carry === undefined ? "" : ` <span class="badge warn">${d.carry.code === undefined ? "carry" : "code bridge"}</span>`} Data of <a href="${REPO}/actions/runs/${esc(d.run)}">run ${esc(d.run)}</a>, ${esc(d.date)}${d.carry === undefined ? "" : ` (measured ${esc(d.carry.date)}, <a href="${REPO}/actions/runs/${esc(d.carry.run)}">run ${esc(d.carry.run)}</a>)`} · ${versions} · corpus <code>${esc(d.corpus)}</code> · ${d.records.toLocaleString("en")} records, ${d.pairs} pairs</p>
       ${d.cover === true ? `<p class="note">This cover run has each strategy and each open router, so it has more pairs. Its floors do not compare with the floors of a default run.</p>` : ""}
       ${d.short === true ? `<p class="note">This short run has only ${d.pairs} chosen pairs, on the corpus <code>${esc(d.corpus)}</code>. Its rows do not compare with the rows of a full run. The page opens on the newest full run.</p>` : ""}
       ${carryNote(d)}
@@ -203,7 +203,7 @@ export function renderJoint(root: HTMLElement, files: readonly JointData[], sour
       </div>
       ${tiles(d, v)}
       ${charts(v, state)}
-      ${ranking(v, state)}
+      ${ranking(d, v, state)}
       ${baselines(v)}
       ${cells(d)}
       ${predictions(d)}

@@ -340,10 +340,10 @@ describe("the sources of the coverage counts (L140)", () => {
 
   it("names the run and the corpus of each name, so a join of two corpora shows", () => {
     const sources = countSources([cover, pairs], catalog, entries, keyed);
-    expect(sources.packers.map((s) => [s.name, s.run, s.corpus])).toEqual([
-      ["anneal", "20261108", "joint-v3"],
-      ["rows", "20261107", "joint-v2"],
-      ["shelf", "20261107", "joint-v2"],
+    expect(sources.packers.map((s) => [s.name, s.run, s.corpus, s.kind])).toEqual([
+      ["anneal", "20261108", "joint-v3", "short"],
+      ["rows", "20261107", "joint-v2", "full"],
+      ["shelf", "20261107", "joint-v2", "full"],
     ]);
     expect(sources.routers.map((s) => [s.name, s.corpus])).toEqual([
       ["corners", "joint-v2"],

@@ -4,7 +4,7 @@ import { pairId, partsOfPair } from "@layout-contract/joint/pair-id";
 import { spaceSize, type StrategySpace } from "@mark1russell7/layout-contract";
 import { compareVersions, latestAt, MAX_MINORS_BEHIND, minorsBehind, parseVersion } from "@mark1russell7/site-pages";
 import type { JointCatalog, PackSkip } from "./catalog.ts";
-import { latestFull, latestJoint, shownAge, skippedPacks, type JointData } from "./data.ts";
+import { latestFull, latestJoint, runKind, shownAge, skippedPacks, type JointData, type RunKind } from "./data.ts";
 import { explorerShown, type ResponseFile } from "./response-data.ts";
 
 /** The npm scope of the engines of a joint run. */
@@ -299,6 +299,8 @@ export interface CountSource {
   readonly run: string;
   readonly corpus: string;
   readonly date: string;
+  /** The kind of the run, so a name of a short run does not read as a result of the full run (L132). */
+  readonly kind: RunKind;
 }
 
 /** A count over some runs, with the time of its oldest part. */
@@ -327,7 +329,7 @@ export function countOverRuns(runs: readonly JointData[], namesOf: (run: JointDa
   }
   if (newest.size === 0) return { value: 0, at: fallback, sources: [] };
   const sources = [...newest.entries()]
-    .map(([name, run]): CountSource => ({ name, run: run.run, corpus: run.corpus, date: run.date }))
+    .map(([name, run]): CountSource => ({ name, run: run.run, corpus: run.corpus, date: run.date, kind: runKind(run) }))
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   return { value: newest.size, at: `${sources.map((source) => source.date).sort()[0]!}T00:00:00Z`, sources };
 }

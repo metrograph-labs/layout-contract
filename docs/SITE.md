@@ -117,6 +117,8 @@ The rule is in `src/release-run.ts`, and `scripts/release-run.ts` reads its fact
 
 A run that failed also counts for the 24 hours. The next day gives the release a second try. The script prints the state of each engine, and it gives a warning for a release with no run after 3 days. A failed read of npm stops the script.
 
+The home page marks each result as a short run or a full run, with its run id. The mark is in the list of the results, above the figures and at the ranked pairs. The list of the coverage counts gives the same mark for the run of each name. The file `kpi-sources.json` has the mark in the field `kind`.
+
 The home page states the newest run that measured each of its records, next to the age of the data. A carry and a short run do not move that date.
 
 #### The shape run
