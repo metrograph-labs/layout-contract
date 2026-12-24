@@ -117,6 +117,8 @@ export interface JointData {
   readonly short?: boolean;
   /** The facts of a carry (L147): the run kept records of an earlier run. Without the field, the run measured each record. */
   readonly carry?: JointCarry;
+  /** The counts of the check "same twice" of the run. A file from before this field has none. */
+  readonly sameTwice?: JointSameTwice;
   /** The cells of the headline inputs, outside the stress cell. */
   readonly cells: readonly CellSummary[];
   /** The headline cell: the rule `all` with the cap 1.25. */
@@ -139,6 +141,19 @@ export interface JointCarry {
   readonly kept: number;
   /** The facts of a code bridge (L147 rule B): a carry over a change of the measure code. Without the field, the measure code did not change. */
   readonly code?: JointCarryCode;
+}
+
+/**
+ * The counts of the check "same twice" (`docs/JOINT-BENCH.md`, "The check same twice"), from the `report.json` of the run.
+ * The runner runs each layout two times. A slow layout can have one timed run, and then it makes no claim.
+ */
+export interface JointSameTwice {
+  /** The records whose two runs gave the same output. */
+  readonly twice: number;
+  /** The records whose two runs gave different outputs. */
+  readonly differ: number;
+  /** The records with one timed run. */
+  readonly oneRun: number;
 }
 
 /** The facts of a code bridge. The next full run measures each kept record again. */
@@ -352,6 +367,9 @@ export function checkJoint(v: unknown): Problems {
   if (v["short"] !== undefined && typeof v["short"] !== "boolean") out.push("joint.short is not a boolean");
   if (v["cover"] === true && v["short"] === true) out.push("joint.cover and joint.short are both true, but a short run is not a cover run");
   if (v["carry"] !== undefined) checkCarry(out, v["carry"], v["date"]);
+  const twice = v["sameTwice"];
+  if (twice !== undefined && !isRecord(twice)) out.push("joint.sameTwice is not an object");
+  if (isRecord(twice)) for (const k of ["twice", "differ", "oneRun"]) if (!Number.isInteger(twice[k]) || (twice[k] as number) < 0) out.push(`joint.sameTwice.${k} is not a count`);
   const cells = v["cells"];
   if (!Array.isArray(cells) || cells.length === 0) out.push("joint.cells is not a list with cells");
   else cells.forEach((c: unknown, i) => checkCell(out, c, `joint.cells[${i}]`));

@@ -168,6 +168,19 @@ export function carryNote(d: JointData): string {
   return `<p class="note">${kept} The measure code changed from ${commit(c.code.from)} to ${commit(c.code.to)}. A code audit of ${c.code.audit.toLocaleString("en")} pairs gave no difference, so the 95 % upper bound of the rate of a difference is ${upper}. This carry is a bridge only: the next full run measures each kept record again.</p>`;
 }
 
+/**
+ * This function tells how many times the run timed each layout, and what the check "same twice" found.
+ * A layout with one timed run makes no claim, so the line counts it apart. An older file has no counts, and the line says so.
+ */
+export function methodNote(d: JointData): string {
+  const s = d.sameTwice;
+  const count = (n: number, one: string, more: string): string => `${n.toLocaleString("en")} ${n === 1 ? one : more}`;
+  if (s === undefined) return `<p class="hint">The file of this run does not hold the counts of the check "same twice". The report of the CI run has them.</p>`;
+  const claim = `${count(s.twice + s.differ, "layout has", "layouts have")} two timed runs, and ${s.differ === 0 ? "the two runs gave the same output each time" : `${s.differ.toLocaleString("en")} of them gave a different output in the second run`}.`;
+  const once = s.oneRun === 0 ? "" : ` ${count(s.oneRun, "slow layout has", "slow layouts have")} one timed run. Such a layout makes no claim about a second run, and its time holds the first start of the engine.`;
+  return `<p class="${s.differ === 0 ? "hint" : "note"}">${claim}${once}</p>`;
+}
+
 export function renderJoint(root: HTMLElement, files: readonly JointData[], sources?: CountSources): void {
   const latest = latestFull(files);
   const age = shownAge(files);
@@ -195,6 +208,7 @@ export function renderJoint(root: HTMLElement, files: readonly JointData[], sour
       ${d.cover === true ? `<p class="note">This cover run has each strategy and each open router, so it has more pairs. Its floors do not compare with the floors of a default run.</p>` : ""}
       ${d.short === true ? `<p class="note">This short run has only ${d.pairs} chosen pairs, on the corpus <code>${esc(d.corpus)}</code>. Its rows do not compare with the rows of a full run. The page opens on the newest full run.</p>` : ""}
       ${carryNote(d)}
+      ${methodNote(d)}
       ${age === undefined ? "" : `<p class="hint">Age of the data: the oldest of the ${age.pairs} shown pairs is of ${esc(age.oldest)}, and the median pair is of ${esc(age.median)}. A short run refreshes only its own pairs.${measured === undefined ? " No run on this page measured each of its records." : ` The newest run that measured each of its records is <a href="${REPO}/actions/runs/${esc(measured.run)}">run ${esc(measured.run)}</a> of ${esc(measured.date)}, with ${measured.pairs} pairs.`}</p>`}
       ${runs}
       <div class="seg" role="radiogroup" aria-label="Inputs">

@@ -499,6 +499,8 @@ The runner runs each pack and each route two times. The field `deterministic` of
 - The line lists the first 20 pairs that differ, in the order of the strategy and the input.
 - `pnpm bench analyze` writes the report, and then fails when a record differs.
 - A record with `oneRun: true` and `deterministic: null` makes no claim. The check counts it apart, and it does not fail on it.
+- The result file of the site has the counts in the field `sameTwice`. The section "Joint benchmark" of the home page states how many layouts have two timed runs and how many have one.
+- A result file from before this field has no counts, and the page says so.
 
 The base of the check: the 4 nights of the runs 41270043640, 41384329446, 41573500756 and 41962938304 have 31,590 records in 82 files. Each of them has `deterministic: true`.
 
