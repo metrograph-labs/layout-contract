@@ -185,6 +185,14 @@ A walk sample balances only the largest stage. Thus an option of a small stage c
 - The stratum takes the stage nearest to full first: the stage with the smallest sum of `floor - count`. In that stage, the option with the smallest count is the target.
 - When the pool has no config with the target option, the stratum draws new configs with the sample option `fixed` of the contract. It skips an option that the contract refuses, for example a meta option.
 
+Each night prints the way of each stage to its floor in `night.md` (`floorReach`). The count has the configs of the sample with a record in this epoch.
+
+- The nights to the floor come from the rate of the option with the fewest configs. An option with no config gives no number.
+- The expected length of an epoch is the median of the nights of the epochs before it in `index.json`. The configs of an epoch do not count in the next epoch.
+- A stage that reaches its floor before that length reads each option. Until then, an option under its floor gives no comparison.
+- A stage that does not reach its floor reads families of options. The night gives the size of a family that has the floor at the end of the epoch.
+- When two such families do not fit in the stage, the stage reads no comparison in this epoch.
+
 The pin of `src/option-floor.test.ts` reads a routeSpace sample of 216 picks with the seed 20261105 and the walk draw, on `highways` 0.20.0:
 
 | Stage | Floor | Smallest count, no stratum | Smallest count, stratum 0.25 |

@@ -122,3 +122,61 @@ export function stratumTarget(
   }
   return best;
 }
+
+/** The way of one stage to its floor in an epoch, from the configs of the nights so far. */
+export interface StageReach {
+  readonly stage: string;
+  readonly options: number;
+  readonly floor: number;
+  /** The option with the fewest configs, and its count. */
+  readonly low: { readonly option: string; readonly count: number };
+  /** The count of the options under the floor. */
+  readonly under: number;
+  /** The nights until each option is at the floor, at the rate of each option so far. It is `Infinity` when an option has no config. */
+  readonly nights: number;
+  /**
+   * What the stage reads.
+   * - `options`: each option is at the floor, or gets there before the expected end of the epoch.
+   * - A number `m`: the stage does not get there, so it reads families of `m` options. The configs of a family reach the floor in the epoch at the mean rate of the options.
+   * - `none`: two such families do not fit in the stage, so the stage reads nothing in this epoch.
+   */
+  readonly reads: "options" | "none" | number;
+}
+
+/**
+ * This function gives the way of each stage to its floor (roadmap item L122).
+ * An epoch ends when an engine or the space changes, and its configs do not count in the next epoch. So a stage needs its floor inside one epoch.
+ *
+ * @param rows - The counts of the options, from `optionCounts`.
+ * @param nights - The count of the nights of the epoch so far, 1 or more.
+ * @param epochNights - The expected count of the nights of an epoch. With `undefined`, the length is not known, and only the count so far tells what a stage reads.
+ */
+export function floorReach(rows: readonly OptionCount[], nights: number, epochNights?: number): StageReach[] {
+  if (!(Number.isInteger(nights) && nights >= 1)) throw new RangeError(`The count of the nights is an integer above 0, not ${nights}.`);
+  // An epoch that is longer than the expected length already has at least its nights so far.
+  const end = Math.max(nights, epochNights ?? nights);
+  return [...new Set(rows.map((r) => r.stage))].map((stage) => {
+    const own = rows.filter((r) => r.stage === stage);
+    const floor = own[0]!.floor;
+    const low = own.reduce((a, b) => (b.count < a.count ? b : a));
+    // The option with the smallest count needs the most nights, because each option has the same floor.
+    const left = low.count >= floor ? 0 : low.count === 0 ? Infinity : Math.ceil(((floor - low.count) * nights) / low.count);
+    const atEnd = (own[0]!.uniform * end) / nights;
+    const family = atEnd === 0 ? Infinity : Math.max(2, Math.ceil(floor / atEnd));
+    const reads = nights + left <= end ? "options" : 2 * family <= own.length ? family : "none";
+    return { stage, options: own.length, floor, low: { option: low.option, count: low.count }, under: own.filter((r) => r.count < floor).length, nights: left, reads };
+  });
+}
+
+/** This function gives the way of each stage to its floor as Markdown lines, for the page of a night. */
+export function floorLines(reach: readonly StageReach[], nights: number, epochNights?: number): string[] {
+  const reads = (r: StageReach): string => (r.reads === "options" ? (r.nights === 0 ? "each option" : "each option, when its count is at the floor") : r.reads === "none" ? "no comparison in this epoch" : `families of ${r.reads} options`);
+  const length = epochNights === undefined ? "No earlier epoch gives a length, so the table counts only the nights so far." : `The expected length of an epoch is ${epochNights} nights, the median of the epochs before it.`;
+  return [
+    `Floor of each option, after ${nights} ${nights === 1 ? "night" : "nights"} of this epoch. ${length} An option under its floor gives no comparison.`,
+    "",
+    "| Stage | Floor | Options under the floor | Smallest count | Nights to the floor | The stage reads |",
+    "|---|---|---|---|---|---|",
+    ...reach.map((r) => `| ${r.stage} | ${r.floor} | ${r.under} of ${r.options} | ${r.low.count} (\`${r.low.option}\`) | ${Number.isFinite(r.nights) ? r.nights : "not known, an option has no config"} | ${reads(r)} |`),
+  ];
+}

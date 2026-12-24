@@ -79,6 +79,9 @@ describe("the commands of the sweep script", () => {
     expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/^Efficacy maps: no map of this night\. efficacyMap: 0 configs /m);
     expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/^Atlas: no atlas of this night\. jointAtlas: 0 configs /m);
     expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/^Selector: no read of this night\. readSelector: 0 configs /m);
+    // The first epoch has no epoch before it, so its page gives no expected length. Each stage of the space has a row.
+    expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/^Floor of each option, after 1 night of this epoch\. No earlier epoch gives a length/m);
+    for (const stage of ["packing.entry", "highways.router", "lanes.mode"]) expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(new RegExp(`^\\| ${stage.replace(".", "\\.")} \\| \\d+ \\| \\d+ of \\d+ \\|`, "m"));
     const index1 = JSON.parse(readFileSync(join(tree, "index.json"), "utf8")) as { latest: string };
     const state1 = JSON.parse(readFileSync(join(tree, "epochs", index1.latest, "state.json"), "utf8")) as { nights: { shards: { costModel?: string }[] }[] };
     expect(state1.nights[0]!.shards.map((s) => s.costModel)).toEqual([CONFIG_COST_ID, CONFIG_COST_ID]);
