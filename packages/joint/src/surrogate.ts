@@ -2,11 +2,11 @@
 // A ridge regression over the configs and the board kinds predicts the score. Its held-out error in each cell tells which part of the space the sweep measures.
 import type { StrategyConfig, StrategySpace } from "@mark1russell7/layout-contract";
 import { deriveSeed, random } from "@mark1russell7/rigor-generators";
-import { mean, median, quantile, ridgeSolve, sd } from "@mark1russell7/rigor-statistics";
+import { mean, median, quantile, ridgeSolve, saltelliIndices, sd } from "@mark1russell7/rigor-statistics";
 import { kindOf } from "./check.ts";
 import type { JointManifest } from "./corpus.ts";
 import type { SweepState } from "./night.ts";
-import { JOINT_GROUPS, saltelliDesign, saltelliIndices, type SensitivityGroup } from "./sensitivity.ts";
+import { JOINT_GROUPS, saltelliDesign, type SensitivityGroup } from "./sensitivity.ts";
 import { JOINT_SPACE } from "./space.ts";
 
 /** The name of the factor of the board kind in the cells and in the Sobol indices. */

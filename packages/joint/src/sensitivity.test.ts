@@ -1,8 +1,8 @@
 import type { StrategyConfig } from "@mark1russell7/layout-contract";
-import { bootstrap } from "@mark1russell7/rigor-statistics";
+import { bootstrap, correlationRatio } from "@mark1russell7/rigor-statistics";
 import { describe, expect, it } from "vitest";
 import type { SweepState } from "./night.ts";
-import { correlationRatio, firstOrder, firstOrderMarkdown, JOINT_GROUPS, saltelliDesign, totalOrder, totalOrderMarkdown } from "./sensitivity.ts";
+import { firstOrder, firstOrderMarkdown, JOINT_GROUPS, saltelliDesign, totalOrder, totalOrderMarkdown } from "./sensitivity.ts";
 import { JOINT_SPACE } from "./space.ts";
 
 const config = (router: string, pack: string, lanes?: string): StrategyConfig => ({
@@ -29,15 +29,6 @@ function state(): SweepState {
   values["c0"]![0] = null;
   return { schema: "sweep-state/1", epoch: "e", corpus: "joint-v2", inputs, configs, values, reference: inputs.map(() => null), summary: [], nights: [] };
 }
-
-describe("correlationRatio", () => {
-  it("gives 1 when the levels set the values, and 0 when they do not", () => {
-    expect(correlationRatio([1, 1, 2, 2], ["x", "x", "y", "y"]).eta2).toBe(1);
-    expect(correlationRatio([1, 2, 1, 2], ["x", "x", "y", "y"]).eta2).toBe(0);
-    expect(correlationRatio([1, 2, 1, 2], ["x", "x", "y", "y"]).eps2).toBeLessThan(0);
-    expect(correlationRatio([3, 3, 3], ["x", "y", "y"])).toEqual({ eta2: 0, eps2: 0 });
-  });
-});
 
 describe("firstOrder", () => {
   it("finds the group that sets the score, on the inputs that each config shares", () => {
@@ -78,6 +69,16 @@ describe("firstOrder", () => {
     expect(r.groups[0]!.eta2).toBe(0);
     expect(firstOrderMarkdown(r)).toContain("the configs with router = b");
     expect(() => firstOrder(state(), JOINT_GROUPS, { within: { group: "nope", level: "x" } })).toThrow(RangeError);
+  });
+});
+
+describe("a score that is not finite", () => {
+  it("stops the two analyses with an error, not with an index that is not a number", () => {
+    const s = state();
+    s.values["c1"]![3] = Number.POSITIVE_INFINITY;
+    expect(() => firstOrder(s, JOINT_GROUPS, { draws: 20 })).toThrow(/correlationRatio: each value is a finite number/);
+    const rows = [0, 1, 2].map((i) => ({ a: `c${i}`, b: `c${i + 3}`, ab: { "highways.router": `c${i + 6}` } }));
+    expect(() => totalOrder(s, { date: "d", n: 3, seed: 1, stages: ["highways.router"], rows }, { draws: 20 })).toThrow(/saltelliIndices: each output is a finite number/);
   });
 });
 

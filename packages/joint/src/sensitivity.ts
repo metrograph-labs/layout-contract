@@ -1,5 +1,5 @@
 import { canonicalConfig, configId, enumerateSpace, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
-import { bootstrap } from "@mark1russell7/rigor-statistics";
+import { bootstrap, correlationRatio, saltelliIndices } from "@mark1russell7/rigor-statistics";
 import type { SweepState } from "./night.ts";
 
 /** A group of the space: a function from a config to its level, for example the option of the router. */
@@ -67,29 +67,6 @@ export interface FirstOrder {
   readonly groups: readonly GroupIndex[];
   /** The difference of each pair of groups, in the order of the groups. */
   readonly differences: readonly GroupDifference[];
-}
-
-/** This function gives the correlation ratio and its bias-corrected form of the values `y` with the levels `labels`. */
-export function correlationRatio(y: readonly number[], labels: readonly string[]): { readonly eta2: number; readonly eps2: number } {
-  const n = y.length;
-  const mean = y.reduce((s, v) => s + v, 0) / n;
-  const by = new Map<string, number[]>();
-  y.forEach((v, i) => {
-    const a = by.get(labels[i]!);
-    if (a === undefined) by.set(labels[i]!, [v]);
-    else a.push(v);
-  });
-  let ssb = 0;
-  let ssw = 0;
-  for (const a of by.values()) {
-    const m = a.reduce((s, v) => s + v, 0) / a.length;
-    ssb += a.length * (m - mean) ** 2;
-    for (const v of a) ssw += (v - m) ** 2;
-  }
-  const sst = ssb + ssw;
-  const k = by.size;
-  if (sst === 0 || n <= k) return { eta2: 0, eps2: 0 };
-  return { eta2: ssb / sst, eps2: (ssb - (k - 1) * (ssw / (n - k))) / sst };
 }
 
 /**
@@ -222,37 +199,6 @@ export interface TotalOrder {
   readonly draws: number;
   readonly level: number;
   readonly stages: readonly StageIndex[];
-}
-
-/** The responses of one row of a Saltelli design: `f(A)`, `f(B)` and `f(AB_i)` for each factor `i`. */
-export interface SaltelliResponse {
-  readonly a: number;
-  readonly b: number;
-  readonly ab: readonly number[];
-}
-
-/**
- * This function gives the first and total index of each factor from the responses of the rows.
- * The first index is of Saltelli (2010), and the total index is of Jansen (1999). The variance is over the responses of `A` and `B`.
- * Each row has the same count of factors. A variance of 0 gives the index 0 for each factor.
- */
-export function saltelliIndices(rows: readonly SaltelliResponse[]): { first: number; total: number }[] {
-  const factors = rows[0]?.ab.length ?? 0;
-  const ys = rows.flatMap((r) => [r.a, r.b]);
-  const m = ys.reduce((s, v) => s + v, 0) / ys.length;
-  const v = ys.reduce((s, y) => s + (y - m) ** 2, 0) / ys.length;
-  return Array.from({ length: factors }, (_, i) => {
-    if (!(v > 0)) return { first: 0, total: 0 };
-    let first = 0;
-    let total = 0;
-    for (const r of rows) {
-      const ab = r.ab[i]!;
-      // The responses are centered on the mean, so a gap between the means of A and B does not bias the first index.
-      first += (r.b - m) * (ab - r.a);
-      total += (r.a - ab) ** 2;
-    }
-    return { first: first / rows.length / v, total: total / rows.length / (2 * v) };
-  });
 }
 
 /**
