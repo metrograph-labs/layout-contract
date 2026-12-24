@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/joint-bench.yml b/.github/workflows/joint-bench.yml
-index b1140c1..20c8267 100644
+index ea39c61..2c6e518 100644
 --- a/.github/workflows/joint-bench.yml
 +++ b/.github/workflows/joint-bench.yml
 @@ -12,7 +12,7 @@
@@ -240,7 +240,7 @@ index b1140c1..20c8267 100644
            exit "$status"
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
 diff --git a/.github/workflows/memory-probe.yml b/.github/workflows/memory-probe.yml
-index 59d865a..b4b9cca 100644
+index 7231876..47046b1 100644
 --- a/.github/workflows/memory-probe.yml
 +++ b/.github/workflows/memory-probe.yml
 @@ -1,6 +1,6 @@
@@ -326,7 +326,7 @@ index 59d865a..b4b9cca 100644
              if [ "$status" != 0 ] || [ -n "$refused" ]; then echo "::error::$line"; else echo "::warning::$line"; fi
              printf '%s\n\n' "$line" >> "$GITHUB_STEP_SUMMARY"
 diff --git a/.github/workflows/promotion.yml b/.github/workflows/promotion.yml
-index 37991cf..6fca134 100644
+index 797aff6..d09c43b 100644
 --- a/.github/workflows/promotion.yml
 +++ b/.github/workflows/promotion.yml
 @@ -1,6 +1,6 @@
@@ -588,7 +588,7 @@ index 0000000..c274125
 +          path: packages/joint/verdict/
 +          if-no-files-found: error
 diff --git a/.github/workflows/sweep-summarize.yml b/.github/workflows/sweep-summarize.yml
-index c20fba6..70008d4 100644
+index 81124a0..ceb7571 100644
 --- a/.github/workflows/sweep-summarize.yml
 +++ b/.github/workflows/sweep-summarize.yml
 @@ -1,5 +1,5 @@
@@ -607,8 +607,37 @@ index c20fba6..70008d4 100644
            cat "$RUNNER_TEMP/out/night.md" >> "$GITHUB_STEP_SUMMARY"
        - name: Check that the night is the next night of the branch
          working-directory: packages/joint
+@@ -117,21 +117,26 @@ jobs:
+         with:
+           node-version: 26
+       # Another run can push a night after this run read the branch. Then a push of this tree removes that night, so the job stops.
++      # The output base is the commit that the check read, or empty when the branch does not exist. The push builds on it, as in sweep.yml.
+       - name: Check that the night is the next night of the branch
+         id: next
+         run: |
+           mkdir -p "$RUNNER_TEMP/branch"
+-          if git fetch --depth 1 origin sweep-data; then git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/branch"; fi
++          base=""
++          if git fetch --depth 1 origin sweep-data; then base="$(git rev-parse FETCH_HEAD)"; git archive "$base" | tar -x -C "$RUNNER_TEMP/branch"; fi
+           date=$(node packages/joint/scripts/next-night.ts "$RUNNER_TEMP/out" "$RUNNER_TEMP/branch")
+           echo "date=$date" >> "$GITHUB_OUTPUT"
++          echo "base=$base" >> "$GITHUB_OUTPUT"
++      # When another night arrives after the check, the push is not a fast-forward. Then it fails, and no night goes away.
+       - name: Push the data of the night to the branch sweep-data
+         env:
+           DATE: ${{ steps.next.outputs.date }}
++          BASE: ${{ steps.next.outputs.base }}
+           RUN: ${{ inputs.run }}
+         run: |
+           git config user.name "github-actions[bot]"
+           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+-          if git fetch --depth 1 origin sweep-data; then git switch -C sweep-data FETCH_HEAD; else git switch --orphan sweep-data; fi
++          if [ -n "$BASE" ]; then git switch -C sweep-data "$BASE"; else git switch --orphan sweep-data; fi
+           git rm -r -q --cached --ignore-unmatch .
+           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+           cp -R "$RUNNER_TEMP/out/." .
 diff --git a/.github/workflows/sweep.yml b/.github/workflows/sweep.yml
-index a1ba078..a2090b0 100644
+index a3f77b9..e3a1e5c 100644
 --- a/.github/workflows/sweep.yml
 +++ b/.github/workflows/sweep.yml
 @@ -1,4 +1,4 @@

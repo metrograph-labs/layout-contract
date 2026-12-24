@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -44,6 +44,23 @@ describe("nextNightProblem over the other epochs", () => {
 
   it("accepts a tree with each night of the other epochs of the branch", () => {
     expect(nextNightProblem(state("2026-11-02"), null, [other("e0", ["2026-10-01", "2026-10-02"], ["2026-10-01", "2026-10-02"])])).toBeNull();
+  });
+});
+
+describe("the push of a night in the workflows", () => {
+  const read = (path: string): string => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
+
+  it("builds on the commit that the check read, so a night that arrives after the check stops the push", () => {
+    for (const name of ["sweep.yml", "sweep-summarize.yml"]) {
+      const workflow = read(`.github/workflows/${name}`);
+      const built = 'git switch -C sweep-data "$BASE"';
+      // A person applies the patch of the workflows. Until then, the text of the file comes from the patch.
+      const patch = read("notes/all-workflow-changes.workflow.patch").split("diff --git ").find((part) => part.startsWith(`a/.github/workflows/${name} `)) ?? "";
+      const text = workflow.includes(built) ? workflow : patch;
+      expect(text, name).toContain(built);
+      expect(text, name).toContain('echo "base=$base" >> "$GITHUB_OUTPUT"');
+      expect(text, name).toContain("BASE: ${{ steps.next.outputs.base }}");
+    }
   });
 });
 
