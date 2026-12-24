@@ -83,6 +83,7 @@ Each measure of `kpi.json` has a target with its date, or the reason for no targ
 | `pairs-covered` | 1000 by 2027-01-31, then each keyed pair by 2027-03-31 | 370 pairs on 2026-12-22, and 300 more in each weekly run |
 | `engines-current`, `engines-current-at-start` | Each engine of the run by 2026-11-20 | The plan of L131 |
 | `coverage-shown` | 1 by 2026-12-31 | The page shows it at each read |
+| `explorer-live` | 1 by 2026-12-31 | The weekly run of 2026-12-28 is the first run with a `response.json` |
 
 The measures `pairs-in-run`, `pairs-shown`, `packers-measured`, `routers-keyed`, `pairs-keyed`, `engine-releases-behind-<engine>` and `space-configs-*` have no target. Each one gives its reason in the field `noTarget`. The file shows this field after the next release of `site-pages`.
 
@@ -310,6 +311,7 @@ The page `response.html` mounts the explorer of `site-pages` on the newest file 
 - The page states the sample, the run and the versions of the engines above the explorer.
 - The build examines each file, and a bad file stops the build. The limit of a file is 6 million characters.
 - Only this page loads the file. The other pages have a link to the page, and the link comes with the first file.
+- The measure `explorer-live` of `kpi.json` is 1 when the first view has points, a fit and its held-out error. It is 0 before the first file.
 - The first view shows the fill over the packers on one spec, because each packer of the sample ran on that spec.
 
 ## Local commands

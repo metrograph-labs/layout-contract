@@ -10,9 +10,9 @@ import { buildCatalog } from "./src/build-catalog.ts";
 import { keyedRouterNames, registryIds } from "./src/engines.ts";
 import { checkDataFile, type JointData, latestFull } from "./src/data.ts";
 import { weekShown } from "./src/coverage.ts";
-import { countSources, ENGINE_SCOPE, enginesOnNpm, failedReadStops, type NpmRead, packSkips, siteKpiInput, type SpaceFile, spaceConfigMeasures, startRead, type SweepRead } from "./src/kpi.ts";
+import { countSources, ENGINE_SCOPE, enginesOnNpm, explorerMeasure, failedReadStops, type NpmRead, packSkips, siteKpiInput, type SpaceFile, spaceConfigMeasures, startRead, type SweepRead } from "./src/kpi.ts";
 import { withEngineLinks } from "./src/links.ts";
-import { checkResponseFile, withResponseLink } from "./src/response-data.ts";
+import { checkResponseFile, newestResponse, type ResponseFile, withResponseLink } from "./src/response-data.ts";
 import { compareCounts } from "./src/run-counts.ts";
 import { readStamps, stampFaults, startOfRun, withDataStamp } from "./src/stamps.ts";
 import { loadSweep } from "./src/sweep.ts";
@@ -204,7 +204,8 @@ function commitTime(): string {
 function kpiInput(): NonNullable<ReturnType<typeof siteKpiInput>> {
   const input = siteKpiInput(jointFiles(), catalogOfTheRuns(), npmRead, [...PACK_ENTRIES, ...coverEntries()], commitTime(), keyedRouterNames(), sweepRead);
   if (input === undefined) throw new Error("data/joint/ has no run, so kpi.json has no time of the data.");
-  input.measures.push(...spaceConfigMeasures(spaceFiles()));
+  const newest = newestResponse(responseNames());
+  input.measures.push(explorerMeasure(newest === undefined ? undefined : (JSON.parse(readFileSync(new URL(newest, RESPONSES), "utf8")) as ResponseFile), commitTime()), ...spaceConfigMeasures(spaceFiles()));
   return input;
 }
 
