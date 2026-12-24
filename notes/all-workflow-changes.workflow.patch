@@ -1,5 +1,28 @@
+diff --git a/.github/workflows/carry-sources.yml b/.github/workflows/carry-sources.yml
+index cae04e9..a6a93f8 100644
+--- a/.github/workflows/carry-sources.yml
++++ b/.github/workflows/carry-sources.yml
+@@ -1,6 +1,6 @@
+ # The check of the carry sources of a pull request (L147 rule B, docs/JOINT-BENCH.md, "The check of the carry sources").
+ # A change of the measure code (packages/joint/src/runner.ts and its local imports) ends the plain carry of each earlier run with the code of the base.
+-# A carry from such a run is then a code bridge. The job names each such manual run of the joint bench of the last 30 days.
++# A carry from such a run is then a code bridge. The job names each such manual run and weekly run of the joint bench of the last 30 days.
+ # It fails until a line "Carry-Source: <run id>" in the body or in a commit message of the pull request names each of them.
+ # The module of the check has no package imports, so the job has no install.
+ name: Carry sources
+@@ -67,7 +67,9 @@ jobs:
+           PR_BODY: ${{ github.event.pull_request.body }}
+         # The shell bash of the defaults uses pipefail, so the exit of the check passes through tee.
+         run: |
+-          gh run list -R "$GITHUB_REPOSITORY" --workflow joint-bench.yml --event workflow_dispatch --limit 200 --json databaseId,headSha,createdAt > "$RUNNER_TEMP/runs.json"
++          for event in workflow_dispatch schedule; do
++            gh run list -R "$GITHUB_REPOSITORY" --workflow joint-bench.yml --event "$event" --limit 200 --json databaseId,headSha,createdAt
++          done | jq -s add > "$RUNNER_TEMP/runs.json"
+           { printf '%s\n' "$PR_BODY"; git log --format=%B "$BASE_SHA..$HEAD_SHA"; } > "$RUNNER_TEMP/names.txt"
+           # HEAD is the merge of the pull request into the base, so the head side is the code after the merge.
+           node scripts/carry-sources.ts "$BASE_SHA" HEAD "$RUNNER_TEMP/runs.json" "$RUNNER_TEMP/names.txt" 30 | tee -a "$GITHUB_STEP_SUMMARY"
 diff --git a/.github/workflows/joint-bench.yml b/.github/workflows/joint-bench.yml
-index ea39c61..2c6e518 100644
+index ea39c61..ecc3f3f 100644
 --- a/.github/workflows/joint-bench.yml
 +++ b/.github/workflows/joint-bench.yml
 @@ -12,7 +12,7 @@
@@ -15,8 +38,8 @@ index ea39c61..2c6e518 100644
  # packages/site/data/stamps.json, with the cover and a pair budget of 5. The job plan reads that run and gives the options
  # resume-run, carry, cover and pair-budget to the later jobs. The age limit of the measured pages (14 days) needs this schedule.
  name: Joint bench
-+# The title of a run of some pairs starts with "Joint bench, short run". The checks of the site read it, so that it does not count as a full run.
-+run-name: ${{ inputs.pairs && format('Joint bench, short run on {0}', inputs.corpus) || github.event.pull_request.title || 'Joint bench' }}
++# The checks of the site read the title. A run of some pairs, an analysis and a confirmation have their own titles, so none of them counts as a full run.
++run-name: ${{ inputs.records-run && format('Joint bench, analysis of the run {0}', inputs.records-run) || inputs.confirm && 'Joint bench, confirmation' || inputs.pairs && format('Joint bench, short run on {0}', inputs.corpus) || github.event.pull_request.title || 'Joint bench' }}
  
  on:
    schedule:
@@ -53,7 +76,18 @@ index ea39c61..2c6e518 100644
        resume-run:
          description: "The id of an earlier run with the same options. With it, this run keeps the records of that run and runs only the missing pairs."
          type: string
-@@ -113,7 +123,7 @@ jobs:
+@@ -86,8 +96,9 @@ on:
+ permissions:
+   contents: read
+ 
++# A group keeps only one run that waits, and a newer run cancels it. So the weekly run, a manual full run, an analysis, a confirmation and a run of some pairs have their own groups.
+ concurrency:
+-  group: joint-bench-${{ github.ref }}-${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || contains(github.event.pull_request.labels.*.name, 'bench:full')) && 'full' || 'slice' }}
++  group: joint-bench-${{ github.ref }}-${{ github.event_name == 'schedule' && 'schedule' || inputs.records-run && 'analysis' || inputs.confirm && 'confirmation' || inputs.pairs && 'pairs' || (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'bench:full')) && 'full' || 'slice' }}
+   cancel-in-progress: ${{ !(github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || contains(github.event.pull_request.labels.*.name, 'bench:full')) }}
+ 
+ defaults:
+@@ -113,7 +124,7 @@ jobs:
          working-directory: packages/joint
          env:
            CORPUS: ${{ inputs.corpus || 'joint-v2' }}
@@ -62,7 +96,7 @@ index ea39c61..2c6e518 100644
  
    smoke:
      needs: check
-@@ -133,7 +143,7 @@ jobs:
+@@ -133,7 +144,7 @@ jobs:
          working-directory: packages/joint
          env:
            CORPUS: ${{ inputs.corpus || 'joint-v2' }}
@@ -71,7 +105,7 @@ index ea39c61..2c6e518 100644
  
    # The flip of the deadline inside a shard (L115, `docs/SWEEP.md`). A real slow pair runs past the deadline as the first unit: its finished record stays, the row reads censored, and the job ends in time. A no-fault copy runs in the same job.
    stop-flip:
-@@ -166,6 +176,7 @@ jobs:
+@@ -166,6 +177,7 @@ jobs:
        resume-run: ${{ steps.plan.outputs.resume-run }}
        carry: ${{ steps.plan.outputs.carry }}
        cover: ${{ steps.plan.outputs.cover }}
@@ -79,7 +113,7 @@ index ea39c61..2c6e518 100644
        pair-budget: ${{ steps.plan.outputs.pair-budget }}
      steps:
        - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-@@ -181,6 +192,9 @@ jobs:
+@@ -181,6 +193,9 @@ jobs:
            SHARDS: ${{ inputs.shards || '64' }}
            CORPUS: ${{ inputs.corpus || 'joint-v2' }}
            COVER: ${{ inputs.cover && 'on' || '' }}
@@ -89,7 +123,7 @@ index ea39c61..2c6e518 100644
            PAIRS: ${{ inputs.pairs }}
            PAIR_BUDGET: ${{ inputs.pair-budget }}
            CARRY: ${{ inputs.carry && 'on' || '' }}
-@@ -190,15 +204,22 @@ jobs:
+@@ -190,15 +205,22 @@ jobs:
              RESUME_RUN=$(jq -r '[.pages[] | select(.page == "index.html") | .runs[]] | sort_by(.date) | last | .id // empty' packages/site/data/stamps.json)
              case "$RESUME_RUN" in ''|*[!0-9]*) echo "::error::The stamps of index.html name no run, so the weekly run has no run to carry."; exit 1;; esac
              CARRY=on; COVER=on; PAIR_BUDGET="${PAIR_BUDGET:-5}"
@@ -114,7 +148,7 @@ index ea39c61..2c6e518 100644
            case "$count" in ''|*[!0-9]*) echo "The count of the shards is a number, not $count."; exit 1;; esac
            echo "count=$count" >> "$GITHUB_OUTPUT"
            echo "slice=$slice" >> "$GITHUB_OUTPUT"
-@@ -247,7 +268,7 @@ jobs:
+@@ -247,7 +269,7 @@ jobs:
          env:
            SHA: ${{ steps.from.outputs.sha }}
          run: |
@@ -123,7 +157,7 @@ index ea39c61..2c6e518 100644
            echo "The engines of the earlier run: $engines" | tee -a "$GITHUB_STEP_SUMMARY"
            # The list has one name@version for each engine, so the shell splits it on purpose.
            # shellcheck disable=SC2086
-@@ -261,9 +282,10 @@ jobs:
+@@ -261,9 +283,10 @@ jobs:
            SLICE: ${{ needs.plan.outputs.slice }}
            CORPUS: ${{ needs.plan.outputs.corpus }}
            COVER: ${{ needs.plan.outputs.cover }}
@@ -135,7 +169,7 @@ index ea39c61..2c6e518 100644
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          with:
            name: joint-carry-probe-${{ matrix.side }}-${{ matrix.shard }}
-@@ -336,18 +358,23 @@ jobs:
+@@ -336,18 +359,23 @@ jobs:
            SLICE: ${{ needs.plan.outputs.slice }}
            CORPUS: ${{ needs.plan.outputs.corpus }}
            COVER: ${{ needs.plan.outputs.cover }}
@@ -162,7 +196,7 @@ index ea39c61..2c6e518 100644
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          with:
            name: joint-records-prior
-@@ -365,7 +392,9 @@ jobs:
+@@ -365,7 +393,9 @@ jobs:
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          with:
            name: joint-prior-pairs
@@ -173,7 +207,7 @@ index ea39c61..2c6e518 100644
            if-no-files-found: error
  
    run:
-@@ -409,12 +438,14 @@ jobs:
+@@ -409,12 +439,14 @@ jobs:
            LANES: ${{ inputs.lanes && 'on' || '' }}
            ITERATE: ${{ inputs.iterate && 'on' || '' }}
            COVER: ${{ needs.plan.outputs.cover }}
@@ -189,7 +223,7 @@ index ea39c61..2c6e518 100644
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          # A shard that failed or that a person cancelled still keeps each finished pair.
          if: ${{ always() }}
-@@ -457,7 +488,7 @@ jobs:
+@@ -457,7 +489,7 @@ jobs:
            # The kept records are not new measures, so the audit reads only the records of the shards.
            rm -f records/prior-*
            cat carry/carry.json >> "$GITHUB_STEP_SUMMARY"
@@ -198,16 +232,21 @@ index ea39c61..2c6e518 100644
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          if: ${{ !cancelled() }}
          with:
-@@ -499,7 +530,7 @@ jobs:
+@@ -499,21 +531,34 @@ jobs:
          run: |
            ls records | wc -l
            if [ -n "$CONFIRM" ]; then
 -            node scripts/bench.mjs confirm --confirm on --corpus "$CORPUS" --records records --out report
-+            node scripts/bench.ts confirm --confirm on --corpus "$CORPUS" --records records --out report
-             cat report/confirm.md >> "$GITHUB_STEP_SUMMARY"
-             exit 0
+-            cat report/confirm.md >> "$GITHUB_STEP_SUMMARY"
+-            exit 0
++            # A run with an open shard fails this step. The report comes first, so the summary always has it.
++            status=0
++            node scripts/bench.ts confirm --confirm on --corpus "$CORPUS" --records records --out report || status=$?
++            if [ -f report/confirm.md ]; then cat report/confirm.md >> "$GITHUB_STEP_SUMMARY"; fi
++            exit "$status"
            fi
-@@ -508,12 +539,20 @@ jobs:
+           subset=""
+           if [ "$CORPUS" = joint-v2 ]; then subset=data/joint-v2-recorded.txt; fi
            jobs=jobs.json
            gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json jobs > "$jobs" || { rm -f "$jobs"; jobs=""; }
            status=0
@@ -220,8 +259,11 @@ index ea39c61..2c6e518 100644
            cat report/pair-costs.md >> "$GITHUB_STEP_SUMMARY"
            exit "$status"
 +      # The cost of a formula as a term of an objective (docs/OBJECTIVE.md, "The cost of a formula"). A read over the limit gives a warning and does not stop the bench.
++      # The step has its own limit, so a slow read cannot reach the limit of the job. That limit cancels the job, and the upload of the report below then does not run.
 +      - name: Time a formula in the evaluator
 +        if: ${{ !cancelled() && !inputs.confirm }}
++        timeout-minutes: 5
++        continue-on-error: true
 +        working-directory: packages/joint
 +        run: |
 +          mkdir -p report
@@ -230,7 +272,7 @@ index ea39c61..2c6e518 100644
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          if: ${{ !cancelled() }}
          with:
-@@ -563,7 +602,7 @@ jobs:
+@@ -563,7 +608,7 @@ jobs:
            jobs=jobs.json
            gh run view "$RECORDS_RUN" --repo "$GITHUB_REPOSITORY" --json jobs > "$jobs" || { rm -f "$jobs"; jobs=""; }
            status=0
@@ -240,7 +282,7 @@ index ea39c61..2c6e518 100644
            exit "$status"
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
 diff --git a/.github/workflows/memory-probe.yml b/.github/workflows/memory-probe.yml
-index 7231876..47046b1 100644
+index 7231876..7a4cefc 100644
 --- a/.github/workflows/memory-probe.yml
 +++ b/.github/workflows/memory-probe.yml
 @@ -1,6 +1,6 @@
@@ -262,7 +304,45 @@ index 7231876..47046b1 100644
  name: Memory probe
  
  on:
-@@ -146,7 +146,7 @@ jobs:
+@@ -40,7 +40,7 @@ on:
+         type: string
+         default: "1"
+   # The weekly gate on main finds a change that brings a peak back within a week. It uses the defaults of the inputs.
+-  # It starts when the sweep on main ends on a Sunday (UTC), also after a failed sweep. Thus the heavy jobs of the two do not overlap (a rule of 2026-10-30).
++  # It starts at the end of a sweep on main that started on a Sunday (UTC), also after a failed sweep. Thus the heavy jobs of the two do not overlap (a rule of 2026-10-30).
+   # The end of a sweep on another day starts only the plan job, and the plan stops at once (the weekly rule of 2026-12-03).
+   # A daily gate held up to 72 jobs in the queue of the account for a day, so the gates and releases of each repo waited for runners.
+   workflow_run:
+@@ -89,7 +89,8 @@ jobs:
+       # A nightly run stops here in three cases. It has no new data, or it is not the day of the gate.
+       # (1) The last nightly gate examined the same commit of main. Only a run whose job gate passed or failed counts, because a run that stopped here also ends as a success.
+       # (2) A scheduled run is the fallback, and a sweep on main started today. The end of that sweep starts the gate.
+-      # (3) The end of a sweep starts the run, and the day is not a Sunday (UTC). The schedule starts only on a Sunday.
++      # (3) The end of a sweep starts the run, and that sweep did not start on a Sunday (UTC). The schedule starts only on a Sunday.
++      # The day is the day of the start of the sweep. A sweep of Sunday can end on Monday, and the fallback run of Sunday then left the gate to it.
+       # The red rule below comes before case (3). Thus each plan stays red after a failed gate until main changes.
+       # A skip is green only after a pass. When the last nightly gate failed on this commit, the plan fails at no heavy cost. A new commit of main or a rerun of the failed run ends it.
+       # On 2026-10-31 and 2026-11-01 a skip after the failed gate of 2026-10-30 ended as a green run.
+@@ -100,6 +101,7 @@ jobs:
+           REPO: ${{ github.repository }}
+           EVENT: ${{ github.event_name }}
+           SHA: ${{ github.sha }}
++          SWEEP_START: ${{ github.event.workflow_run.created_at }}
+         run: |
+           skip=false
+           read_api() { for pause in 5 20 60; do if "$@"; then return 0; fi; sleep "$pause"; done; "$@"; }
+@@ -118,8 +120,8 @@ jobs:
+             if [ "$last" = "$SHA" ] && [ "$result" = failure ]; then echo "::error::The last nightly gate failed on $SHA, and main has not changed. This run stops and stays red." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; fi
+             if [ "$last" = "$SHA" ]; then skip=true; echo "The last nightly gate passed on $SHA. This run stops." | tee -a "$GITHUB_STEP_SUMMARY"; fi
+           fi
+-          day="$(date -u +%u)"
+-          if [ "$skip" = false ] && [ "$EVENT" = workflow_run ] && [ "$day" != 7 ]; then skip=true; echo "The gate runs weekly, after the sweep of main on a Sunday (UTC). Today is day $day of the week, so this run stops." | tee -a "$GITHUB_STEP_SUMMARY"; fi
++          day="$(date -u -d "${SWEEP_START:-now}" +%u)"
++          if [ "$skip" = false ] && [ "$EVENT" = workflow_run ] && [ "$day" != 7 ]; then skip=true; echo "The gate runs weekly, after the sweep of main of a Sunday (UTC). This sweep started on day $day of the week, so this run stops." | tee -a "$GITHUB_STEP_SUMMARY"; fi
+           echo "skip=$skip" >> "$GITHUB_OUTPUT"
+       - if: steps.changed.outputs.skip != 'true'
+         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+@@ -146,7 +148,7 @@ jobs:
            case "$REPEATS" in [1-9]) ;; *) echo "The repeats are a count from 1 to 9, not $REPEATS."; exit 1;; esac
            limits=off
            if [ "$INPUTS" = families ]; then
@@ -271,7 +351,7 @@ index 7231876..47046b1 100644
              # The inputs of MEMORY_LIMITS (src/memory-gate.ts) get a job of their own in the mode measure-6144, for the limits of the allocation and of the live heap.
              limits=on
            else
-@@ -161,11 +161,11 @@ jobs:
+@@ -161,11 +163,11 @@ jobs:
            refit=false
            change=""
            if [ "$limits" = on ]; then
@@ -285,7 +365,7 @@ index 7231876..47046b1 100644
            echo "The plan has $(printf '%s' "$jobs" | jq length) jobs: $(printf '%s' "$list" | jq length) groups for each mode and repeat, and the limits are $limits." | tee -a "$GITHUB_STEP_SUMMARY"
            echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
            echo "refit=$refit" >> "$GITHUB_OUTPUT"
-@@ -183,7 +183,7 @@ jobs:
+@@ -183,7 +185,7 @@ jobs:
        # The trial of 6 jobs at once for the nightly gate ended on 2026-11-08 (`docs/JOINT-BENCH.md`, "The end of the trial"). Each run has 3 jobs at once.
        # `GATE_LANES` (src/memory-gate.ts) is this number for the budget of the sweep, and a test compares them.
        max-parallel: 3
@@ -294,7 +374,7 @@ index 7231876..47046b1 100644
        matrix:
          include: ${{ fromJSON(needs.plan.outputs.jobs) }}
      steps:
-@@ -217,7 +217,7 @@ jobs:
+@@ -217,7 +219,7 @@ jobs:
              k=$((k + 1))
              out="probe/$k"
              status=0
@@ -303,7 +383,17 @@ index 7231876..47046b1 100644
              echo "The probe of $one ended with the status $status." | tee -a "$GITHUB_STEP_SUMMARY"
              if [ -f "$out/probe.md" ]; then cat "$out/probe.md" >> "$GITHUB_STEP_SUMMARY"; fi
              mkdir -p "$out"
-@@ -280,10 +280,10 @@ jobs:
+@@ -229,7 +231,9 @@ jobs:
+             if [ "$status" != 0 ] && [ "$status" != 134 ]; then echo "::error::The probe of $one stopped with the status $status, not with an OOM."; errors=$((errors + 1)); fi
+           done
+           if [ "$errors" != 0 ]; then exit 1; fi
++      # A failed probe keeps its artifact, so the name does not depend on the step before it.
+       - id: name
++        if: ${{ !cancelled() }}
+         env:
+           INPUT: ${{ matrix.input }}
+           MODE: ${{ matrix.mode }}
+@@ -280,10 +284,10 @@ jobs:
            mkdir -p probes
            printf '%s' "$EXPECTED" > expected.json
            status=0
@@ -316,7 +406,7 @@ index 7231876..47046b1 100644
                refused="$(jq -r '.refused | join(" ")' refit/refit.json)"
              else
                refused="the command refit failed. The log of this step has its error."
-@@ -293,7 +293,7 @@ jobs:
+@@ -293,7 +297,7 @@ jobs:
              if [ -n "$refused" ]; then
                line="The versions of the engines changed ($CHANGE), and the refit of the limits is refused: $refused"
              else
@@ -588,7 +678,7 @@ index 0000000..c274125
 +          path: packages/joint/verdict/
 +          if-no-files-found: error
 diff --git a/.github/workflows/sweep-summarize.yml b/.github/workflows/sweep-summarize.yml
-index 81124a0..ceb7571 100644
+index 81124a0..c1e76f0 100644
 --- a/.github/workflows/sweep-summarize.yml
 +++ b/.github/workflows/sweep-summarize.yml
 @@ -1,5 +1,5 @@
@@ -598,7 +688,16 @@ index 81124a0..ceb7571 100644
  # It downloads the artifacts sweep-night-2 and sweep-records-2-* of that run. The rounds do not run again.
  # It refuses a night that is not the next night of the branch sweep-data, so it does not remove the data of a later night.
  name: Sweep summarize
-@@ -71,7 +71,7 @@ jobs:
+@@ -65,13 +65,15 @@ jobs:
+       - name: Read the branch sweep-data
+         run: |
+           mkdir -p "$RUNNER_TEMP/data"
+-          if git fetch --depth 1 origin sweep-data; then git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data"; fi
++          # The code 2 of ls-remote tells that the branch does not exist. Each other failure stops the job, because a failed read is not a new branch.
++          code=0; git ls-remote --exit-code origin refs/heads/sweep-data > /dev/null || code=$?
++          case "$code" in 0) git fetch --depth 1 origin sweep-data; git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data";; 2) ;; *) echo "::error::The read of the branch sweep-data failed with the code $code. Rerun this job."; exit 1;; esac
+       - name: Summarize the night
+         working-directory: packages/joint
          env:
            RUN: ${{ inputs.run }}
          run: |
@@ -607,7 +706,7 @@ index 81124a0..ceb7571 100644
            cat "$RUNNER_TEMP/out/night.md" >> "$GITHUB_STEP_SUMMARY"
        - name: Check that the night is the next night of the branch
          working-directory: packages/joint
-@@ -117,21 +117,26 @@ jobs:
+@@ -117,21 +119,28 @@ jobs:
          with:
            node-version: 26
        # Another run can push a night after this run read the branch. Then a push of this tree removes that night, so the job stops.
@@ -618,7 +717,9 @@ index 81124a0..ceb7571 100644
            mkdir -p "$RUNNER_TEMP/branch"
 -          if git fetch --depth 1 origin sweep-data; then git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/branch"; fi
 +          base=""
-+          if git fetch --depth 1 origin sweep-data; then base="$(git rev-parse FETCH_HEAD)"; git archive "$base" | tar -x -C "$RUNNER_TEMP/branch"; fi
++          # The code 2 of ls-remote tells that the branch does not exist. Each other failure stops the job, because a failed read is not a new branch.
++          code=0; git ls-remote --exit-code origin refs/heads/sweep-data > /dev/null || code=$?
++          case "$code" in 0) git fetch --depth 1 origin sweep-data; base="$(git rev-parse FETCH_HEAD)"; git archive "$base" | tar -x -C "$RUNNER_TEMP/branch";; 2) ;; *) echo "::error::The read of the branch sweep-data failed with the code $code. Rerun this job."; exit 1;; esac
            date=$(node packages/joint/scripts/next-night.ts "$RUNNER_TEMP/out" "$RUNNER_TEMP/branch")
            echo "date=$date" >> "$GITHUB_OUTPUT"
 +          echo "base=$base" >> "$GITHUB_OUTPUT"
@@ -637,7 +738,7 @@ index 81124a0..ceb7571 100644
            find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
            cp -R "$RUNNER_TEMP/out/." .
 diff --git a/.github/workflows/sweep.yml b/.github/workflows/sweep.yml
-index a3f77b9..e3a1e5c 100644
+index a3f77b9..dcd85c1 100644
 --- a/.github/workflows/sweep.yml
 +++ b/.github/workflows/sweep.yml
 @@ -1,4 +1,4 @@
@@ -646,7 +747,18 @@ index a3f77b9..e3a1e5c 100644
  # The job plan reads the state of the sweep from the branch sweep-data, and plans round 1: the baseline arm on each input, and a sample of new configs on the screen.
  # The date of the night seeds the sample. The cost model (data/cost-margins.json) gives the shards a planned cost near the target.
  # Each shard of round 1 keeps its raw records as the artifact sweep-records-1-<shard>.
-@@ -119,7 +119,7 @@ jobs:
+@@ -91,7 +91,9 @@ jobs:
+       - name: Read the branch sweep-data
+         run: |
+           mkdir -p "$RUNNER_TEMP/data"
+-          if git fetch --depth 1 origin sweep-data; then git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data"; else echo "The branch sweep-data does not exist yet. The night starts a new state."; fi
++          # The code 2 of ls-remote tells that the branch does not exist. Each other failure stops the job, because a failed read is not a new branch.
++          code=0; git ls-remote --exit-code origin refs/heads/sweep-data > /dev/null || code=$?
++          case "$code" in 0) git fetch --depth 1 origin sweep-data; git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data";; 2) echo "The branch sweep-data does not exist yet. The night starts a new state.";; *) echo "::error::The read of the branch sweep-data failed with the code $code. Rerun this job."; exit 1;; esac
+       # The budget of a night (L81). The window of a scheduled night ends at 14:00 UTC. The gate after the sweep takes its expected minutes from the window, but only when main changed since the last nightly gate.
+       # The expected minutes of the gate come from the jobs of the last 3 nightly gates (`gateEstimate`), not from their wall time. Wall time mixes in the wait of a run in its concurrency group and the old count of lanes. With no budget, the plan has only the limits of the inputs.
+       # A failed read does not stop the night. Each read has 4 tries with a backoff. After that the plan stops reading and states it. The fallback is 360 minutes, the safe side.
+@@ -119,7 +121,7 @@ jobs:
            done
            if [ -n "$failed" ]; then echo "::warning::The read of $failed failed after 4 tries. The budget uses only the runs that it read." | tee -a "$GITHUB_STEP_SUMMARY"; fi
            # A fault in the estimate does not stop the night. It takes the fallback, and the summary states it.
@@ -655,7 +767,7 @@ index a3f77b9..e3a1e5c 100644
            gate="${estimate%% *}"
            echo "The gate estimate is $gate minutes: ${estimate#* }." | tee -a "$GITHUB_STEP_SUMMARY"
            case "$estimate" in *fallback*) fallback=true;; *) fallback=false;; esac
-@@ -146,7 +146,7 @@ jobs:
+@@ -146,7 +148,7 @@ jobs:
            # Round 1 gets half of the budget, and round 2 gets what is left at the race.
            budget=""
            if [ -n "$END" ]; then budget=$(( ((END - $(date -u +%s)) / 60 - GATE) / 2 )); if [ "$budget" -lt 30 ]; then budget=30; fi; fi
@@ -664,7 +776,7 @@ index a3f77b9..e3a1e5c 100644
            echo "date=$date" >> "$GITHUB_OUTPUT"
            echo "shards=$(cat night/matrix.json | tr -d ' \n')" >> "$GITHUB_OUTPUT"
            if [ -f night/skip.txt ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
-@@ -192,7 +192,7 @@ jobs:
+@@ -192,7 +194,7 @@ jobs:
          # The step timeout is only a net, 15 minutes under the timeout of the job. The upload below then has the records.
          # On 2026-11-01 and 2026-11-03, 3 shards ran past the timeout of the job. A cancelled job leaves no artifact, so 1,057 pairs were lost. A death of the runner still loses a shard.
          timeout-minutes: 105
@@ -673,7 +785,7 @@ index a3f77b9..e3a1e5c 100644
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          if: ${{ !cancelled() }}
          with:
-@@ -234,7 +234,7 @@ jobs:
+@@ -234,7 +236,7 @@ jobs:
          run: |
            budget=""
            if [ -n "$END" ]; then budget=$(( (END - $(date -u +%s)) / 60 - GATE )); if [ "$budget" -lt 30 ]; then budget=30; fi; fi
@@ -682,7 +794,7 @@ index a3f77b9..e3a1e5c 100644
            echo "shards=$(cat night2/matrix.json | tr -d ' \n')" >> "$GITHUB_OUTPUT"
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          with:
-@@ -275,7 +275,7 @@ jobs:
+@@ -275,7 +277,7 @@ jobs:
            NODE_OPTIONS: --max-old-space-size=6144
          # The same deadlines and step timeout as round 1.
          timeout-minutes: 105
@@ -691,7 +803,18 @@ index a3f77b9..e3a1e5c 100644
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          if: ${{ !cancelled() }}
          with:
-@@ -327,7 +327,7 @@ jobs:
+@@ -313,7 +315,9 @@ jobs:
+       - name: Read the branch sweep-data
+         run: |
+           mkdir -p "$RUNNER_TEMP/data"
+-          if git fetch --depth 1 origin sweep-data; then git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data"; fi
++          # The code 2 of ls-remote tells that the branch does not exist. Each other failure stops the job, because a failed read is not a new branch.
++          code=0; git ls-remote --exit-code origin refs/heads/sweep-data > /dev/null || code=$?
++          case "$code" in 0) git fetch --depth 1 origin sweep-data; git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data";; 2) ;; *) echo "::error::The read of the branch sweep-data failed with the code $code. Rerun this job."; exit 1;; esac
+       # A failed read does not stop the night. The wall of the night then reads "not read".
+       - name: Read the jobs of this run
+         env:
+@@ -327,7 +331,7 @@ jobs:
        - name: Summarize the night
          working-directory: packages/joint
          run: |
@@ -700,3 +823,53 @@ index a3f77b9..e3a1e5c 100644
            cat "$RUNNER_TEMP/out/night.md" >> "$GITHUB_STEP_SUMMARY"
        # The trend of the coverage surrogate (L52, docs/SWEEP.md, "The trend"). The fit of the variant blocks takes approximately 5 s and 300 MB.
        # The step appends one record to epochs/<epoch>/surrogate-trend.jsonl of the new tree, so the job publish pushes it with the night.
+@@ -379,7 +383,9 @@ jobs:
+         run: |
+           mkdir -p "$RUNNER_TEMP/branch"
+           base=""
+-          if git fetch --depth 1 origin sweep-data; then base="$(git rev-parse FETCH_HEAD)"; git archive "$base" | tar -x -C "$RUNNER_TEMP/branch"; fi
++          # The code 2 of ls-remote tells that the branch does not exist. Each other failure stops the job, because a failed read is not a new branch.
++          code=0; git ls-remote --exit-code origin refs/heads/sweep-data > /dev/null || code=$?
++          case "$code" in 0) git fetch --depth 1 origin sweep-data; base="$(git rev-parse FETCH_HEAD)"; git archive "$base" | tar -x -C "$RUNNER_TEMP/branch";; 2) ;; *) echo "::error::The read of the branch sweep-data failed with the code $code. Rerun this job."; exit 1;; esac
+           date=$(node packages/joint/scripts/next-night.ts "$RUNNER_TEMP/out" "$RUNNER_TEMP/branch")
+           echo "date=$date" >> "$GITHUB_OUTPUT"
+           echo "base=$base" >> "$GITHUB_OUTPUT"
+diff --git a/.github/workflows/text-bench.yml b/.github/workflows/text-bench.yml
+index 85e3659..d6dd0aa 100644
+--- a/.github/workflows/text-bench.yml
++++ b/.github/workflows/text-bench.yml
+@@ -41,6 +41,7 @@ jobs:
+         with:
+           paths: |
+             packages/layout-contract/src/text.ts
++            packages/layout-contract/src/text-bidi.ts
+             packages/layout-contract/scripts/bench-text.ts
+             packages/layout-contract/scripts/text-labels.ts
+             .github/workflows/text-bench.yml
+diff --git a/.github/workflows/weekly-check.yml b/.github/workflows/weekly-check.yml
+index b1e427c..e2b885a 100644
+--- a/.github/workflows/weekly-check.yml
++++ b/.github/workflows/weekly-check.yml
+@@ -1,7 +1,7 @@
+ # The check of the weekly joint run (docs/SITE.md, "The check of the weekly run"). The freshness gate of Pages reads only
+ # data/stamps.json, so it did not see the cancel of a weekly run until the age limit passed. This check reads the runs from GitHub.
+ # It fails when the run in flight or the newest scheduled run of Joint bench ends without success, when a shard of one of them
+-# ended badly, or when the data of a run that ended with success is not on the site after 3 days.
++# ended badly, or when the stamps still name a run as in flight 3 days after it ended with success.
+ # This workflow is not a required check of a pull request. A failure shows on main and in the runs of this workflow.
+ # It runs when a run of Joint bench on main ends, on each push to main that changes the stamps, and each day.
+ name: Weekly check
+@@ -55,10 +55,10 @@ jobs:
+         run: |
+           set -euo pipefail
+           mkdir -p "$DIR/jobs"
+-          gh run list -R "$REPO" --workflow joint-bench.yml --branch main -L 20 --json databaseId,event,status,conclusion,createdAt,updatedAt > "$DIR/runs.json"
+-          # A full run has about 80 jobs, so one page of 100 holds each job.
++          gh run list -R "$REPO" --workflow joint-bench.yml --branch main -L 20 --json databaseId,event,status,conclusion,createdAt,updatedAt,displayTitle > "$DIR/runs.json"
++          # A page has 100 jobs at most, and a run with many shards has more. So the read takes each page.
+           for id in $(node scripts/weekly-check.ts ids data/stamps.json "$DIR/runs.json"); do
+-            gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100&filter=latest" > "$DIR/jobs/$id.json"
++            gh api --paginate "repos/$REPO/actions/runs/$id/jobs?per_page=100&filter=latest" --jq '.jobs[]' | jq -s '{jobs: .}' > "$DIR/jobs/$id.json"
+           done
+       - name: Compare the runs with the stamps
+         working-directory: packages/site

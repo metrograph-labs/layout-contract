@@ -160,13 +160,13 @@ export function sliderNumber(position: number, { min, max, step, log }: SliderRa
 
 /** This function gives the position of a slider for the text of its number box. It gives `undefined` for a text with no position. */
 export function sliderPosition(text: string, log: boolean): number | undefined {
-  const v = numberOf(text);
+  const v = boxNumber(text);
   const position = log ? Math.log(v) : v;
   return Number.isFinite(position) ? position : undefined;
 }
 
 /** This function gives the number of a number box. An empty box gives `NaN`, because `Number("")` is 0 and a person did not type 0. */
-const numberOf = (text: string): number => (text.trim() === "" ? Number.NaN : Number(text));
+const boxNumber = (text: string): number => (text.trim() === "" ? Number.NaN : Number(text));
 
 /** This function parses the value of one control. An enum value is JSON. A number box gives a number, and an empty box gives `NaN`. */
 export function parseValue(kind: string, raw: string, checked: boolean): ParamValue {
@@ -179,5 +179,5 @@ export function parseValue(kind: string, raw: string, checked: boolean): ParamVa
       return raw;
     }
   }
-  return numberOf(raw);
+  return boxNumber(raw);
 }

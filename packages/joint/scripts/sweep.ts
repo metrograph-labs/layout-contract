@@ -85,6 +85,7 @@ import {
   planRound1,
   planDate,
   plannedWall,
+  openShardLines,
   readJsonLines,
   planRound2,
   PROMOTE_AA_PAIRS,
@@ -597,7 +598,7 @@ if (command === "plan") {
   const plan = readJson(join(args["plan"] ?? "night", "plan.json")) as PlanFile;
   const { rows } = corpusOf(plan.corpus, plan.seeds);
   const inputs = corpusOf(plan.corpus, plan.seeds).sweep.map((s, i) => ({ ...s, cell: rows[i]!.entry.cell }));
-  const promoteRecords = readRecords(args["records"] ?? "records").records;
+  const { records: promoteRecords, shards: promoteShards } = readRecords(args["records"] ?? "records");
   const report = promoteConfigs(promoteRecords, inputs);
   const out = args["out"] ?? "promotion";
   writeJson(join(out, "promotion.json"), report, 2);
@@ -605,6 +606,8 @@ if (command === "plan") {
   console.log(`The promotion test: ${report.passed.length} of ${report.rows.length} configs pass.`);
   // Each no-read is a warning annotation, so it shows on the check and not only in this log.
   const noReads = promoteNoReads(report, cpuModels(promoteRecords));
+  // The cause of a missing pair is often a shard, so the shards come first.
+  for (const text of openShardLines(plan.shards.length, promoteShards)) console.log(`::warning::${text}`);
   for (const text of noReads) console.log(`::warning::${text}`);
   if (args["fail-on-no-read"] === "on" && noReads.length > 0) {
     // With too few pairs of seeds in the A/A spread, no config has a verdict.

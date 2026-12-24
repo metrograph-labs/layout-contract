@@ -54,6 +54,20 @@ export interface ShardFile {
   readonly elapsedMinutes?: number;
 }
 
+/**
+ * This function names each shard of a plan that did not run each of its units: a stopped shard, and a shard with no file.
+ * A job that ended with no upload has no file, so only the count of the shards of the plan shows it.
+ */
+export function openShardLines(shards: number, files: readonly ShardFile[]): string[] {
+  const byShard = new Map(files.map((file) => [file.shard, file]));
+  return Array.from({ length: shards }, (_, shard) => {
+    const file = byShard.get(shard);
+    if (file === undefined) return [`The shard ${shard} has no shard file, so its job gave no result.`];
+    if (file.stopped !== true) return [];
+    return [`The shard ${shard} stopped after ${file.done ?? 0} of ${file.units ?? "an unknown count of"} units${file.censored === undefined ? "" : ` (${file.censored.reason})`}.`];
+  }).flat();
+}
+
 /** The facts of one stop. The times are in milliseconds from the epoch. */
 export interface ShardStop {
   readonly startedAt: number;

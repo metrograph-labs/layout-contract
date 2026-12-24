@@ -15,6 +15,15 @@ export const RUN_GAP_HOURS = 24;
 /** The start of the title of a run of some pairs. The field `run-name` of `joint-bench.yml` writes it, so the list of the runs shows the kind of a run. */
 export const SHORT_TITLE = "Joint bench, short run";
 
+/** The title of a run that analyzes the records of an earlier run again. It measures nothing. */
+export const ANALYSIS_TITLE = "Joint bench, analysis";
+
+/** The title of a run of the confirmation. It has 6 pairs on fresh seeds, so it gives no data for the site. */
+export const CONFIRM_TITLE = "Joint bench, confirmation";
+
+/** The start of the title of each manual run that is not a full run. */
+const PART_TITLES: readonly string[] = [SHORT_TITLE, ANALYSIS_TITLE, CONFIRM_TITLE];
+
 const MS_PER_HOUR = 3_600_000;
 
 /** The newest stable release of an engine on npm. */
@@ -83,10 +92,10 @@ export interface ReleaseFacts {
 
 /**
  * This function tells if a run is a run of the full corpus. A pull request runs only a slice, and it takes no place of a day.
- * A run of some pairs is not a full run either, so it cannot stand for the run of a release.
+ * A run of some pairs, an analysis and a confirmation are not full runs either. None of them can stand for the run of a release.
  */
-export function isFull(run: BenchRun): boolean {
-  if (run.title.startsWith(SHORT_TITLE)) return false;
+export function isFull(run: Pick<BenchRun, "event" | "title">): boolean {
+  if (PART_TITLES.some((title) => run.title.startsWith(title))) return false;
   return run.event === "schedule" || run.event === "workflow_dispatch";
 }
 

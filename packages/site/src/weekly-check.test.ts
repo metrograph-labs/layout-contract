@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { DataStamps } from "@mark1russell7/site-pages";
 import { describe, expect, it } from "vitest";
+import { ANALYSIS_TITLE, CONFIRM_TITLE, SHORT_TITLE } from "./release-run.ts";
 import { IMPORT_DAYS, type JointJob, type JointRun, readJobs, readRuns, SCHEDULE_DAYS, weeklyFindings, weeklyIds, weeklyLines } from "./weekly-check.ts";
 
 const dataRun = (id: string) => ({ id, url: `https://example.test/${id}`, date: "2026-12-06T14:02:26Z", engines: { "@mark1russell7/packing": "0.20.0" } });
@@ -90,6 +91,17 @@ describe("weeklyFindings", () => {
     expect(weeklyFindings(stamps(), runs, now).map((f) => f.level)).toEqual(["notice"]);
   });
 
+  it("fails a scheduled run when the later run has only a part of the data", () => {
+    // Before this rule, an analysis of old records that passed made a cancelled weekly run a notice.
+    for (const title of [ANALYSIS_TITLE, CONFIRM_TITLE, `${SHORT_TITLE} on joint-v3`]) {
+      const later = run("11", { event: "workflow_dispatch", created: "2026-11-22T06:10:50Z", title });
+      expect(weeklyFindings(stamps(), [run("10", { conclusion: "cancelled" }), later], now).map((f) => [f.level, f.run])).toEqual([["error", "10"]]);
+      // The part run is also not the newest run of the schedule.
+      const late = new Date(Date.parse("2026-11-16T04:21:48Z") + (SCHEDULE_DAYS + 0.5) * 86_400_000);
+      expect(weeklyFindings(stamps(), [run("10"), later], late).map((f) => [f.level, f.run])).toEqual([["warning", "10"]]);
+    }
+  });
+
   it("checks only the newest scheduled run", () => {
     const runs = [run("10", { conclusion: "cancelled" }), run("12", { created: "2026-11-23T04:22:11Z" })];
     expect(weeklyFindings(stamps(), runs, now)).toEqual([]);
@@ -136,6 +148,7 @@ describe("readRuns", () => {
   it("reads the output of gh run list, with an empty conclusion as null", () => {
     const listed = [{ databaseId: 50737782172, event: "workflow_dispatch", status: "queued", conclusion: "", createdAt: "2026-12-21T05:46:28Z", updatedAt: "2026-12-21T05:47:42Z" }];
     expect(readRuns(listed)).toEqual([{ id: "50737782172", event: "workflow_dispatch", status: "queued", conclusion: null, created: "2026-12-21T05:46:28Z", updated: "2026-12-21T05:47:42Z" }]);
+    expect(readRuns([{ ...listed[0], displayTitle: "Joint bench" }])).toMatchObject([{ title: "Joint bench" }]);
   });
 
   it("gives a problem for a bad list", () => {
