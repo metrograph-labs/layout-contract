@@ -19,6 +19,7 @@ Each source uses one word for one quantity. `unitFault(spec)` gives the fault of
 - A unit text that names a range, for example `0 to 1`, `0 or 1` or `-1 to 1`, is a fault. The range goes in `min` and `max`.
 - The words `boolean`, `fraction` and `proportion` are faults. The unit is `share`.
 - A value with a range and no other unit, for example a correlation from -1 to 1, has the unit `no unit` (`NO_UNIT`).
+- `readUnit(text)` gives the word of the registry for a unit text of an engine, and the range that the text names. It changes a word only when the value stays the same.
 - A length of a stability measure has the unit `W`: the width of the container. A stage with no container uses the width of the bounding box of the boxes.
 
 ## Planned measures
@@ -73,7 +74,7 @@ A term is `1`, a variable, a variable with `^2` or `^3`, or one of these with `l
 | `joint.stability.moved` | `n + p^2` | `range` | The comparison of the boxes and the routes is the same. |
 | `joint.proxy.rank` | `n + p + e log e` | `range` | The rank correlation sorts the lengths of the edges. |
 | `joint.route.length` | `p` | `none` | A length in layout units has no agreed scale. |
-| `joint.ms` | not known | `none` | The noise is `timed`. A time of the machine has no agreed scale. |
+| `joint.ms` | `1` | `none` | The noise is `timed`. A time of the machine has no agreed scale. |
 
 ## The structure entries
 
@@ -94,7 +95,17 @@ A term is `1`, a variable, a variable with `^2` or `^3`, or one of these with `l
 `docs/measure-survey.json` lists the measures of each package that the joint bench installs. The schema is `measure-survey/1`. `node scripts/measure-survey.ts <YYYY-MM-DD>` in `packages/joint` writes the file. A test compares the file with the installed packages, so an engine update makes the test fail until the survey is written again. The root script `release-train:update` writes the survey after the install of each update of the release train.
 
 - `checkSurvey` gives the faults of a survey.
+- `surveyEntries` gives the registry entries of a survey. A test runs `checkRegistry` on them, so the one registry holds the measures of the three packages.
 - `surveyFindings` gives the facts for the idea queue.
+
+A row has the unit in the words of the registry. The field `declaredUnit` keeps the text of the engine when it is another word. The row also has the noise, the cost and the scale of the measure.
+
+The engines do not declare a noise or a cost. `packages/joint/src/measure-facts.ts` gives these facts for each family of measures:
+
+- The cost of a `highways` family is the cost class of its measure notes. The cost does not include a second run of the engine.
+- The cost of a `packing` family comes from the code of its measures.
+- A family is `sampled` when a seed decides a part of its value. The seed selects a sample above a size, an order, an edit or a second run.
+- A new measure of an engine without facts fails a test.
 
 The findings are:
 
@@ -103,6 +114,7 @@ The findings are:
 - The twins: two measures of two sources with one name after the stage, for example `pack.fill` and `joint.fill`, and another unit or direction.
 - The ids without a range, which an objective cannot normalize.
 - The count of each unit.
+- The ids without a cost.
 
 ### The survey of 2026-11-09
 
@@ -150,3 +162,14 @@ The joint bench moves to `packing` 0.17.3 and `highways` 0.17.1 (L163). Thus `do
 The contract has 9 more measures: the structure family and the two orbit measures. The survey has 174 distinct ids: 19 of the contract, 35 of `packing` and 120 of `highways`. No id has two units or two directions, and the two twins stay.
 
 The survey keeps the range of a row of `highways` as soon as the row has one. Thus an update of the engine gives each route measure its rule, with no change of code here.
+
+### The survey of 2026-12-24
+
+The survey has the same 174 ids and the same versions of the engines. `checkRegistry` gives no fault for the 174 entries. Before this survey, it gave 38 faults, and no entry had a cost.
+
+- Each measure has a noise and a cost. `joint.ms` and `pack.search.ms` are `timed`, so an objective refuses them.
+- 37 measures of `highways` have a range from their unit text. The other 83 have no range until the next update of the engine.
+- The twin `stability.moved` has no conflict. One twin stays: `stability.mean`.
+- The version 0.20.0 of `highways` divides the stability lengths by the unit of the board. The version 0.22.0 divides them by `W`, so its values differ. A new word is thus not sufficient, and the conflict stays until the update.
+- A read of the 143 rows of `highways` 0.22.0 gives 0 conflicts, 0 twins and 0 faults of the registry. Then only the 3 measures of the closed gap have no range.
+- The values of the study in `docs/OBJECTIVE-FAMILIES.md` do not change.

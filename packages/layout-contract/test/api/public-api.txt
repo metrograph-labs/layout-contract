@@ -337,6 +337,7 @@ Tolerance: build/index.d.ts#Tolerance
 Transform3: build/index.d.ts#Transform3
 TwinConflict: build/index.d.ts#TwinConflict
 UNIFORM_DRAW: build/index.d.ts#UNIFORM_DRAW
+UnitReading: build/index.d.ts#UnitReading
 VERDICT_DRAWS: build/index.d.ts#VERDICT_DRAWS
 VERDICT_EXACT_CAP: build/index.d.ts#VERDICT_EXACT_CAP
 VERDICT_EXACT_MAX: build/index.d.ts#VERDICT_EXACT_MAX
@@ -478,6 +479,7 @@ inputShapeLevel: build/measures.chunk.d.ts#inputShapeLevel
 inverseRotation3: build/index.d.ts#inverseRotation3
 inverseSymmetry: build/index.d.ts#inverseSymmetry
 inverseTransform3: build/index.d.ts#inverseTransform3
+isCostOrder: build/index.d.ts#isCostOrder
 isShapeKind: build/measures.chunk.d.ts#isShapeKind
 itemShapeOf: build/measures.chunk.d.ts#itemShapeOf
 joinConfigs: @mark1russell7/strategy-space#joinConfigs (external)
@@ -562,6 +564,7 @@ procrustesOf: build/index.d.ts#procrustesOf
 productSpace: @mark1russell7/strategy-space#productSpace (external)
 randomInt: build/index.d.ts#randomInt
 rankByObjective: build/index.d.ts#rankByObjective
+readUnit: build/index.d.ts#readUnit
 rectCenter: build/measures.chunk.d.ts#rectCenter
 rectInRegion: build/index.d.ts#rectInRegion
 rectPolylineDistance: build/measures.chunk.d.ts#rectPolylineDistance
@@ -2061,6 +2064,7 @@ export interface SurveyFindings {
   readonly twins: readonly TwinConflict[];
   readonly noRange: readonly string[];
   readonly units: Readonly<Record<string, number>>;
+  readonly noCost: readonly string[];
 }
 
 ### build/index.d.ts#SurveyMeasure
@@ -2072,6 +2076,10 @@ export interface SurveyMeasure {
   readonly min?: number;
   readonly max?: number | null;
   readonly states?: readonly InteractionState[];
+  readonly declaredUnit?: string;
+  readonly noise?: NoiseKind;
+  readonly cost?: CostOrder;
+  readonly normalize?: MeasureNormalize;
 }
 
 ### build/index.d.ts#SurveySource
@@ -2112,6 +2120,13 @@ export interface TwinConflict {
 
 ### build/index.d.ts#UNIFORM_DRAW
 export declare const UNIFORM_DRAW: DistributionSpec;
+
+### build/index.d.ts#UnitReading
+export interface UnitReading {
+  readonly unit: string;
+  readonly min?: number;
+  readonly max?: number;
+}
 
 ### build/index.d.ts#VERDICT_DRAWS
 export declare const VERDICT_DRAWS = 2e4;
@@ -2500,6 +2515,9 @@ export declare function inverseSymmetry(symmetry: CurveSymmetry): CurveSymmetry;
 ### build/index.d.ts#inverseTransform3
 export declare function inverseTransform3(transform: Transform3): Transform3;
 
+### build/index.d.ts#isCostOrder
+export declare function isCostOrder(v: unknown): v is CostOrder;
+
 ### build/index.d.ts#learnWeights
 export declare function learnWeights(choices: readonly LayoutChoice[], terms: readonly ObjectiveTerm[], registry: readonly MeasureEntry[], options?: LearnOptions): LearnedWeights;
 
@@ -2673,6 +2691,9 @@ export declare function randomInt(r: () => number, lo: number, hi: number): numb
 
 ### build/index.d.ts#rankByObjective
 export declare function rankByObjective(candidates: readonly ObjectiveCandidate[], objective: Objective, registry: readonly MeasureEntry[]): ObjectiveRank[];
+
+### build/index.d.ts#readUnit
+export declare function readUnit(text: string): UnitReading;
 
 ### build/index.d.ts#rectInRegion
 export declare function rectInRegion(region: Region, rect: Rect): boolean;

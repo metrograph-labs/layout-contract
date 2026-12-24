@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs";
-import { checkSurvey, surveyEntries, surveyFindings, type MeasureSurvey } from "@mark1russell7/layout-contract";
+import { checkRegistry, checkSurvey, NOISE_KINDS, surveyEntries, surveyFindings, type MeasureSurvey } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
-import { measureSurvey, routeRow, surveyRow, surveyVersion } from "./measure-survey.ts";
+import { measureFacts } from "./measure-facts.ts";
+import { entryRow, measureSurvey, routeRow, surveyRow, surveyVersion, withFacts } from "./measure-survey.ts";
+
+/**
+ * The twins that wait for a release of an engine, each with its reason. A twin that a release cures must leave this list.
+ * highways 0.20.0 divides the stability lengths by the unit of the board. The version 0.22.0 divides them by the width W.
+ */
+const OPEN_TWINS: readonly string[] = ["stability.mean (unit)"];
 
 const file = JSON.parse(readFileSync(new URL("../../../docs/measure-survey.json", import.meta.url), "utf8")) as MeasureSurvey;
 
@@ -17,6 +24,60 @@ describe("docs/measure-survey.json", () => {
     expect(f.conflicts).toEqual([]);
     const twinIds = new Set(f.twins.flatMap((t) => t.values.map((v) => v.id)));
     expect(twinIds.size / f.ids).toBeLessThan(0.15);
+  });
+});
+
+describe("the one registry of the three packages", () => {
+  const entries = surveyEntries(file);
+
+  it("accepts each measure of the contract, of packing and of highways", () => {
+    expect(checkRegistry(entries)).toEqual([]);
+    expect(entries.length).toBe(surveyFindings(file).ids);
+  });
+
+  it("has a noise and a cost for each measure. A new measure of an engine needs a row in measure-facts.ts", () => {
+    expect(surveyFindings(file).noCost).toEqual([]);
+    expect(file.sources.flatMap((s) => s.measures.filter((m) => m.noise === undefined).map((m) => m.id))).toEqual([]);
+    for (const kind of NOISE_KINDS) expect(entries.some((e) => e.noise === kind)).toBe(true);
+  });
+
+  it("marks each time of the machine as timed, so an objective refuses it", () => {
+    expect(entries.filter((e) => e.noise === "timed").map((e) => e.id).sort()).toEqual(["joint.ms", "pack.search.ms"]);
+    expect(entries.filter((e) => e.unit === "milliseconds").every((e) => e.noise === "timed")).toBe(true);
+  });
+
+  it("has no twin with another unit or direction, other than the twins that wait for a release", () => {
+    expect(surveyFindings(file).twins.map((t) => `${t.name} (${t.field})`)).toEqual(OPEN_TWINS);
+  });
+
+  it("keeps the unit text of the source next to the word of the registry", () => {
+    const m = file.sources.flatMap((s) => s.measures).find((x) => x.id === "route.overlap.share")!;
+    expect(m).toMatchObject({ unit: "share", min: 0, max: 1 });
+    for (const x of file.sources.flatMap((s) => s.measures)) expect(x.declaredUnit).not.toBe(x.unit);
+  });
+});
+
+describe("measureFacts", () => {
+  it("gives the facts of an id before the facts of its family", () => {
+    expect(measureFacts("@mark1russell7/highways", "route.crossings", "R1")!.noise).toBe("sampled");
+    expect(measureFacts("@mark1russell7/highways", "route.ink", "R1")!.noise).toBe("exact");
+  });
+
+  it("gives no facts for a family or a package without a row, and the row stays without them", () => {
+    expect(measureFacts("@mark1russell7/highways", "route.new", "Q9")).toBeUndefined();
+    expect(measureFacts("other", "route.crossings", "R1")).toBeUndefined();
+    const row = { id: "route.new", unit: "count", direction: "lower", family: "Q9" } as const;
+    expect(withFacts("@mark1russell7/highways", row)).toBe(row);
+  });
+});
+
+describe("entryRow", () => {
+  const spec = { id: "a.b", unit: "count", direction: "lower", min: 0, max: Infinity, source: "a", noise: "exact" } as const;
+
+  it("keeps a scale and a reason of its own, and leaves out the default rule", () => {
+    const scale = { kind: "scale", half: 1, reason: "One has the loss 0.5." } as const;
+    expect(entryRow({ ...spec, normalize: scale }).normalize).toEqual(scale);
+    expect(entryRow({ ...spec, min: 0, max: 1, normalize: { kind: "range" } })).not.toHaveProperty("normalize");
   });
 });
 
@@ -52,6 +113,12 @@ describe("routeRow", () => {
     const m = routeRow({ ...row, unit: "no unit", min: -Infinity, max: Infinity });
     expect(m).toEqual({ id: "route.share", unit: "no unit", direction: "lower", family: "R1", max: null });
     expect(entryOf(JSON.parse(JSON.stringify(m)) as typeof m)).toMatchObject({ min: -Infinity, max: Infinity, normalize: { kind: "none" } });
+  });
+
+  it("reads the range from a unit text that names it, and the range of the row wins", () => {
+    expect(routeRow({ ...row, unit: "-1 to 1" })).toMatchObject({ unit: "no unit", declaredUnit: "-1 to 1", min: -1, max: 1 });
+    expect(routeRow({ ...row, unit: "0 or 1", min: 0, max: 1 })).toMatchObject({ unit: "share", declaredUnit: "0 or 1", min: 0, max: 1 });
+    expect(routeRow({ ...row, unit: "units of the board" })).toMatchObject({ unit: "units of the board" });
   });
 
   it("gives no range for a row of a version without ranges", () => {
