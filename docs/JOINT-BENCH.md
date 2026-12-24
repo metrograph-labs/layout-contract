@@ -741,6 +741,7 @@ Each job writes `paired.jsonl` and `aa.jsonl`. Each line is one `PairedTime` rec
 
 - The command `verdict` reads each `meta.json` with the `.jsonl` files of its folder. Each folder gives one job: its label, its records and its skip records.
 - `pooledVerdict` refuses a record with the label of another job.
+- `timeJobsProblem` compares the settings of the jobs: the pair, the cases, the rounds, the corpus and the commit. The command stops when two jobs have different settings or one label. Thus the records of two runs do not go into one verdict.
 - A case that a job skipped leaves all jobs. The field `dropped` of the result lists these cases, and the Markdown names them.
 - The ratio of a case is `exp(median(log(b / a)))` over its rounds of all jobs.
 - The rule gives the bootstrap interval of the candidate median ratio over the A/A median ratio. The A/A arm of the same runs gives the resolution. The rule has no fixed floor in milliseconds.
