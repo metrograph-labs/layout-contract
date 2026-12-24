@@ -88,7 +88,7 @@ const minorOf = (version: string | undefined): string | undefined => version?.sp
 
 /**
  * This function gives the sentences on what the minor versions after the run change.
- * A staleness read answers for its run only, and only when it ran the minor versions that npm has now. If not, the page does not know.
+ * A staleness read answers for its run only, and only when it ran the minor versions of npm at the time of the build. If not, the page does not know.
  *
  * @param behind - The engines with a later minor version on npm.
  * @param read - The file `data/staleness.json`, or `undefined` when there is none.
