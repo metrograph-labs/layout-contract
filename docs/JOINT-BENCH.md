@@ -370,6 +370,8 @@ node scripts/staleness.ts read --base base.jsonl --first first --second second -
 - The sample is a grid and not a random draw, so the read gives no rate for the other pairs.
 - A sample that matches does not prove that the cases outside the sample match.
 
+`read` also writes `verdict.json` (`staleness-verdict/1`): the full run, the engines, the time, the outcome and the counts. Copy this file to `packages/site/data/staleness.json`. The stamp line of each measured page then gives the result of the read and its limit. The page uses the file only for the run of its stamp, and only while npm has the minor versions of the read. Without such a read, the page tells that it does not know if the minor versions change the result.
+
 Run the sample in CI only. Some inputs have 1,000 boxes.
 
 ## The iteration pairs

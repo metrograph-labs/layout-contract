@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { coverEntries, PACK_ENTRIES, readVectorFile } from "@layout-contract/joint/browser";
+import { coverEntries, PACK_ENTRIES, readStalenessVerdict, readVectorFile, type StalenessVerdictFile } from "@layout-contract/joint/browser";
 import { npmPublishTimes } from "@mark1russell7/site-pages";
 import { siteKpi } from "@mark1russell7/site-pages/vite";
 import { defineConfig, type Plugin } from "vite";
@@ -150,9 +150,19 @@ function sweepCoverage(): Plugin {
   };
 }
 
+/** This function reads the verdict of the newest staleness read. The file does not exist before the first read. A bad file stops the build. */
+function stalenessFile(): StalenessVerdictFile | undefined {
+  const path = new URL("./data/staleness.json", import.meta.url);
+  if (!existsSync(path)) return undefined;
+  const file = readStalenessVerdict(JSON.parse(readFileSync(path, "utf8")));
+  if (Array.isArray(file)) throw new Error(`The file data/staleness.json is not good:\n- ${file.join("\n- ")}`);
+  return file;
+}
+
 /** This plugin puts the stamp line of `data/stamps.json` in each measured page. A stamp that does not agree with the newest full joint run stops the build. */
 function dataStamps(): Plugin {
   const stamps = readStamps(STAMPS_TEXT);
+  const staleness = stalenessFile();
   return {
     name: "layout-contract-site:data-stamps",
     buildStart() {
@@ -160,7 +170,7 @@ function dataStamps(): Plugin {
       const faults = latest === undefined ? [] : stampFaults(stamps, latest);
       if (faults.length > 0) this.error(`The file data/stamps.json is not good:\n- ${faults.join("\n- ")}`);
     },
-    transformIndexHtml: (html, ctx) => withDataStamp(html, ctx.filename, stamps, npmRead),
+    transformIndexHtml: (html, ctx) => withDataStamp(html, ctx.filename, stamps, npmRead, staleness),
   };
 }
 
