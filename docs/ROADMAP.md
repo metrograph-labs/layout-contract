@@ -47,7 +47,7 @@ A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until th
 | --- | --- | --- | --- |
 | L129 | done 12-24 | P1 | The joint bench and the site use `packing` 0.17.3 and `highways` 0.17.1 (L163), and read the routers of `KEYED_STRATEGIES` (90 names) |
 | L5 | done 12-25 | P2 | highways reads the contract: it depends on `@mark1russell7/layout-contract`, and each gap G1 to G9 of `docs/LAYOUT-RECORDS.md` is closed |
-| L34 | in progress | P1 | The strategy space as data. The nightly sweep can run on the spaces of the engines: `--space engines` of the plan, or the input `space` of `sweep.yml`. Next: one run with this input, then the switch (`docs/SWEEP.md`, "The switch to the engine spaces") |
+| L34 | in progress | P1 | The strategy space as data. The nightly sweep can run on the spaces of the engines: `--space engines` of the plan, or the input `space` of `sweep.yml`. Next: the queue of the first runs starts one night with this input (`docs/SITE.md`), then the switch (`docs/SWEEP.md`, "The switch to the engine spaces") |
 | L52 | done 12-22 | P1 | Measure joint space coverage, with a weekly trend that rises. The page gives the coverage of the whole space and its weekly change. Next: a design night on the current engines |
 | L81 | done | P2 | Memory gate over each family of the bench, then the dense-hubs peak (3.4-4.3 GB) |
 | L82 | done | P2 | The bench scripts in TypeScript (rule typed-scripts of conventions 0.5.0). Each workflow names the `.ts` file. The two files `bench.mjs` and `sweep.mjs` are gone, and a test fails when a file `.mjs` comes back |

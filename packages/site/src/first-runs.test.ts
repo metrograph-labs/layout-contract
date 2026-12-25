@@ -1,6 +1,7 @@
 // The tests of the queue of the first runs: which run starts, when it waits, and which inputs it gives a workflow.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { SWEEP_SPACES } from "@layout-contract/joint";
 import { chosenOptions, SETS } from "@layout-contract/joint/browser";
 import { describe, expect, it } from "vitest";
 import { FIRST_RUNS, FIRST_TRIES, FIRST_WORKFLOWS, type FirstFacts, firstLines, firstOutput, firstPlan, type FirstRun, newerFirstRun } from "./first-runs.ts";
@@ -131,6 +132,20 @@ describe("the list of the first runs", () => {
       const { corpus, label } = entry.inputs;
       expect(entry.title).toBe(corpus === undefined ? `Joint bench, ${label}` : `Joint bench, short run on ${corpus}, ${label}`);
     }
+  });
+
+  it("has a night on the space of the engines, with a budget and the title that the sweep writes", () => {
+    const night = byId("engine spaces");
+    expect(SWEEP_SPACES).toContain(night.inputs["space"]);
+    expect(Number(night.inputs["budget-minutes"])).toBeGreaterThan(60);
+    const name = /run-name: .*/.exec(read(".github/workflows/sweep.yml"))![0];
+    expect(name).toContain("format('Sweep, space {0}', inputs.space)");
+    expect(night.title).toBe(`Sweep, space ${night.inputs["space"]!}`);
+  });
+
+  it("has the runs of each workflow in the facts of the daily check", () => {
+    const loop = /for workflow in (.*); do/.exec(read(".github/workflows/release-run.yml"))![1]!;
+    expect(loop.split(" ").map((one) => `${one}.yml`).sort()).toEqual([...FIRST_WORKFLOWS].sort());
   });
 });
 

@@ -12,6 +12,8 @@
 # A second run of a date that the state has already skips the night.
 # Only the times of these jobs count. The sweep does not run on a local computer.
 name: Sweep
+# A night with a space has its own title, so the queue of the first runs finds it (packages/site/src/first-runs.ts).
+run-name: ${{ inputs.space && format('Sweep, space {0}', inputs.space) || 'Sweep' }}
 
 on:
   schedule:
