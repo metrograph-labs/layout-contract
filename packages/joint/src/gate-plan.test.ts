@@ -23,12 +23,13 @@ function stepScript(): string {
 interface Start {
   readonly event: "schedule" | "workflow_run";
   readonly sweepStart?: string;
+  readonly sweepTitle?: string;
   readonly gate: string;
   readonly sweepsToday?: number;
 }
 
 /** This function runs the step with a `gh` that gives fixed answers. */
-function plan({ event, sweepStart, gate, sweepsToday = 0 }: Start): { status: number | null; out: string; skip: string | undefined } {
+function plan({ event, sweepStart, sweepTitle = "Sweep", gate, sweepsToday = 0 }: Start): { status: number | null; out: string; skip: string | undefined } {
   const dir = mkdtempSync(join(tmpdir(), "gate-plan-"));
   const gh = join(dir, "gh");
   writeFileSync(gh, `#!/bin/sh\ncase "$*" in *sweep.yml*) echo ${sweepsToday};; *memory-probe.yml*) echo 11;; *"run view 11"*) echo "${gate}";; *) exit 9;; esac\n`);
@@ -37,7 +38,7 @@ function plan({ event, sweepStart, gate, sweepsToday = 0 }: Start): { status: nu
   writeFileSync(output, "");
   const run = spawnSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", stepScript()], {
     encoding: "utf8",
-    env: { PATH: `${dir}${delimiter}${process.env["PATH"] ?? ""}`, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: join(dir, "summary"), REPO: "a/b", EVENT: event, SHA: "new", SWEEP_START: sweepStart ?? "" },
+    env: { PATH: `${dir}${delimiter}${process.env["PATH"] ?? ""}`, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: join(dir, "summary"), REPO: "a/b", EVENT: event, SHA: "new", SWEEP_START: sweepStart ?? "", SWEEP_TITLE: event === "workflow_run" ? sweepTitle : "" },
   });
   return { status: run.status, out: run.stdout + run.stderr, skip: /^skip=(.*)$/m.exec(readFileSync(output, "utf8"))?.[1] };
 }
@@ -62,6 +63,13 @@ describe.runIf(process.platform === "linux")("the first step of the memory gate"
 
   it("runs the gate after the sweep of a Sunday, also when that sweep ends on a Monday", () => {
     expect(plan({ event: "workflow_run", sweepStart: SUNDAY, gate: "old failure" })).toMatchObject({ status: 0, skip: "false" });
+  });
+
+  it("does not run the gate after a trial night on a named space, because the scheduled sweep can still run", () => {
+    const title = /format\('(Sweep, space )\{0\}'/.exec(readFileSync(new URL("../../../.github/workflows/sweep.yml", import.meta.url), "utf8"))![1]!;
+    expect(plan({ event: "workflow_run", sweepStart: SUNDAY, sweepTitle: `${title}engines`, gate: "old success" })).toMatchObject({ status: 0, skip: "true" });
+    // The fallback of a Sunday does not count such a night as the sweep of the day.
+    expect(text).toContain(`(.displayTitle | startswith(\\"${title}\\") | not)`);
   });
 
   it("fails while main is on the commit of a failed gate, and stops green on the commit of a pass", () => {

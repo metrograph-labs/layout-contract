@@ -793,6 +793,7 @@ One input ran on one shard before this rule. In run 50792850490, 2 shards stoppe
 
 - `planParts` divides each input over 165 planned minutes (`PART_LIMIT_MS`). This time is one half of the deadline. The other half is for the error of the plan.
 - A part holds whole pack entries of the input, because the pairs of a pack entry share the pack.
+- The parts of an input have the spec of the input. When a spec has more parts than the plan has shards, one shard holds parts of many seeds. Then rule 6 does not hold, and a lost shard loses some pairs of each of these seeds.
 - Each part has the id of its input and its number, for example `<input>#2`. The plan prints the divided inputs with their counts of parts.
 - A shard counts the pairs of the other parts as done (`shardParts`). Thus the budget, the supervisor, the end file and a resume work with no change.
 - The analysis joins the records of all shards by input and pair, so a part changes no number of the report.
@@ -1853,6 +1854,7 @@ The gate takes its inputs from the bench, so it cannot leave out a family.
 - Until 2026-12-03, the gate ran each night. A gate held up to 72 jobs in the queue of the account for a day. Since then, the end of a sweep on another day starts only the plan job, and the plan stops.
 - A Sunday with no sweep gets the gate at 05:28 UTC. This scheduled run stops when a sweep on main started on the same day.
 - A nightly gate stops at its start when the last nightly gate examined the same commit of main. You can also start the gate. The full gate costs about as many CI minutes as one full bench.
+- A trial night of the sweep on a named space starts no gate. It can overlap the scheduled sweep, and the gate follows only that sweep.
 - A skip on another day can follow a failed gate of an earlier commit. The plan then ends green with a warning that names that commit. The warning comes back until a gate passes.
 - The gate runs 3 probe jobs at the same time. The account runs at most 20 jobs at once for all repos, and a rule of 2026-10-30 gives a heavy workflow 3 of them.
 

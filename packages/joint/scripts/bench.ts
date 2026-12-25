@@ -681,7 +681,7 @@ if (command === "check") {
     },
     onInput: ({ input }, ms) => {
       console.log(`  peak rss ${mb(process.resourceUsage().maxRSS * 1024)} MB after ${input.id}`);
-      // The line of a part has the form of a unit of the sweep, so `parseLogText` adds the parts of an input.
+      // The line of a part has the form of a unit of the sweep, so `parseLogText` adds the parts of an input. A shard with two parts of one input has one line, with the number of the first part and the counts of both.
       const part = work.divided.get(input.id)?.[0];
       console.log(`${input.id}${part === undefined ? "" : `#${part.part}`}: ${recordCount} records, ${skipped} skipped, ${Math.round(ms)} ms${part === undefined ? "" : `, ${recordCount} pairs, 0 lane passes`}`);
       recordCount = 0;

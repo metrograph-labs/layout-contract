@@ -86,10 +86,11 @@ jobs:
       refit: ${{ steps.plan.outputs.refit }}
       change: ${{ steps.plan.outputs.change }}
     steps:
-      # A nightly run stops here in three cases. It has no new data, or it is not the day of the gate.
+      # A nightly run stops here in four cases. It has no new data, or it is not the day of the gate.
       # (1) The last nightly gate examined the same commit of main. Only a run whose job gate passed or failed counts, because a run that stopped here also ends as a success.
       # (2) A scheduled run is the fallback, and a sweep on main started today. The end of that sweep starts the gate.
       # (3) The end of a sweep starts the run, and that sweep did not start on a Sunday (UTC). The schedule starts only on a Sunday.
+      # (4) The end of a trial night on a named space starts the run. Such a night can overlap the scheduled sweep, so the gate waits for the scheduled sweep.
       # The day is the day of the start of the sweep. A sweep of Sunday can end on Monday, and the fallback run of Sunday then left the gate to it.
       # The red rule below comes before case (3). Thus each plan stays red after a failed gate until main changes.
       # When the last nightly gate failed on this commit, the plan fails at no heavy cost. A new commit of main or a rerun of the failed run ends it.
@@ -104,12 +105,13 @@ jobs:
           EVENT: ${{ github.event_name }}
           SHA: ${{ github.sha }}
           SWEEP_START: ${{ github.event.workflow_run.created_at }}
+          SWEEP_TITLE: ${{ github.event.workflow_run.display_title }}
         run: |
           skip=false
           read_api() { for pause in 5 20 60; do if "$@"; then return 0; fi; sleep "$pause"; done; "$@"; }
           if [ "$EVENT" = schedule ]; then
             today="$(date -u +%Y-%m-%d)"
-            sweeps="$(read_api gh run list -R "$REPO" --workflow sweep.yml --branch main --limit 10 --json createdAt --jq "[.[] | select(.createdAt >= \"$today\")] | length")" || { echo "::warning::The read of the sweeps failed after 4 tries, so this fallback run goes on." | tee -a "$GITHUB_STEP_SUMMARY"; sweeps=0; }
+            sweeps="$(read_api gh run list -R "$REPO" --workflow sweep.yml --branch main --limit 10 --json createdAt,displayTitle --jq "[.[] | select(.createdAt >= \"$today\" and (.displayTitle | startswith(\"Sweep, space \") | not))] | length")" || { echo "::warning::The read of the sweeps failed after 4 tries, so this fallback run goes on." | tee -a "$GITHUB_STEP_SUMMARY"; sweeps=0; }
             if [ "$sweeps" != 0 ]; then skip=true; echo "A sweep on main started on $today. The end of the sweep starts the gate, so this fallback run stops." | tee -a "$GITHUB_STEP_SUMMARY"; fi
           fi
           if [ "$skip" = false ] && { [ "$EVENT" = schedule ] || [ "$EVENT" = workflow_run ]; }; then
@@ -124,6 +126,7 @@ jobs:
           fi
           day="$(date -u -d "${SWEEP_START:-now}" +%u)"
           if [ "$skip" = false ] && [ "$EVENT" = workflow_run ] && [ "$day" != 7 ]; then skip=true; echo "The gate runs weekly, after the sweep of main of a Sunday (UTC). This sweep started on day $day of the week, so this run stops." | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          if [ "$skip" = false ] && [ "${SWEEP_TITLE#Sweep, space }" != "$SWEEP_TITLE" ]; then skip=true; echo "The sweep was a trial night on a named space. The gate runs after a scheduled sweep, so this run stops." | tee -a "$GITHUB_STEP_SUMMARY"; fi
           # The skip of a weekday ends green on a new commit, also after a failed gate. This warning keeps the failure in view until a gate passes.
           if [ "$skip" = true ] && [ "$result" = failure ]; then echo "::warning::The last nightly gate failed on $last, and no gate has examined $SHA. This green run is not a pass. The next gate runs after the sweep of a Sunday." | tee -a "$GITHUB_STEP_SUMMARY"; fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
