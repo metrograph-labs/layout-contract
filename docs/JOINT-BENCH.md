@@ -2341,6 +2341,7 @@ The script `packages/joint/scripts/response.ts` turns the records of a run into 
 
 ```
 node scripts/response.ts --records <dir> --corpus <corpus.json> --out <file> [--run <id>] [--seeds <n>] [--folds <n>]
+node scripts/response.ts --records <dir> --corpus <corpus.json> --out <file> --report on
 ```
 
 - Each record is one point. The dimensions are the pack, the router and each field of a cell with 2 or more levels. The count is an ordinal dimension on a log scale.
@@ -2369,7 +2370,24 @@ The cost of a fit of 5761 synthetic points with 829 terms was 92 s on one core a
 - Each spec gives its first measured input, so a run of 101 specs gives 3636 records.
 - A view shows a point only when each held value agrees. A free draw from 700 pairs left almost each view with no point, so the sample is crossed.
 - The file states the seed, the names of the arms, the count of its records and the count of the records of the run.
-- On synthetic values, the sample and the fit took 1.5 s on one core and 198 MB. The file had 4.7 MB.
+- On synthetic values, the sample and the fit took 1.5 s on one core and 198 MB.
+- A point has a short id, because the file writes each id 9 times. Its packer, its router and its group name the record.
+
+The option `--report on` of `response.ts` writes the same file from the records of a run whose report has none. The script reads one record file at a time. For the 700 MB of records of the run 50792850490, it used 1 GB.
+
+The run 50792850490 of 2026-12-21 gave the first real file: 3636 of 214,915 records on 101 specs. With full names as ids, the file had 6.1 million characters. That is more than the limit of 6 million of the site, and the short ids make 2.7 million.
+
+| Measure | Fit | Mean |
+| --- | --- | --- |
+| `joint.fill` | 0.192 | 0.273 |
+| `joint.spill` | 0.111 | 0.127 |
+| `route.crossings` | 0.706 | 1.51 |
+| `route.crossings.pairs` | 0.721 | 1.59 |
+| `route.overlap.peak` | 0.398 | 0.606 |
+| `route.detour.mean` | 0.175 | 0.212 |
+| `joint.ms` | 0.356 | 0.824 |
+
+On this sample, the fit is better than the mean for each measure, also for the fill.
 
 `docs/SITE.md` tells how the file goes to the page.
 

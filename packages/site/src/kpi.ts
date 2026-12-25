@@ -44,7 +44,7 @@ export const TARGET_DATES = Object.freeze({
   pairsAll: "2027-03-31",
   /** The page shows the coverage at each read. */
   coverage: "2026-12-31",
-  /** The weekly run of 2026-12-28 is the first run whose report has a `response.json`. */
+  /** The records of the weekly run of 2026-12-21 gave the first file of the explorer. */
   explorer: "2026-12-31",
 });
 

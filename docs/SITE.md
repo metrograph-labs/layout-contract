@@ -84,7 +84,7 @@ Each measure of `kpi.json` has a target with its date, or the reason for no targ
 | `pairs-covered` | 1000 by 2027-01-31, then each keyed pair by 2027-03-31 | 370 pairs on 2026-12-22, and 300 more in each weekly run |
 | `engines-current`, `engines-current-at-start` | Each engine of the run by 2026-11-20 | The plan of L131 |
 | `coverage-shown` | 1 by 2026-12-31 | The page shows it at each read |
-| `explorer-live` | 1 by 2026-12-31 | The weekly run of 2026-12-28 is the first run with a `response.json` |
+| `explorer-live` | 1 by 2026-12-31 | The records of the weekly run of 2026-12-21 gave the first file. Each later weekly run gives its own file |
 
 The measures `pairs-in-run`, `pairs-shown`, `packers-measured`, `routers-keyed`, `pairs-keyed`, `engine-releases-behind-<engine>` and `space-configs-*` have no target. Each one gives its reason in the field `noTarget`. The file shows this field after the next release of `site-pages`.
 
@@ -167,7 +167,7 @@ The steps below are for a manual run. The records of a run are CI artifacts, and
 
 3. Commit `packages/site/data/joint/<run>.json`. The site shows the newest result first, and a list gives the other results. Give `--cover on` for a cover run. The site marks that result and tells that its floors do not compare with older runs. Give `--short on` for a short run of some chosen pairs (the workflow input `pairs`). The site marks it, and opens on the newest full run. A short run is not a cover run, so the script refuses both flags on one file. Until a cover run is in `data/joint/`, each covered entry has the tag "waiting for the first cover run". The next build removes the tag when that file lands.
 
-The option `--response <dir>/response.json` also writes `data/response/<run>.json`, the record of the response explorer. `bench.ts analyze` puts `response.json` beside `report.json`. Keep only the newest file, because each file has approximately 5 MB. The weekly run gives this option itself, so the explorer shows the run of the home page. A bad `response.json` gives a warning, and the site then shows the run without a new record of the explorer.
+The option `--response <dir>/response.json` also writes `data/response/<run>.json`, the record of the response explorer. `bench.ts analyze` puts `response.json` beside `report.json`. Keep only the newest file, because each file has approximately 3 MB. The weekly run gives this option itself, so the explorer shows the run of the home page. A bad or a too long `response.json` gives a warning, and the site then shows the run without a new record of the explorer. For a run whose report has no `response.json`, make the file with `packages/joint/scripts/response.ts --report on`. Then give its path to the script: `data:weekly -- --run <id> --response <file>`.
 
 A run that kept records of an earlier run (a carry, L147) gives three more options:
 

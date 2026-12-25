@@ -103,7 +103,7 @@ const site = fileURLToPath(new URL("../", import.meta.url));
 const made: string[] = [];
 
 /** This function makes a copy of the scripts and the sources of the site with the old stamps, and a false `gh` with a new weekly run. */
-function falseSite(): { readonly root: string; readonly gh: string; readonly start: () => string } {
+function falseSite(): { readonly root: string; readonly gh: string; readonly start: (...args: string[]) => string } {
   const root = mkdtempSync(join(tmpdir(), "weekly-data-test-"));
   made.push(root);
   const gh = join(root, "gh-home");
@@ -121,9 +121,9 @@ function falseSite(): { readonly root: string; readonly gh: string; readonly sta
   writeFileSync(join(gh, "shapes.json"), "[]");
   writeFileSync(join(gh, "carry.json"), JSON.stringify({ to: ENGINES, kept: 5 }));
   writeFileSync(join(gh, "report.json"), JSON.stringify(reportOf()));
-  const start = (): string => {
+  const start = (...args: string[]): string => {
     const env = { ...process.env, PATH: `${join(root, "bin")}${delimiter}${dirname(process.execPath)}${delimiter}${process.env["PATH"] ?? ""}`, FALSE_GH: gh, GITHUB_ACTIONS: "true" };
-    const r = spawnSync(process.execPath, [join(root, "scripts", "weekly-data.ts")], { cwd: root, encoding: "utf8", env });
+    const r = spawnSync(process.execPath, [join(root, "scripts", "weekly-data.ts"), ...args], { cwd: root, encoding: "utf8", env });
     expect(r.status, r.stderr).toBe(0);
     return r.stdout;
   };
@@ -168,6 +168,14 @@ describe.skipIf(process.platform === "win32")("the script weekly-data.ts", () =>
     const text = readFileSync(join(root, "data", "response", "30.json"), "utf8");
     expect(checkResponseFile("30.json", text)).toEqual([]);
     expect(JSON.parse(text)).toMatchObject({ run: "30", date: "2026-12-14", versions: ENGINES });
+  });
+
+  it("takes the response.json of the option for a run whose report has none", () => {
+    const { root, gh, start } = falseSite();
+    const made = join(gh, "made.json");
+    writeFileSync(made, JSON.stringify(responseReport()));
+    expect(start("--response", made)).toMatch(/the site shows run 30/);
+    expect(checkResponseFile("30.json", readFileSync(join(root, "data", "response", "30.json"), "utf8"))).toEqual([]);
   });
 
   it.each([

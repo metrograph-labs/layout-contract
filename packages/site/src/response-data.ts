@@ -13,6 +13,9 @@ export const REPORT_SCHEMA = "joint-response/1";
 /** The most characters of a data file. The page loads the whole file, and a sample of 3636 records has approximately 4 million. */
 export const RESPONSE_MAX_LENGTH = 6_000_000;
 
+/** This function gives the problem of a file that is too long. */
+const tooLong = (length: number): string => `the file has ${length} characters, and the limit is ${RESPONSE_MAX_LENGTH}`;
+
 /** The facts of the sample of the records. */
 export interface ResponseSample {
   readonly seed: number;
@@ -67,7 +70,7 @@ export function checkResponse(value: unknown): string[] {
 
 /** This function gives the problems of the text of a data file with this name. The name is `<run>.json`. */
 export function checkResponseFile(name: string, text: string): string[] {
-  if (text.length > RESPONSE_MAX_LENGTH) return [`the file has ${text.length} characters, and the limit is ${RESPONSE_MAX_LENGTH}`];
+  if (text.length > RESPONSE_MAX_LENGTH) return [tooLong(text.length)];
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -89,7 +92,8 @@ export interface ResponseFacts {
 export function responseFile(report: unknown, facts: ResponseFacts): ResponseFile {
   if (!isRecord(report) || report["schema"] !== REPORT_SCHEMA) throw new Error(`The file does not have the schema ${REPORT_SCHEMA}.`);
   const file = { schema: RESPONSE_SCHEMA, run: facts.run, date: facts.date, corpus: report["corpus"], versions: { ...facts.versions }, sample: report["sample"], record: report["record"] };
-  const problems = checkResponse(file);
+  const { length } = JSON.stringify(file);
+  const problems = [...checkResponse(file), ...(length > RESPONSE_MAX_LENGTH ? [tooLong(length)] : [])];
   if (problems.length > 0) throw new Error(`The response file is not good: ${problems.join("; ")}`);
   return file as ResponseFile;
 }
