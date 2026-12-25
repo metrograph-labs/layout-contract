@@ -7,7 +7,7 @@ name: Release run
 
 on:
   schedule:
-    - cron: "37 6 * * *"
+    - cron: "47 6 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -16,6 +16,11 @@ concurrency:
 
 permissions:
   contents: read
+
+# The shell has pipefail, so a failure on the left of a pipe fails its step.
+defaults:
+  run:
+    shell: bash
 
 jobs:
   check:
@@ -50,7 +55,7 @@ jobs:
         run: |
           gh run list -R "$GITHUB_REPOSITORY" --workflow joint-bench.yml --branch main --limit 30 --json databaseId,event,status,conclusion,createdAt,displayTitle > "$RUNNER_TEMP/runs.json"
           # A first run can be older than the 30 newest runs, so its lists have only the manual runs.
-          for workflow in joint-bench promotion vectors; do
+          for workflow in joint-bench sweep promotion vectors; do
             gh run list -R "$GITHUB_REPOSITORY" --workflow "$workflow.yml" --branch main --event workflow_dispatch --limit 200 --json databaseId,event,status,conclusion,createdAt,displayTitle > "$RUNNER_TEMP/first-$workflow.json"
           done
           node packages/site/scripts/release-run.ts "$RUNNER_TEMP/runs.json" "$RUNNER_TEMP"/first-*.json | tee -a "$GITHUB_STEP_SUMMARY"

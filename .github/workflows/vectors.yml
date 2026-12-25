@@ -28,7 +28,7 @@ jobs:
   # One date for all parts, also when a part starts after midnight.
   day:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       date: ${{ steps.day.outputs.date }}
     steps:
@@ -41,6 +41,7 @@ jobs:
     # The limit leaves a margin of 3 times the estimate.
     timeout-minutes: 90
     strategy:
+      max-parallel: 3
       matrix:
         part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:

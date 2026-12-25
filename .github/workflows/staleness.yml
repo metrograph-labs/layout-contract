@@ -15,7 +15,8 @@ on:
     paths: [pnpm-lock.yaml]
 
 concurrency:
-  group: staleness-${{ github.ref }}
+  # Each commit of main has its own group, so a newer push does not cancel a read that waits.
+  group: staleness-${{ github.sha }}
   cancel-in-progress: false
 
 permissions:
