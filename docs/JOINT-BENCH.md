@@ -678,9 +678,9 @@ The manifest of `joint-v1` does not change. Thus its claims are in the code (`JO
 The workflow uses the check as a gate:
 
 1. The job `check` writes the manifest of the code, and compares it with the committed manifest. Then it starts `checkCorpus`. A difference or a broken claim stops the run.
-2. The job `smoke` takes 1 input of each value of `spacing`, with count 10, seed 1 and edges. It packs it and routes it with `corners`.
+2. The job `smoke` takes 1 input of each value of `spacing`, with count 10, seed 1 and edges. It packs it and routes it with `corners`, or with `straight` for a stress input. Each input of `joint-v1` counts as a stress input.
 3. `smoke` takes the first pack entry with no overflow and no overlap. It fails when an input outside the stress cell breaks `no-pass-through`.
-4. `smoke` also fails when a stress input with routes does not break `no-pass-through`.
+4. `smoke` also fails when the router `straight` does not break `no-pass-through` on a stress input with routes. This control shows that the counter works. Up to `highways` 0.20.0 the control was `corners`. With 0.23.2, `corners` breaks the rule on 19 of 56 layouts of 10 stress boxes, and `straight` breaks it on each one.
 5. The jobs of the run start only after `check` and `smoke`.
 
 The test `check.test.ts` makes a corpus that breaks each claim.
