@@ -10,8 +10,6 @@ import { SHAPE_TITLE, type TitledRun } from "./shape-run.ts";
 const NOW = new Date("2026-03-10T06:00:00Z");
 const ago = (hours: number): string => new Date(NOW.getTime() - hours * 3_600_000).toISOString();
 const read = (path: string): string => readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), "utf8");
-/** The workflow changes wait in the folder notes, because a token of a worker cannot push a workflow file. */
-const PATCH = "notes/all-workflow-changes.workflow.patch";
 
 const [a, b]: readonly FirstRun[] = [
   { id: "one", workflow: "one.yml", title: "One", inputs: {} },
@@ -118,24 +116,15 @@ describe("the list of the first runs", () => {
 
   it("gives each workflow only the inputs that it has", () => {
     for (const workflow of FIRST_WORKFLOWS) {
-      const path = `.github/workflows/${workflow}`;
-      // The patch has the new lines of a workflow, and the file of the repository has the old ones.
-      const added = read(PATCH).split("diff --git ").filter((part) => part.startsWith(`a/${path} `)).join("\n");
-      let now = "";
-      try {
-        now = read(path);
-      } catch {
-        expect(added, `${workflow} is not in the repository and not in the patch`).toContain("new file mode");
-      }
+      const text = read(`.github/workflows/${workflow}`);
       for (const entry of FIRST_RUNS.filter((one) => one.workflow === workflow)) {
-        for (const input of Object.keys(entry.inputs)) expect(`${now}\n${added}`, `${workflow} has the input ${input}`).toMatch(new RegExp(`^[+ ]? {6}${input}:$`, "m"));
+        for (const input of Object.keys(entry.inputs)) expect(text, `${workflow} has the input ${input}`).toMatch(new RegExp(`^ {6}${input}:$`, "m"));
       }
     }
   });
 
   it("has the titles that the workflow writes", () => {
-    const file = read(".github/workflows/joint-bench.yml");
-    const name = /run-name: .*/.exec(file.includes("inputs.label") ? file : read(PATCH))![0];
+    const name = /run-name: .*/.exec(read(".github/workflows/joint-bench.yml"))![0];
     expect(name).toContain("format('Joint bench, short run on {0}, {1}', inputs.corpus, inputs.label)");
     expect(name).toContain("format('Joint bench, {0}', inputs.label)");
     for (const entry of FIRST_RUNS.filter((one) => one.inputs["label"] !== undefined)) {

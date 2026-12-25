@@ -1,0 +1,75 @@
+# This workflow starts a run of Joint bench after a release of an engine (docs/SITE.md, "The run after a release of an engine").
+# It reads npm each day. The rule is in packages/site/src/release-run.ts: at most one run in 24 hours, and no run while a full run is active.
+# The started run is the weekly run: a carry run, so it measures only the pairs whose output changed.
+# With no release that waits, it starts the shape run when a packer has no input in the corpus of the weekly run (packages/site/src/shape-run.ts).
+# With no shape run either, it starts the next run of the queue of the first runs (packages/site/src/first-runs.ts).
+name: Release run
+
+on:
+  schedule:
+    - cron: "37 6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: release-run
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The job starts a run of Joint bench.
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The time of a pin comes from the history of the lock file.
+          fetch-depth: 0
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@3b2e240571cda469f8606a3d9e2cec98b1da72d8 # main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: mark1russell7/template/.github/actions/pnpm-install@3b2e240571cda469f8606a3d9e2cec98b1da72d8 # main
+      # The newest runs come first, so the rules read their data and not only the committed data.
+      - name: Take the data of the newest runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pnpm --filter @layout-contract/site run data:weekly
+      - name: Read the releases, the lock file and the runs
+        id: plan
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run list -R "$GITHUB_REPOSITORY" --workflow joint-bench.yml --branch main --limit 30 --json databaseId,event,status,conclusion,createdAt,displayTitle > "$RUNNER_TEMP/runs.json"
+          # A first run can be older than the 30 newest runs, so its lists have only the manual runs.
+          for workflow in joint-bench promotion vectors; do
+            gh run list -R "$GITHUB_REPOSITORY" --workflow "$workflow.yml" --branch main --event workflow_dispatch --limit 200 --json databaseId,event,status,conclusion,createdAt,displayTitle > "$RUNNER_TEMP/first-$workflow.json"
+          done
+          node packages/site/scripts/release-run.ts "$RUNNER_TEMP/runs.json" "$RUNNER_TEMP"/first-*.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Start the run
+        if: ${{ steps.plan.outputs.start == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run joint-bench.yml -R "$GITHUB_REPOSITORY" --ref main -f weekly=true
+      - name: Start the shape run
+        if: ${{ steps.plan.outputs.shape == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CORPUS: ${{ steps.plan.outputs.corpus }}
+          PAIRS: ${{ steps.plan.outputs.pairs }}
+        run: gh workflow run joint-bench.yml -R "$GITHUB_REPOSITORY" --ref main -f corpus="$CORPUS" -f pairs="$PAIRS" -f pair-budget=5
+      - name: Start a first run
+        if: ${{ steps.plan.outputs.first != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW: ${{ steps.plan.outputs.first }}
+          INPUTS: ${{ steps.plan.outputs.first-inputs }}
+        run: printf '%s' "$INPUTS" | gh workflow run "$WORKFLOW" -R "$GITHUB_REPOSITORY" --ref main --json

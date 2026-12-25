@@ -105,7 +105,7 @@ The formulas ship only when they are cheap. The rule is from before the first ru
 
 `node scripts/vex-terms.ts --records <dir>` of the joint package times the ranking on the records of a run. It times the same objective with plain data only, and two equal copies of the arm with the formula. `budgetVerdict` of `@mark1russell7/rigor-bench` compares the interval of the time with the limit. The read decides nothing when the medians of the two copies differ by more than 2 µs.
 
-There is no read from CI yet, so the site does not offer a formula. `notes/all-workflow-changes.workflow.patch` adds the read to the job `analyze` of the joint bench.
+There is no read from CI yet, so the site does not offer a formula. The job `analyze` of the joint bench makes the read in its step `Time a formula in the evaluator`.
 
 ## The answer from stored vectors
 
@@ -134,7 +134,7 @@ More inputs and more pairs can make the prediction better. `VECTOR_SETS` in `pac
 
 `partOf` deals the inputs to the parts by their count of boxes. `mergeVectorFiles` joins the parts, and refuses parts of different runs. A test holds that the joined file is equal to the file of one run.
 
-The workflow `vectors.yml` runs the parts and uploads the joined file. It is in `notes/all-workflow-changes.workflow.patch`, and it does not run before a person applies that patch.
+The workflow `vectors.yml` runs the parts and uploads the joined file. The daily check of `release-run.yml` starts it one time, as one of the first runs.
 
 ## The compare page
 

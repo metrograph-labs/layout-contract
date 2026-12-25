@@ -1530,7 +1530,7 @@ The plain cover has 868 pairs at `packing` 0.21.1 and `highways` 0.23.2. It had 
 - The plain cover comes first. Then each turn gives each strategy one more router, so each prefix of the list spreads over the two catalogs.
 - A larger size keeps each pair of a smaller size. Thus a weekly run with a carry keeps the earlier records and measures only the new pairs.
 - The growth adds no member form of the portfolio, because a member form is not in the registry of `highways`.
-- `notes/all-workflow-changes.workflow.patch` adds the input `cover-size`. With it, each weekly run adds 300 pairs. The largest input then gets approximately 225 predicted minutes more, below the stop of 330 minutes.
+- The input `cover-size` of `joint-bench.yml` gives the size. Each weekly run adds 300 pairs to the size of the run that it carries.
 - `kpi.json` gives the state: `pairs-covered` counts the pairs with a result, and `pairs-keyed` counts all of them.
 - More pairs give a better floor on some inputs. Thus the misses of two runs with different sizes do not compare.
 

@@ -1,6 +1,6 @@
 # The check of the carry sources of a pull request (L147 rule B, docs/JOINT-BENCH.md, "The check of the carry sources").
 # A change of the measure code (packages/joint/src/runner.ts and its local imports) ends the plain carry of each earlier run with the code of the base.
-# A carry from such a run is then a code bridge. The job names each such manual run of the joint bench of the last 30 days.
+# A carry from such a run is then a code bridge. The job names each such manual run and weekly run of the joint bench of the last 30 days.
 # It fails until a line "Carry-Source: <run id>" in the body or in a commit message of the pull request names each of them.
 # The module of the check has no package imports, so the job has no install.
 name: Carry sources
@@ -67,7 +67,9 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         # The shell bash of the defaults uses pipefail, so the exit of the check passes through tee.
         run: |
-          gh run list -R "$GITHUB_REPOSITORY" --workflow joint-bench.yml --event workflow_dispatch --limit 200 --json databaseId,headSha,createdAt > "$RUNNER_TEMP/runs.json"
+          for event in workflow_dispatch schedule; do
+            gh run list -R "$GITHUB_REPOSITORY" --workflow joint-bench.yml --event "$event" --limit 200 --json databaseId,headSha,createdAt
+          done | jq -s add > "$RUNNER_TEMP/runs.json"
           { printf '%s\n' "$PR_BODY"; git log --format=%B "$BASE_SHA..$HEAD_SHA"; } > "$RUNNER_TEMP/names.txt"
           # HEAD is the merge of the pull request into the base, so the head side is the code after the merge.
           node scripts/carry-sources.ts "$BASE_SHA" HEAD "$RUNNER_TEMP/runs.json" "$RUNNER_TEMP/names.txt" 30 | tee -a "$GITHUB_STEP_SUMMARY"

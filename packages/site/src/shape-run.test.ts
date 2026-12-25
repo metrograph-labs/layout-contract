@@ -117,10 +117,7 @@ describe("the shape run that the site takes", () => {
 
 describe("the title of a shape run", () => {
   it("is the title that the workflow writes", () => {
-    // The workflow change waits in the folder notes, because a token of a worker cannot push a workflow file. One of the two files has the title.
-    const read = (path: string): string => readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), "utf8");
-    const workflow = read(".github/workflows/joint-bench.yml");
-    const text = workflow.includes("run-name:") ? workflow : read("notes/all-workflow-changes.workflow.patch");
+    const text = readFileSync(fileURLToPath(new URL("../../../.github/workflows/joint-bench.yml", import.meta.url)), "utf8");
     const format = /run-name: .*format\('([^']+)', inputs\.corpus\)/.exec(text)?.[1];
     expect(format?.replace("{0}", SHAPE_CORPUS)).toBe(SHAPE_TITLE);
     const name = /run-name: .*/.exec(text)?.[0];
