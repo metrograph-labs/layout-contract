@@ -51,6 +51,8 @@ import {
   closeEpochCarry,
   epochCarryLines,
   openEpochCarry,
+  spreadLine,
+  spreadRead,
   unitsWithoutAudit,
   hashesOfState,
   INCUMBENT,
@@ -727,7 +729,9 @@ function optionFloorText(state: State, index: IndexFile): string {
   const lengths = Object.entries(index.epochs).filter(([epoch]) => epoch !== state.epoch).map(([, facts]) => facts.nights);
   const expected = lengths.length === 0 ? undefined : median(lengths);
   const space = spaceOfState(state);
-  return floorLines(floorReach(optionCounts(configs, space), state.nights.length, expected), state.nights.length, expected).join("\n");
+  const lines = floorLines(floorReach(optionCounts(configs, space), state.nights.length, expected), state.nights.length, expected, space);
+  const values = Object.values(state.configs).flatMap((c) => (c.status === "baseline" || c.mean === undefined ? [] : [{ config: c.config, value: c.mean }]));
+  return [...lines, "", spreadLine(spreadRead(values, space), space)].join("\n");
 }
 
 /** This function gives the step from the state in the file `file` to `state`, or `undefined` with no such file. */

@@ -1,8 +1,9 @@
 // This script puts the data of the newest finished weekly run of the joint benchmark in the site (docs/SITE.md, L162).
-//   pnpm --filter @layout-contract/site run data:weekly [-- --run <id>]
+//   pnpm --filter @layout-contract/site run data:weekly [-- --run <id> [--response <response.json>]]
 // The Pages workflow and the site check start it before the build. It needs the GitHub CLI and a token that can read the repository.
 // It writes data/joint/<run>.json and data/stamps.json. With no newer run, it changes nothing.
 // A report with a good response.json also gives data/response/<run>.json, the record of the response explorer (L104).
+// Give --response with an absolute path for a run whose report has no response.json. The script packages/joint/scripts/response.ts makes that file from the records of the run.
 // It then writes the data file of the newest shape run, when a packer waits for a result (src/shape-run.ts).
 // It also writes the data file of a first run whose corpus the site has no result of (src/first-runs.ts).
 // A failed read or a bad result gives a warning, and the committed data stays. The freshness gate then judges the age of that data.
@@ -39,11 +40,16 @@ function run(command: string, args: readonly string[]): string {
   return r.stdout;
 }
 
+/** This function gives the value of an option of the command line. */
+function option(name: string): string | undefined {
+  const at = process.argv.indexOf(`--${name}`);
+  return at === -1 ? undefined : (process.argv[at + 1] ?? "");
+}
+
 /** This function gives the run of the option `--run`, or the newest finished weekly run when it is newer than the stamps. */
 function chosenRun(stamps: ReturnType<typeof readStamps>): WeeklyRun | undefined {
-  const at = process.argv.indexOf("--run");
-  if (at !== -1) {
-    const id = process.argv[at + 1] ?? "";
+  const id = option("run");
+  if (id !== undefined) {
     if (!/^\d+$/.test(id)) throw new RangeError("Give the option --run the id of a CI run.");
     return JSON.parse(run("gh", ["run", "view", id, "-R", REPO, "--json", FIELDS])) as WeeklyRun;
   }
@@ -56,7 +62,8 @@ function chosenRun(stamps: ReturnType<typeof readStamps>): WeeklyRun | undefined
  * A bad file gives a warning and no option, because the joint data of the run is good without the explorer.
  */
 function responseOption(report: string, facts: ResponseFacts): readonly string[] {
-  const path = join(report, "response.json");
+  const own = join(report, "response.json");
+  const path = existsSync(own) ? own : (option("response") ?? own);
   if (!existsSync(path)) {
     console.log(`weekly-data: the report of run ${facts.run} has no response.json, so the response explorer gets no new record.`);
     return [];

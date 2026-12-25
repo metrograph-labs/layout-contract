@@ -1,6 +1,6 @@
 {
   "schema": "site-space/1",
-  "source": "packing 0.20.0",
+  "source": "packing 0.21.1",
   "date": "2026-12-25",
   "space": {
     "schema": "strategy-space/1",
@@ -101,6 +101,33 @@
             }
           },
           {
+            "id": "height-width-desc",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "long-short-desc",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "short-long-desc",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
             "id": "input",
             "params": [],
             "supports": {
@@ -115,6 +142,42 @@
           {
             "id": "graph-bfs",
             "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "area-bins",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "order-rule",
+        "optional": true,
+        "omitUnused": true,
+        "options": [
+          {
+            "id": "keyed",
+            "params": [
+              {
+                "name": "rule",
+                "kind": "enum",
+                "values": [
+                  "reverse",
+                  "tie-area",
+                  "reverse-tie-area"
+                ],
+                "default": "reverse"
+              }
+            ],
             "supports": {
               "shape": [
                 "rect"
@@ -209,7 +272,11 @@
                   "none",
                   "next",
                   "first",
-                  "best"
+                  "best",
+                  "best-width",
+                  "worst-width",
+                  "best-area",
+                  "worst-area"
                 ],
                 "default": "none"
               }
@@ -405,6 +472,23 @@
             }
           },
           {
+            "id": "circle-threshold",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 0,
+                "max": 1024,
+                "default": 256
+              }
+            ],
+            "supports": {
+              "shape": [
+                "circle"
+              ]
+            }
+          },
+          {
             "id": "sleator",
             "params": [],
             "supports": {
@@ -469,6 +553,138 @@
           {
             "id": "shelf-knapsack",
             "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "corner-points",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "extreme-points",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "skyline-score",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "five-block",
+            "params": [
+              {
+                "name": "nodeLimit",
+                "kind": "enum",
+                "values": [
+                  2000,
+                  20000,
+                  200000
+                ],
+                "default": 200000
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "width-reduction",
+            "params": [
+              {
+                "name": "widths",
+                "kind": "enum",
+                "values": [
+                  24,
+                  48,
+                  96
+                ],
+                "default": 96
+              },
+              {
+                "name": "trials",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 32
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "global-place",
+            "params": [
+              {
+                "name": "rounds",
+                "kind": "enum",
+                "values": [
+                  125,
+                  500
+                ],
+                "default": 500
+              },
+              {
+                "name": "window",
+                "kind": "enum",
+                "values": [
+                  8,
+                  32
+                ],
+                "default": 32
+              },
+              {
+                "name": "depth",
+                "kind": "enum",
+                "values": [
+                  2,
+                  8,
+                  32
+                ],
+                "default": 8
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "maxrects-evolved",
+            "params": [
+              {
+                "name": "score",
+                "kind": "enum",
+                "values": [
+                  "program",
+                  "tree"
+                ],
+                "default": "program"
+              }
+            ],
             "supports": {
               "shape": [
                 "rect"
@@ -551,6 +767,26 @@
             }
           },
           {
+            "id": "phi-nlp",
+            "params": [
+              {
+                "name": "starts",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 32
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect",
+                "polygon",
+                "circle"
+              ]
+            }
+          },
+          {
             "id": "raster-nofit",
             "params": [
               {
@@ -571,6 +807,24 @@
             }
           },
           {
+            "id": "learned-order",
+            "params": [
+              {
+                "name": "samples",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 16
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
             "id": "masonry",
             "params": [
               {
@@ -579,7 +833,11 @@
                 "values": [
                   "shortest",
                   "lpt",
-                  "linear-partition"
+                  "linear-partition",
+                  "differencing",
+                  "css-balance",
+                  "grid-lanes",
+                  "grid-sparse"
                 ],
                 "default": "shortest"
               },
@@ -608,7 +866,9 @@
                   "slice-dice",
                   "strip",
                   "pivot-split",
-                  "spiral"
+                  "spiral",
+                  "hilbert",
+                  "moore"
                 ],
                 "default": "squarified"
               },
@@ -634,6 +894,314 @@
                 "rect"
               ]
             }
+          },
+          {
+            "id": "flex-wrap",
+            "params": [
+              {
+                "name": "justify",
+                "kind": "enum",
+                "values": [
+                  "start",
+                  "center",
+                  "end",
+                  "between",
+                  "around",
+                  "evenly"
+                ],
+                "default": "start"
+              },
+              {
+                "name": "align",
+                "kind": "enum",
+                "values": [
+                  "start",
+                  "center",
+                  "end"
+                ],
+                "default": "start"
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "flex-grow",
+            "params": [
+              {
+                "name": "share",
+                "kind": "enum",
+                "values": [
+                  "equal",
+                  "width"
+                ],
+                "default": "equal"
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "justified-rows",
+            "params": [
+              {
+                "name": "method",
+                "kind": "enum",
+                "values": [
+                  "greedy",
+                  "linear-partition",
+                  "line-break"
+                ],
+                "default": "greedy"
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "ragged-breaks",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "rows-stack",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "shelf-harmonic",
+            "params": [
+              {
+                "name": "r",
+                "kind": "real",
+                "min": 0.1,
+                "max": 0.9,
+                "default": 0.5
+              },
+              {
+                "name": "classes",
+                "kind": "int",
+                "min": 2,
+                "max": 16,
+                "default": 6
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "shelf-lookahead",
+            "params": [
+              {
+                "name": "k",
+                "kind": "int",
+                "min": 1,
+                "max": 16,
+                "default": 4
+              },
+              {
+                "name": "cost",
+                "kind": "real",
+                "min": 0,
+                "max": 0.5,
+                "default": 0.02
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "rank-maxrects",
+            "params": [
+              {
+                "name": "weight",
+                "kind": "real",
+                "min": 0,
+                "max": 100,
+                "default": 20
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "reverse-fit",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "steinberg",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "insertion",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "grid-template",
+            "params": [
+              {
+                "name": "page",
+                "kind": "real",
+                "min": 0.25,
+                "max": 2,
+                "default": 0.75
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "treemap-shelf",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "treemap-voronoi",
+            "params": [
+              {
+                "name": "maxIterations",
+                "kind": "enum",
+                "values": [
+                  30,
+                  100,
+                  300
+                ],
+                "default": 300
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "word-spiral",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "polygon-blf",
+            "params": [
+              {
+                "name": "trials",
+                "kind": "enum",
+                "values": [
+                  1,
+                  8,
+                  32
+                ],
+                "default": 32
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect",
+                "polygon",
+                "circle"
+              ]
+            }
+          },
+          {
+            "id": "polygon-gls",
+            "params": [
+              {
+                "name": "passes",
+                "kind": "enum",
+                "values": [
+                  25,
+                  100
+                ],
+                "default": 100
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect",
+                "polygon",
+                "circle"
+              ]
+            }
+          },
+          {
+            "id": "front-chain",
+            "params": [
+              {
+                "name": "order",
+                "kind": "enum",
+                "values": [
+                  "radius",
+                  "input"
+                ],
+                "default": "radius"
+              }
+            ],
+            "supports": {
+              "shape": [
+                "circle"
+              ]
+            }
+          },
+          {
+            "id": "legalize",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
           }
         ]
       },
@@ -651,6 +1219,659 @@
               ]
             },
             "identity": true
+          },
+          {
+            "id": "anneal",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "temperature",
+                "kind": "real",
+                "min": 0.0001,
+                "max": 1,
+                "scale": "log",
+                "default": 0.01
+              },
+              {
+                "name": "cooling",
+                "kind": "real",
+                "min": 0.0001,
+                "max": 1,
+                "scale": "log",
+                "default": 0.01
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "genetic",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "population",
+                "kind": "int",
+                "min": 2,
+                "max": 64,
+                "scale": "log",
+                "default": 8
+              },
+              {
+                "name": "mutation",
+                "kind": "real",
+                "min": 0,
+                "max": 1,
+                "default": 0.5
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "tabu",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "tenure",
+                "kind": "int",
+                "min": 0,
+                "max": 64,
+                "default": 7
+              },
+              {
+                "name": "neighbors",
+                "kind": "int",
+                "min": 1,
+                "max": 64,
+                "scale": "log",
+                "default": 8
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "climb",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "move",
+                "kind": "enum",
+                "values": [
+                  "swap",
+                  "insert",
+                  "reverse",
+                  "mixed",
+                  "turn"
+                ],
+                "default": "mixed"
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "threshold",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "move",
+                "kind": "enum",
+                "values": [
+                  "swap",
+                  "insert",
+                  "reverse",
+                  "mixed",
+                  "turn"
+                ],
+                "default": "mixed"
+              },
+              {
+                "name": "band",
+                "kind": "real",
+                "min": 0.0001,
+                "max": 1,
+                "scale": "log",
+                "default": 0.01
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "record",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "move",
+                "kind": "enum",
+                "values": [
+                  "swap",
+                  "insert",
+                  "reverse",
+                  "mixed",
+                  "turn"
+                ],
+                "default": "mixed"
+              },
+              {
+                "name": "band",
+                "kind": "real",
+                "min": 0.0001,
+                "max": 1,
+                "scale": "log",
+                "default": 0.01
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "late",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "move",
+                "kind": "enum",
+                "values": [
+                  "swap",
+                  "insert",
+                  "reverse",
+                  "mixed",
+                  "turn"
+                ],
+                "default": "mixed"
+              },
+              {
+                "name": "history",
+                "kind": "int",
+                "min": 1,
+                "max": 64,
+                "scale": "log",
+                "default": 8
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "grasp",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "move",
+                "kind": "enum",
+                "values": [
+                  "swap",
+                  "insert",
+                  "reverse",
+                  "mixed",
+                  "turn"
+                ],
+                "default": "mixed"
+              },
+              {
+                "name": "patience",
+                "kind": "int",
+                "min": 1,
+                "max": 64,
+                "scale": "log",
+                "default": 8
+              },
+              {
+                "name": "alpha",
+                "kind": "real",
+                "min": 0.05,
+                "max": 1,
+                "default": 0.3
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "reactive-grasp",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "move",
+                "kind": "enum",
+                "values": [
+                  "swap",
+                  "insert",
+                  "reverse",
+                  "mixed",
+                  "turn"
+                ],
+                "default": "mixed"
+              },
+              {
+                "name": "patience",
+                "kind": "int",
+                "min": 1,
+                "max": 64,
+                "scale": "log",
+                "default": 8
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "ils",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "move",
+                "kind": "enum",
+                "values": [
+                  "swap",
+                  "insert",
+                  "reverse",
+                  "mixed",
+                  "turn"
+                ],
+                "default": "mixed"
+              },
+              {
+                "name": "patience",
+                "kind": "int",
+                "min": 1,
+                "max": 64,
+                "scale": "log",
+                "default": 8
+              },
+              {
+                "name": "kicks",
+                "kind": "int",
+                "min": 1,
+                "max": 32,
+                "scale": "log",
+                "default": 3
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "vns",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "move",
+                "kind": "enum",
+                "values": [
+                  "swap",
+                  "insert",
+                  "reverse",
+                  "mixed",
+                  "turn"
+                ],
+                "default": "mixed"
+              },
+              {
+                "name": "patience",
+                "kind": "int",
+                "min": 1,
+                "max": 64,
+                "scale": "log",
+                "default": 8
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
           }
         ]
       },
@@ -1600,6 +2821,533 @@
             }
           },
           {
+            "id": "climb",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "move",
+                "kind": "enum",
+                "values": [
+                  "swap",
+                  "insert",
+                  "reverse",
+                  "mixed",
+                  "turn"
+                ],
+                "default": "mixed"
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "members": {
+              "min": 1,
+              "max": 1,
+              "ordered": true
+            },
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "threshold",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "move",
+                "kind": "enum",
+                "values": [
+                  "swap",
+                  "insert",
+                  "reverse",
+                  "mixed",
+                  "turn"
+                ],
+                "default": "mixed"
+              },
+              {
+                "name": "band",
+                "kind": "real",
+                "min": 0.0001,
+                "max": 1,
+                "scale": "log",
+                "default": 0.01
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "members": {
+              "min": 1,
+              "max": 1,
+              "ordered": true
+            },
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "record",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "move",
+                "kind": "enum",
+                "values": [
+                  "swap",
+                  "insert",
+                  "reverse",
+                  "mixed",
+                  "turn"
+                ],
+                "default": "mixed"
+              },
+              {
+                "name": "band",
+                "kind": "real",
+                "min": 0.0001,
+                "max": 1,
+                "scale": "log",
+                "default": 0.01
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "members": {
+              "min": 1,
+              "max": 1,
+              "ordered": true
+            },
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "late",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "move",
+                "kind": "enum",
+                "values": [
+                  "swap",
+                  "insert",
+                  "reverse",
+                  "mixed",
+                  "turn"
+                ],
+                "default": "mixed"
+              },
+              {
+                "name": "history",
+                "kind": "int",
+                "min": 1,
+                "max": 64,
+                "scale": "log",
+                "default": 8
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "members": {
+              "min": 1,
+              "max": 1,
+              "ordered": true
+            },
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "grasp",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "move",
+                "kind": "enum",
+                "values": [
+                  "swap",
+                  "insert",
+                  "reverse",
+                  "mixed",
+                  "turn"
+                ],
+                "default": "mixed"
+              },
+              {
+                "name": "patience",
+                "kind": "int",
+                "min": 1,
+                "max": 64,
+                "scale": "log",
+                "default": 8
+              },
+              {
+                "name": "alpha",
+                "kind": "real",
+                "min": 0.05,
+                "max": 1,
+                "default": 0.3
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "members": {
+              "min": 1,
+              "max": 1,
+              "ordered": true
+            },
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "reactive-grasp",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "move",
+                "kind": "enum",
+                "values": [
+                  "swap",
+                  "insert",
+                  "reverse",
+                  "mixed",
+                  "turn"
+                ],
+                "default": "mixed"
+              },
+              {
+                "name": "patience",
+                "kind": "int",
+                "min": 1,
+                "max": 64,
+                "scale": "log",
+                "default": 8
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "members": {
+              "min": 1,
+              "max": 1,
+              "ordered": true
+            },
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "ils",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "move",
+                "kind": "enum",
+                "values": [
+                  "swap",
+                  "insert",
+                  "reverse",
+                  "mixed",
+                  "turn"
+                ],
+                "default": "mixed"
+              },
+              {
+                "name": "patience",
+                "kind": "int",
+                "min": 1,
+                "max": 64,
+                "scale": "log",
+                "default": 8
+              },
+              {
+                "name": "kicks",
+                "kind": "int",
+                "min": 1,
+                "max": 32,
+                "scale": "log",
+                "default": 3
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "members": {
+              "min": 1,
+              "max": 1,
+              "ordered": true
+            },
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "vns",
+            "params": [
+              {
+                "name": "iterations",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "scale": "log",
+                "default": 64
+              },
+              {
+                "name": "move",
+                "kind": "enum",
+                "values": [
+                  "swap",
+                  "insert",
+                  "reverse",
+                  "mixed",
+                  "turn"
+                ],
+                "default": "mixed"
+              },
+              {
+                "name": "patience",
+                "kind": "int",
+                "min": 1,
+                "max": 64,
+                "scale": "log",
+                "default": 8
+              },
+              {
+                "name": "limitWork",
+                "kind": "bool",
+                "default": false
+              },
+              {
+                "name": "budgetWork",
+                "kind": "enum",
+                "values": [
+                  4000,
+                  16000,
+                  64000,
+                  256000
+                ],
+                "default": 16000,
+                "when": {
+                  "param": "limitWork",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "members": {
+              "min": 1,
+              "max": 1,
+              "ordered": true
+            },
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
             "id": "relax",
             "params": [
               {
@@ -1717,6 +3465,155 @@
             }
           }
         ]
+      },
+      {
+        "name": "refine",
+        "optional": true,
+        "omitUnused": true,
+        "options": [
+          {
+            "id": "relax",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "relax-pull",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "force",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "overlap-min",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "spring",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "repulsion",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "stress",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "prism",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "vpsc",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "force-scan",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "compact",
+        "optional": true,
+        "omitUnused": true,
+        "options": [
+          {
+            "id": "up",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "left",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "left-up",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "linked",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "exact",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          }
+        ]
       }
     ],
     "constraints": [
@@ -1773,6 +3670,26 @@
       {
         "if": {
           "stage": "placement",
+          "option": "circle-threshold"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "circle-threshold"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
           "option": "sleator"
         },
         "then": {
@@ -1893,6 +3810,146 @@
       {
         "if": {
           "stage": "placement",
+          "option": "corner-points"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "corner-points"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "extreme-points"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "extreme-points"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "skyline-score"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "skyline-score"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "five-block"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "five-block"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "width-reduction"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "width-reduction"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "global-place"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "global-place"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "maxrects-evolved"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "maxrects-evolved"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
           "option": "beam"
         },
         "then": {
@@ -1973,6 +4030,26 @@
       {
         "if": {
           "stage": "placement",
+          "option": "phi-nlp"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "phi-nlp"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
           "option": "raster-nofit"
         },
         "then": {
@@ -1984,6 +4061,26 @@
         "if": {
           "stage": "placement",
           "option": "raster-nofit"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "learned-order"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "learned-order"
         },
         "then": {
           "stage": "order",
@@ -2024,6 +4121,386 @@
         "if": {
           "stage": "placement",
           "option": "treemap"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "flex-wrap"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "flex-wrap"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "flex-grow"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "flex-grow"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "justified-rows"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "justified-rows"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "ragged-breaks"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "ragged-breaks"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "rows-stack"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "rows-stack"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "shelf-harmonic"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "shelf-harmonic"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "shelf-lookahead"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "shelf-lookahead"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "rank-maxrects"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "rank-maxrects"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "reverse-fit"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "reverse-fit"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "steinberg"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "steinberg"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "insertion"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "insertion"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "grid-template"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "grid-template"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "treemap-shelf"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "treemap-shelf"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "treemap-voronoi"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "treemap-voronoi"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "word-spiral"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "word-spiral"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "polygon-blf"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "polygon-blf"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "polygon-gls"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "polygon-gls"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "front-chain"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "front-chain"
+        },
+        "then": {
+          "stage": "order",
+          "option": "input"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "legalize"
+        },
+        "then": {
+          "stage": "size-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "legalize"
         },
         "then": {
           "stage": "order",
@@ -2039,6 +4516,66 @@
           "not": {
             "stage": "order",
             "option": "graph-bfs"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "push"
+        },
+        "then": {
+          "not": {
+            "stage": "order",
+            "option": "area-bins"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "order-rule",
+          "option": "keyed"
+        },
+        "then": {
+          "not": {
+            "stage": "order",
+            "option": "input"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "order-rule",
+          "option": "keyed"
+        },
+        "then": {
+          "not": {
+            "stage": "order",
+            "option": "height-asc"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "order-rule",
+          "option": "keyed"
+        },
+        "then": {
+          "not": {
+            "stage": "order",
+            "option": "graph-bfs"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "order-rule",
+          "option": "keyed"
+        },
+        "then": {
+          "not": {
+            "stage": "order",
+            "option": "area-bins"
           }
         }
       },
@@ -2123,6 +4660,1590 @@
           "not": {
             "stage": "placement",
             "option": "best-fit"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "rows"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "skyline"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "shelf"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "maxrects"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "guillotine"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "push"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "bottom-left"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "best-fit"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "hole-degree"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "circle-quasi-physical"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "circle-threshold"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "sleator"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "shelf-split-fit"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "shelf-floor-ceiling"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "shelf-knapsack"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "corner-points"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "extreme-points"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "skyline-score"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "five-block"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "width-reduction"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "global-place"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "maxrects-evolved"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "beam"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "exact-strip"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "binary-height"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "near-rects"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "phi-nlp"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "raster-nofit"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "learned-order"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "flex-wrap"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "flex-grow"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "justified-rows"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "ragged-breaks"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "rows-stack"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "shelf-harmonic"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "shelf-lookahead"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "rank-maxrects"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "reverse-fit"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "steinberg"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "insertion"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "grid-template"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "treemap-shelf"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "treemap-voronoi"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "word-spiral"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "polygon-blf"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "polygon-gls"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "front-chain"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "placement",
+          "option": "legalize"
+        },
+        "then": {
+          "stage": "local-search",
+          "option": "none"
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "rows"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "skyline"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "shelf"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "maxrects"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "guillotine"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "push"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "bottom-left"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "best-fit"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "hole-degree"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-quasi-physical"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-threshold"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "front-chain"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax-pull"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "rows"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax-pull"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "skyline"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax-pull"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "shelf"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax-pull"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "maxrects"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax-pull"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "guillotine"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax-pull"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "push"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax-pull"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "bottom-left"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax-pull"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "best-fit"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax-pull"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "hole-degree"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax-pull"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-quasi-physical"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax-pull"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-threshold"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "relax-pull"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "front-chain"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "force"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "rows"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "force"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "skyline"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "force"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "shelf"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "force"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "maxrects"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "force"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "guillotine"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "force"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "push"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "force"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "bottom-left"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "force"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "best-fit"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "force"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "hole-degree"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "force"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-quasi-physical"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "force"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-threshold"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "force"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "front-chain"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "overlap-min"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "rows"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "overlap-min"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "skyline"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "overlap-min"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "shelf"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "overlap-min"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "maxrects"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "overlap-min"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "guillotine"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "overlap-min"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "push"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "overlap-min"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "bottom-left"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "overlap-min"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "best-fit"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "overlap-min"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "hole-degree"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "overlap-min"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-quasi-physical"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "overlap-min"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-threshold"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "overlap-min"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "front-chain"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "spring"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "hole-degree"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "spring"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-quasi-physical"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "spring"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-threshold"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "spring"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "front-chain"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "repulsion"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "hole-degree"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "repulsion"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-quasi-physical"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "repulsion"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-threshold"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "repulsion"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "front-chain"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "stress"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "hole-degree"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "stress"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-quasi-physical"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "stress"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-threshold"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "stress"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "front-chain"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "prism"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "hole-degree"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "prism"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-quasi-physical"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "prism"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-threshold"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "prism"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "front-chain"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "vpsc"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "hole-degree"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "vpsc"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-quasi-physical"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "vpsc"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-threshold"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "vpsc"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "front-chain"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "force-scan"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "hole-degree"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "force-scan"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-quasi-physical"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "force-scan"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-threshold"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "refine",
+          "option": "force-scan"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "front-chain"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "up"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "hole-degree"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "up"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-quasi-physical"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "up"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-threshold"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "up"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "front-chain"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "left"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "hole-degree"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "left"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-quasi-physical"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "left"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-threshold"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "left"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "front-chain"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "left-up"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "hole-degree"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "left-up"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-quasi-physical"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "left-up"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-threshold"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "left-up"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "front-chain"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "linked"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "hole-degree"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "linked"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-quasi-physical"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "linked"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-threshold"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "linked"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "front-chain"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "exact"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "hole-degree"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "exact"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-quasi-physical"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "exact"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "circle-threshold"
+          }
+        }
+      },
+      {
+        "if": {
+          "stage": "compact",
+          "option": "exact"
+        },
+        "then": {
+          "not": {
+            "stage": "placement",
+            "option": "front-chain"
           }
         }
       }
@@ -2791,6 +6912,26 @@
           }
         }
       },
+      "circle-threshold": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "circle-threshold",
+            "params": {
+              "iterations": 256
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
       "sleator": {
         "space": "packing",
         "stages": {
@@ -2897,6 +7038,140 @@
           }
         }
       },
+      "corner-points": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "corner-points"
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "extreme-points": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "extreme-points"
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "skyline-score": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "skyline-score"
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "five-block": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "five-block",
+            "params": {
+              "nodeLimit": 200000
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "width-reduction": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "width-reduction",
+            "params": {
+              "widths": 96,
+              "trials": 32
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "global-place": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "global-place",
+            "params": {
+              "rounds": 500,
+              "window": 32,
+              "depth": 8
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "maxrects-evolved": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "maxrects-evolved",
+            "params": {
+              "score": "program"
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
       "beam": {
         "space": "packing",
         "stages": {
@@ -2970,6 +7245,46 @@
             "option": "near-rects",
             "params": {
               "rounds": 2
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "learned-order": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "learned-order",
+            "params": {
+              "samples": 16
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "phi-nlp": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "phi-nlp",
+            "params": {
+              "starts": 32
             }
           },
           "local-search": {
@@ -3237,6 +7552,549 @@
             "option": "treemap",
             "params": {
               "method": "spiral"
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "treemap-hilbert": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "treemap",
+            "params": {
+              "method": "hilbert"
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "treemap-moore": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "treemap",
+            "params": {
+              "method": "moore"
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "polygon-blf": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "polygon-blf",
+            "params": {
+              "trials": 32
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "polygon-gls": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "polygon-gls",
+            "params": {
+              "passes": 100
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "front-chain": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "front-chain",
+            "params": {
+              "order": "radius"
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "legalize": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "legalize"
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "flex-wrap": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "flex-wrap",
+            "params": {
+              "justify": "start",
+              "align": "start"
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "flex-grow": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "flex-grow",
+            "params": {
+              "share": "equal"
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "justified-rows": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "justified-rows",
+            "params": {
+              "method": "greedy"
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "justified-greedy": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "justified-rows",
+            "params": {
+              "method": "greedy"
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "justified-linear-partition": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "justified-rows",
+            "params": {
+              "method": "linear-partition"
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "justified-line-break": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "justified-rows",
+            "params": {
+              "method": "line-break"
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "ragged-breaks": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "ragged-breaks"
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "rows-stack": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "rows-stack"
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "shelf-harmonic": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "shelf-harmonic",
+            "params": {
+              "r": 0.5,
+              "classes": 6
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "shelf-lookahead": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "shelf-lookahead",
+            "params": {
+              "k": 4,
+              "cost": 0.02
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "rank-maxrects": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "rank-maxrects",
+            "params": {
+              "weight": 20
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "reverse-fit": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "reverse-fit"
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "steinberg": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "steinberg"
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "insertion": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "insertion"
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "grid-template": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "grid-template",
+            "params": {
+              "page": 0.75
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "treemap-shelf": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "treemap-shelf"
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "treemap-voronoi": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "treemap-voronoi",
+            "params": {
+              "maxIterations": 300
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "word-spiral": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "word-spiral"
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "masonry-differencing": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "masonry",
+            "params": {
+              "method": "differencing",
+              "columns": 4
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "columns-css-balance": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "masonry",
+            "params": {
+              "method": "css-balance",
+              "columns": 4
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "css-grid-lanes": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "masonry",
+            "params": {
+              "method": "grid-lanes",
+              "columns": 4
+            }
+          },
+          "local-search": {
+            "option": "none"
+          }
+        }
+      },
+      "css-grid-sparse": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "input"
+          },
+          "size-search": {
+            "option": "none"
+          },
+          "placement": {
+            "option": "masonry",
+            "params": {
+              "method": "grid-sparse",
+              "columns": 4
             }
           },
           "local-search": {
@@ -4618,6 +9476,62 @@
           }
         }
       },
+      "compact": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "height-desc"
+          },
+          "local-search": {
+            "option": "none"
+          },
+          "size-search": {
+            "option": "log-sweep",
+            "params": {
+              "samples": 48
+            }
+          },
+          "placement": {
+            "option": "maxrects",
+            "params": {
+              "rule": "bssf",
+              "rotate": false,
+              "fixedBands": false
+            }
+          },
+          "compact": {
+            "option": "up"
+          }
+        }
+      },
+      "compact-maxrects-bl": {
+        "space": "packing",
+        "stages": {
+          "order": {
+            "option": "height-desc"
+          },
+          "local-search": {
+            "option": "none"
+          },
+          "size-search": {
+            "option": "log-sweep",
+            "params": {
+              "samples": 48
+            }
+          },
+          "placement": {
+            "option": "maxrects",
+            "params": {
+              "rule": "bl",
+              "rotate": false,
+              "fixedBands": false
+            }
+          },
+          "compact": {
+            "option": "up"
+          }
+        }
+      },
       "select": {
         "space": "packing",
         "stages": {
@@ -5362,6 +10276,349 @@
         "stages": {
           "combine": {
             "option": "anneal",
+            "members": [
+              {
+                "space": "packing",
+                "stages": {
+                  "order": {
+                    "option": "height-desc"
+                  },
+                  "local-search": {
+                    "option": "none"
+                  },
+                  "size-search": {
+                    "option": "log-sweep",
+                    "params": {
+                      "samples": 48
+                    }
+                  },
+                  "placement": {
+                    "option": "maxrects",
+                    "params": {
+                      "rule": "bl",
+                      "rotate": false,
+                      "fixedBands": false
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "walk": {
+        "space": "packing",
+        "stages": {
+          "combine": {
+            "option": "climb",
+            "members": [
+              {
+                "space": "packing",
+                "stages": {
+                  "order": {
+                    "option": "height-desc"
+                  },
+                  "local-search": {
+                    "option": "none"
+                  },
+                  "size-search": {
+                    "option": "log-sweep",
+                    "params": {
+                      "samples": 48
+                    }
+                  },
+                  "placement": {
+                    "option": "maxrects",
+                    "params": {
+                      "rule": "bl",
+                      "rotate": false,
+                      "fixedBands": false
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "climb-maxrects-bl-k16": {
+        "space": "packing",
+        "stages": {
+          "combine": {
+            "option": "climb",
+            "params": {
+              "iterations": 16
+            },
+            "members": [
+              {
+                "space": "packing",
+                "stages": {
+                  "order": {
+                    "option": "height-desc"
+                  },
+                  "local-search": {
+                    "option": "none"
+                  },
+                  "size-search": {
+                    "option": "log-sweep",
+                    "params": {
+                      "samples": 48
+                    }
+                  },
+                  "placement": {
+                    "option": "maxrects",
+                    "params": {
+                      "rule": "bl",
+                      "rotate": false,
+                      "fixedBands": false
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "threshold-maxrects-bl-k16": {
+        "space": "packing",
+        "stages": {
+          "combine": {
+            "option": "threshold",
+            "params": {
+              "iterations": 16
+            },
+            "members": [
+              {
+                "space": "packing",
+                "stages": {
+                  "order": {
+                    "option": "height-desc"
+                  },
+                  "local-search": {
+                    "option": "none"
+                  },
+                  "size-search": {
+                    "option": "log-sweep",
+                    "params": {
+                      "samples": 48
+                    }
+                  },
+                  "placement": {
+                    "option": "maxrects",
+                    "params": {
+                      "rule": "bl",
+                      "rotate": false,
+                      "fixedBands": false
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "record-maxrects-bl-k16": {
+        "space": "packing",
+        "stages": {
+          "combine": {
+            "option": "record",
+            "params": {
+              "iterations": 16
+            },
+            "members": [
+              {
+                "space": "packing",
+                "stages": {
+                  "order": {
+                    "option": "height-desc"
+                  },
+                  "local-search": {
+                    "option": "none"
+                  },
+                  "size-search": {
+                    "option": "log-sweep",
+                    "params": {
+                      "samples": 48
+                    }
+                  },
+                  "placement": {
+                    "option": "maxrects",
+                    "params": {
+                      "rule": "bl",
+                      "rotate": false,
+                      "fixedBands": false
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "late-maxrects-bl-k16": {
+        "space": "packing",
+        "stages": {
+          "combine": {
+            "option": "late",
+            "params": {
+              "iterations": 16
+            },
+            "members": [
+              {
+                "space": "packing",
+                "stages": {
+                  "order": {
+                    "option": "height-desc"
+                  },
+                  "local-search": {
+                    "option": "none"
+                  },
+                  "size-search": {
+                    "option": "log-sweep",
+                    "params": {
+                      "samples": 48
+                    }
+                  },
+                  "placement": {
+                    "option": "maxrects",
+                    "params": {
+                      "rule": "bl",
+                      "rotate": false,
+                      "fixedBands": false
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "grasp-maxrects-bl-k16": {
+        "space": "packing",
+        "stages": {
+          "combine": {
+            "option": "grasp",
+            "params": {
+              "iterations": 16,
+              "patience": 4
+            },
+            "members": [
+              {
+                "space": "packing",
+                "stages": {
+                  "order": {
+                    "option": "height-desc"
+                  },
+                  "local-search": {
+                    "option": "none"
+                  },
+                  "size-search": {
+                    "option": "log-sweep",
+                    "params": {
+                      "samples": 48
+                    }
+                  },
+                  "placement": {
+                    "option": "maxrects",
+                    "params": {
+                      "rule": "bl",
+                      "rotate": false,
+                      "fixedBands": false
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "reactive-grasp-maxrects-bl-k16": {
+        "space": "packing",
+        "stages": {
+          "combine": {
+            "option": "reactive-grasp",
+            "params": {
+              "iterations": 16,
+              "patience": 4
+            },
+            "members": [
+              {
+                "space": "packing",
+                "stages": {
+                  "order": {
+                    "option": "height-desc"
+                  },
+                  "local-search": {
+                    "option": "none"
+                  },
+                  "size-search": {
+                    "option": "log-sweep",
+                    "params": {
+                      "samples": 48
+                    }
+                  },
+                  "placement": {
+                    "option": "maxrects",
+                    "params": {
+                      "rule": "bl",
+                      "rotate": false,
+                      "fixedBands": false
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "ils-maxrects-bl-k16": {
+        "space": "packing",
+        "stages": {
+          "combine": {
+            "option": "ils",
+            "params": {
+              "iterations": 16,
+              "patience": 4
+            },
+            "members": [
+              {
+                "space": "packing",
+                "stages": {
+                  "order": {
+                    "option": "height-desc"
+                  },
+                  "local-search": {
+                    "option": "none"
+                  },
+                  "size-search": {
+                    "option": "log-sweep",
+                    "params": {
+                      "samples": 48
+                    }
+                  },
+                  "placement": {
+                    "option": "maxrects",
+                    "params": {
+                      "rule": "bl",
+                      "rotate": false,
+                      "fixedBands": false
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "vns-maxrects-bl-k16": {
+        "space": "packing",
+        "stages": {
+          "combine": {
+            "option": "vns",
+            "params": {
+              "iterations": 16,
+              "patience": 4
+            },
             "members": [
               {
                 "space": "packing",

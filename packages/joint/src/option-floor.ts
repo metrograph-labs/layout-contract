@@ -1,22 +1,23 @@
 // The floor per option of a walk sample (roadmap item L122, part 3). A stage compares its options, so each option needs a count of configs.
 // The functions are pure. `sampleConfigs` of `sweep.ts` uses `stratumTarget` for the stratum of a sample.
-import { canonicalConfig, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
+import { canonicalConfig, type OptionRef, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
 import { optionFloor } from "@mark1russell7/rigor-statistics";
 import { JOINT_SPACE } from "./space.ts";
 
 /**
  * `FLOOR_SIGMA` is the standard deviation of one config value about the additive fit of its options.
- * The paired read of 2026-11-05 gave it, on the 216 configs of the epoch `packing-0.4.1`.
+ * The read of 2026-12-25 gave it, on the 1,159 configs of the 21 nights of the epoch `packing-0.20.0_highways-0.20.0`.
+ * The read of 2026-11-05 gave 0.0243, on 216 configs. `spreadRead` of `option-spread.ts` gives both.
  */
-export const FLOOR_SIGMA = 0.0243;
+export const FLOOR_SIGMA = 0.026;
 
-/** `FLOOR_DELTA` is the smallest difference between the means of two options that the floor finds. The same read gave it. */
-export const FLOOR_DELTA = 0.0389;
+/** `FLOOR_DELTA` is the smallest difference between the means of two options that the floor finds. The same read gave it. The read of 2026-11-05 gave 0.0389. */
+export const FLOOR_DELTA = 0.0339;
 
 /** `STRATUM_SHARE` is the share of the picks of a sample that go to the stratum, from the answer of the strategist of 2026-11-05. */
 export const STRATUM_SHARE = 0.25;
 
-/** The options of `stageFloors`. Each default is the value of the paired read of 2026-11-05. */
+/** The options of `stageFloors`. Each default is the value of the read of 2026-12-25. */
 export interface FloorOptions {
   /** The spread of one config value. The default is `FLOOR_SIGMA`. */
   readonly sigma?: number;
@@ -44,6 +45,66 @@ export function stageFloors(space: StrategySpace = JOINT_SPACE, options: FloorOp
     out[stage.name] = optionFloor({ sigma, delta, tests: Math.max(1, stage.options.length), ...(alpha === undefined ? {} : { alpha }), ...(power === undefined ? {} : { power }) });
   }
   return out;
+}
+
+/** The condition of a row: the options of another stage that a config with the row can have. The value `null` is an optional stage with no option. */
+export interface RowCondition {
+  readonly stage: string;
+  readonly options: readonly (string | null)[];
+}
+
+/**
+ * This function gives the conditions of one option of a stage, from the constraints of the space.
+ * A row compares the options only on the configs that can have them. For example, `levels=depths` of `routeSpace` occurs only behind some routers.
+ * Thus a reader sees which configs a row reads. The function reads each pair of stages alone, so it does not find a condition of three stages.
+ *
+ * @param space - The strategy space.
+ * @param stage - The stage of the row.
+ * @param option - The option of the row.
+ * @returns One condition for each other stage that loses an option, in the order of the space.
+ */
+export function rowConditions(space: StrategySpace, stage: string, option: string): RowCondition[] {
+  const out: RowCondition[] = [];
+  /** This function tells if a constraint of `from` removes the pair of `from` and `to`. */
+  const removes = (from: OptionRef, to: OptionRef): boolean =>
+    (space.constraints ?? []).some((c) => {
+      if (c.if.stage !== from.stage || c.if.option !== from.option) return false;
+      if ("not" in c.then) return c.then.not.stage === to.stage && c.then.not.option === to.option;
+      return c.then.stage === to.stage && c.then.option !== to.option;
+    });
+  const row: OptionRef = { stage, option };
+  for (const other of space.stages) {
+    if (other.name === stage) continue;
+    const all: (string | null)[] = [...other.options.map((o) => o.id), ...(other.optional === true ? [null] : [])];
+    const options = all.filter((id) => !removes(row, { stage: other.name, option: id }) && !removes({ stage: other.name, option: id }, row));
+    if (options.length < all.length) out.push({ stage: other.name, options });
+  }
+  return out;
+}
+
+/** This function gives the conditions that each option of a stage has: the stages where no option of the stage permits each other option. */
+export function stageConditions(space: StrategySpace, stage: string): RowCondition[] {
+  const rows = (space.stages.find((s) => s.name === stage)?.options ?? []).map((o) => new Map(rowConditions(space, stage, o.id).map((c) => [c.stage, c.options] as const)));
+  return space.stages.flatMap((other) => {
+    if (rows.length === 0 || !rows.every((r) => r.has(other.name))) return [];
+    const open = new Set(rows.flatMap((r) => [...r.get(other.name)!]));
+    const all = [...other.options.map((o) => o.id), ...(other.optional === true ? [null] : [])];
+    return open.size === all.length ? [] : [{ stage: other.name, options: all.filter((id) => open.has(id)) }];
+  });
+}
+
+/** The largest count of options that the text of a condition names. A longer list gives its count. */
+const NAMED_MAX = 4;
+
+/** This function gives the conditions of a stage as text for a table. A stage with no condition gives "none". */
+export function conditionText(space: StrategySpace, conditions: readonly RowCondition[]): string {
+  const name = (id: string | null): string => (id === null ? "no option" : `\`${id}\``);
+  const texts = conditions.map(({ stage, options }) => {
+    const own = space.stages.find((s) => s.name === stage)!;
+    const count = `${options.length} of its ${own.options.length + (own.optional === true ? 1 : 0)} choices`;
+    return `${stage} has ${options.length <= NAMED_MAX ? options.map(name).join(" or ") : count}`;
+  });
+  return texts.length === 0 ? "none" : texts.join(", ");
 }
 
 /** The count of one option of a stage in a set of configs. */
@@ -168,15 +229,15 @@ export function floorReach(rows: readonly OptionCount[], nights: number, epochNi
   });
 }
 
-/** This function gives the way of each stage to its floor as Markdown lines, for the page of a night. */
-export function floorLines(reach: readonly StageReach[], nights: number, epochNights?: number): string[] {
+/** This function gives the way of each stage to its floor as Markdown lines, for the page of a night. Each row states the condition of its configs. */
+export function floorLines(reach: readonly StageReach[], nights: number, epochNights?: number, space: StrategySpace = JOINT_SPACE): string[] {
   const reads = (r: StageReach): string => (r.reads === "options" ? (r.nights === 0 ? "each option" : "each option, when its count is at the floor") : r.reads === "none" ? "no comparison in this epoch" : `families of ${r.reads} options`);
   const length = epochNights === undefined ? "No earlier epoch gives a length, so the table counts only the nights so far." : `The expected length of an epoch is ${epochNights} nights, the median of the epochs before it.`;
   return [
     `Floor of each option, after ${nights} ${nights === 1 ? "night" : "nights"} of this epoch. ${length} An option under its floor gives no comparison.`,
     "",
-    "| Stage | Floor | Options under the floor | Smallest count | Nights to the floor | The stage reads |",
-    "|---|---|---|---|---|---|",
-    ...reach.map((r) => `| ${r.stage} | ${r.floor} | ${r.under} of ${r.options} | ${r.low.count} (\`${r.low.option}\`) | ${Number.isFinite(r.nights) ? r.nights : "not known, an option has no config"} | ${reads(r)} |`),
+    "| Stage | Floor | Options under the floor | Smallest count | Nights to the floor | The stage reads | Condition |",
+    "|---|---|---|---|---|---|---|",
+    ...reach.map((r) => `| ${r.stage} | ${r.floor} | ${r.under} of ${r.options} | ${r.low.count} (\`${r.low.option}\`) | ${Number.isFinite(r.nights) ? r.nights : "not known, an option has no config"} | ${reads(r)} | ${conditionText(space, stageConditions(space, r.stage))} |`),
   ];
 }

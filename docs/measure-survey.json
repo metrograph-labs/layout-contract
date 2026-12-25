@@ -226,7 +226,7 @@
     },
     {
       "package": "@mark1russell7/packing",
-      "version": "0.20.0",
+      "version": "0.21.1",
       "measures": [
         {
           "id": "pack.area",
@@ -341,7 +341,6 @@
         {
           "id": "pack.deterministic",
           "unit": "share",
-          "declaredUnit": "boolean",
           "direction": "higher",
           "family": "determinism",
           "min": 0,
@@ -398,6 +397,16 @@
           "max": 1,
           "noise": "exact",
           "cost": "n^2"
+        },
+        {
+          "id": "pack.order.partBreaks",
+          "unit": "count",
+          "direction": "lower",
+          "family": "order",
+          "min": 0,
+          "max": null,
+          "noise": "exact",
+          "cost": "n log n"
         },
         {
           "id": "pack.overflow",
@@ -480,6 +489,16 @@
           "cost": "n log n"
         },
         {
+          "id": "pack.part.fill",
+          "unit": "share",
+          "direction": "higher",
+          "family": "density",
+          "min": 0,
+          "max": 1,
+          "noise": "exact",
+          "cost": "n"
+        },
+        {
           "id": "pack.raggedness",
           "unit": "share",
           "direction": "lower",
@@ -520,9 +539,18 @@
           "cost": "n"
         },
         {
+          "id": "pack.slivers",
+          "unit": "share",
+          "direction": "lower",
+          "family": "density",
+          "min": 0,
+          "max": 1,
+          "noise": "exact",
+          "cost": "n"
+        },
+        {
           "id": "pack.stability.mean",
           "unit": "W",
-          "declaredUnit": "container widths",
           "direction": "lower",
           "family": "stability",
           "min": 0,
@@ -553,7 +581,6 @@
         {
           "id": "pack.stability.q95",
           "unit": "W",
-          "declaredUnit": "container widths",
           "direction": "lower",
           "family": "stability",
           "min": 0,
@@ -585,12 +612,21 @@
     },
     {
       "package": "@mark1russell7/highways",
-      "version": "0.20.0",
+      "version": "0.23.2",
       "measures": [
+        {
+          "id": "route.alignment",
+          "unit": "share",
+          "direction": "lower",
+          "family": "P3",
+          "min": 0,
+          "max": 1,
+          "noise": "exact",
+          "cost": "p log p"
+        },
         {
           "id": "route.backtrack",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "R7",
           "min": 0,
@@ -603,13 +639,24 @@
           "unit": "no unit",
           "direction": "lower",
           "family": "R16",
+          "min": 0,
+          "max": null,
+          "noise": "exact",
+          "cost": "n + p log p"
+        },
+        {
+          "id": "route.balance.gap",
+          "unit": "units",
+          "direction": "higher",
+          "family": "R16",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "n + p log p"
         },
         {
           "id": "route.balance.low",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "R16",
           "min": 0,
@@ -622,13 +669,14 @@
           "unit": "count for each route",
           "direction": "lower",
           "family": "R3",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
         {
           "id": "route.bundle.ambiguity",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "B4",
           "min": 0,
@@ -637,18 +685,30 @@
           "cost": "n^2 + p"
         },
         {
+          "id": "route.bundle.badge-overlaps",
+          "unit": "count",
+          "direction": "lower",
+          "family": "P1",
+          "min": 0,
+          "max": null,
+          "noise": "exact",
+          "cost": "p^2"
+        },
+        {
           "id": "route.bundle.gap-closed",
-          "unit": "share of the gap",
+          "unit": "ratio",
           "direction": "higher",
           "family": "B10",
+          "max": null,
           "noise": "exact",
           "cost": "1"
         },
         {
           "id": "route.bundle.gap-closed.all",
-          "unit": "share of the gap",
+          "unit": "ratio",
           "direction": "higher",
           "family": "B10",
+          "max": null,
           "noise": "exact",
           "cost": "1"
         },
@@ -657,6 +717,8 @@
           "unit": "ratio",
           "direction": "lower",
           "family": "B10",
+          "min": 1.1,
+          "max": 1.5,
           "noise": "exact",
           "cost": "1"
         },
@@ -665,6 +727,8 @@
           "unit": "ratio",
           "direction": "lower",
           "family": "B10",
+          "min": 1.1,
+          "max": 1.5,
           "noise": "exact",
           "cost": "1"
         },
@@ -673,21 +737,23 @@
           "unit": "ratio",
           "direction": "lower",
           "family": "B10",
+          "min": 1.1,
+          "max": 1.5,
           "noise": "exact",
           "cost": "1"
         },
         {
           "id": "route.bundle.gap-closed.collection",
-          "unit": "share of the gap",
+          "unit": "ratio",
           "direction": "higher",
           "family": "B10",
+          "max": null,
           "noise": "exact",
           "cost": "1"
         },
         {
           "id": "route.bundle.gap-closed.mixed",
           "unit": "share",
-          "declaredUnit": "0 or 1",
           "direction": "lower",
           "family": "B10",
           "min": 0,
@@ -698,7 +764,6 @@
         {
           "id": "route.bundle.ink-saved",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "higher",
           "family": "B1",
           "min": 0,
@@ -707,18 +772,42 @@
           "cost": "p log p"
         },
         {
+          "id": "route.bundle.lane-breaks",
+          "unit": "count",
+          "direction": "lower",
+          "family": "B5b",
+          "min": 0,
+          "max": null,
+          "noise": "exact",
+          "cost": "p^2"
+        },
+        {
           "id": "route.bundle.lane-crossings",
           "unit": "count",
           "direction": "lower",
           "family": "B5",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p log p"
+        },
+        {
+          "id": "route.bundle.lane-crossings.all",
+          "unit": "count",
+          "direction": "lower",
+          "family": "B5b",
+          "min": 0,
+          "max": null,
+          "noise": "exact",
+          "cost": "p^2"
         },
         {
           "id": "route.bundle.lane-fidelity.max",
           "unit": "ratio",
           "direction": "lower",
           "family": "B9",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p^2"
         },
@@ -727,14 +816,38 @@
           "unit": "ratio",
           "direction": "lower",
           "family": "B9",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p^2"
+        },
+        {
+          "id": "route.bundle.loop-share",
+          "unit": "share",
+          "direction": "higher",
+          "family": "P2",
+          "min": 0,
+          "max": 1,
+          "noise": "exact",
+          "cost": "p"
+        },
+        {
+          "id": "route.bundle.loops",
+          "unit": "count",
+          "direction": "higher",
+          "family": "P2",
+          "min": 0,
+          "max": null,
+          "noise": "exact",
+          "cost": "p"
         },
         {
           "id": "route.bundle.merge-angle.max",
           "unit": "degrees",
           "direction": "lower",
           "family": "B6",
+          "min": 0,
+          "max": 180,
           "noise": "exact",
           "cost": "p"
         },
@@ -743,13 +856,24 @@
           "unit": "ratio",
           "direction": "lower",
           "family": "B7",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p log p"
         },
         {
+          "id": "route.bundle.purity",
+          "unit": "share",
+          "direction": "higher",
+          "family": "B13",
+          "min": 0,
+          "max": 1,
+          "noise": "exact",
+          "cost": "p"
+        },
+        {
           "id": "route.bundle.reach",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "B4",
           "min": 0,
@@ -762,6 +886,8 @@
           "unit": "count",
           "direction": "higher",
           "family": "B8",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -770,6 +896,8 @@
           "unit": "count",
           "direction": "higher",
           "family": "B8",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -778,13 +906,14 @@
           "unit": "count",
           "direction": "lower",
           "family": "B8",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
         {
           "id": "route.bundle.share",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "higher",
           "family": "B2",
           "min": 0,
@@ -797,6 +926,8 @@
           "unit": "ratio",
           "direction": "lower",
           "family": "B3",
+          "min": 1,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -805,6 +936,8 @@
           "unit": "ratio",
           "direction": "lower",
           "family": "B3",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -813,6 +946,8 @@
           "unit": "ratio",
           "direction": "lower",
           "family": "B3",
+          "min": 1,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -821,6 +956,8 @@
           "unit": "ratio",
           "direction": "lower",
           "family": "B3",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -829,13 +966,14 @@
           "unit": "units",
           "direction": "higher",
           "family": "R8",
+          "min": 0,
+          "max": 40,
           "noise": "exact",
           "cost": "n + p log p"
         },
         {
           "id": "route.clearance.tight",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "R8",
           "min": 0,
@@ -846,7 +984,6 @@
         {
           "id": "route.crossing-angle.mean",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "higher",
           "family": "R2",
           "min": 0,
@@ -859,6 +996,8 @@
           "unit": "degrees",
           "direction": "higher",
           "family": "R2",
+          "min": 0,
+          "max": 90,
           "noise": "sampled",
           "cost": "p log p + p^2"
         },
@@ -867,13 +1006,14 @@
           "unit": "count",
           "direction": "lower",
           "family": "R1",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "p log p + p^2"
         },
         {
           "id": "route.crossings.estimated",
           "unit": "share",
-          "declaredUnit": "0 or 1",
           "direction": "lower",
           "family": "R1",
           "min": 0,
@@ -882,17 +1022,38 @@
           "cost": "p"
         },
         {
+          "id": "route.crossings.high",
+          "unit": "count",
+          "direction": "lower",
+          "family": "R1",
+          "min": 0,
+          "max": null,
+          "noise": "sampled",
+          "cost": "p log p + p^2"
+        },
+        {
+          "id": "route.crossings.low",
+          "unit": "count",
+          "direction": "lower",
+          "family": "R1",
+          "min": 0,
+          "max": null,
+          "noise": "sampled",
+          "cost": "p log p + p^2"
+        },
+        {
           "id": "route.crossings.pairs",
           "unit": "count",
           "direction": "lower",
           "family": "R1",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "p log p + p^2"
         },
         {
           "id": "route.crossings.pairs.contact-sampled",
           "unit": "share",
-          "declaredUnit": "0 or 1",
           "direction": "lower",
           "family": "R1",
           "min": 0,
@@ -903,7 +1064,6 @@
         {
           "id": "route.crossings.pairs.estimated",
           "unit": "share",
-          "declaredUnit": "0 or 1",
           "direction": "lower",
           "family": "R1",
           "min": 0,
@@ -916,6 +1076,8 @@
           "unit": "count",
           "direction": "lower",
           "family": "R1",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "p log p + p^2"
         },
@@ -924,6 +1086,8 @@
           "unit": "count",
           "direction": "lower",
           "family": "R1",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "p log p + p^2"
         },
@@ -932,6 +1096,8 @@
           "unit": "count for each edge",
           "direction": "lower",
           "family": "R1",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "p log p + p^2"
         },
@@ -940,13 +1106,14 @@
           "unit": "degrees",
           "direction": "lower",
           "family": "C1",
+          "min": 0,
+          "max": 180,
           "noise": "exact",
           "cost": "p"
         },
         {
           "id": "route.curve.c1.share",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "C1",
           "min": 0,
@@ -955,10 +1122,32 @@
           "cost": "p"
         },
         {
+          "id": "route.curve.c11.max",
+          "unit": "count",
+          "direction": "lower",
+          "family": "C11",
+          "min": 0,
+          "max": null,
+          "noise": "exact",
+          "cost": "p"
+        },
+        {
+          "id": "route.curve.c11.mean",
+          "unit": "count for each route",
+          "direction": "lower",
+          "family": "C11",
+          "min": 0,
+          "max": null,
+          "noise": "exact",
+          "cost": "p"
+        },
+        {
           "id": "route.curve.c2.max",
           "unit": "no unit",
           "direction": "lower",
           "family": "C2",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -967,6 +1156,8 @@
           "unit": "no unit",
           "direction": "lower",
           "family": "C2",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -975,6 +1166,8 @@
           "unit": "no unit",
           "direction": "lower",
           "family": "C3",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -983,6 +1176,8 @@
           "unit": "no unit",
           "direction": "lower",
           "family": "C3",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -991,6 +1186,8 @@
           "unit": "no unit",
           "direction": "lower",
           "family": "C4",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -999,6 +1196,8 @@
           "unit": "no unit",
           "direction": "lower",
           "family": "C4",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -1007,6 +1206,8 @@
           "unit": "curvature times the unit of the board",
           "direction": "lower",
           "family": "C5",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -1015,6 +1216,8 @@
           "unit": "ratio",
           "direction": "lower",
           "family": "C6",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -1023,6 +1226,8 @@
           "unit": "no unit",
           "direction": "lower",
           "family": "C8",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p^2"
         },
@@ -1031,6 +1236,8 @@
           "unit": "no unit",
           "direction": "lower",
           "family": "C8",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p^2"
         },
@@ -1039,6 +1246,8 @@
           "unit": "count",
           "direction": "lower",
           "family": "C7",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "n + p log p"
         },
@@ -1047,6 +1256,8 @@
           "unit": "count",
           "direction": "lower",
           "family": "C10",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -1055,6 +1266,8 @@
           "unit": "count",
           "direction": "lower",
           "family": "C1",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -1063,6 +1276,8 @@
           "unit": "count",
           "direction": "lower",
           "family": "C9",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p log p"
         },
@@ -1071,6 +1286,8 @@
           "unit": "ratio",
           "direction": "lower",
           "family": "R6",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -1079,6 +1296,8 @@
           "unit": "ratio",
           "direction": "lower",
           "family": "R5",
+          "min": 1,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -1087,6 +1306,8 @@
           "unit": "ratio",
           "direction": "lower",
           "family": "R5",
+          "min": 1,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -1095,13 +1316,14 @@
           "unit": "ratio",
           "direction": "lower",
           "family": "R5",
+          "min": 1,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
         {
           "id": "route.group.balance",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "higher",
           "family": "G6",
           "min": 0,
@@ -1112,7 +1334,6 @@
         {
           "id": "route.group.cut",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "G2",
           "min": 0,
@@ -1123,7 +1344,6 @@
         {
           "id": "route.group.fill",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "higher",
           "family": "G4",
           "min": 0,
@@ -1134,7 +1354,6 @@
         {
           "id": "route.group.modularity",
           "unit": "no unit",
-          "declaredUnit": "-0.5 to 1",
           "direction": "higher",
           "family": "G1",
           "min": -0.5,
@@ -1147,13 +1366,14 @@
           "unit": "count",
           "direction": "lower",
           "family": "G5",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "n log n"
         },
         {
           "id": "route.group.silhouette",
           "unit": "no unit",
-          "declaredUnit": "-1 to 1",
           "direction": "higher",
           "family": "G7",
           "min": -1,
@@ -1164,7 +1384,6 @@
         {
           "id": "route.group.stability",
           "unit": "no unit",
-          "declaredUnit": "-1 to 1",
           "direction": "higher",
           "family": "G9",
           "min": -1,
@@ -1175,7 +1394,6 @@
         {
           "id": "route.group.tree-cost",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "G8",
           "min": 0,
@@ -1188,6 +1406,8 @@
           "unit": "count for each route",
           "direction": "lower",
           "family": "R15",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -1196,21 +1416,54 @@
           "unit": "units",
           "direction": "lower",
           "family": "R1",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p log p"
+        },
+        {
+          "id": "route.ink.floor-ratio",
+          "unit": "ratio",
+          "direction": "lower",
+          "family": "W1",
+          "min": 0,
+          "max": null,
+          "noise": "exact",
+          "cost": "e^3 + p"
+        },
+        {
+          "id": "route.ink.hot-spots",
+          "unit": "ratio",
+          "direction": "lower",
+          "family": "W5",
+          "min": 0,
+          "max": null,
+          "noise": "exact",
+          "cost": "n + p log p"
         },
         {
           "id": "route.lane.area",
           "unit": "ratio",
           "direction": "lower",
           "family": "M1",
+          "min": 1,
+          "max": null,
+          "noise": "exact",
+          "cost": "p"
+        },
+        {
+          "id": "route.lane.area.open-gaps",
+          "unit": "ratio",
+          "direction": "lower",
+          "family": "M1",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
         {
           "id": "route.lane.separation",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "R12",
           "min": 0,
@@ -1223,14 +1476,38 @@
           "unit": "count",
           "direction": "lower",
           "family": "M4",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "n + p log p"
+        },
+        {
+          "id": "route.lane.through.lanes-only",
+          "unit": "count",
+          "direction": "lower",
+          "family": "M4",
+          "min": 0,
+          "max": null,
+          "noise": "exact",
+          "cost": "n + p log p"
+        },
+        {
+          "id": "route.length",
+          "unit": "units",
+          "direction": "lower",
+          "family": "R5",
+          "min": 0,
+          "max": null,
+          "noise": "exact",
+          "cost": "p"
         },
         {
           "id": "route.level.counts-sum",
           "unit": "count",
           "direction": "lower",
           "family": "Z1",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "n + e"
         },
@@ -1239,6 +1516,8 @@
           "unit": "count",
           "direction": "lower",
           "family": "Z4",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "n"
         },
@@ -1247,6 +1526,8 @@
           "unit": "no unit",
           "direction": "lower",
           "family": "Z9",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "p^2"
         },
@@ -1255,6 +1536,8 @@
           "unit": "count",
           "direction": "lower",
           "family": "Z2",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "n + e"
         },
@@ -1263,6 +1546,8 @@
           "unit": "units",
           "direction": "lower",
           "family": "Z3",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "n + e log e"
         },
@@ -1271,13 +1556,14 @@
           "unit": "count",
           "direction": "lower",
           "family": "Z6",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "n + e"
         },
         {
           "id": "route.level.order",
           "unit": "no unit",
-          "declaredUnit": "-1 to 1",
           "direction": "higher",
           "family": "Z8",
           "min": -1,
@@ -1290,6 +1576,8 @@
           "unit": "no unit",
           "direction": "lower",
           "family": "Z7",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "n"
         },
@@ -1298,6 +1586,8 @@
           "unit": "ratio",
           "direction": "lower",
           "family": "Z5",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "n + e"
         },
@@ -1306,6 +1596,18 @@
           "unit": "no unit",
           "direction": "lower",
           "family": "Z5",
+          "min": 0,
+          "max": null,
+          "noise": "exact",
+          "cost": "n + e"
+        },
+        {
+          "id": "route.level.thin-lanes",
+          "unit": "share",
+          "direction": "lower",
+          "family": "W7",
+          "min": 0,
+          "max": 1,
           "noise": "exact",
           "cost": "n + e"
         },
@@ -1314,21 +1616,44 @@
           "unit": "count",
           "direction": "lower",
           "family": "Z3",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "n + e log e"
+        },
+        {
+          "id": "route.level.wide-link-growth",
+          "unit": "no unit",
+          "direction": "lower",
+          "family": "P4",
+          "min": 0,
+          "max": null,
+          "noise": "exact",
+          "cost": "n + e"
+        },
+        {
+          "id": "route.monotone",
+          "unit": "share",
+          "direction": "higher",
+          "family": "W6",
+          "min": 0,
+          "max": 1,
+          "noise": "exact",
+          "cost": "p"
         },
         {
           "id": "route.no-graph",
           "unit": "count",
           "direction": "lower",
           "family": "R17",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
         {
           "id": "route.order.changed",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "W3",
           "min": 0,
@@ -1341,6 +1666,8 @@
           "unit": "IQR over the median",
           "direction": "lower",
           "family": "W3",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "e"
         },
@@ -1349,6 +1676,8 @@
           "unit": "IQR over the median",
           "direction": "lower",
           "family": "W3",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "e"
         },
@@ -1357,6 +1686,8 @@
           "unit": "IQR over the median",
           "direction": "lower",
           "family": "W3",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "e"
         },
@@ -1365,6 +1696,8 @@
           "unit": "IQR over the median",
           "direction": "lower",
           "family": "W3",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "e"
         },
@@ -1373,13 +1706,14 @@
           "unit": "ratio",
           "direction": "lower",
           "family": "W3",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "e"
         },
         {
           "id": "route.orthogonality",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "higher",
           "family": "R14",
           "min": 0,
@@ -1392,6 +1726,8 @@
           "unit": "count",
           "direction": "lower",
           "family": "R13",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         },
@@ -1400,13 +1736,14 @@
           "unit": "count",
           "direction": "lower",
           "family": "B11",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p log p"
         },
         {
           "id": "route.overlap.share",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "B11",
           "min": 0,
@@ -1419,13 +1756,14 @@
           "unit": "degrees",
           "direction": "lower",
           "family": "R10",
+          "min": 0,
+          "max": 180,
           "noise": "exact",
           "cost": "p"
         },
         {
           "id": "route.plug-spacing.min",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "higher",
           "family": "R11",
           "min": 0,
@@ -1436,7 +1774,6 @@
         {
           "id": "route.plug-spacing.q05",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "higher",
           "family": "R11",
           "min": 0,
@@ -1449,13 +1786,14 @@
           "unit": "no unit",
           "direction": "lower",
           "family": "M3",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "n"
         },
         {
           "id": "route.room.distortion",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "M5",
           "min": 0,
@@ -1468,13 +1806,24 @@
           "unit": "count",
           "direction": "lower",
           "family": "M2",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "n log n"
         },
         {
+          "id": "route.row.corner",
+          "unit": "count",
+          "direction": "lower",
+          "family": "R18",
+          "min": 0,
+          "max": null,
+          "noise": "exact",
+          "cost": "p log p"
+        },
+        {
           "id": "route.row.fit",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "higher",
           "family": "R18",
           "min": 0,
@@ -1487,29 +1836,34 @@
           "unit": "no unit",
           "direction": "higher",
           "family": "R18",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p log p"
         },
         {
           "id": "route.stability.base.max",
-          "unit": "units of the board",
+          "unit": "W",
           "direction": "lower",
           "family": "Z10",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "p^2"
         },
         {
           "id": "route.stability.base.mean",
-          "unit": "units of the board",
+          "unit": "W",
           "direction": "lower",
           "family": "Z10",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "p^2"
         },
         {
           "id": "route.stability.base.moved",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "Z10",
           "min": 0,
@@ -1519,16 +1873,17 @@
         },
         {
           "id": "route.stability.edits.mean",
-          "unit": "units of the board",
+          "unit": "W",
           "direction": "lower",
           "family": "Z10",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "p^2"
         },
         {
           "id": "route.stability.edits.moved",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "Z10",
           "min": 0,
@@ -1539,7 +1894,6 @@
         {
           "id": "route.stability.highway-churn",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "Z10",
           "min": 0,
@@ -1548,9 +1902,18 @@
           "cost": "p^2"
         },
         {
+          "id": "route.stability.highway-flicker",
+          "unit": "count for each edge",
+          "direction": "lower",
+          "family": "Z13",
+          "min": 0,
+          "max": null,
+          "noise": "sampled",
+          "cost": "e"
+        },
+        {
           "id": "route.stability.highway-ids",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "higher",
           "family": "Z10",
           "min": 0,
@@ -1560,17 +1923,21 @@
         },
         {
           "id": "route.stability.max",
-          "unit": "units of the board",
+          "unit": "W",
           "direction": "lower",
           "family": "Z10",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "p^2"
         },
         {
           "id": "route.stability.mean",
-          "unit": "units of the board",
+          "unit": "W",
           "direction": "lower",
           "family": "Z10",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "p^2"
         },
@@ -1579,13 +1946,34 @@
           "unit": "no unit",
           "direction": "lower",
           "family": "Z11",
+          "min": 0,
+          "max": null,
+          "noise": "sampled",
+          "cost": "p^2"
+        },
+        {
+          "id": "route.stability.move.others",
+          "unit": "units of the board",
+          "direction": "lower",
+          "family": "Z11b",
+          "min": 0,
+          "max": null,
+          "noise": "sampled",
+          "cost": "p^2"
+        },
+        {
+          "id": "route.stability.move.own",
+          "unit": "no unit",
+          "direction": "lower",
+          "family": "Z11b",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "p^2"
         },
         {
           "id": "route.stability.move.spill",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "Z11",
           "min": 0,
@@ -1596,7 +1984,6 @@
         {
           "id": "route.stability.moved",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "Z10",
           "min": 0,
@@ -1606,16 +1993,17 @@
         },
         {
           "id": "route.stability.seed.mean",
-          "unit": "units of the board",
+          "unit": "W",
           "direction": "lower",
           "family": "Z12",
+          "min": 0,
+          "max": null,
           "noise": "sampled",
           "cost": "p^2"
         },
         {
           "id": "route.stability.seed.moved",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "lower",
           "family": "Z12",
           "min": 0,
@@ -1626,7 +2014,6 @@
         {
           "id": "route.symmetry",
           "unit": "share",
-          "declaredUnit": "0 to 1",
           "direction": "higher",
           "family": "H3",
           "min": 0,
@@ -1639,14 +2026,38 @@
           "unit": "count",
           "direction": "lower",
           "family": "R9",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "n + p log p"
+        },
+        {
+          "id": "route.tracing.median",
+          "unit": "no unit",
+          "direction": "lower",
+          "family": "W4",
+          "min": 0,
+          "max": null,
+          "noise": "exact",
+          "cost": "p"
+        },
+        {
+          "id": "route.tracing.q95",
+          "unit": "no unit",
+          "direction": "lower",
+          "family": "W4",
+          "min": 0,
+          "max": null,
+          "noise": "exact",
+          "cost": "p"
         },
         {
           "id": "route.turn.max",
           "unit": "degrees",
           "direction": "lower",
           "family": "R4",
+          "min": 0,
+          "max": 180,
           "noise": "exact",
           "cost": "p"
         },
@@ -1655,6 +2066,8 @@
           "unit": "half turns for each route",
           "direction": "lower",
           "family": "R4",
+          "min": 0,
+          "max": null,
           "noise": "exact",
           "cost": "p"
         }

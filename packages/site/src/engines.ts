@@ -1,6 +1,6 @@
 // This file makes the catalog of the joint pages from the registries of the two engines. The build imports it, so the pages get the catalog as data.
 // Each strategy is one option of the space of its engine, because a record names a strategy and its options.
-// The strategy catalog of `packing` gives the ranges, the defaults and the text of the options of each packer. `packSpace` gives the members, the conditions and the names of the tables.
+// The strategy catalogs of `packing` and `highways` give the ranges, the defaults and the text of the options of each packer and each keyed router. `packSpace` gives the members, the conditions and the names of the tables.
 import { COVER_EXCEPTIONS, coverEntries, HIGHWAY_ROUTERS, highwayRouterOf, iterEntries, jointSpace, laneEntries, laneSpace, OPEN_ROUTERS, openRouterOf, optimizeEntries, PACK_ENTRIES, pairId, PORTFOLIO_ROUTER, ROUTERS } from "@layout-contract/joint/browser";
 import {
   STRATEGY_SPACE_SCHEMA,
@@ -10,6 +10,7 @@ import {
   type StrategySpace,
 } from "@mark1russell7/layout-contract";
 import * as highways from "@mark1russell7/highways";
+import routeCatalog from "@mark1russell7/highways/strategy-catalog.json" with { type: "json" };
 import * as packing from "@mark1russell7/packing";
 import { strategyCatalog as packCatalog } from "@mark1russell7/packing/strategy-catalog";
 import { MODE, OMIT, PACK_STAGE, packConfig, ROUTE_STAGE, routeConfig, VALUE, type Control, type JointCatalog, type JointPair, type PackChoice } from "./catalog.ts";
@@ -66,16 +67,13 @@ function paramAt(place: string): SpaceParam | undefined {
   return (found?.params as readonly SpaceParam[] | undefined)?.find((p) => p.name === name);
 }
 
-/** This function gives the largest count of the members of the option of `packSpace` at a place `<stage>.<option>.members`. The value is 0 for each other place. */
-function membersAt(place: string | null): number {
-  const [stage, option, name] = (place ?? "").split(".");
-  if (name !== "members") return 0;
-  return packing.packSpace.stages.find((s) => s.name === stage)?.options.find((o) => o.id === option)?.members?.max ?? 0;
-}
-
-/** This function gives the options of a strategy of `packing` that hold the one strategy that it wraps, in the order of `PACK_SPACE_OPTIONS`. */
-function wrapKeys(strategy: string): string[] {
-  return Object.entries(PACK_PLACES[strategy] ?? {}).flatMap(([key, place]) => (membersAt(place) === 1 ? [key] : []));
+/**
+ * This function gives the options of a strategy of `packing` that hold the one strategy that it wraps, from the declarations of the strategy catalog.
+ * An option of the type `strategy` holds an entry, or the id of a strategy with a second option for its options.
+ * The declaration covers `compact` too: `packSpace` gives its member a stage of its own, and no `members`.
+ */
+function wrapKeys(options: Readonly<Record<string, OptionDeclaration>>): string[] {
+  return Object.entries(options).flatMap(([key, o]) => (o.type !== "strategy" ? [] : typeof o.optionsKey === "string" ? [key, o.optionsKey] : [key]));
 }
 
 /**
@@ -107,7 +105,7 @@ function packOption(strategy: string, key: string, declaration: OptionDeclaratio
  */
 function packFacts(): StrategyFacts[] {
   return packCatalog.strategies.map((s) => {
-    const keys = wrapKeys(s.id);
+    const keys = wrapKeys(s.options);
     const options = Object.entries(s.options).filter(([key]) => !keys.includes(key)).map(([key, declaration]) => packOption(s.id, key, declaration));
     return { id: s.id, about: s.describe, options, ...(keys.length === 0 ? {} : { wraps: { keys, describe: s.options[keys[0]!]?.describe ?? "" } }) };
   });
@@ -133,27 +131,78 @@ function jointRouterStrategies(): RouterStrategy[] {
   return [...list, ...wave, { ...(highways.portfolioStrategy as unknown as RouterStrategy), name: PORTFOLIO_ROUTER }, ...open];
 }
 
+/** One router or highway of the strategy catalog of `highways`. */
+interface RouteRecord {
+  readonly id: string;
+  readonly step: string;
+  readonly describe: string;
+  readonly options: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+}
+
+/** The routers and the highways of the strategy catalog of `highways`, by name. The other steps of the catalog are parts of a router. */
+const ROUTE_RECORDS: ReadonlyMap<string, RouteRecord> = new Map(
+  (routeCatalog.strategies as unknown as readonly RouteRecord[]).filter((r) => r.step === "router" || r.step === "highway").map((r) => [r.id, r] as const),
+);
+
+/** This function gives a value of a number option. JSON has no infinite number, so the catalog writes it as a text. */
+function infinityFromText(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(infinityFromText);
+  return value === "Infinity" || value === "-Infinity" ? Number(value) : value;
+}
+
+/** This function gives the declaration of an option of the strategy catalog of `highways`, with each infinite number as a number. */
+function recordOption(option: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
+  if (option["type"] !== "number" && option["type"] !== "integer") return option;
+  return Object.fromEntries(Object.entries(option).map(([key, value]) => [key, key === "describe" ? value : infinityFromText(value)]));
+}
+
+/** This function gives the default of an option. An option whose default is a function gets the first name of its list, because that name is the same rule. */
+function recordDefault(option: Readonly<Record<string, unknown>>): unknown {
+  const values = option["values"];
+  return (option["noDefault"] as { readonly reason?: string } | undefined)?.reason === "function" && Array.isArray(values) ? values[0] : option["default"];
+}
+
+/** This function gives the facts of a router from its record in the strategy catalog of `highways`. */
+export function recordFacts(record: RouteRecord): StrategyFacts {
+  const options = Object.entries(record.options).map(([key, declaration]): OptionSpec => {
+    const option = recordOption(declaration);
+    return { key, schema: option, value: recordDefault(option) };
+  });
+  return { id: record.id, about: record.describe, options };
+}
+
 /** This function gives the keys of the options of a router strategy: the keys of `schema`, then the keys of `defaults` without a declaration. */
 function routerKeys(s: RouterStrategy): string[] {
   return [...new Set([...Object.keys(s.schema ?? {}), ...Object.keys(s.defaults ?? {})])];
 }
 
 /**
- * This function gives the facts of each router of the joint benchmark, from the declarations of `highways` (SCHEMA-GAPS).
- * The portfolio router declares each option except the clock `now`, which is a function. Another option without a declaration stops the build.
+ * This function gives the facts of each router of the joint benchmark. A keyed router has its facts in the strategy catalog of `highways`.
+ * The catalog has no record of the member forms of the portfolio. Their facts come from the router object.
  */
 function routeFacts(): StrategyFacts[] {
+  const keyed = new Set(keyedRouterNames());
   return jointRouterStrategies().map((s) => {
-    const defaults = highways.optionDefaults(s as never) as Readonly<Record<string, unknown>>;
-    const schema = s.schema ?? {};
-    const options = routerKeys(s).map((key): OptionSpec => {
-      const given = schema[key];
-      const value = Object.hasOwn(defaults, key) ? defaults[key] : given?.["default"];
-      if (given === undefined && typeof value !== "function") throw new Error(`The option ${s.name}.${key} of highways has no declaration.`);
-      return { key, schema: given ?? { type: "function" }, value };
-    });
-    return { id: s.name, about: s.describe ?? "", options };
+    const record = keyed.has(s.name) ? ROUTE_RECORDS.get(s.name) : undefined;
+    if (record === undefined && keyed.has(s.name)) throw new Error(`The strategy catalog of highways has no record of the router ${s.name}.`);
+    return record === undefined ? objectFacts(s) : recordFacts(record);
   });
+}
+
+/**
+ * This function gives the facts of a router from its object, with the declarations of `highways` (SCHEMA-GAPS).
+ * The portfolio router declares each option except the clock `now`, which is a function. Another option without a declaration stops the build.
+ */
+export function objectFacts(s: RouterStrategy): StrategyFacts {
+  const defaults = highways.optionDefaults(s as never) as Readonly<Record<string, unknown>>;
+  const schema = s.schema ?? {};
+  const options = routerKeys(s).map((key): OptionSpec => {
+    const given = schema[key];
+    const value = Object.hasOwn(defaults, key) ? defaults[key] : given?.["default"];
+    if (given === undefined && typeof value !== "function") throw new Error(`The option ${s.name}.${key} of highways has no declaration.`);
+    return { key, schema: given ?? { type: "function" }, value };
+  });
+  return { id: s.name, about: s.describe ?? "", options };
 }
 
 /** This function gives the step of a number on the grid of a schema: the value of `step`, or none. */
@@ -274,7 +323,7 @@ export function engineCatalog(versions: Readonly<Record<string, string>>, coverR
 /**
  * This function gives the names of the router and highway entries of the registry of the pinned `highways`: the denominator of the measure `routers-on-compare`.
  * The other families of the registry (group, plugs, levels, curve, room, whole) are parts of a router, so they are not in the list.
- * Since `highways` 0.15.0, `KEYED_STRATEGIES` holds each keyed entry of the registry (L129). In `highways` 0.17.1, it has 90 router and highway names, and `STRATEGIES` holds 75 of them (L163).
+ * Since `highways` 0.15.0, `KEYED_STRATEGIES` holds each keyed entry of the registry (L129). In `highways` 0.23.2, it has 107 router and highway names (L163).
  */
 export function keyedRouterNames(): string[] {
   const routers = highways.listStrategies(highways.KEYED_STRATEGIES, "router") as unknown as readonly RouterStrategy[];

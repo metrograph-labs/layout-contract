@@ -1,4 +1,4 @@
-// The measures that a page or a study adds to the record of a pair. A bench record does not hold them, so its file and its epoch do not change.
+// The measures that a page or a study adds to the record of a pair. Since `highways` 0.23.2, a bench record holds the two clearance measures with the same values. It does not hold the others.
 import { inputGraph, measureQuality } from "@mark1russell7/highways";
 import { drawingOf, highlightMeasures, structureMeasures } from "@mark1russell7/layout-contract";
 import type { PairRun } from "./runner.ts";

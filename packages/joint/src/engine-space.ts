@@ -20,7 +20,7 @@ export function benchPackPoints(): Readonly<Record<string, StrategyConfig>> {
   );
 }
 
-/** The points of the routers of the bench in `routeSpace`, by the name of the router. The router `portfolio` is a selector and has no point. */
+/** The points of the routers of the bench in `routeSpace`, by the name of the router. Since `highways` 0.23.2, the router `portfolio` is a point of the stage `combine`. */
 export function benchRoutePoints(): Readonly<Record<string, StrategyConfig>> {
   return Object.fromEntries(
     ROUTERS.flatMap((r) => {

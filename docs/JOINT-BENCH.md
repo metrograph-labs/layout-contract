@@ -678,9 +678,9 @@ The manifest of `joint-v1` does not change. Thus its claims are in the code (`JO
 The workflow uses the check as a gate:
 
 1. The job `check` writes the manifest of the code, and compares it with the committed manifest. Then it starts `checkCorpus`. A difference or a broken claim stops the run.
-2. The job `smoke` takes 1 input of each value of `spacing`, with count 10, seed 1 and edges. It packs it and routes it with `corners`.
+2. The job `smoke` takes 1 input of each value of `spacing`, with count 10, seed 1 and edges. It packs it and routes it with `corners`, or with `straight` for a stress input. Each input of `joint-v1` counts as a stress input.
 3. `smoke` takes the first pack entry with no overflow and no overlap. It fails when an input outside the stress cell breaks `no-pass-through`.
-4. `smoke` also fails when a stress input with routes does not break `no-pass-through`.
+4. `smoke` also fails when the router `straight` does not break `no-pass-through` on a stress input with routes. This control shows that the counter works. Up to `highways` 0.20.0 the control was `corners`. With 0.23.2, `corners` breaks the rule on 19 of 56 layouts of 10 stress boxes, and `straight` breaks it on each one.
 5. The jobs of the run start only after `check` and `smoke`.
 
 The test `check.test.ts` makes a corpus that breaks each claim.
@@ -1514,17 +1514,17 @@ Two runs of the same pairs differ by a factor of approximately 1.6, also for the
 The hand lists of the bench missed strategies and routers. `packages/joint/src/cover.ts` derives the rest from the registries, so a new strategy or a new router joins without a change here.
 
 - `coverEntries` gives one entry to each strategy with no entry in `PACK_ENTRIES`.
-- `aspect-fit` needs the strategy that it wraps, and `push` needs the mode `incremental`. `COVER_SETTINGS` gives both.
+- `aspect-fit` and `compact` need the strategy that they wrap, and `push` needs the mode `incremental`. `COVER_SETTINGS` gives both.
 - `push` starts each item with no earlier place, so it does not test a change of an input. It tests only that the strategy runs.
 - A cell that a strategy does not support gives a skipped record with the reason. A test fails when a strategy runs on no input.
 - Each new entry meets `corners`, `portfolio` and 2 other routers in turn. Each open router meets `maxrects-cp` and `select`.
 - `COVER_EXCEPTIONS` is a closed list. It is empty since L94. A test fails when the list grows, and when an exception starts to run.
-- `hole-degree` and `circle-quasi-physical` pack only circles, and `exact-strip` takes only small strips of whole sizes with no gap. The array `shapes` of `joint-v3` has inputs for the three. On `joint-v2`, they skip each input, so a cover run of `joint-v2` does not count them.
+- `hole-degree`, `circle-quasi-physical` and `circle-threshold` pack only circles, and `exact-strip` takes only small strips of whole sizes with no gap. The array `shapes` of `joint-v3` has inputs for the four. On `joint-v2`, they skip each input, so a cover run of `joint-v2` does not count them.
 - The test reads `strategies`, `composites` and `shapeStrategies` of `packing`. It changes to the single list when `packing` exports one.
 
 ### A cover that grows
 
-The plain cover has 710 pairs at `packing` 0.20.0 and `highways` 0.20.0. The list `fullCoverPairs` ends with each strategy and each keyed router as a pair.
+The plain cover has 868 pairs at `packing` 0.21.1 and `highways` 0.23.2. It had 710 pairs at 0.20.0 of each engine. The list `fullCoverPairs` ends with each strategy and each keyed router as a pair.
 
 - The option `--cover-size <n>` runs the first `n` pairs of this list. The plan prints the size and the count of the full list.
 - The plain cover comes first. Then each turn gives each strategy one more router, so each prefix of the list spreads over the two catalogs.
@@ -2341,6 +2341,7 @@ The script `packages/joint/scripts/response.ts` turns the records of a run into 
 
 ```
 node scripts/response.ts --records <dir> --corpus <corpus.json> --out <file> [--run <id>] [--seeds <n>] [--folds <n>]
+node scripts/response.ts --records <dir> --corpus <corpus.json> --out <file> --report on
 ```
 
 - Each record is one point. The dimensions are the pack, the router and each field of a cell with 2 or more levels. The count is an ordinal dimension on a log scale.
@@ -2369,7 +2370,24 @@ The cost of a fit of 5761 synthetic points with 829 terms was 92 s on one core a
 - Each spec gives its first measured input, so a run of 101 specs gives 3636 records.
 - A view shows a point only when each held value agrees. A free draw from 700 pairs left almost each view with no point, so the sample is crossed.
 - The file states the seed, the names of the arms, the count of its records and the count of the records of the run.
-- On synthetic values, the sample and the fit took 1.5 s on one core and 198 MB. The file had 4.7 MB.
+- On synthetic values, the sample and the fit took 1.5 s on one core and 198 MB.
+- A point has a short id, because the file writes each id 9 times. Its packer, its router and its group name the record.
+
+The option `--report on` of `response.ts` writes the same file from the records of a run whose report has none. The script reads one record file at a time. For the 700 MB of records of the run 50792850490, it used 1 GB.
+
+The run 50792850490 of 2026-12-21 gave the first real file: 3636 of 214,915 records on 101 specs. With full names as ids, the file had 6.1 million characters. That is more than the limit of 6 million of the site, and the short ids make 2.7 million.
+
+| Measure | Fit | Mean |
+| --- | --- | --- |
+| `joint.fill` | 0.192 | 0.273 |
+| `joint.spill` | 0.111 | 0.127 |
+| `route.crossings` | 0.706 | 1.51 |
+| `route.crossings.pairs` | 0.721 | 1.59 |
+| `route.overlap.peak` | 0.398 | 0.606 |
+| `route.detour.mean` | 0.175 | 0.212 |
+| `joint.ms` | 0.356 | 0.824 |
+
+On this sample, the fit is better than the mean for each measure, also for the fill.
 
 `docs/SITE.md` tells how the file goes to the page.
 

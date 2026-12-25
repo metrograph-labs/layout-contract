@@ -1,6 +1,8 @@
 // The tests of the data file of the response explorer: its check, its words, and its link in each page.
+import { readFileSync } from "node:fs";
+import { type JointManifest, jointResponseFile } from "@layout-contract/joint";
 import { describe, expect, it } from "vitest";
-import { checkResponse, checkResponseFile, explorerShown, firstView, newestResponse, REPORT_SCHEMA, RESPONSE_LINK_MARK, RESPONSE_MAX_LENGTH, responseFile, sampleText, withResponseLink } from "./response-data.ts";
+import { checkResponse, checkResponseFile, explorerShown, firstView, newestResponse, REPORT_SCHEMA, RESPONSE_LINK_MARK, RESPONSE_MAX_LENGTH, type ResponseFile, responseFile, sampleText, withResponseLink } from "./response-data.ts";
 import { report } from "../test/response-report.ts";
 
 const pages = import.meta.glob<string>("../*.html", { eager: true, query: "?raw", import: "default" });
@@ -19,12 +21,41 @@ describe("the data file of the explorer", () => {
     expect(checkResponseFile(path.replace(/^.*\//, ""), text)).toEqual([]);
   });
 
+  it("fills the page and the measure explorer-live from the newest committed file", () => {
+    const newest = newestResponse(Object.keys(files));
+    expect(newest).toBeDefined();
+    expect(explorerShown(JSON.parse(files[newest!]!) as ResponseFile)).toBe(true);
+  });
+
   it("refuses a wrong name, a long file and a text that is not JSON", () => {
     const text = JSON.stringify(responseFile(report(), facts));
     expect(checkResponseFile("13.json", text).join()).toContain("file name");
     expect(checkResponseFile("12.json", "{").join()).toContain("not valid JSON");
     expect(checkResponseFile("12.json", " ".repeat(RESPONSE_MAX_LENGTH + 1)).join()).toContain("the limit");
   });
+
+  it("refuses a report that gives a long file, so the refresh keeps the site without it", () => {
+    expect(() => responseFile({ ...report(), corpus: "x".repeat(RESPONSE_MAX_LENGTH) }, facts)).toThrow(/the limit is 6000000/);
+  });
+
+  it("holds the full sample of a weekly run in half of the limit", () => {
+    const manifest = JSON.parse(readFileSync(new URL("../../joint/corpus/joint-v2/corpus.json", import.meta.url), "utf8")) as JointManifest;
+    const names = (kind: string): string[] => Array.from({ length: 6 }, (_, i) => `${kind}-with-a-long-name-${i}`);
+    const first = [...new Map(manifest.inputs.map(({ id }) => [id.replace(/\/s\d+$/, ""), id] as const).reverse()).values()];
+    const value = (at: number): number => ((at * 7919) % 104729) / 104729;
+    const rows = first.flatMap((input, i) =>
+      names("packer").flatMap((pack, p) =>
+        names("router").map((router, r) => {
+          const at = 36 * i + 6 * p + r + 1;
+          const crossings = Math.round(1e6 * value(at));
+          return { strategy: `${pack}+${router}`, input, options: { pack, router }, measures: { "joint.fill": value(at), "joint.spill": value(at + 1), "route.crossings": crossings, "route.crossings.pairs": crossings, "route.overlap.peak": 1 + (at % 90), "route.detour.mean": 1 + value(at + 2), "joint.ms": 900 * value(at + 3) } };
+        }),
+      ),
+    );
+    const file = jointResponseFile(rows, manifest);
+    expect(file.sample).toMatchObject({ specs: 101, points: 3636 });
+    expect(JSON.stringify(responseFile(JSON.parse(JSON.stringify(file)), facts)).length).toBeLessThan(RESPONSE_MAX_LENGTH / 2);
+  }, 60_000);
 
   it("refuses a sample that does not agree with its record", () => {
     const file = responseFile(report(), facts);

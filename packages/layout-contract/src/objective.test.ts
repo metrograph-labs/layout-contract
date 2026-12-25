@@ -203,7 +203,7 @@ describe("the inputs of the evaluator", () => {
     const of = (id: string): MeasureEntry | undefined => registry.find((e) => e.id === id);
     expect(of("pack.fill")).toMatchObject({ source: "@mark1russell7/packing", normalize: { kind: "range" }, max: 1 });
     expect(of("pack.aspectError")).toMatchObject({ normalize: { kind: "scale" }, max: Infinity });
-    expect(of("route.crossings")).toMatchObject({ min: -Infinity, max: Infinity, normalize: { kind: "none" } });
+    expect(of("route.crossings")).toMatchObject({ min: 0, max: Infinity, normalize: { kind: "none" } });
     expect(new Set(registry.map((e) => e.id)).size).toBe(registry.length);
     const o = objective({ terms: [{ measure: "route.crossings", weight: 2 }, { measure: "pack.fill" }] });
     expect(rankByObjective([c({ "route.crossings": 9, "pack.fill": 0.9 }), c({ "route.crossings": 2, "pack.fill": 0.6 })], o, registry).map((r) => r.index)).toEqual([1, 0]);

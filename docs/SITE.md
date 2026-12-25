@@ -84,7 +84,7 @@ Each measure of `kpi.json` has a target with its date, or the reason for no targ
 | `pairs-covered` | 1000 by 2027-01-31, then each keyed pair by 2027-03-31 | 370 pairs on 2026-12-22, and 300 more in each weekly run |
 | `engines-current`, `engines-current-at-start` | Each engine of the run by 2026-11-20 | The plan of L131 |
 | `coverage-shown` | 1 by 2026-12-31 | The page shows it at each read |
-| `explorer-live` | 1 by 2026-12-31 | The weekly run of 2026-12-28 is the first run with a `response.json` |
+| `explorer-live` | 1 by 2026-12-31 | The records of the weekly run of 2026-12-21 gave the first file. Each later weekly run gives its own file |
 
 The measures `pairs-in-run`, `pairs-shown`, `packers-measured`, `routers-keyed`, `pairs-keyed`, `engine-releases-behind-<engine>` and `space-configs-*` have no target. Each one gives its reason in the field `noTarget`. The file shows this field after the next release of `site-pages`.
 
@@ -191,7 +191,7 @@ The steps below are for a manual run. The records of a run are CI artifacts, and
 
 3. Commit `packages/site/data/joint/<run>.json`. The site shows the newest result first, and a list gives the other results. Give `--cover on` for a cover run. The site marks that result and tells that its floors do not compare with older runs. Give `--short on` for a short run of some chosen pairs (the workflow input `pairs`). The site marks it, and opens on the newest full run. A short run is not a cover run, so the script refuses both flags on one file. Until a cover run is in `data/joint/`, each covered entry has the tag "waiting for the first cover run". The next build removes the tag when that file lands.
 
-The option `--response <dir>/response.json` also writes `data/response/<run>.json`, the record of the response explorer. `bench.ts analyze` puts `response.json` beside `report.json`. Keep only the newest file, because each file has approximately 5 MB. The weekly run gives this option itself, so the explorer shows the run of the home page. A bad `response.json` gives a warning, and the site then shows the run without a new record of the explorer.
+The option `--response <dir>/response.json` also writes `data/response/<run>.json`, the record of the response explorer. `bench.ts analyze` puts `response.json` beside `report.json`. Keep only the newest file, because each file has approximately 3 MB. The weekly run gives this option itself, so the explorer shows the run of the home page. A bad or a too long `response.json` gives a warning, and the site then shows the run without a new record of the explorer. For a run whose report has no `response.json`, make the file with `packages/joint/scripts/response.ts --report on`. Then give its path to the script: `data:weekly -- --run <id> --response <file>`.
 
 A run that kept records of an earlier run (a carry, L147) gives three more options:
 
@@ -294,7 +294,7 @@ The Vite plugin `jointCatalog` makes the module `virtual:joint-catalog` at build
 |---|---|
 | The packers | `strategies`, `composites` and `shapeStrategies` of `@mark1russell7/packing`. The entries are `PACK_ENTRIES` of `@layout-contract/joint`. Each other strategy gets one entry. |
 | The routers | `listStrategies(STRATEGIES, "router")` of `@mark1russell7/highways`, the highway strategies of `HIGHWAY_ROUTERS`, then `portfolio`. They are `ROUTERS` of the joint benchmark. The list then has the open routers of `OPEN_ROUTERS`. The benchmark does not race those routers, and only the playground uses them. |
-| The options of a router | The field `schema` of each strategy, with `optionDefaults`. An option with no declaration stops the build. The strategy catalog of `highways` takes the place of this list after its release. |
+| The options of a router | The strategy catalog of `highways` (`@mark1russell7/highways/strategy-catalog.json`): the line of each router, and the range, the default and the text of each option. A keyed router with no record stops the build. The member forms of the portfolio have no record, so the router objects give their options. |
 | The options of a packer | The strategy catalog of `packing` (`@mark1russell7/packing/strategy-catalog`): the line of each strategy, and the range, the default and the text of each option. An option without a default starts on "default", so the engine keeps its own rule. `PACK_SPACE_OPTIONS` and `packSpace` give the members, the conditions, and the names of the tables of `select`, `portfolio`, `restarts` and `side-anchors`. |
 | The joint pairs | `laneEntries()` and `iterEntries()` of `@layout-contract/joint`: 18 lane pairs and 18 iteration pairs. They are the named configs of `JOINT_SPACE` after the pairs of the product. `optimizeEntries()` gives 6 optimizer pairs more ([OPTIMIZER.md](OPTIMIZER.md)). They are on the compare page only. |
 | The joint options | `laneSpace()` of `@layout-contract/joint`. |
@@ -310,7 +310,7 @@ The button **Each stage** of the playground opens a second form of a side. `src/
 - The worker makes the entry with `configEntry` or `routeConfigEntry`, the functions of the benchmark. The entry has the id `cfg-` and the config id.
 - The address holds the config in `packStages` and `routeStages`.
 
-The two forms stay side by side, because `routeSpace` of `highways` 0.20.0 has no point for 15 of the 164 routers of the page. The router `portfolio` is one of them.
+The two forms stay side by side, because `routeSpace` of `highways` 0.23.2 has no point for 11 of the 181 routers of the page. The router `stress` is one of them.
 
 The joint space is `jointSpace(pack, route)` of `@layout-contract/joint`, the function that also makes `JOINT_SPACE`. Thus the site and the benchmark have one joint space. Its named pairs are each pack entry of the site with each router of `ROUTERS`, then the joint pairs. The playground gives the current counts.
 
