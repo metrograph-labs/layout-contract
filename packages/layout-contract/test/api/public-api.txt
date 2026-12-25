@@ -441,6 +441,7 @@ documentHash: build/index.d.ts#documentHash
 dot3: build/index.d.ts#dot3
 drawingOf: build/structure.chunk.d.ts#drawingOf
 dropIndex: build/geometry.chunk.d.ts#dropIndex
+edgeGroups: build/index.d.ts#edgeGroups
 edgeKeyStep: build/index.d.ts#edgeKeyStep
 edgeStep: build/index.d.ts#edgeStep
 encodeOptionValue: build/index.d.ts#encodeOptionValue
@@ -620,6 +621,7 @@ turnRegion: build/records.chunk.d.ts#turnRegion
 turnResize: build/records.chunk.d.ts#turnResize
 turnSide: build/records.chunk.d.ts#turnSide
 unitFault: build/objective.chunk.d.ts#unitFault
+withEdgeGroups: build/index.d.ts#withEdgeGroups
 withOrbitCost: build/structure.chunk.d.ts#withOrbitCost
 withOrbits: build/structure.chunk.d.ts#withOrbits
 writeStrategyCatalog: build/index.d.ts#writeStrategyCatalog
@@ -2118,6 +2120,9 @@ export declare function documentHash(doc: object, options?: HashOptions): string
 ### build/index.d.ts#dot3
 export declare function dot3(a: Point3, b: Point3): number;
 
+### build/index.d.ts#edgeGroups
+export declare function edgeGroups(input: LayoutInput, rule: AttractRule): Map<string, string>;
+
 ### build/index.d.ts#edgeKeyStep
 export declare function edgeKeyStep(input: LayoutInput, params: EdgeKeyParams, seed?: number): LayoutInput;
 
@@ -2293,6 +2298,9 @@ export declare function transformPoint3(transform: Transform3, point: Point3): P
 
 ### build/index.d.ts#transformedBounds3
 export declare function transformedBounds3(box: Box3, transform: Transform3): Box3;
+
+### build/index.d.ts#withEdgeGroups
+export declare function withEdgeGroups(input: LayoutInput, rule: AttractRule): LayoutInput;
 
 ### build/index.d.ts#writeStrategyCatalog
 export declare function writeStrategyCatalog(source: StrategyCatalogSource, version: string): string;
