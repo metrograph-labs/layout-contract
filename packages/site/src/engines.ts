@@ -145,15 +145,15 @@ const ROUTE_RECORDS: ReadonlyMap<string, RouteRecord> = new Map(
 );
 
 /** This function gives a value of a number option. JSON has no infinite number, so the catalog writes it as a text. */
-function numberOf(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(numberOf);
+function infinityFromText(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(infinityFromText);
   return value === "Infinity" || value === "-Infinity" ? Number(value) : value;
 }
 
 /** This function gives the declaration of an option of the strategy catalog of `highways`, with each infinite number as a number. */
 function recordOption(option: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
   if (option["type"] !== "number" && option["type"] !== "integer") return option;
-  return Object.fromEntries(Object.entries(option).map(([key, value]) => [key, key === "describe" ? value : numberOf(value)]));
+  return Object.fromEntries(Object.entries(option).map(([key, value]) => [key, key === "describe" ? value : infinityFromText(value)]));
 }
 
 /** This function gives the default of an option. An option whose default is a function gets the first name of its list, because that name is the same rule. */
