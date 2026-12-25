@@ -365,7 +365,7 @@ node scripts/staleness.ts read --base base.jsonl --first first --second second -
 | `changed` | 1 | One or more cases moved. The text names them, and counts them by pack entry and by router. |
 | `no read` | 2 | A case has two hashes on one engine, has no result, or lost its record of the full run. |
 
-- A version of `rigor-bench` without `stalenessVerdict` gives `no read`, and the file `reads.json` has the hashes.
+- The file `reads.json` has the hashes of each case. The verdict needs `rigor-bench` 0.4.0 or later.
 - A change of the measure code also changes a hash. The read counts the moved cases with the same placement and the same routes.
 - The sample is a grid and not a random draw, so the read gives no rate for the other pairs.
 - A sample that matches does not prove that the cases outside the sample match.

@@ -243,8 +243,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0
       '@mark1russell7/rigor-bench':
-        specifier: ^0.3.2
-        version: 0.3.38(esbuild@0.28.2)
+        specifier: ^0.5.1
+        version: 0.5.1(esbuild@0.28.2)
       '@mark1russell7/rigor-generators':
         specifier: ^0.2.10
         version: 0.2.12
@@ -311,8 +311,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       '@mark1russell7/rigor-bench':
-        specifier: ^0.3.2
-        version: 0.3.38(esbuild@0.28.2)
+        specifier: ^0.5.1
+        version: 0.5.1(esbuild@0.28.2)
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.12
@@ -787,8 +787,8 @@ packages:
     resolution: {integrity: sha512-xdwXp7y5ZNnBVr2aIMWVgbFCoZo9NS+G3uOEAdZczyYmHk8dVVX8If9Jd1x5sfgr08tMqLWIWOyUUUN/26JiVg==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/rigor-bench@0.3.38':
-    resolution: {integrity: sha512-7M1kI0NAVXRaWTKIykzqiqRKRpShr+BhNKKo56xOWoDO1RhgU72lfqGO/4OhHEeR/DQIFfZkzYcVu4Xr9mgcZw==}
+  '@mark1russell7/rigor-bench@0.5.1':
+    resolution: {integrity: sha512-zGSm9Th4mv/RCswtTEz4brtvaPCw/IXQuHcMSI9mCWPtZYc3YZtQMGTRXCADdUZEbPzeIhXPt9ECIlw+PmTAVw==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -880,6 +880,10 @@ packages:
 
   '@mark1russell7/text@0.0.40':
     resolution: {integrity: sha512-YwqEX0rKmUx0FZxwn3iXZ1N9VLdpnnix8VTYAaRowHGalpP39bYttUARkUDxWepuI3tN6kmUa2IUwLfz5lXO2g==}
+    engines: {node: '>=22.12'}
+
+  '@mark1russell7/text@0.0.46':
+    resolution: {integrity: sha512-meBFhrB23kNpmwZ8Dbg+UG2wTdobeOIRxfQZ4cn4Jki33DIhYithx3qEWkyQyWtTorNcUUVBghcqhsyOQ/Cirw==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/text@0.0.49':
@@ -2431,11 +2435,12 @@ snapshots:
     dependencies:
       '@mark1russell7/integer': 0.1.2
 
-  '@mark1russell7/rigor-bench@0.3.38(esbuild@0.28.2)':
+  '@mark1russell7/rigor-bench@0.5.1(esbuild@0.28.2)':
     dependencies:
+      '@mark1russell7/optional': 1.10.1
       '@mark1russell7/rigor-generators': 0.2.12
       '@mark1russell7/rigor-statistics': 0.2.48
-      '@mark1russell7/text': 0.0.40
+      '@mark1russell7/text': 0.0.46
     optionalDependencies:
       esbuild: 0.28.2
 
@@ -2491,6 +2496,8 @@ snapshots:
       '@clack/prompts': 1.9.0
 
   '@mark1russell7/text@0.0.40': {}
+
+  '@mark1russell7/text@0.0.46': {}
 
   '@mark1russell7/text@0.0.49': {}
 
