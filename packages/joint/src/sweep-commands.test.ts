@@ -85,7 +85,13 @@ describe("the commands of the sweep script", () => {
     trim(join("engines", "night"));
     start("sweep.ts", ["run", "--plan", out, "--shard", "0", "--out", join(dir, "engines", "records1"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
     start("sweep.ts", ["race", "--night", out, "--records", join(dir, "engines", "records1"), "--out", join(dir, "engines", "night2"), ...LIMITS]);
-    expect(existsSync(join(dir, "engines", "night2", "plan.json"))).toBe(true);
+    trim(join("engines", "night2"));
+    start("sweep.ts", ["run", "--plan", join(dir, "engines", "night2"), "--shard", "0", "--out", join(dir, "engines", "records2"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
+    start("sweep.ts", ["summarize", "--night", join(dir, "engines", "night2"), "--records", join(dir, "engines", "records2"), "--data", join(dir, "no-data"), "--out", join(dir, "engines", "out"), "--run", "1"]);
+    // The floors of the page have the stages of the engines, and not the stages of the bench parts.
+    const page = readFileSync(join(dir, "engines", "out", "night.md"), "utf8");
+    expect(page).toMatch(/^\| highways\.routing \| \d+ \|/m);
+    expect(page).not.toContain("| packing.entry |");
   });
 
   it("run two nights, the first on a new epoch and the second on the tree of the first", { timeout: 300_000 }, () => {

@@ -726,7 +726,8 @@ function optionFloorText(state: State, index: IndexFile): string {
   const configs = Object.values(state.configs).filter((c) => c.status !== "baseline" && c.ran !== undefined).map((c) => c.config);
   const lengths = Object.entries(index.epochs).filter(([epoch]) => epoch !== state.epoch).map(([, facts]) => facts.nights);
   const expected = lengths.length === 0 ? undefined : median(lengths);
-  return floorLines(floorReach(optionCounts(configs, spaceOfState(state)), state.nights.length, expected), state.nights.length, expected).join("\n");
+  const space = spaceOfState(state);
+  return floorLines(floorReach(optionCounts(configs, space), state.nights.length, expected), state.nights.length, expected).join("\n");
 }
 
 /** This function gives the step from the state in the file `file` to `state`, or `undefined` with no such file. */
