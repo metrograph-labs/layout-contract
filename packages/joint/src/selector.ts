@@ -7,8 +7,9 @@ import type { JointManifest } from "./corpus.ts";
 import type { EfficacyInterval } from "./efficacy-file.ts";
 import { familyOf } from "./memory-gate.ts";
 import type { SweepState } from "./night.ts";
-import { configLabel, JOINT_SPACE } from "./space.ts";
+import { configLabel } from "./space.ts";
 import { BASELINE_ARM, baselineIds, INCUMBENT } from "./sweep.ts";
+import { spaceOfState } from "./sweep-space.ts";
 
 /** The schema of the read of the selector. */
 export const SELECTOR_SCHEMA = "pair-selector/1";
@@ -242,7 +243,9 @@ export function selectorData(state: SweepState, manifest: Pick<JointManifest, "i
  */
 export function readSelector(data: SelectorData, about: { readonly epoch: string; readonly night: string }, labelOf: (id: string) => string = (id) => id, options: SelectorOptions = {}): SelectorRead {
   const { seed = 1, folds = 5, repeats = 10 } = options;
-  const [sequential, incumbent] = [options.sequential ?? baselineIds(JOINT_SPACE)[0]!, options.incumbent ?? baselineIds(JOINT_SPACE)[BASELINE_ARM.indexOf(INCUMBENT)]!];
+  // Two reference ids make the space of the epoch needless, so a read of other data does not need the names of the baseline arm.
+  const arm = options.sequential !== undefined && options.incumbent !== undefined ? [] : baselineIds(spaceOfState(about));
+  const [sequential, incumbent] = [options.sequential ?? arm[0]!, options.incumbent ?? arm[BASELINE_ARM.indexOf(INCUMBENT)]!];
   const { rows, configs } = data;
   if (configs.length < 2) throw new RangeError(`readSelector: ${configs.length} configs have a value on each headline input. A selector needs 2 or more.`);
   const place = (id: string): number => {
@@ -308,7 +311,7 @@ export function readSelector(data: SelectorData, about: { readonly epoch: string
 
 /** This function gives the name of a config of a state. */
 export function stateLabel(state: SweepState): (id: string) => string {
-  return (id) => (state.configs[id] === undefined ? id : configLabel(state.configs[id].config));
+  return (id) => (state.configs[id] === undefined ? id : configLabel(state.configs[id].config, spaceOfState(state)));
 }
 
 /** This function gives the line of the read for the page of a night. */

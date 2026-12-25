@@ -1,9 +1,10 @@
 // The nightly sweep over the joint space (`docs/SWEEP.md`, roadmap item L35). The workflow `sweep.yml` starts each command. Do not start the runs on a local computer.
 //
-//   plan --data <dir> --out <dir> [--date YYYY-MM-DD] [--target-minutes 30] [--max-shards 20] [--max-configs 400] [--corpus <set>] [--design <rows>]
+//   plan --data <dir> --out <dir> [--date YYYY-MM-DD] [--target-minutes 30] [--max-shards 20] [--max-configs 400] [--corpus <set>] [--space bench|engines] [--design <rows>]
 //        [--budget-minutes <wall minutes of the round> --lanes 3 --overhead-minutes 6] [--scale <real minutes of a planned minute>] [--budget-facts <file>]
 //        reads the state of the epoch from the data branch in <dir>, plans round 1, and writes <out>/state.json, <out>/plan.json and <out>/matrix.json
 //        with --one-run-over <ms>, plan and race write the plan of the slow stages: a pack or a route over the limit has one timed run, and the sentinels keep two
+//        with --space engines, the night searches the space of the engines (`engineJointSpace`) in an epoch of its own. The name of the epoch gives the space to each later command
 //        with --design, round 1 runs a Saltelli design of <rows> rows (`planDesign`, L52) instead of a new sample
 //   run --plan <dir> --shard <i> --out <dir> [--deadline-minutes <m>] [--hard-deadline-minutes <m>]
 //        runs the units of shard <i> of <dir>/plan.json, and writes <out>/records-<round>-<i>.jsonl and <out>/shard-<round>-<i>.json
@@ -37,6 +38,7 @@ import {
   NO_GATE_TODAY,
   baselineIds,
   checkStateSpace,
+  checkSweepSpace,
   budgetLine,
   costClaimScore,
   costHistory,
@@ -64,6 +66,7 @@ import {
   casesOfUnits,
   oneRunPlan,
   readOneRunPlan,
+  readSweepSpace,
   jobCost,
   atlasPath,
   atlasTheory,
@@ -106,6 +109,7 @@ import {
   SET_V2,
   SETS,
   SHARD_CASE,
+  spaceOfState,
   statusCounts,
   shardWallMinutes,
   stoppedShard,
@@ -234,7 +238,7 @@ const [command, ...rest] = process.argv.slice(2);
 /** The options of the commands of this script. A name outside the table, a name with no value and a number that is not a number stop the script. */
 const OPTIONS: Record<string, CliOption> = {
   ...Object.fromEntries(
-    ["budget-facts", "budget-minutes", "child", "corpus", "data", "date", "deadline-minutes", "design", "fail-on-no-read", "hard-deadline-minutes", "lanes", "max-configs", "max-shards", "night", "one-run-over", "out", "overhead-minutes", "plan", "records", "run", "run-jobs", "runs", "scale", "target-minutes"].map((name) => [name, {}]),
+    ["budget-facts", "budget-minutes", "child", "corpus", "data", "date", "deadline-minutes", "design", "fail-on-no-read", "hard-deadline-minutes", "lanes", "max-configs", "max-shards", "night", "one-run-over", "out", "overhead-minutes", "plan", "records", "run", "run-jobs", "runs", "scale", "space", "target-minutes"].map((name) => [name, {}]),
   ),
   shard: { type: "integer", min: 0 },
 };
@@ -441,7 +445,9 @@ if (command === "plan") {
   const set = args["corpus"] ?? SET_V2;
   const date = planDate(args["date"], today());
   const { sweep } = corpusOf(set);
-  const epoch = epochName(set);
+  const spaceName = readSweepSpace(args["space"]);
+  checkSweepSpace(spaceName);
+  const epoch = epochName(set, spaceName);
   const file = join(args["data"] ?? "data", "epochs", epoch, "state.json");
   const state: State = existsSync(file) ? readState(file) : emptyState(epoch, set, sweep, undefined, date);
   // The epoch key has the version of the space, not the space. A space that changed under one version stops the plan here (L133).
@@ -686,7 +692,7 @@ if (command === "plan") {
   const firstRound = join(dir, "no-reference.jsonl");
   const allKept = [...(existsSync(firstRound) ? [readFileSync(firstRound, "utf8")] : []), ...kept].join("");
   if (allKept !== "") appendFileSync(join(epochDir, "no-reference.jsonl"), allKept);
-  writeJson(join(epochDir, "summary.json"), { schema: "sweep-summary/1", epoch: state.epoch, ids: baselineIds(), ...summaryTable(summary) }, 0);
+  writeJson(join(epochDir, "summary.json"), { schema: "sweep-summary/1", epoch: state.epoch, ids: baselineIds(spaceOfState(state)), ...summaryTable(summary) }, 0);
   // The efficacy maps of the epoch (`docs/SWEEP.md`, "Efficacy maps"). With no map, the file of an earlier night stays, and the page of the night has the reason.
   const efficacy = nightEfficacy({ state, summary, manifest, stability: readJson(join(import.meta.dirname, "..", "data", "stability.json")) as StabilityRead });
   if (efficacy.map !== undefined) writeJson(join(epochDir, "efficacy.json"), efficacy.map, 0);
@@ -720,7 +726,7 @@ function optionFloorText(state: State, index: IndexFile): string {
   const configs = Object.values(state.configs).filter((c) => c.status !== "baseline" && c.ran !== undefined).map((c) => c.config);
   const lengths = Object.entries(index.epochs).filter(([epoch]) => epoch !== state.epoch).map(([, facts]) => facts.nights);
   const expected = lengths.length === 0 ? undefined : median(lengths);
-  return floorLines(floorReach(optionCounts(configs), state.nights.length, expected), state.nights.length, expected).join("\n");
+  return floorLines(floorReach(optionCounts(configs, spaceOfState(state)), state.nights.length, expected), state.nights.length, expected).join("\n");
 }
 
 /** This function gives the step from the state in the file `file` to `state`, or `undefined` with no such file. */
@@ -744,7 +750,7 @@ function costIndexFacts(night: Night, facts: ReturnType<typeof nightFacts>) {
 /** This function gives the facts of a night that the prediction of `docs/SWEEP.md` scores. */
 function nightFacts(state: State, night: Night) {
   const misses: Record<string, { misses: number; of: number }> = {};
-  const ids = baselineIds();
+  const ids = baselineIds(spaceOfState(state));
   BASELINE_ARM.forEach((name, k) => {
     const rows = state.summary.filter((r) => r.config === ids[k] && r.cell === "headline");
     misses[name] = { misses: rows.reduce((s, r) => s + r.misses, 0), of: rows.reduce((s, r) => s + r.n, 0) };
@@ -817,6 +823,6 @@ function nightMarkdown(state: State, night: Night, counts: Record<ConfigStatus, 
   const num = (x: number | undefined): string => (x === undefined ? "" : x.toFixed(4));
   const signs = (s: { readonly wins: number; readonly losses: number; readonly ties: number } | undefined): string => (s === undefined ? "" : `${s.wins} / ${s.losses} / ${s.ties}`);
   lines.push("", "| Alive config | Label | Mean of the family means | Mean of the inputs | Families +/-/0 | Sign test p |", "|---|---|---|---|---|---|");
-  for (const [id, c] of best) lines.push(`| \`${id}\` \`${configLabel(c.config)}\` | ${labelLine(c, night.race?.held?.find((h) => h.config === id)?.missing ?? 0, night.race?.held?.find((h) => h.config === id)?.noRead === true)} | ${(c.mean ?? 0).toFixed(4)} | ${num(c.pooled)} | ${signs(c.signs)} | ${num(c.signs?.p)} |`);
+  for (const [id, c] of best) lines.push(`| \`${id}\` \`${configLabel(c.config, spaceOfState(state))}\` | ${labelLine(c, night.race?.held?.find((h) => h.config === id)?.missing ?? 0, night.race?.held?.find((h) => h.config === id)?.noRead === true)} | ${(c.mean ?? 0).toFixed(4)} | ${num(c.pooled)} | ${signs(c.signs)} | ${num(c.signs?.p)} |`);
   return lines.join("\n") + "\n";
 }

@@ -157,6 +157,7 @@ export interface SaltelliDesign {
  */
 export function saltelliDesign(space: StrategySpace, n: number, seed: number, date: string): { readonly design: SaltelliDesign; readonly configs: Readonly<Record<string, StrategyConfig>> } {
   if (!(Number.isInteger(n) && n >= 2)) throw new RangeError(`saltelliDesign: n is an integer of 2 or more, not ${n}.`);
+  if ((space.constraints?.length ?? 0) > 0) throw new RangeError("saltelliDesign: a design puts each stage of one config into another config, so it needs a space with no constraints.");
   const sample = [...enumerateSpace(space, { mode: "sample", n: 2 * n, seed })].map((c) => canonicalConfig(space, c));
   if (sample.length < 2 * n) throw new RangeError(`saltelliDesign: the space gives ${sample.length} configs, not ${2 * n}.`);
   const stages = space.stages.map((s) => s.name);

@@ -152,10 +152,15 @@ export interface SampleConfigsOptions {
   readonly counts?: ReadonlyMap<string, number>;
   /** The factor of the pool: the Latin hypercube draws `oversample * n` configs. The default is 8. */
   readonly oversample?: number;
-  /** The option draw of the pool, as `draw` of the sample options of `enumerateSpace`. The default is `reject`. A space with many constraints, for example `routeSpace`, needs `walk`. */
+  /** The option draw of the pool, as `draw` of the sample options of `enumerateSpace`. The default is `drawOf(space)`. */
   readonly draw?: "reject" | "walk";
   /** The stratum of the sample (L122). With no stratum, each pick goes by the coverage need. */
   readonly stratum?: SampleStratum;
+}
+
+/** This function gives the option draw of a space: `walk` for a space with constraints, else `reject`. The draw `reject` refuses a space whose constraints remove most of the points. */
+export function drawOf(space: StrategySpace): "reject" | "walk" {
+  return (space.constraints?.length ?? 0) > 0 ? "walk" : "reject";
 }
 
 /** The stratum of a sample: a share of the picks goes to the options under the floor of their stage. */
@@ -186,9 +191,10 @@ export function sampleConfigs(options: SampleConfigsOptions, space: StrategySpac
   if (stratum !== undefined && !(stratum.share >= 0 && stratum.share <= 1)) throw new RangeError(`The share of the stratum is from 0 to 1, not ${stratum.share}.`);
   if (stratum?.picks !== undefined && !(Number.isInteger(stratum.picks) && stratum.picks >= 0 && stratum.picks <= n)) throw new RangeError(`The picks of the stratum are an integer from 0 to ${n}, not ${stratum.picks}.`);
   if (n === 0) return [];
+  const draw = options.draw ?? drawOf(space);
   const pool: { id: string; config: StrategyConfig; strata: string[] }[] = [];
   const seen = new Set(known);
-  for (const config of enumerateSpace(space, { mode: "sample", n: n * (options.oversample ?? 8), seed, ...(options.draw === undefined ? {} : { draw: options.draw }) })) {
+  for (const config of enumerateSpace(space, { mode: "sample", n: n * (options.oversample ?? 8), seed, draw })) {
     const id = configId(space, config);
     if (seen.has(id)) continue;
     seen.add(id);
@@ -212,7 +218,7 @@ export function sampleConfigs(options: SampleConfigsOptions, space: StrategySpac
         n: size,
         seed: deriveSeed(seed, `stratum/${key}/${round}`),
         fixed: { [target.stage]: target.option },
-        ...(options.draw === undefined ? {} : { draw: options.draw }),
+        draw,
       });
       for (const config of sample) {
         const id = configId(space, config);

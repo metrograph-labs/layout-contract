@@ -16,6 +16,7 @@ import type { EpochStep } from "./epoch-step.ts";
 import { NO_GATE_TODAY } from "./memory-gate.ts";
 import { PACK_ENTRIES, ROUTERS, runInput } from "./runner.ts";
 import { PRIOR_PAIRS_FILE, shardEndFile } from "./shard-run.ts";
+import { armWithNoPoint, spaceNameOf, sweepSpace } from "./sweep-space.ts";
 
 const root = join(import.meta.dirname, "..");
 const dir = mkdtempSync(join(tmpdir(), "sweep-commands-"));
@@ -68,6 +69,25 @@ function night(date: string, data: string, branch: string, extra: readonly strin
 }
 
 describe("the commands of the sweep script", () => {
+  it("plans a night on the space of the engines in an epoch of its own, or states the config that the space does not have", { timeout: 300_000 }, () => {
+    const out = join(dir, "engines", "night");
+    const plan = (...space: string[]): string => start("sweep.ts", ["plan", "--data", join(dir, "no-data"), "--out", out, "--date", "2026-01-01", ...LIMITS, ...space]);
+    expect(() => plan("--space", "engine")).toThrow(/The space of a sweep is one of bench, engines, not "engine"/);
+    if (armWithNoPoint(sweepSpace("engines")).length > 0) {
+      expect(() => plan("--space", "engines")).toThrow(/The space "engines" has no config for .*so it cannot run a night/);
+      expect(existsSync(out)).toBe(false);
+      return;
+    }
+    plan("--space", "engines");
+    const state = JSON.parse(readFileSync(join(out, "state.json"), "utf8")) as { epoch: string };
+    expect(spaceNameOf(state)).toBe("engines");
+    // The jobs of the night get no option of the space: the plan and the name of the epoch are enough.
+    trim(join("engines", "night"));
+    start("sweep.ts", ["run", "--plan", out, "--shard", "0", "--out", join(dir, "engines", "records1"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
+    start("sweep.ts", ["race", "--night", out, "--records", join(dir, "engines", "records1"), "--out", join(dir, "engines", "night2"), ...LIMITS]);
+    expect(existsSync(join(dir, "engines", "night2", "plan.json"))).toBe(true);
+  });
+
   it("run two nights, the first on a new epoch and the second on the tree of the first", { timeout: 300_000 }, () => {
     const first = night("2026-01-01", join(dir, "no-data"), join(dir, "no-branch"));
     expect(first).toBe("2026-01-01");

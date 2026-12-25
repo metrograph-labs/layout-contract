@@ -13,6 +13,7 @@ import type { SweepState } from "./night.ts";
 import { packInputOf } from "./runner.ts";
 import { firstOrder } from "./sensitivity.ts";
 import { configLabel } from "./space.ts";
+import { spaceOfState } from "./sweep-space.ts";
 import { KIND_FACTOR, manifestFeatures } from "./surrogate.ts";
 import { SWEEP_SCORE, SWEEP_TIE } from "./sweep.ts";
 
@@ -293,7 +294,7 @@ export function jointAtlas(source: AtlasSource, options: AtlasOptions = {}): Joi
     specs: specs.length,
     configs: ids.length,
     rule: ATLAS_RULE,
-    labels: Object.fromEntries([...used].sort().flatMap((id) => (state.configs[id] === undefined ? [] : [[id, configLabel(state.configs[id].config)]]))),
+    labels: Object.fromEntries([...used].sort().flatMap((id) => (state.configs[id] === undefined ? [] : [[id, configLabel(state.configs[id].config, spaceOfState(state))]]))),
     strategies,
     steps: stepsOf(contest, configs, samplesOf(all, "steps")),
     sensitivity,

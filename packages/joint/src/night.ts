@@ -7,6 +7,7 @@ import type { CensoredUnit } from "./shard-stop.ts";
 import { addSameTwice, sameTwice, sentinelRows, type SameTwice, type SentinelRow } from "./same-twice.ts";
 import { saltelliDesign, type SaltelliDesign } from "./sensitivity.ts";
 import { configRun, JOINT_SPACE, spaceFingerprint, type ConfigRun } from "./space.ts";
+import { spaceNameOf, spaceOfState } from "./sweep-space.ts";
 import {
   addToSummary,
   BASELINE_ARM,
@@ -254,12 +255,13 @@ export interface SweepState {
   designs?: SaltelliDesign[];
 }
 
-/** This function gives a new state with the configs of the baseline arm. */
-export function emptyState(epoch: string, corpus: string, inputs: readonly SweepInput[], space: StrategySpace = JOINT_SPACE, date = "1970-01-01"): SweepState {
+/** This function gives a new state with the configs of the baseline arm. The default space is the space of the epoch (`spaceOfState`). A space with no config for a name of the arm gives a `RangeError`. */
+export function emptyState(epoch: string, corpus: string, inputs: readonly SweepInput[], space: StrategySpace = spaceOfState({ epoch }), date = "1970-01-01"): SweepState {
   const configs: Record<string, ConfigEntry> = {};
   const values: Record<string, (number | null)[]> = {};
   for (const name of BASELINE_ARM) {
-    const config = space.named![name]!;
+    const config = space.named?.[name];
+    if (config === undefined) throw new RangeError(`The space ${space.version} has no config "${name}" of the baseline arm, so the epoch ${epoch} cannot start.`);
     const id = configId(space, config);
     configs[id] = { config, status: "baseline", first: date };
     values[id] = inputs.map(() => null);
@@ -270,13 +272,13 @@ export function emptyState(epoch: string, corpus: string, inputs: readonly Sweep
 
 /**
  * This function examines the space of a state before a plan (L133). A state from before the field gets the fingerprint of the space.
- * A state with another fingerprint causes an error: the space changed, but the epoch key did not. Then the space takes a new `BENCH_SPACE_VERSION`.
+ * A state with another fingerprint causes an error: the space changed, but the epoch key did not. Then the space takes a new `BENCH_SPACE_VERSION`, or a new `ENGINE_SPACE_VERSION` for the space of the engines.
  */
-export function checkStateSpace(state: SweepState, space: StrategySpace = JOINT_SPACE): void {
+export function checkStateSpace(state: SweepState, space: StrategySpace = spaceOfState(state)): void {
   const now = spaceFingerprint(space);
   if (state.spaceFingerprint === undefined) state.spaceFingerprint = now;
   else if (state.spaceFingerprint !== now)
-    throw new Error(`The epoch ${state.epoch} has the space ${state.spaceFingerprint}, but the space of this run is ${now}. A change of the space takes a new BENCH_SPACE_VERSION, so that a new epoch starts.`);
+    throw new Error(`The epoch ${state.epoch} has the space ${state.spaceFingerprint}, but the space of this run is ${now}. A change of the space takes a new ${spaceNameOf(state) === "engines" ? "ENGINE_SPACE_VERSION" : "BENCH_SPACE_VERSION"}, so that a new epoch starts.`);
 }
 
 /** The options of a plan of a round. */
@@ -289,6 +291,7 @@ export interface PlanOptions {
   readonly maxConfigs: number;
   /** The largest planned cost of a unit, in milliseconds. The default is a quarter of `target`. */
   readonly maxUnit?: number;
+  /** The space of the configs. The default is the space of the epoch of the state (`spaceOfState`). A plan with no state has `JOINT_SPACE`. */
   readonly space?: StrategySpace;
 }
 
@@ -577,7 +580,7 @@ function finish(
   inputs: readonly SweepInput[],
   options: PlanOptions,
 ): NightPlan {
-  const space = options.space ?? JOINT_SPACE;
+  const space = options.space ?? spaceOfState(state);
   for (const config of fresh) {
     const id = configId(space, config);
     state.configs[id] = { config, status: "screened", first: options.date };
@@ -585,7 +588,7 @@ function finish(
   }
   const ids = [...new Set(jobs.map((j) => j.config))];
   const configs = Object.fromEntries(ids.map((id) => [id, state.configs[id]?.config ?? state.carry!.open!.configs[id]!]));
-  return planJobs(round, jobs, configs, fresh.length, inputs, options);
+  return planJobs(round, jobs, configs, fresh.length, inputs, { ...options, space });
 }
 
 /** This function gives the plan of a list of jobs: the units, the shards and the facts of the round. The promotion test uses it with no state. */
@@ -687,7 +690,7 @@ function takeOldest(
 
 /** This function gives the new configs of a round for a budget, in the order of their coverage need. */
 function freshFor(state: SweepState, seed: number, screen: readonly SweepInput[], budget: number, options: PlanOptions): StrategyConfig[] {
-  const space = options.space ?? JOINT_SPACE;
+  const space = options.space ?? spaceOfState(state);
   // The configs of an open carry are known: when the carry passes, their values go on.
   const all = { ...state.carry?.open?.configs, ...Object.fromEntries(Object.entries(state.configs).map(([id, c]) => [id, c.config])) };
   const known = new Set(Object.keys(all));
@@ -709,7 +712,7 @@ function freshFor(state: SweepState, seed: number, screen: readonly SweepInput[]
  * The first screened config that does not fit runs in part (`takeOldest`), and the rest wait for the next night.
  */
 export function planRound1(state: SweepState, inputs: readonly SweepInput[], options: PlanOptions): NightPlan {
-  const space = options.space ?? JOINT_SPACE;
+  const space = options.space ?? spaceOfState(state);
   const at = indexOf(state);
   const screen = screenInputs(inputs);
   const jobs: SweepJob[] = [];
@@ -753,7 +756,7 @@ export function planRound1(state: SweepState, inputs: readonly SweepInput[], opt
  * The race and round 2 of the night do not change.
  */
 export function planDesign(state: SweepState, inputs: readonly SweepInput[], options: PlanOptions & { readonly n: number }): NightPlan {
-  const space = options.space ?? JOINT_SPACE;
+  const space = options.space ?? spaceOfState(state);
   const at = indexOf(state);
   const screen = screenInputs(inputs);
   const { design, configs } = saltelliDesign(space, options.n, nightSeed(options.date), options.date);
@@ -788,15 +791,15 @@ export function planDesign(state: SweepState, inputs: readonly SweepInput[], opt
  * - A config gets a value on an input only once. A later record of the same input checks the drift of the baseline arm.
  * - Each new value goes into the summary, with the scores of the baseline arm on the input for the paired counts.
  * - The night adds the counts of the check "same twice" of all the records (`sameTwice`).
+ * The names of the baseline arm come from `space`, by default the space of the epoch of the state.
  */
-export function applyRecords(state: SweepState, records: readonly LayoutRecord[], inputs: readonly SweepInput[], date: string): number {
+export function applyRecords(state: SweepState, records: readonly LayoutRecord[], inputs: readonly SweepInput[], date: string, space: StrategySpace = spaceOfState(state)): number {
   const at = indexOf(state);
   const byId = new Map(inputs.map((i) => [i.id, i]));
   const base = Object.entries(state.configs)
     .filter(([, c]) => c.status === "baseline")
     .map(([id]) => id);
   const names = new Map(Object.entries(state.configs).map(([id]) => [id, id]));
-  const space = JOINT_SPACE;
   for (const name of BASELINE_ARM) names.set(configId(space, space.named![name]!), name);
   const byInput = new Map<string, LayoutRecord[]>();
   for (const r of records) byInput.set(r.input, [...(byInput.get(r.input) ?? []), r]);
@@ -881,7 +884,7 @@ export interface RaceNightOptions {
  * A dropped or halved config keeps its rows of the summary, and loses its values.
  */
 export function raceNight(state: SweepState, inputs: readonly SweepInput[], options: RaceNightOptions): RaceOutcome[] {
-  const space = options.space ?? JOINT_SPACE;
+  const space = options.space ?? spaceOfState(state);
   const incumbent = configId(space, space.named![INCUMBENT]!);
   const at = indexOf(state);
   const screen = screenInputs(inputs);
@@ -957,7 +960,7 @@ export function raceNight(state: SweepState, inputs: readonly SweepInput[], opti
  * - a second sample of new configs on the screen, from the least covered strata, with the rest of the budget.
  */
 export function planRound2(state: SweepState, inputs: readonly SweepInput[], options: PlanOptions): NightPlan {
-  const space = options.space ?? JOINT_SPACE;
+  const space = options.space ?? spaceOfState(state);
   const at = indexOf(state);
   const screen = screenInputs(inputs);
   const byId = new Map(inputs.map((i) => [i.id, i]));

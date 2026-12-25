@@ -215,6 +215,20 @@ export const BENCH_ADAPTER: JointAdapter = Object.freeze({
   router: (config: StrategyConfig): string => optionOf(config, `${ROUTE_ENGINE}.${ROUTE_STAGE}`),
 });
 
+/** The adapter of each space that is not a space of the bench parts. */
+const ADAPTERS = new WeakMap<StrategySpace, JointAdapter>();
+
+/** This function gives a space its adapter, so that each reader of the space uses it (`adapterOf`). It gives the same space back. */
+export function withAdapter(space: StrategySpace, adapter: JointAdapter): StrategySpace {
+  ADAPTERS.set(space, adapter);
+  return space;
+}
+
+/** This function gives the adapter of a space. A space with no adapter of its own has the bench parts, so it gets `BENCH_ADAPTER`. */
+export function adapterOf(space: StrategySpace): JointAdapter {
+  return ADAPTERS.get(space) ?? BENCH_ADAPTER;
+}
+
 /** This function gives the name of a lane variant: `lanes-<mode>`, with the count of the passes after the mode when it is more than 1. */
 export function laneVariantName(mode: LaneMode, passes: number): string {
   return `${LANE_PREFIX}${mode}${passes === 1 ? "" : passes}`;
@@ -227,8 +241,8 @@ function numberOf(choice: StageChoice, name: string): number {
   return v;
 }
 
-/** This function gives what the runner does for a joint config. The config is first made canonical, so each param has a value. */
-export function configRun(config: StrategyConfig, space: StrategySpace = JOINT_SPACE, adapter: JointAdapter = BENCH_ADAPTER): ConfigRun {
+/** This function gives what the runner does for a joint config. The config is first made canonical, so each param has a value. The default adapter is the adapter of the space. */
+export function configRun(config: StrategyConfig, space: StrategySpace = JOINT_SPACE, adapter: JointAdapter = adapterOf(space)): ConfigRun {
   const c = canonicalConfig(space, config);
   const pack = adapter.pack(c);
   const router = adapter.router(c);
@@ -258,7 +272,7 @@ export function configRun(config: StrategyConfig, space: StrategySpace = JOINT_S
  * This function gives a short name of a config for a report. The name has the pair, and the lane mode with its params.
  * For example `maxrects-cp+corners sides p1 c5 s4 k8`: 1 pass, the clearance 5, the space 4 and the cap 8.
  */
-export function configLabel(config: StrategyConfig, space: StrategySpace = JOINT_SPACE, adapter: JointAdapter = BENCH_ADAPTER): string {
+export function configLabel(config: StrategyConfig, space: StrategySpace = JOINT_SPACE, adapter: JointAdapter = adapterOf(space)): string {
   const run = configRun(config, space, adapter);
   const pair = pairId(run.pack, run.router);
   if (run.iter !== undefined) return `${pair} iter r${run.rounds}`;
