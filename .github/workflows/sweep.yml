@@ -1,4 +1,4 @@
-# The nightly sweep over the joint strategy space (docs/SWEEP.md, roadmap item L35). It uses the bench code of packages/joint through scripts/sweep.mjs.
+# The nightly sweep over the joint strategy space (docs/SWEEP.md, roadmap item L35). It uses the bench code of packages/joint through scripts/sweep.ts.
 # The job plan reads the state of the sweep from the branch sweep-data, and plans round 1: the baseline arm on each input, and a sample of new configs on the screen.
 # The date of the night seeds the sample. The cost model (data/cost-margins.json) gives the shards a planned cost near the target.
 # Each shard of round 1 keeps its raw records as the artifact sweep-records-1-<shard>.
@@ -8,9 +8,12 @@
 # It also fits the coverage surrogate, and appends its record to the trend of the epoch (L52).
 # The job publish pushes that tree to the branch sweep-data. Only this job can write, and it never writes to main.
 # A manual run with dry-run does not publish. A run from another branch than main does not publish.
+# A manual run with the input space does not publish, so a trial of another space adds no epoch to the branch (L34).
 # A second run of a date that the state has already skips the night.
 # Only the times of these jobs count. The sweep does not run on a local computer.
 name: Sweep
+# A night with a space has its own title, so the queue of the first runs finds it (packages/site/src/first-runs.ts).
+run-name: ${{ inputs.space && format('Sweep, space {0}', inputs.space) || 'Sweep' }}
 
 on:
   schedule:
@@ -36,6 +39,10 @@ on:
         default: "400"
       design:
         description: "The count of the rows of a Saltelli design for round 1 (L52), or empty for a normal night. Round 1 then runs the design instead of a new sample."
+        type: string
+        default: ""
+      space:
+        description: "The space of the night: bench or engines (docs/SWEEP.md). Empty is the space of the scheduled nights. A run with a name here does not push."
         type: string
         default: ""
       budget-minutes:
@@ -91,7 +98,9 @@ jobs:
       - name: Read the branch sweep-data
         run: |
           mkdir -p "$RUNNER_TEMP/data"
-          if git fetch --depth 1 origin sweep-data; then git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data"; else echo "The branch sweep-data does not exist yet. The night starts a new state."; fi
+          # The code 2 of ls-remote tells that the branch does not exist. Each other failure stops the job, because a failed read is not a new branch.
+          code=0; git ls-remote --exit-code origin refs/heads/sweep-data > /dev/null || code=$?
+          case "$code" in 0) git fetch --depth 1 origin sweep-data; git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data";; 2) echo "The branch sweep-data does not exist yet. The night starts a new state.";; *) echo "::error::The read of the branch sweep-data failed with the code $code. Rerun this job."; exit 1;; esac
       # The budget of a night (L81). The window of a scheduled night ends at 14:00 UTC. The gate after the sweep takes its expected minutes from the window, but only when main changed since the last nightly gate.
       # The expected minutes of the gate come from the jobs of the last 3 nightly gates (`gateEstimate`), not from their wall time. Wall time mixes in the wait of a run in its concurrency group and the old count of lanes. With no budget, the plan has only the limits of the inputs.
       # A failed read does not stop the night. Each read has 4 tries with a backoff. After that the plan stops reading and states it. The fallback is 360 minutes, the safe side.
@@ -119,7 +128,7 @@ jobs:
           done
           if [ -n "$failed" ]; then echo "::warning::The read of $failed failed after 4 tries. The budget uses only the runs that it read." | tee -a "$GITHUB_STEP_SUMMARY"; fi
           # A fault in the estimate does not stop the night. It takes the fallback, and the summary states it.
-          estimate="$(cd packages/joint && node scripts/sweep.mjs gate-estimate --runs "$gates")" || { echo "::warning::The estimate of the gate failed. The budget uses 360 minutes." | tee -a "$GITHUB_STEP_SUMMARY"; estimate="360 the fallback"; }
+          estimate="$(cd packages/joint && node scripts/sweep.ts gate-estimate --runs "$gates")" || { echo "::warning::The estimate of the gate failed. The budget uses 360 minutes." | tee -a "$GITHUB_STEP_SUMMARY"; estimate="360 the fallback"; }
           gate="${estimate%% *}"
           echo "The gate estimate is $gate minutes: ${estimate#* }." | tee -a "$GITHUB_STEP_SUMMARY"
           case "$estimate" in *fallback*) fallback=true;; *) fallback=false;; esac
@@ -136,6 +145,7 @@ jobs:
         env:
           DATE: ${{ inputs.date }}
           DESIGN: ${{ inputs.design }}
+          SPACE: ${{ inputs.space }}
           END: ${{ steps.budget.outputs.end }}
           GATE: ${{ steps.budget.outputs.gate }}
         run: |
@@ -146,7 +156,7 @@ jobs:
           # Round 1 gets half of the budget, and round 2 gets what is left at the race.
           budget=""
           if [ -n "$END" ]; then budget=$(( ((END - $(date -u +%s)) / 60 - GATE) / 2 )); if [ "$budget" -lt 30 ]; then budget=30; fi; fi
-          node scripts/sweep.mjs plan --data "$RUNNER_TEMP/data" --out night --date "$date" --max-shards "$MAX_SHARDS" --target-minutes "$TARGET_MINUTES" --max-configs "$MAX_CONFIGS" ${DESIGN:+--design "$DESIGN"} ${budget:+--budget-minutes "$budget" --lanes 3} --budget-facts "$RUNNER_TEMP/budget-facts.json"
+          node scripts/sweep.ts plan --data "$RUNNER_TEMP/data" --out night --date "$date" --max-shards "$MAX_SHARDS" --target-minutes "$TARGET_MINUTES" --max-configs "$MAX_CONFIGS" --one-run-over 60000 ${DESIGN:+--design "$DESIGN"} ${SPACE:+--space "$SPACE"} ${budget:+--budget-minutes "$budget" --lanes 3} --budget-facts "$RUNNER_TEMP/budget-facts.json"
           echo "date=$date" >> "$GITHUB_OUTPUT"
           echo "shards=$(cat night/matrix.json | tr -d ' \n')" >> "$GITHUB_OUTPUT"
           if [ -f night/skip.txt ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
@@ -192,7 +202,7 @@ jobs:
         # The step timeout is only a net, 15 minutes under the timeout of the job. The upload below then has the records.
         # On 2026-11-01 and 2026-11-03, 3 shards ran past the timeout of the job. A cancelled job leaves no artifact, so 1,057 pairs were lost. A death of the runner still loses a shard.
         timeout-minutes: 105
-        run: node scripts/sweep.mjs run --plan night --shard "$SHARD" --out records --deadline-minutes 90 --hard-deadline-minutes 100
+        run: node scripts/sweep.ts run --plan night --shard "$SHARD" --out records --deadline-minutes 90 --hard-deadline-minutes 100
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -234,7 +244,7 @@ jobs:
         run: |
           budget=""
           if [ -n "$END" ]; then budget=$(( (END - $(date -u +%s)) / 60 - GATE )); if [ "$budget" -lt 30 ]; then budget=30; fi; fi
-          node scripts/sweep.mjs race --night night --records records --out night2 --max-shards "$MAX_SHARDS" --target-minutes "$TARGET_MINUTES" --max-configs "$MAX_CONFIGS" ${budget:+--budget-minutes "$budget" --lanes 3}
+          node scripts/sweep.ts race --night night --records records --out night2 --max-shards "$MAX_SHARDS" --target-minutes "$TARGET_MINUTES" --max-configs "$MAX_CONFIGS" --one-run-over 60000 ${budget:+--budget-minutes "$budget" --lanes 3}
           echo "shards=$(cat night2/matrix.json | tr -d ' \n')" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -275,7 +285,7 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=6144
         # The same deadlines and step timeout as round 1.
         timeout-minutes: 105
-        run: node scripts/sweep.mjs run --plan night2 --shard "$SHARD" --out records --deadline-minutes 90 --hard-deadline-minutes 100
+        run: node scripts/sweep.ts run --plan night2 --shard "$SHARD" --out records --deadline-minutes 90 --hard-deadline-minutes 100
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -313,7 +323,9 @@ jobs:
       - name: Read the branch sweep-data
         run: |
           mkdir -p "$RUNNER_TEMP/data"
-          if git fetch --depth 1 origin sweep-data; then git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data"; fi
+          # The code 2 of ls-remote tells that the branch does not exist. Each other failure stops the job, because a failed read is not a new branch.
+          code=0; git ls-remote --exit-code origin refs/heads/sweep-data > /dev/null || code=$?
+          case "$code" in 0) git fetch --depth 1 origin sweep-data; git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data";; 2) ;; *) echo "::error::The read of the branch sweep-data failed with the code $code. Rerun this job."; exit 1;; esac
       # A failed read does not stop the night. The wall of the night then reads "not read".
       - name: Read the jobs of this run
         env:
@@ -327,7 +339,7 @@ jobs:
       - name: Summarize the night
         working-directory: packages/joint
         run: |
-          node scripts/sweep.mjs summarize --night night2 --records records --data "$RUNNER_TEMP/data" --out "$RUNNER_TEMP/out" --run "$GITHUB_RUN_ID" --run-jobs "$RUNNER_TEMP/run-jobs.json"
+          node scripts/sweep.ts summarize --night night2 --records records --data "$RUNNER_TEMP/data" --out "$RUNNER_TEMP/out" --run "$GITHUB_RUN_ID" --run-jobs "$RUNNER_TEMP/run-jobs.json"
           cat "$RUNNER_TEMP/out/night.md" >> "$GITHUB_STEP_SUMMARY"
       # The trend of the coverage surrogate (L52, docs/SWEEP.md, "The trend"). The fit of the variant blocks takes approximately 5 s and 300 MB.
       # The step appends one record to epochs/<epoch>/surrogate-trend.jsonl of the new tree, so the job publish pushes it with the night.
@@ -357,7 +369,7 @@ jobs:
   publish:
     needs: [plan, summarize]
     # !cancelled() keeps the implicit success() out: a cancelled shard must not drop the data of the night (L81).
-    if: ${{ !cancelled() && needs.summarize.result == 'success' && !inputs.dry-run && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && needs.summarize.result == 'success' && !inputs.dry-run && !inputs.space && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Only this job writes. It pushes to the branch sweep-data, never to main.
@@ -379,7 +391,9 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/branch"
           base=""
-          if git fetch --depth 1 origin sweep-data; then base="$(git rev-parse FETCH_HEAD)"; git archive "$base" | tar -x -C "$RUNNER_TEMP/branch"; fi
+          # The code 2 of ls-remote tells that the branch does not exist. Each other failure stops the job, because a failed read is not a new branch.
+          code=0; git ls-remote --exit-code origin refs/heads/sweep-data > /dev/null || code=$?
+          case "$code" in 0) git fetch --depth 1 origin sweep-data; base="$(git rev-parse FETCH_HEAD)"; git archive "$base" | tar -x -C "$RUNNER_TEMP/branch";; 2) ;; *) echo "::error::The read of the branch sweep-data failed with the code $code. Rerun this job."; exit 1;; esac
           date=$(node packages/joint/scripts/next-night.ts "$RUNNER_TEMP/out" "$RUNNER_TEMP/branch")
           echo "date=$date" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"

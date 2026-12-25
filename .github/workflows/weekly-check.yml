@@ -1,7 +1,7 @@
 # The check of the weekly joint run (docs/SITE.md, "The check of the weekly run"). The freshness gate of Pages reads only
 # data/stamps.json, so it did not see the cancel of a weekly run until the age limit passed. This check reads the runs from GitHub.
 # It fails when the run in flight or the newest scheduled run of Joint bench ends without success, when a shard of one of them
-# ended badly, or when the data of a run that ended with success is not on the site after 3 days.
+# ended badly, or when the stamps still name a run as in flight 3 days after it ended with success.
 # This workflow is not a required check of a pull request. A failure shows on main and in the runs of this workflow.
 # It runs when a run of Joint bench on main ends, on each push to main that changes the stamps, and each day.
 name: Weekly check
@@ -55,10 +55,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$DIR/jobs"
-          gh run list -R "$REPO" --workflow joint-bench.yml --branch main -L 20 --json databaseId,event,status,conclusion,createdAt,updatedAt > "$DIR/runs.json"
-          # A full run has about 80 jobs, so one page of 100 holds each job.
+          gh run list -R "$REPO" --workflow joint-bench.yml --branch main -L 20 --json databaseId,event,status,conclusion,createdAt,updatedAt,displayTitle > "$DIR/runs.json"
+          # A page has 100 jobs at most, and a run with many shards has more. So the read takes each page.
           for id in $(node scripts/weekly-check.ts ids data/stamps.json "$DIR/runs.json"); do
-            gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100&filter=latest" > "$DIR/jobs/$id.json"
+            gh api --paginate "repos/$REPO/actions/runs/$id/jobs?per_page=100&filter=latest" --jq '.jobs[]' | jq -s '{jobs: .}' > "$DIR/jobs/$id.json"
           done
       - name: Compare the runs with the stamps
         working-directory: packages/site

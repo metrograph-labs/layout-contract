@@ -1,0 +1,143 @@
+# The staleness read of a full run (docs/JOINT-BENCH.md, "The staleness read").
+# The job due compares the installed engines with the engines of the full run. When a read is due, it takes the results of the sample from the records of that run.
+# Each shard runs its cases two times, in two processes. The job read joins the results and gives the verdict.
+name: Staleness read
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Run the read also when the engines have the minor versions of the full run."
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: [pnpm-lock.yaml]
+
+concurrency:
+  # Each commit of main has its own group, so a newer push does not cancel a read that waits.
+  group: staleness-${{ github.sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  due:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      go: ${{ steps.due.outputs.due == 'true' || inputs.force == true }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@3b2e240571cda469f8606a3d9e2cec98b1da72d8 # main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: mark1russell7/template/.github/actions/pnpm-install@3b2e240571cda469f8606a3d9e2cec98b1da72d8 # main
+      - id: due
+        working-directory: packages/joint
+        run: node scripts/staleness.ts due
+      # Each artifact goes into a folder of its name.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ steps.due.outputs.due == 'true' || inputs.force == true }}
+        with:
+          pattern: joint-records-*
+          path: packages/joint/full-run
+          run-id: ${{ steps.due.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Take the results of the sample
+        if: ${{ steps.due.outputs.due == 'true' || inputs.force == true }}
+        working-directory: packages/joint
+        run: node scripts/staleness.ts base --records full-run --out base.jsonl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.due.outputs.due == 'true' || inputs.force == true }}
+        with:
+          name: staleness-base
+          path: packages/joint/base.jsonl
+          if-no-files-found: error
+
+  run:
+    needs: due
+    if: ${{ needs.due.outputs.go == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@3b2e240571cda469f8606a3d9e2cec98b1da72d8 # main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: mark1russell7/template/.github/actions/pnpm-install@3b2e240571cda469f8606a3d9e2cec98b1da72d8 # main
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: staleness-base
+          path: packages/joint
+      - name: Run the cases two times, in two processes
+        working-directory: packages/joint
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mkdir -p stale/first stale/second
+          node scripts/staleness.ts run --base base.jsonl --shards 6 --shard "$SHARD" --out "stale/first/$SHARD.jsonl"
+          node scripts/staleness.ts run --base base.jsonl --shards 6 --shard "$SHARD" --out "stale/second/$SHARD.jsonl"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: staleness-shard-${{ matrix.shard }}
+          path: packages/joint/stale/
+          if-no-files-found: error
+
+  read:
+    needs: [due, run]
+    if: ${{ !cancelled() && needs.due.outputs.go == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@3b2e240571cda469f8606a3d9e2cec98b1da72d8 # main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: mark1russell7/template/.github/actions/pnpm-install@3b2e240571cda469f8606a3d9e2cec98b1da72d8 # main
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: staleness-base
+          path: packages/joint
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: staleness-shard-*
+          path: packages/joint/stale
+          merge-multiple: true
+      - name: Give the verdict
+        working-directory: packages/joint
+        run: |
+          status=0
+          node scripts/staleness.ts read --base base.jsonl --first stale/first --second stale/second --out verdict || status=$?
+          if [ -f verdict/verdict.md ]; then cat verdict/verdict.md >> "$GITHUB_STEP_SUMMARY"; fi
+          exit "$status"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: staleness-verdict
+          path: packages/joint/verdict/
+          if-no-files-found: error

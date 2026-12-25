@@ -74,7 +74,7 @@ The parts are local copies of the bench options. Both engines publish their spac
 1. Done: `engineJointSpace()` of `engine-space.ts` gives the joint space of the two engine spaces.
 2. Done: `engineAdapter()` gives the pack entry and the router of a config of this space.
 3. Done: `sweep-space.ts` gives a sweep its space by name. `bench` is `JOINT_SPACE`, and `engines` is the space of step 1 with the adapter of step 2.
-4. Run one night on the engines in CI: `sweep.ts plan --space engines`, or the input `space` of `sweep.yml`. Such a run does not push to the branch `sweep-data`.
+4. Run one night on the engines in CI: `sweep.ts plan --space engines`, or the input `space` of `sweep.yml`. Such a run does not push to the branch `sweep-data`. The queue of the first runs starts it ([SITE.md](SITE.md)).
 5. Set `SWEEP_SPACE` to `engines`. This one value is the switch, and the next night starts a new epoch.
 
 The epoch of the switch gives no value for the gain of the space, because the space changed.

@@ -41,6 +41,7 @@ jobs:
         with:
           paths: |
             packages/layout-contract/src/text.ts
+            packages/layout-contract/src/text-bidi.ts
             packages/layout-contract/scripts/bench-text.ts
             packages/layout-contract/scripts/text-labels.ts
             .github/workflows/text-bench.yml

@@ -787,6 +787,23 @@ Each job writes `paired.jsonl` and `aa.jsonl`. Each line is one `PairedTime` rec
 6. An input does not go to a shard with an input of the same spec, while another shard has none. Thus a lost shard loses 1 seed of a spec, not 3.
 7. In a shard, the inputs run from the least cost to the most cost. Thus a timeout loses only the costly inputs at the end.
 
+### The parts of a large input
+
+One input ran on one shard before this rule. In run 50792850490, 2 shards stopped at the deadline of 330 minutes, and one of them had 131 missing pairs. Since 2026-12-24, the analysis fails on such a shard. Thus the next weekly run fails without this rule.
+
+- `planParts` divides each input over 165 planned minutes (`PART_LIMIT_MS`). This time is one half of the deadline. The other half is for the error of the plan.
+- A part holds whole pack entries of the input, because the pairs of a pack entry share the pack.
+- The parts of an input have the spec of the input. When a spec has more parts than the plan has shards, one shard holds parts of many seeds. Then rule 6 does not hold, and a lost shard loses some pairs of each of these seeds.
+- Each part has the id of its input and its number, for example `<input>#2`. The plan prints the divided inputs with their counts of parts.
+- A shard counts the pairs of the other parts as done (`shardParts`). Thus the budget, the supervisor, the end file and a resume work with no change.
+- The analysis joins the records of all shards by input and pair, so a part changes no number of the report.
+- Some runs have lane pairs, iteration pairs, skeleton pairs or optimizer pairs. These pairs read the routes of other pairs, so such a run keeps each input on one shard.
+- The option `--part-minutes <n>` gives another limit. Each command of one run needs the same value.
+
+At `packing` 0.21.1 and `highways` 0.23.2, the longest shard of the plain cover goes from 650.9 to 164.2 predicted minutes.
+
+### The cost model of the plan
+
 The file `packages/joint/data/cost-margins.json` holds the cost model. The script `scripts/fit-cost.ts` writes it from the logs of the shard jobs of a full run.
 The script only reads the logs and writes the file. `fitCostModel` and `parseLogLine` of `src/fit-cost.ts` do the fit, and `marginsOf` of `src/margin-sets.ts` gives the margins.
 
@@ -1530,7 +1547,8 @@ The plain cover has 868 pairs at `packing` 0.21.1 and `highways` 0.23.2. It had 
 - The plain cover comes first. Then each turn gives each strategy one more router, so each prefix of the list spreads over the two catalogs.
 - A larger size keeps each pair of a smaller size. Thus a weekly run with a carry keeps the earlier records and measures only the new pairs.
 - The growth adds no member form of the portfolio, because a member form is not in the registry of `highways`.
-- `notes/all-workflow-changes.workflow.patch` adds the input `cover-size`. With it, each weekly run adds 300 pairs. The largest input then gets approximately 225 predicted minutes more, below the stop of 330 minutes.
+- The input `cover-size` of `joint-bench.yml` gives the size. Each weekly run adds 300 pairs to the size of the run that it carries.
+- With 1,010 pairs, the largest input has 757 predicted minutes. The plan divides it, and the longest shard has 178 minutes ("The parts of a large input").
 - `kpi.json` gives the state: `pairs-covered` counts the pairs with a result, and `pairs-keyed` counts all of them.
 - More pairs give a better floor on some inputs. Thus the misses of two runs with different sizes do not compare.
 
@@ -1836,6 +1854,8 @@ The gate takes its inputs from the bench, so it cannot leave out a family.
 - Until 2026-12-03, the gate ran each night. A gate held up to 72 jobs in the queue of the account for a day. Since then, the end of a sweep on another day starts only the plan job, and the plan stops.
 - A Sunday with no sweep gets the gate at 05:28 UTC. This scheduled run stops when a sweep on main started on the same day.
 - A nightly gate stops at its start when the last nightly gate examined the same commit of main. You can also start the gate. The full gate costs about as many CI minutes as one full bench.
+- A trial night of the sweep on a named space starts no gate. It can overlap the scheduled sweep, and the gate follows only that sweep.
+- A skip on another day can follow a failed gate of an earlier commit. The plan then ends green with a warning that names that commit. The warning comes back until a gate passes.
 - The gate runs 3 probe jobs at the same time. The account runs at most 20 jobs at once for all repos, and a rule of 2026-10-30 gives a heavy workflow 3 of them.
 
 ### The prediction for a gate with 3 jobs at once

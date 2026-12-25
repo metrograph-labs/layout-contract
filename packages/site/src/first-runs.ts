@@ -25,6 +25,9 @@ export interface FirstRun {
 /** The count of the shards of a run of some pairs. The plan gives each shard 4 to 8 minutes. */
 const PAIR_SHARDS = "16";
 
+/** The wall minutes of the two rounds of the night on the engine spaces. A scheduled night has approximately this time. */
+const NIGHT_MINUTES = "240";
+
 /** The most tries of one first run. A run that fails each time needs a person, not a new run each day. */
 export const FIRST_TRIES = 3;
 
@@ -54,6 +57,7 @@ function skeletonPairs(): string[] {
 export const FIRST_RUNS: readonly FirstRun[] = Object.freeze([
   pairRun("optimizer", SET_V2, optimizeEntries().map((e) => pairId(e.id, e.router))),
   pairRun("skeletons", SET_V2, skeletonPairs()),
+  { id: "engine spaces", workflow: "sweep.yml", title: "Sweep, space engines", inputs: { space: "engines", "budget-minutes": NIGHT_MINUTES } },
   { id: "confirmation", workflow: "joint-bench.yml", title: CONFIRM_TITLE, inputs: { confirm: "true" } },
   { id: "promotion", workflow: "promotion.yml", title: "Promotion", inputs: {} },
   { id: "vectors", workflow: "vectors.yml", title: "Vectors", inputs: { set: "large" } },

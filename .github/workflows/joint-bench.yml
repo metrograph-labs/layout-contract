@@ -12,7 +12,7 @@
 # A manual run with the input lanes adds the lane pairs of L13 to each shard. The default plan does not change.
 # A manual run with the input iterate adds the iteration pairs of L11 to each shard. The default plan does not change.
 # A manual run with the input cover adds the pairs of each other strategy and each open router to each shard. The default plan does not change.
-# A manual run with the input pairs runs only those pairs of the cover and the baseline pair, so a new strategy needs no whole cover run.
+# A manual run with the input pairs runs only those pairs and the baseline pair, so a new strategy needs no whole cover run.
 # A shard stops at a clean point after 330 minutes, so that the job limit does not lose its records. Each shard writes each pair when the pair ends.
 # A manual run with the input pair-budget holds each stage of a pair to a time budget. A pair over it stops with a tag, so one strategy cannot take a shard.
 # A run with the input cover or pairs and no pair-budget stops in the job plan (L141). With no budget, one pair that does not end can take a shard with no record.
@@ -24,6 +24,8 @@
 # packages/site/data/stamps.json, with the cover and a pair budget of 5. The job plan reads that run and gives the options
 # resume-run, carry, cover and pair-budget to the later jobs. The age limit of the measured pages (14 days) needs this schedule.
 name: Joint bench
+# The checks of the site read the title. A run of some pairs, an analysis and a confirmation have their own titles, so none of them counts as a full run.
+run-name: ${{ inputs.records-run && format('Joint bench, analysis of the run {0}', inputs.records-run) || inputs.confirm && 'Joint bench, confirmation' || inputs.pairs && inputs.label && format('Joint bench, short run on {0}, {1}', inputs.corpus, inputs.label) || inputs.pairs && format('Joint bench, short run on {0}', inputs.corpus) || github.event.pull_request.title || inputs.label && format('Joint bench, {0}', inputs.label) || 'Joint bench' }}
 
 on:
   schedule:
@@ -42,7 +44,7 @@ on:
       corpus:
         description: "The joint corpus."
         type: choice
-        options: [joint-v2, joint-v1, joint-v3]
+        options: [joint-v2, joint-v1, joint-v3, joint-v4]
         default: joint-v2
       records-run:
         description: "The id of an earlier full run. With it, only the job reanalyze runs, on the records of that run."
@@ -60,14 +62,26 @@ on:
         description: "Add the pairs of the cover: each other strategy of packing and each open router of highways."
         type: boolean
         default: false
+      cover-size:
+        description: "With cover: the count of the pairs of the cover. A larger count adds more pairs of a strategy and a router. Empty is the plain cover, and the weekly run adds 300 pairs."
+        type: string
+        default: ""
       pairs:
-        description: "Run only these pairs of the cover and the baseline pair, with commas. It replaces cover, lanes and iterate."
+        description: "Run only these pairs of a strategy and a router, and the baseline pair, with commas. It replaces cover, lanes and iterate."
         type: string
         default: ""
       pair-budget:
         description: "The minutes of each stage of a pair, or a list by input size, for example 200:1,5. A pair over it stops with a tag. Empty is no budget."
         type: string
         default: ""
+      label:
+        description: "A name in the title of the run, for a full run or a run of some pairs. The queue of the first runs finds its runs by it (docs/SITE.md)."
+        type: string
+        default: ""
+      one-run:
+        description: "With resume-run: a pack or a route over 60 s has one timed run. The sentinel pairs keep two (docs/JOINT-BENCH.md)."
+        type: boolean
+        default: false
       resume-run:
         description: "The id of an earlier run with the same options. With it, this run keeps the records of that run and runs only the missing pairs."
         type: string
@@ -86,8 +100,9 @@ on:
 permissions:
   contents: read
 
+# A group keeps only one run that waits, and a newer run cancels it. So the weekly run, a manual full run, an analysis, a confirmation and a run of some pairs have their own groups.
 concurrency:
-  group: joint-bench-${{ github.ref }}-${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || contains(github.event.pull_request.labels.*.name, 'bench:full')) && 'full' || 'slice' }}
+  group: joint-bench-${{ github.ref }}-${{ github.event_name == 'schedule' && 'schedule' || inputs.records-run && 'analysis' || inputs.confirm && 'confirmation' || inputs.pairs && 'pairs' || (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'bench:full')) && 'full' || 'slice' }}
   cancel-in-progress: ${{ !(github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || contains(github.event.pull_request.labels.*.name, 'bench:full')) }}
 
 defaults:
@@ -113,7 +128,7 @@ jobs:
         working-directory: packages/joint
         env:
           CORPUS: ${{ inputs.corpus || 'joint-v2' }}
-        run: node scripts/bench.mjs check --corpus "$CORPUS"
+        run: node scripts/bench.ts check --corpus "$CORPUS"
 
   smoke:
     needs: check
@@ -133,7 +148,7 @@ jobs:
         working-directory: packages/joint
         env:
           CORPUS: ${{ inputs.corpus || 'joint-v2' }}
-        run: node scripts/bench.mjs smoke --corpus "$CORPUS"
+        run: node scripts/bench.ts smoke --corpus "$CORPUS"
 
   # The flip of the deadline inside a shard (L115, `docs/SWEEP.md`). A real slow pair runs past the deadline as the first unit: its finished record stays, the row reads censored, and the job ends in time. A no-fault copy runs in the same job.
   stop-flip:
@@ -166,6 +181,7 @@ jobs:
       resume-run: ${{ steps.plan.outputs.resume-run }}
       carry: ${{ steps.plan.outputs.carry }}
       cover: ${{ steps.plan.outputs.cover }}
+      cover-size: ${{ steps.plan.outputs.cover-size }}
       pair-budget: ${{ steps.plan.outputs.pair-budget }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -181,6 +197,9 @@ jobs:
           SHARDS: ${{ inputs.shards || '64' }}
           CORPUS: ${{ inputs.corpus || 'joint-v2' }}
           COVER: ${{ inputs.cover && 'on' || '' }}
+          COVER_SIZE: ${{ inputs.cover-size }}
+          # The pairs that each weekly run adds to the cover, until each strategy has each router (docs/JOINT-BENCH.md, "A cover that grows").
+          COVER_STEP: "300"
           PAIRS: ${{ inputs.pairs }}
           PAIR_BUDGET: ${{ inputs.pair-budget }}
           CARRY: ${{ inputs.carry && 'on' || '' }}
@@ -190,15 +209,22 @@ jobs:
             RESUME_RUN=$(jq -r '[.pages[] | select(.page == "index.html") | .runs[]] | sort_by(.date) | last | .id // empty' packages/site/data/stamps.json)
             case "$RESUME_RUN" in ''|*[!0-9]*) echo "::error::The stamps of index.html name no run, so the weekly run has no run to carry."; exit 1;; esac
             CARRY=on; COVER=on; PAIR_BUDGET="${PAIR_BUDGET:-5}"
+            # The cover grows from the size of the carried run. After a run that is not a cover run, the weekly run has the plain cover.
+            BEFORE=$(jq -r 'if .cover == true then .pairs else empty end' "packages/site/data/joint/$RESUME_RUN.json")
+            case "$BEFORE" in *[!0-9]*) echo "::error::The run $RESUME_RUN has no count of pairs: $BEFORE."; exit 1;; esac
+            if [ -n "$BEFORE" ]; then COVER_SIZE="${COVER_SIZE:-$((BEFORE + COVER_STEP))}"; fi
+            echo "The cover has ${BEFORE:-no} pairs before this run, and at most ${COVER_SIZE:-the plain count of} pairs in it."
             echo "The weekly run carries the records of the run $RESUME_RUN."
           fi
+          case "$COVER_SIZE" in *[!0-9]*) echo "::error::The input cover-size is a number, not $COVER_SIZE."; exit 1;; esac
+          if [ -n "$COVER_SIZE" ] && [ -z "$COVER" ]; then echo "::error::The input cover-size needs the input cover."; exit 1; fi
           if [ -n "$CARRY" ] && [ -z "$RESUME_RUN" ]; then echo "::error::The input carry needs the input resume-run: the run with the records to keep (L147)."; exit 1; fi
           if [ -n "$COVER$PAIRS" ] && [ -z "$PAIR_BUDGET" ]; then echo "::error::A run with the input cover or pairs has a pair-budget, for example 5. With no budget, one pair that does not end can take a shard with no record (L141)."; exit 1; fi
           echo "The pair budget of this run: ${PAIR_BUDGET:-none}"
           if [ "$FULL" = "true" ]; then count="$SHARDS"; slice=""; else count=2; slice=pr; fi
-          case "$CORPUS" in joint-v1|joint-v2|joint-v3) ;; *) echo "The corpus is joint-v1, joint-v2 or joint-v3, not $CORPUS."; exit 1;; esac
+          case "$CORPUS" in joint-v1|joint-v2|joint-v3|joint-v4) ;; *) echo "The corpus is joint-v1, joint-v2, joint-v3 or joint-v4, not $CORPUS."; exit 1;; esac
           echo "corpus=$CORPUS" >> "$GITHUB_OUTPUT"
-          { echo "resume-run=$RESUME_RUN"; echo "carry=$CARRY"; echo "cover=$COVER"; echo "pair-budget=$PAIR_BUDGET"; } >> "$GITHUB_OUTPUT"
+          { echo "resume-run=$RESUME_RUN"; echo "carry=$CARRY"; echo "cover=$COVER"; echo "cover-size=$COVER_SIZE"; echo "pair-budget=$PAIR_BUDGET"; } >> "$GITHUB_OUTPUT"
           case "$count" in ''|*[!0-9]*) echo "The count of the shards is a number, not $count."; exit 1;; esac
           echo "count=$count" >> "$GITHUB_OUTPUT"
           echo "slice=$slice" >> "$GITHUB_OUTPUT"
@@ -247,7 +273,7 @@ jobs:
         env:
           SHA: ${{ steps.from.outputs.sha }}
         run: |
-          engines=$(node scripts/bench.mjs carry-engines --commit "$SHA")
+          engines=$(node scripts/bench.ts carry-engines --commit "$SHA")
           echo "The engines of the earlier run: $engines" | tee -a "$GITHUB_STEP_SUMMARY"
           # The list has one name@version for each engine, so the shell splits it on purpose.
           # shellcheck disable=SC2086
@@ -261,9 +287,10 @@ jobs:
           SLICE: ${{ needs.plan.outputs.slice }}
           CORPUS: ${{ needs.plan.outputs.corpus }}
           COVER: ${{ needs.plan.outputs.cover }}
+          COVER_SIZE: ${{ needs.plan.outputs.cover-size }}
           PAIRS: ${{ inputs.pairs }}
           NODE_OPTIONS: --max-old-space-size=6144
-        run: node scripts/bench.mjs carry-probe --corpus "$CORPUS" --shards 4 --shard "$SHARD" --out "probe/$SIDE-$SHARD.json" ${SLICE:+--slice "$SLICE"} ${PAIRS:+--pairs "$PAIRS"} ${COVER:+--cover on} | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node scripts/bench.ts carry-probe --corpus "$CORPUS" --shards 4 --shard "$SHARD" --out "probe/$SIDE-$SHARD.json" ${SLICE:+--slice "$SLICE"} ${PAIRS:+--pairs "$PAIRS"} ${COVER:+--cover on} ${COVER_SIZE:+--cover-size "$COVER_SIZE"} | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: joint-carry-probe-${{ matrix.side }}-${{ matrix.shard }}
@@ -336,18 +363,23 @@ jobs:
           SLICE: ${{ needs.plan.outputs.slice }}
           CORPUS: ${{ needs.plan.outputs.corpus }}
           COVER: ${{ needs.plan.outputs.cover }}
+          COVER_SIZE: ${{ needs.plan.outputs.cover-size }}
           PAIRS: ${{ inputs.pairs }}
           PAIR_BUDGET: ${{ needs.plan.outputs.pair-budget }}
           CARRY: ${{ needs.plan.outputs.carry }}
           FROM_COMMIT: ${{ steps.from.outputs.sha }}
           RESUME_RUN: ${{ needs.plan.outputs.resume-run }}
+          ONE_RUN: ${{ inputs.one-run && 'on' || '' }}
         run: |
           if [ -n "$CARRY" ]; then
-            node scripts/bench.mjs carry --corpus "$CORPUS" --records prior-in --from probe/from --to probe/to --from-commit "$FROM_COMMIT" --run "$RESUME_RUN" --out prior ${SLICE:+--slice "$SLICE"} ${PAIRS:+--pairs "$PAIRS"} ${PAIR_BUDGET:+--pair-budget "$PAIR_BUDGET"} ${COVER:+--cover on} | tee -a "$GITHUB_STEP_SUMMARY"
+            node scripts/bench.ts carry --corpus "$CORPUS" --records prior-in --from probe/from --to probe/to --from-commit "$FROM_COMMIT" --run "$RESUME_RUN" --out prior ${SLICE:+--slice "$SLICE"} ${PAIRS:+--pairs "$PAIRS"} ${PAIR_BUDGET:+--pair-budget "$PAIR_BUDGET"} ${COVER:+--cover on} ${COVER_SIZE:+--cover-size "$COVER_SIZE"} | tee -a "$GITHUB_STEP_SUMMARY"
           else
-            node scripts/bench.mjs resume --corpus "$CORPUS" --records prior-in --out prior ${SLICE:+--slice "$SLICE"} ${PAIRS:+--pairs "$PAIRS"} ${PAIR_BUDGET:+--pair-budget "$PAIR_BUDGET"} ${COVER:+--cover on} | tee -a "$GITHUB_STEP_SUMMARY"
+            node scripts/bench.ts resume --corpus "$CORPUS" --records prior-in --out prior ${SLICE:+--slice "$SLICE"} ${PAIRS:+--pairs "$PAIRS"} ${PAIR_BUDGET:+--pair-budget "$PAIR_BUDGET"} ${COVER:+--cover on} ${COVER_SIZE:+--cover-size "$COVER_SIZE"} | tee -a "$GITHUB_STEP_SUMMARY"
           fi
-          node scripts/bench.mjs plan --corpus "$CORPUS" --shards "$COUNT" --prior prior/prior-pairs.ndjson ${SLICE:+--slice "$SLICE"} ${PAIRS:+--pairs "$PAIRS"} ${PAIR_BUDGET:+--pair-budget "$PAIR_BUDGET"} ${COVER:+--cover on} | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/bench.ts plan --corpus "$CORPUS" --shards "$COUNT" --prior prior/prior-pairs.ndjson ${SLICE:+--slice "$SLICE"} ${PAIRS:+--pairs "$PAIRS"} ${PAIR_BUDGET:+--pair-budget "$PAIR_BUDGET"} ${COVER:+--cover on} ${COVER_SIZE:+--cover-size "$COVER_SIZE"} | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -n "$ONE_RUN" ]; then
+            node scripts/bench.ts sentinels --corpus "$CORPUS" --records prior-in --prior prior/prior-pairs.ndjson --out prior/one-run.json --seed "$GITHUB_RUN_ID" ${PAIR_BUDGET:+--pair-budget "$PAIR_BUDGET"} | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: joint-records-prior
@@ -365,7 +397,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: joint-prior-pairs
-          path: packages/joint/prior/prior-pairs.ndjson
+          path: |
+            packages/joint/prior/prior-pairs.ndjson
+            packages/joint/prior/one-run.json
           if-no-files-found: error
 
   run:
@@ -409,12 +443,14 @@ jobs:
           LANES: ${{ inputs.lanes && 'on' || '' }}
           ITERATE: ${{ inputs.iterate && 'on' || '' }}
           COVER: ${{ needs.plan.outputs.cover }}
+          COVER_SIZE: ${{ needs.plan.outputs.cover-size }}
           PAIRS: ${{ inputs.pairs }}
           PAIR_BUDGET: ${{ needs.plan.outputs.pair-budget }}
           CONFIRM: ${{ inputs.confirm && 'on' || '' }}
+          ONE_RUN: ${{ needs.plan.outputs.resume-run && inputs.one-run && 'prior/one-run.json' || '' }}
           # 7 inputs of 1000 boxes went above the default heap of approximately 4 GB with 195 pairs in run 40815928586. The runner has 16 GB.
           NODE_OPTIONS: --max-old-space-size=6144
-        run: node scripts/bench.mjs run --corpus "$CORPUS" --shards "$COUNT" --shard "$SHARD" --out records ${SLICE:+--slice "$SLICE"} ${LANES:+--lanes on} ${ITERATE:+--iterate on} ${CONFIRM:+--confirm on} ${PAIRS:+--pairs "$PAIRS"} ${PAIR_BUDGET:+--pair-budget "$PAIR_BUDGET"} ${COVER:+--cover on} ${PRIOR:+--prior "$PRIOR"}
+        run: node scripts/bench.ts run --corpus "$CORPUS" --shards "$COUNT" --shard "$SHARD" --out records ${SLICE:+--slice "$SLICE"} ${LANES:+--lanes on} ${ITERATE:+--iterate on} ${CONFIRM:+--confirm on} ${PAIRS:+--pairs "$PAIRS"} ${PAIR_BUDGET:+--pair-budget "$PAIR_BUDGET"} ${COVER:+--cover on} ${COVER_SIZE:+--cover-size "$COVER_SIZE"} ${PRIOR:+--prior "$PRIOR"} ${ONE_RUN:+--one-run "$ONE_RUN"}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         # A shard that failed or that a person cancelled still keeps each finished pair.
         if: ${{ always() }}
@@ -457,7 +493,7 @@ jobs:
           # The kept records are not new measures, so the audit reads only the records of the shards.
           rm -f records/prior-*
           cat carry/carry.json >> "$GITHUB_STEP_SUMMARY"
-          node scripts/bench.mjs carry-audit --audit carry/carry-audit.jsonl --records records --out carry/audit.json | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/bench.ts carry-audit --audit carry/carry-audit.jsonl --records records --out carry/audit.json | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -499,21 +535,34 @@ jobs:
         run: |
           ls records | wc -l
           if [ -n "$CONFIRM" ]; then
-            node scripts/bench.mjs confirm --confirm on --corpus "$CORPUS" --records records --out report
-            cat report/confirm.md >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            # A run with an open shard fails this step. The report comes first, so the summary always has it.
+            status=0
+            node scripts/bench.ts confirm --confirm on --corpus "$CORPUS" --records records --out report || status=$?
+            if [ -f report/confirm.md ]; then cat report/confirm.md >> "$GITHUB_STEP_SUMMARY"; fi
+            exit "$status"
           fi
           subset=""
           if [ "$CORPUS" = joint-v2 ]; then subset=data/joint-v2-recorded.txt; fi
           jobs=jobs.json
           gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json jobs > "$jobs" || { rm -f "$jobs"; jobs=""; }
           status=0
-          node scripts/bench.mjs analyze --corpus "$CORPUS" --records records --out report ${SLICE:+--slice "$SLICE"} ${subset:+--subset "$subset"} ${jobs:+--jobs "$jobs"} || status=$?
+          node scripts/bench.ts analyze --corpus "$CORPUS" --records records --out report ${SLICE:+--slice "$SLICE"} ${subset:+--subset "$subset"} ${jobs:+--jobs "$jobs"} || status=$?
           if [ -f report/report.md ]; then cat report/report.md >> "$GITHUB_STEP_SUMMARY"; fi
           mkdir -p report
-          node scripts/bench.mjs costs --corpus "$CORPUS" --records records ${PAIR_BUDGET:+--pair-budget "$PAIR_BUDGET"} > report/pair-costs.md || status=$?
+          node scripts/bench.ts costs --corpus "$CORPUS" --records records ${PAIR_BUDGET:+--pair-budget "$PAIR_BUDGET"} > report/pair-costs.md || status=$?
           cat report/pair-costs.md >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
+      # The cost of a formula as a term of an objective (docs/OBJECTIVE.md, "The cost of a formula"). A read over the limit gives a warning and does not stop the bench.
+      # The step has its own limit, so a slow read cannot reach the limit of the job. That limit cancels the job, and the upload of the report below then does not run.
+      - name: Time a formula in the evaluator
+        if: ${{ !cancelled() && !inputs.confirm }}
+        timeout-minutes: 5
+        continue-on-error: true
+        working-directory: packages/joint
+        run: |
+          mkdir -p report
+          node scripts/vex-terms.ts --records records --out report/vex-terms.json > report/vex-terms.md || echo "::warning::The cost of a formula is over its limit, or the read decides nothing."
+          cat report/vex-terms.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -563,7 +612,7 @@ jobs:
           jobs=jobs.json
           gh run view "$RECORDS_RUN" --repo "$GITHUB_REPOSITORY" --json jobs > "$jobs" || { rm -f "$jobs"; jobs=""; }
           status=0
-          node scripts/bench.mjs analyze --corpus "$CORPUS" --records records --out report ${subset:+--subset "$subset"} ${jobs:+--jobs "$jobs"} || status=$?
+          node scripts/bench.ts analyze --corpus "$CORPUS" --records records --out report ${subset:+--subset "$subset"} ${jobs:+--jobs "$jobs"} || status=$?
           if [ -f report/report.md ]; then { echo "Records of run $RECORDS_RUN."; echo; cat report/report.md; } >> "$GITHUB_STEP_SUMMARY"; fi
           exit "$status"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

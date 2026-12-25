@@ -52,12 +52,8 @@ describe("the push of a night in the workflows", () => {
 
   it("builds on the commit that the check read, so a night that arrives after the check stops the push", () => {
     for (const name of ["sweep.yml", "sweep-summarize.yml"]) {
-      const workflow = read(`.github/workflows/${name}`);
-      const built = 'git switch -C sweep-data "$BASE"';
-      // A person applies the patch of the workflows. Until then, the text of the file comes from the patch.
-      const patch = read("notes/all-workflow-changes.workflow.patch").split("diff --git ").find((part) => part.startsWith(`a/.github/workflows/${name} `)) ?? "";
-      const text = workflow.includes(built) ? workflow : patch;
-      expect(text, name).toContain(built);
+      const text = read(`.github/workflows/${name}`);
+      expect(text, name).toContain('git switch -C sweep-data "$BASE"');
       expect(text, name).toContain('echo "base=$base" >> "$GITHUB_OUTPUT"');
       expect(text, name).toContain("BASE: ${{ steps.next.outputs.base }}");
     }
@@ -65,10 +61,7 @@ describe("the push of a night in the workflows", () => {
 
   it("does not read a failed read of the branch as a branch that does not exist", () => {
     for (const [name, reads] of [["sweep.yml", 3], ["sweep-summarize.yml", 2]] as const) {
-      const workflow = read(`.github/workflows/${name}`);
-      const patch = read("notes/all-workflow-changes.workflow.patch").split("diff --git ").find((part) => part.startsWith(`a/.github/workflows/${name} `)) ?? "";
-      // The lines of the file after the patch: each added line of the patch, or the file when a person applied it.
-      const text = workflow.includes("ls-remote") ? workflow : patch.split("\n").filter((line) => !line.startsWith("-")).join("\n");
+      const text = read(`.github/workflows/${name}`);
       expect(text, name).not.toContain("if git fetch");
       expect(text.match(/git ls-remote --exit-code origin refs\/heads\/sweep-data/g), name).toHaveLength(reads);
       expect(text.match(/The read of the branch sweep-data failed with the code \$code/g), name).toHaveLength(reads);

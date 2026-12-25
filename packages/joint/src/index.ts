@@ -10,6 +10,7 @@ export * from "./plan.ts";
 export * from "./margin-sets.ts";
 export * from "./fit-cost.ts";
 export * from "./shard-run.ts";
+export * from "./input-parts.ts";
 export * from "./one-run.ts";
 export * from "./bench-stamp.ts";
 export * from "./carry.ts";

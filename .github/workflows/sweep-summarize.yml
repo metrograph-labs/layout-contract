@@ -1,5 +1,5 @@
 # Summarize again the night of an earlier run of sweep.yml, and push its data to the branch sweep-data (L81).
-# Use it when the job summarize of a night failed after its rounds ended, for example because of a bug in sweep.mjs.
+# Use it when the job summarize of a night failed after its rounds ended, for example because of a bug in sweep.ts.
 # It downloads the artifacts sweep-night-2 and sweep-records-2-* of that run. The rounds do not run again.
 # It refuses a night that is not the next night of the branch sweep-data, so it does not remove the data of a later night.
 name: Sweep summarize
@@ -65,13 +65,15 @@ jobs:
       - name: Read the branch sweep-data
         run: |
           mkdir -p "$RUNNER_TEMP/data"
-          if git fetch --depth 1 origin sweep-data; then git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data"; fi
+          # The code 2 of ls-remote tells that the branch does not exist. Each other failure stops the job, because a failed read is not a new branch.
+          code=0; git ls-remote --exit-code origin refs/heads/sweep-data > /dev/null || code=$?
+          case "$code" in 0) git fetch --depth 1 origin sweep-data; git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data";; 2) ;; *) echo "::error::The read of the branch sweep-data failed with the code $code. Rerun this job."; exit 1;; esac
       - name: Summarize the night
         working-directory: packages/joint
         env:
           RUN: ${{ inputs.run }}
         run: |
-          node scripts/sweep.mjs summarize --night night2 --records records --data "$RUNNER_TEMP/data" --out "$RUNNER_TEMP/out" --run "$RUN"
+          node scripts/sweep.ts summarize --night night2 --records records --data "$RUNNER_TEMP/data" --out "$RUNNER_TEMP/out" --run "$RUN"
           cat "$RUNNER_TEMP/out/night.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Check that the night is the next night of the branch
         working-directory: packages/joint
@@ -117,21 +119,28 @@ jobs:
         with:
           node-version: 26
       # Another run can push a night after this run read the branch. Then a push of this tree removes that night, so the job stops.
+      # The output base is the commit that the check read, or empty when the branch does not exist. The push builds on it, as in sweep.yml.
       - name: Check that the night is the next night of the branch
         id: next
         run: |
           mkdir -p "$RUNNER_TEMP/branch"
-          if git fetch --depth 1 origin sweep-data; then git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/branch"; fi
+          base=""
+          # The code 2 of ls-remote tells that the branch does not exist. Each other failure stops the job, because a failed read is not a new branch.
+          code=0; git ls-remote --exit-code origin refs/heads/sweep-data > /dev/null || code=$?
+          case "$code" in 0) git fetch --depth 1 origin sweep-data; base="$(git rev-parse FETCH_HEAD)"; git archive "$base" | tar -x -C "$RUNNER_TEMP/branch";; 2) ;; *) echo "::error::The read of the branch sweep-data failed with the code $code. Rerun this job."; exit 1;; esac
           date=$(node packages/joint/scripts/next-night.ts "$RUNNER_TEMP/out" "$RUNNER_TEMP/branch")
           echo "date=$date" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+      # When another night arrives after the check, the push is not a fast-forward. Then it fails, and no night goes away.
       - name: Push the data of the night to the branch sweep-data
         env:
           DATE: ${{ steps.next.outputs.date }}
+          BASE: ${{ steps.next.outputs.base }}
           RUN: ${{ inputs.run }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git fetch --depth 1 origin sweep-data; then git switch -C sweep-data FETCH_HEAD; else git switch --orphan sweep-data; fi
+          if [ -n "$BASE" ]; then git switch -C sweep-data "$BASE"; else git switch --orphan sweep-data; fi
           git rm -r -q --cached --ignore-unmatch .
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           cp -R "$RUNNER_TEMP/out/." .
