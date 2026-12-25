@@ -4,6 +4,7 @@
 // It writes data/joint/<run>.json and data/stamps.json. With no newer run, it changes nothing.
 // A report with a good response.json also gives data/response/<run>.json, the record of the response explorer (L104).
 // It then writes the data file of the newest shape run, when a packer waits for a result (src/shape-run.ts).
+// It also writes the data file of a first run whose corpus the site has no result of (src/first-runs.ts).
 // A failed read or a bad result gives a warning, and the committed data stays. The freshness gate then judges the age of that data.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -12,6 +13,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lockVersions } from "@layout-contract/joint";
 import type { JointData } from "../src/data.ts";
+import { newerFirstRun } from "../src/first-runs.ts";
 import { ENGINE_SCOPE } from "../src/kpi.ts";
 import { type ResponseFacts, responseFile } from "../src/response-data.ts";
 import { newerShapeRun, SHAPE_CORPUS, shapeRunFault, type TitledRun } from "../src/shape-run.ts";
@@ -99,25 +101,51 @@ function fileAt(path: string, sha: string): string {
   return run("gh", ["api", "-H", "Accept: application/vnd.github.raw+json", `repos/${REPO}/contents/${path}?ref=${sha}`]);
 }
 
-/**
- * This function writes the data file of the newest shape run, when a packer waits for a result. The stamps do not change, because the pages show the weekly run.
- * The engines of the run come from the lock file of its commit. A run of other engines than the newest full run gives no file.
- */
-function refreshShapes(dir: string): void {
+/** This function gives the finished manual runs of the bench with their titles, the newest run first. */
+function manualRuns(limit: number): TitledRun[] {
+  return JSON.parse(run("gh", ["run", "list", "-R", REPO, "--workflow", "joint-bench.yml", "--branch", "main", "--event", "workflow_dispatch", "--status", "success", "--limit", String(limit), "--json", `${FIELDS},displayTitle`])) as TitledRun[];
+}
+
+/** This function gives the data files of the site. */
+function jointFiles(): JointData[] {
   const joint = join(site, "data", "joint");
-  const files = readdirSync(joint).filter((name) => name.endsWith(".json")).map((name) => JSON.parse(readFileSync(join(joint, name), "utf8")) as JointData);
-  const list = run("gh", ["run", "list", "-R", REPO, "--workflow", "joint-bench.yml", "--branch", "main", "--event", "workflow_dispatch", "--status", "success", "--limit", "20", "--json", `${FIELDS},displayTitle`]);
-  const shape = newerShapeRun(JSON.parse(list) as TitledRun[], files);
-  if (shape === undefined) return console.log("weekly-data: no shape run is new.");
-  const id = String(shape.databaseId);
-  const engines = Object.fromEntries(Object.entries(lockVersions(fileAt("pnpm-lock.yaml", shape.headSha), "packages/joint")).map(([name, version]) => [name.slice(ENGINE_SCOPE.length), version]));
-  const fault = shapeRunFault(files, engines);
-  if (fault !== undefined) return console.log(`weekly-data: the run ${id} gives no data, because ${fault}.`);
-  run("gh", ["run", "download", id, "-R", REPO, "-n", "joint-report", "-D", join(dir, "shapes")]);
+  return readdirSync(joint).filter((name) => name.endsWith(".json")).map((name) => JSON.parse(readFileSync(join(joint, name), "utf8")) as JointData);
+}
+
+/** This function gives the versions of the engines of a run, from the lock file of its commit. */
+function lockEngines(source: TitledRun): Record<string, string> {
+  return Object.fromEntries(Object.entries(lockVersions(fileAt("pnpm-lock.yaml", source.headSha), "packages/joint")).map(([name, version]) => [name.slice(ENGINE_SCOPE.length), version]));
+}
+
+/** This function writes the data file of a run of some pairs. The stamps do not change, because the pages show the weekly run. */
+function addShort(source: TitledRun, engines: Readonly<Record<string, string>>, corpus: string, kind: "shape run" | "first run", dir: string): void {
+  const id = String(source.databaseId);
+  run("gh", ["run", "download", id, "-R", REPO, "-n", "joint-report", "-D", join(dir, id)]);
   const versions = Object.entries(engines).map(([name, version]) => `${name}=${version}`).join(",");
-  const facts = ["--run", id, "--date", shape.createdAt.slice(0, 10), "--item", "shapes", "--versions", versions, "--corpus", SHAPE_CORPUS, "--short", "on"];
-  run(process.execPath, [join(site, "scripts", "joint-data.ts"), join(dir, "shapes", "report.json"), ...facts]);
-  console.log(`weekly-data: the site has the shape run ${id} of ${shape.createdAt} (${versions}).`);
+  const facts = ["--run", id, "--date", source.createdAt.slice(0, 10), "--item", kind === "shape run" ? "shapes" : kind, "--versions", versions, "--corpus", corpus, "--short", "on"];
+  run(process.execPath, [join(site, "scripts", "joint-data.ts"), join(dir, id, "report.json"), ...facts]);
+  console.log(`weekly-data: the site has the ${kind} ${id} of ${source.createdAt} on ${corpus} (${versions}).`);
+}
+
+/** This function writes the data file of the newest shape run, when a packer waits for a result. A run of other engines than the newest full run gives no file. */
+function refreshShapes(dir: string): void {
+  const files = jointFiles();
+  const shape = newerShapeRun(manualRuns(20), files);
+  if (shape === undefined) return console.log("weekly-data: no shape run is new.");
+  const engines = lockEngines(shape);
+  const fault = shapeRunFault(files, engines);
+  if (fault !== undefined) return console.log(`weekly-data: the run ${shape.databaseId} gives no data, because ${fault}.`);
+  addShort(shape, engines, SHAPE_CORPUS, "shape run", dir);
+}
+
+/**
+ * This function writes the data file of the newest first run that gives the site data. Its corpus has no other result, so a run of older engines also counts.
+ * The page shows the engines of the run next to its rows, and the counts of the coverage take only runs of one set of engines.
+ */
+function refreshFirst(dir: string): void {
+  const first = newerFirstRun(manualRuns(100), jointFiles());
+  if (first === undefined) return console.log("weekly-data: no first run gives new data.");
+  addShort(first.run, lockEngines(first.run), first.corpus, "first run", dir);
 }
 
 const stamps = readStamps(readFileSync(stampsFile, "utf8"));
@@ -135,6 +163,11 @@ try {
   refreshShapes(dir);
 } catch (error) {
   warn(`The shape run did not refresh the site. ${error instanceof Error ? error.message : String(error)}`);
+}
+try {
+  refreshFirst(dir);
+} catch (error) {
+  warn(`The first run did not refresh the site. ${error instanceof Error ? error.message : String(error)}`);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

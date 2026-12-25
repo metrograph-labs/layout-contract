@@ -1,15 +1,18 @@
-// The check for a release of an engine, and for the shape run. The rules are in `src/release-run.ts` and `src/shape-run.ts`.
+// The check for a release of an engine, for the shape run and for the first runs. The rules are in `src/release-run.ts`, `src/shape-run.ts` and `src/first-runs.ts`.
 //   gh run list -R <repository> --workflow joint-bench.yml --branch main --limit 30 --json databaseId,event,status,conclusion,createdAt,displayTitle > runs.json
-//   node scripts/release-run.ts runs.json
+//   node scripts/release-run.ts runs.json [first.json ...]
+// Each file `first.json` is the same list for one workflow of the first runs, with `--event workflow_dispatch --limit 200`. Without such a file, no first run starts.
 // It reads npm, the lock file and `data/joint/`. It prints the state of each engine, and writes `start=true` or `start=false` to GITHUB_OUTPUT.
 // With no release that waits, it also writes `shape=true` or `shape=false`, and `pairs` with the pairs of the shape run.
+// With no shape run either, it writes `first` with the file of a workflow and `first-inputs` with its inputs as JSON, or an empty `first`.
 // It starts no run. The workflow does that, so a local start of this script changes nothing. The clone needs its full history for the time of a pin.
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 import { compareVersions, npmPublishTimes, parseVersion } from "@mark1russell7/site-pages";
 import { type JointData, latestFull } from "../src/data.ts";
+import { firstLines, firstOutput, firstPlan } from "../src/first-runs.ts";
 import { ENGINE_SCOPE } from "../src/kpi.ts";
-import { type EnginePin, readBenchRuns, releaseLines, type EngineRelease, releasePlan } from "../src/release-run.ts";
+import { type BenchRun, type EnginePin, readBenchRuns, releaseLines, type EngineRelease, releasePlan } from "../src/release-run.ts";
 import { SHAPE_CORPUS, shapeLine, shapePlan } from "../src/shape-run.ts";
 
 /** This function writes a problem as a workflow error and stops the script. */
@@ -18,10 +21,15 @@ function stop(text: string): never {
   process.exit(1);
 }
 
-const [runsFile] = process.argv.slice(2);
-if (runsFile === undefined) stop("Usage: node scripts/release-run.ts <runs.json>");
-const runs = readBenchRuns(JSON.parse(readFileSync(runsFile, "utf8")));
-if (typeof runs === "string") stop(runs);
+/** This function reads one list of runs. A bad list stops the script. */
+function runsOf(path: string): BenchRun[] {
+  const list = readBenchRuns(JSON.parse(readFileSync(path, "utf8")));
+  return typeof list === "string" ? stop(`${path}: ${list}`) : list;
+}
+
+const [runsFile, ...firstFiles] = process.argv.slice(2);
+if (runsFile === undefined) stop("Usage: node scripts/release-run.ts <runs.json> [first.json ...]");
+const runs = runsOf(runsFile);
 
 const root = new URL("../../../", import.meta.url);
 const jointDir = new URL("../data/joint/", import.meta.url);
@@ -52,6 +60,9 @@ const pins = Object.fromEntries(engines.map((engine) => [engine, pinOf(engine)])
 const now = new Date();
 const plan = releasePlan({ releases, pins, files, runs, now });
 const shape = shapePlan({ files, pins, runs, now });
-for (const line of [...releaseLines(plan), shapeLine(shape)]) console.log(line);
+// The lists can have a run two times. The rule asks only if a run exists and how many failed, so each run counts one time.
+const firstRuns = [...new Map([...runs, ...firstFiles.flatMap(runsOf)].map((run) => [run.id, run])).values()];
+const first = firstFiles.length === 0 ? undefined : firstPlan({ runs: firstRuns, now, busy: plan.start || shape.start });
+for (const line of [...releaseLines(plan), shapeLine(shape), ...(first === undefined ? [] : firstLines(first))]) console.log(line);
 const output = process.env["GITHUB_OUTPUT"];
-if (output !== undefined) appendFileSync(output, `start=${plan.start}\nshape=${shape.start && !plan.start}\ncorpus=${SHAPE_CORPUS}\npairs=${shape.pairs.join(",")}\n`);
+if (output !== undefined) appendFileSync(output, `start=${plan.start}\nshape=${shape.start && !plan.start}\ncorpus=${SHAPE_CORPUS}\npairs=${shape.pairs.join(",")}\n${firstOutput(first).join("\n")}\n`);

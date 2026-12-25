@@ -22,7 +22,7 @@ index cae04e9..a6a93f8 100644
            # HEAD is the merge of the pull request into the base, so the head side is the code after the merge.
            node scripts/carry-sources.ts "$BASE_SHA" HEAD "$RUNNER_TEMP/runs.json" "$RUNNER_TEMP/names.txt" 30 | tee -a "$GITHUB_STEP_SUMMARY"
 diff --git a/.github/workflows/joint-bench.yml b/.github/workflows/joint-bench.yml
-index ea39c61..ecc3f3f 100644
+index ea39c61..e142007 100644
 --- a/.github/workflows/joint-bench.yml
 +++ b/.github/workflows/joint-bench.yml
 @@ -12,7 +12,7 @@
@@ -39,7 +39,7 @@ index ea39c61..ecc3f3f 100644
  # resume-run, carry, cover and pair-budget to the later jobs. The age limit of the measured pages (14 days) needs this schedule.
  name: Joint bench
 +# The checks of the site read the title. A run of some pairs, an analysis and a confirmation have their own titles, so none of them counts as a full run.
-+run-name: ${{ inputs.records-run && format('Joint bench, analysis of the run {0}', inputs.records-run) || inputs.confirm && 'Joint bench, confirmation' || inputs.pairs && format('Joint bench, short run on {0}', inputs.corpus) || github.event.pull_request.title || 'Joint bench' }}
++run-name: ${{ inputs.records-run && format('Joint bench, analysis of the run {0}', inputs.records-run) || inputs.confirm && 'Joint bench, confirmation' || inputs.pairs && inputs.label && format('Joint bench, short run on {0}, {1}', inputs.corpus, inputs.label) || inputs.pairs && format('Joint bench, short run on {0}', inputs.corpus) || github.event.pull_request.title || inputs.label && format('Joint bench, {0}', inputs.label) || 'Joint bench' }}
  
  on:
    schedule:
@@ -52,7 +52,7 @@ index ea39c61..ecc3f3f 100644
          default: joint-v2
        records-run:
          description: "The id of an earlier full run. With it, only the job reanalyze runs, on the records of that run."
-@@ -60,14 +62,22 @@ on:
+@@ -60,14 +62,26 @@ on:
          description: "Add the pairs of the cover: each other strategy of packing and each open router of highways."
          type: boolean
          default: false
@@ -69,6 +69,10 @@ index ea39c61..ecc3f3f 100644
          description: "The minutes of each stage of a pair, or a list by input size, for example 200:1,5. A pair over it stops with a tag. Empty is no budget."
          type: string
          default: ""
++      label:
++        description: "A name in the title of the run, for a full run or a run of some pairs. The queue of the first runs finds its runs by it (docs/SITE.md)."
++        type: string
++        default: ""
 +      one-run:
 +        description: "With resume-run: a pack or a route over 60 s has one timed run. The sentinel pairs keep two (docs/JOINT-BENCH.md)."
 +        type: boolean
@@ -76,7 +80,7 @@ index ea39c61..ecc3f3f 100644
        resume-run:
          description: "The id of an earlier run with the same options. With it, this run keeps the records of that run and runs only the missing pairs."
          type: string
-@@ -86,8 +96,9 @@ on:
+@@ -86,8 +100,9 @@ on:
  permissions:
    contents: read
  
@@ -87,7 +91,7 @@ index ea39c61..ecc3f3f 100644
    cancel-in-progress: ${{ !(github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || contains(github.event.pull_request.labels.*.name, 'bench:full')) }}
  
  defaults:
-@@ -113,7 +124,7 @@ jobs:
+@@ -113,7 +128,7 @@ jobs:
          working-directory: packages/joint
          env:
            CORPUS: ${{ inputs.corpus || 'joint-v2' }}
@@ -96,7 +100,7 @@ index ea39c61..ecc3f3f 100644
  
    smoke:
      needs: check
-@@ -133,7 +144,7 @@ jobs:
+@@ -133,7 +148,7 @@ jobs:
          working-directory: packages/joint
          env:
            CORPUS: ${{ inputs.corpus || 'joint-v2' }}
@@ -105,7 +109,7 @@ index ea39c61..ecc3f3f 100644
  
    # The flip of the deadline inside a shard (L115, `docs/SWEEP.md`). A real slow pair runs past the deadline as the first unit: its finished record stays, the row reads censored, and the job ends in time. A no-fault copy runs in the same job.
    stop-flip:
-@@ -166,6 +177,7 @@ jobs:
+@@ -166,6 +181,7 @@ jobs:
        resume-run: ${{ steps.plan.outputs.resume-run }}
        carry: ${{ steps.plan.outputs.carry }}
        cover: ${{ steps.plan.outputs.cover }}
@@ -113,7 +117,7 @@ index ea39c61..ecc3f3f 100644
        pair-budget: ${{ steps.plan.outputs.pair-budget }}
      steps:
        - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-@@ -181,6 +193,9 @@ jobs:
+@@ -181,6 +197,9 @@ jobs:
            SHARDS: ${{ inputs.shards || '64' }}
            CORPUS: ${{ inputs.corpus || 'joint-v2' }}
            COVER: ${{ inputs.cover && 'on' || '' }}
@@ -123,7 +127,7 @@ index ea39c61..ecc3f3f 100644
            PAIRS: ${{ inputs.pairs }}
            PAIR_BUDGET: ${{ inputs.pair-budget }}
            CARRY: ${{ inputs.carry && 'on' || '' }}
-@@ -190,15 +205,22 @@ jobs:
+@@ -190,15 +209,22 @@ jobs:
              RESUME_RUN=$(jq -r '[.pages[] | select(.page == "index.html") | .runs[]] | sort_by(.date) | last | .id // empty' packages/site/data/stamps.json)
              case "$RESUME_RUN" in ''|*[!0-9]*) echo "::error::The stamps of index.html name no run, so the weekly run has no run to carry."; exit 1;; esac
              CARRY=on; COVER=on; PAIR_BUDGET="${PAIR_BUDGET:-5}"
@@ -148,7 +152,7 @@ index ea39c61..ecc3f3f 100644
            case "$count" in ''|*[!0-9]*) echo "The count of the shards is a number, not $count."; exit 1;; esac
            echo "count=$count" >> "$GITHUB_OUTPUT"
            echo "slice=$slice" >> "$GITHUB_OUTPUT"
-@@ -247,7 +269,7 @@ jobs:
+@@ -247,7 +273,7 @@ jobs:
          env:
            SHA: ${{ steps.from.outputs.sha }}
          run: |
@@ -157,7 +161,7 @@ index ea39c61..ecc3f3f 100644
            echo "The engines of the earlier run: $engines" | tee -a "$GITHUB_STEP_SUMMARY"
            # The list has one name@version for each engine, so the shell splits it on purpose.
            # shellcheck disable=SC2086
-@@ -261,9 +283,10 @@ jobs:
+@@ -261,9 +287,10 @@ jobs:
            SLICE: ${{ needs.plan.outputs.slice }}
            CORPUS: ${{ needs.plan.outputs.corpus }}
            COVER: ${{ needs.plan.outputs.cover }}
@@ -169,7 +173,7 @@ index ea39c61..ecc3f3f 100644
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          with:
            name: joint-carry-probe-${{ matrix.side }}-${{ matrix.shard }}
-@@ -336,18 +359,23 @@ jobs:
+@@ -336,18 +363,23 @@ jobs:
            SLICE: ${{ needs.plan.outputs.slice }}
            CORPUS: ${{ needs.plan.outputs.corpus }}
            COVER: ${{ needs.plan.outputs.cover }}
@@ -196,7 +200,7 @@ index ea39c61..ecc3f3f 100644
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          with:
            name: joint-records-prior
-@@ -365,7 +393,9 @@ jobs:
+@@ -365,7 +397,9 @@ jobs:
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          with:
            name: joint-prior-pairs
@@ -207,7 +211,7 @@ index ea39c61..ecc3f3f 100644
            if-no-files-found: error
  
    run:
-@@ -409,12 +439,14 @@ jobs:
+@@ -409,12 +443,14 @@ jobs:
            LANES: ${{ inputs.lanes && 'on' || '' }}
            ITERATE: ${{ inputs.iterate && 'on' || '' }}
            COVER: ${{ needs.plan.outputs.cover }}
@@ -223,7 +227,7 @@ index ea39c61..ecc3f3f 100644
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          # A shard that failed or that a person cancelled still keeps each finished pair.
          if: ${{ always() }}
-@@ -457,7 +489,7 @@ jobs:
+@@ -457,7 +493,7 @@ jobs:
            # The kept records are not new measures, so the audit reads only the records of the shards.
            rm -f records/prior-*
            cat carry/carry.json >> "$GITHUB_STEP_SUMMARY"
@@ -232,7 +236,7 @@ index ea39c61..ecc3f3f 100644
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          if: ${{ !cancelled() }}
          with:
-@@ -499,21 +531,34 @@ jobs:
+@@ -499,21 +535,34 @@ jobs:
          run: |
            ls records | wc -l
            if [ -n "$CONFIRM" ]; then
@@ -272,7 +276,7 @@ index ea39c61..ecc3f3f 100644
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          if: ${{ !cancelled() }}
          with:
-@@ -563,7 +608,7 @@ jobs:
+@@ -563,7 +612,7 @@ jobs:
            jobs=jobs.json
            gh run view "$RECORDS_RUN" --repo "$GITHUB_REPOSITORY" --json jobs > "$jobs" || { rm -f "$jobs"; jobs=""; }
            status=0
@@ -462,14 +466,15 @@ index 797aff6..d09c43b 100644
            path: packages/joint/report/
 diff --git a/.github/workflows/release-run.yml b/.github/workflows/release-run.yml
 new file mode 100644
-index 0000000..50be3a9
+index 0000000..676246a
 --- /dev/null
 +++ b/.github/workflows/release-run.yml
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,75 @@
 +# This workflow starts a run of Joint bench after a release of an engine (docs/SITE.md, "The run after a release of an engine").
 +# It reads npm each day. The rule is in packages/site/src/release-run.ts: at most one run in 24 hours, and no run while a full run is active.
 +# The started run is the weekly run: a carry run, so it measures only the pairs whose output changed.
 +# With no release that waits, it starts the shape run when a packer has no input in the corpus of the weekly run (packages/site/src/shape-run.ts).
++# With no shape run either, it starts the next run of the queue of the first runs (packages/site/src/first-runs.ts).
 +name: Release run
 +
 +on:
@@ -516,7 +521,11 @@ index 0000000..50be3a9
 +          GH_TOKEN: ${{ github.token }}
 +        run: |
 +          gh run list -R "$GITHUB_REPOSITORY" --workflow joint-bench.yml --branch main --limit 30 --json databaseId,event,status,conclusion,createdAt,displayTitle > "$RUNNER_TEMP/runs.json"
-+          node packages/site/scripts/release-run.ts "$RUNNER_TEMP/runs.json" | tee -a "$GITHUB_STEP_SUMMARY"
++          # A first run can be older than the 30 newest runs, so its lists have only the manual runs.
++          for workflow in joint-bench promotion vectors; do
++            gh run list -R "$GITHUB_REPOSITORY" --workflow "$workflow.yml" --branch main --event workflow_dispatch --limit 200 --json databaseId,event,status,conclusion,createdAt,displayTitle > "$RUNNER_TEMP/first-$workflow.json"
++          done
++          node packages/site/scripts/release-run.ts "$RUNNER_TEMP/runs.json" "$RUNNER_TEMP"/first-*.json | tee -a "$GITHUB_STEP_SUMMARY"
 +      - name: Start the run
 +        if: ${{ steps.plan.outputs.start == 'true' }}
 +        env:
@@ -529,6 +538,13 @@ index 0000000..50be3a9
 +          CORPUS: ${{ steps.plan.outputs.corpus }}
 +          PAIRS: ${{ steps.plan.outputs.pairs }}
 +        run: gh workflow run joint-bench.yml -R "$GITHUB_REPOSITORY" --ref main -f corpus="$CORPUS" -f pairs="$PAIRS" -f pair-budget=5
++      - name: Start a first run
++        if: ${{ steps.plan.outputs.first != '' }}
++        env:
++          GH_TOKEN: ${{ github.token }}
++          WORKFLOW: ${{ steps.plan.outputs.first }}
++          INPUTS: ${{ steps.plan.outputs.first-inputs }}
++        run: printf '%s' "$INPUTS" | gh workflow run "$WORKFLOW" -R "$GITHUB_REPOSITORY" --ref main --json
 diff --git a/.github/workflows/staleness.yml b/.github/workflows/staleness.yml
 new file mode 100644
 index 0000000..c274125

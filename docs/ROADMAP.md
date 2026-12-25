@@ -46,13 +46,13 @@ A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until th
 | ID | Status | Priority | Title |
 | --- | --- | --- | --- |
 | L129 | in progress | P1 | The joint bench and the site use `packing` 0.17.3 and `highways` 0.17.1 (L163), and read the routers of `KEYED_STRATEGIES` (90 names) |
-| L5 | later (parked to 11-11) | P2 | highways reads the contract |
-| L34 | in progress | P1 | The strategy space as data |
+| L5 | done 12-25 | P2 | highways reads the contract: it depends on `@mark1russell7/layout-contract`, and each gap G1 to G9 of `docs/LAYOUT-RECORDS.md` is closed |
+| L34 | in progress | P1 | The strategy space as data. The nightly sweep can run on the spaces of the engines: `--space engines` of the plan, or the input `space` of `sweep.yml`. Next: one run with this input, then the switch (`docs/SWEEP.md`, "The switch to the engine spaces") |
 | L52 | in progress | P1 | Measure joint space coverage, with a weekly trend that rises. The page gives the coverage of the whole space and its weekly change. Next: a design night on the current engines |
 | L81 | done | P2 | Memory gate over each family of the bench, then the dense-hubs peak (3.4-4.3 GB) |
 | L82 | done | P2 | The bench scripts in TypeScript (rule typed-scripts of conventions 0.5.0). Left: the workflows still name `bench.mjs` and `sweep.mjs`, two files of one import. `notes/all-workflow-changes.workflow.patch` moves them and removes the two files. A test keeps a file `.mjs` only while a workflow names it |
 | L132 | in progress | P1 | A short run of chosen rows on each engine release, at most one a day. The page marks each result and each counted name as a short run or a full run, with its run id. The rule gives at most one run a day (`packages/site/src/release-run.ts`). Next: a person applies the workflow `release-run.yml` from `notes/all-workflow-changes.workflow.patch`, and the lock file takes the newest release of each engine |
-| L96 | in progress | P2 | Two named tables of the family `recorded` in `rigor-generators`, with source, license and date, as joint inputs (`joint-v4`) and size choices of the site. The site drops the label "no bench result" when a run of `joint-v4` lands in its data. Left: that run, which waits for the choice `joint-v4` in `joint-bench.yml` (`notes/all-workflow-changes.workflow.patch`) |
+| L96 | in progress | P2 | Two named tables of the family `recorded` in `rigor-generators`, with source, license and date, as joint inputs (`joint-v4`) and size choices of the site. The site drops the label "no bench result" when a run of `joint-v4` lands in its data. Left: that run. It is in the queue of the first runs (`docs/SITE.md`), which starts after a person applies `notes/all-workflow-changes.workflow.patch` |
 | L98 | done | P2 | Bench: run only chosen rows of the cover |
 | L94 | in progress | P1 | Circle items in the joint bench: one shared family and an exact hard rule in the contract (0.4.0), then the joint corpus. Part 1: the array `shapes` of `joint-v3` gives inputs to `hole-degree`, `circle-quasi-physical` and `exact-strip`. Part 2: the list of cover exceptions is empty, `joint.fill` reads the area of the true shape, and `route.through` counts the routes through the true circle. Next: a run of `joint-v3` with the circle rows. Routes go around the box until highways routes around the true shape |
 | L158 | in progress | P1 | A packer can give a box another size: `resize` bounds on a box, `w` and `h` on a placement, and the optional hard rule `size-kept` (0.9.6) |
@@ -98,9 +98,9 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | ID | Status | Priority | Title |
 | --- | --- | --- | --- |
 | L36 | in progress | P1 | Efficacy maps. The report of the sweep has them. Next: a read after more nights |
-| L40 | in progress (the code is ready, and the run of `joint-bench.yml` with the input `confirm` is open) | P2 | Confirm the first joint default |
+| L40 | in progress (the code is ready, and the queue of the first runs starts its run, `docs/SITE.md`) | P2 | Confirm the first joint default |
 | L44 | done 12-22 | P2 | The atlas of the joint space (`docs/ATLAS.md`): one file for each epoch, with the theory, the response and the regions, and its part of the site |
-| L61 | in progress (the code is ready, and the first run of `promotion.yml` is open) | P2 | Promotion test of the 9 night-1 configs against the default lanes-sides |
+| L61 | in progress (the code is ready, and the queue of the first runs starts `promotion.yml`, `docs/SITE.md`) | P2 | Promotion test of the 9 night-1 configs against the default lanes-sides |
 | L62 | code done 12-22, waits for the pairs of the bench on a new epoch | P1 | Node layout by physics as a joint step |
 | L72 | done 12-22 | P2 | Neat is a family of objectives, not one (`docs/OBJECTIVE-FAMILIES.md`): three definitions as data, and their leaders on the compare page |
 | L73 | done 12-22 | P2 | Clarity of structure: 3 macro and 4 micro measures in the registry, the objective `clarity`, and a choice on the compare page |
@@ -118,11 +118,11 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L16 | done 12-22 | P1 | A learned selector over the pair (`docs/SELECTOR.md`): 0.028 over the best single config on held-out specs, 0.208 over the sequential baseline. The sweep reads it again each night |
 | L25 | later | P3 | A cooperative time budget for portfolio() members |
 | L38 | later | P2 | A select rule learned on the joint records |
-| L48 | in progress (the bench reads the claims itself, and the run of the 14 pairs is open) | P2 | Route-first skeleton |
+| L48 | in progress (the bench reads the claims itself, and the queue of the first runs starts the run of the 14 pairs, `docs/SITE.md`) | P2 | Route-first skeleton |
 | L50 | code done 12-22, waits for the pairs of the bench on a new epoch | P1 | Force-directed refinement after pack |
 | L53 | done 12-22 | P1 | Mark solved regions in the atlas (`docs/ATLAS.md`): a proof by a bound of the score, or by 4 weeks of one leader. No region is solved yet |
-| L67 | in progress | P2 | Any objective, answered post hoc by the atlas (`docs/OBJECTIVE.md`, "The answer from stored vectors"): the stored vectors, the best pair for each region and the page `objective.html`. The page counts from the file in how many of the 10 named objectives the prediction beats one pair for all inputs. The set `large` of `scripts/vectors.ts` has 180 pairs and the inputs with 1,000 boxes. Next: a person applies the workflow `vectors.yml` from `notes/all-workflow-changes.workflow.patch` and starts it. Its file replaces the file of the site |
-| L68 | in progress | P2 | One optimizer with pluggable energy terms (`docs/OPTIMIZER.md`): 8 terms, 4 moves and the named strategies as its starts. The bench and the compare page have 6 optimizer pairs. Next: the CI run of the 6 pairs, which gives their records |
+| L67 | in progress | P2 | Any objective, answered post hoc by the atlas (`docs/OBJECTIVE.md`, "The answer from stored vectors"): the stored vectors, the best pair for each region and the page `objective.html`. The page counts from the file in how many of the 10 named objectives the prediction beats one pair for all inputs. The set `large` of `scripts/vectors.ts` has 180 pairs and the inputs with 1,000 boxes. Next: a person applies the workflow `vectors.yml` from `notes/all-workflow-changes.workflow.patch`, and the queue of the first runs starts it (`docs/SITE.md`). Its file replaces the file of the site |
+| L68 | in progress | P2 | One optimizer with pluggable energy terms (`docs/OPTIMIZER.md`): 8 terms, 4 moves and the named strategies as its starts. The bench and the compare page have 6 optimizer pairs. Next: the CI run of the 6 pairs, which gives their records. The queue of the first runs starts it (`docs/SITE.md`) |
 | L146 | done 12-22 | P2 | `layoutText` gives the visual order of each line from the UAX #9 levels of `@mark1russell7/typeset`. The CI job `Bidi conformance of the layout` compares the lines of `BidiCharacterTest.txt` |
 | L69 | done 12-22 | P1 | Learned preferences from pairwise choices (`docs/OBJECTIVE.md`, "Weights from choices"): the weights with intervals, the next question and the panel of the compare page |
 | L74 | in progress | P2 | Forces you compose from queries (`docs/OBJECTIVE-FAMILIES.md`): rules as data, ghost edges for the packer and the optimizer, and the ablation of each term. Next: a group term in the bundles of `highways` |
@@ -138,7 +138,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L121 | later | P3 | The local `permutation` of the strategy space uses `Random.shuffle` of `@mark1russell7/rigor-generators`, after a byte-equal read. |
 | L106 | done 12-22 | P2 | One name for routes through a shape: `route.through` takes the true shape (rule version 2, `THROUGH_RULE`), and the extra key is retired. A test holds the count of `highways` equal to `countLinksThroughShapes` of the contract, on each circle board of `joint-v3` with three routers. The page states the rule version |
 | L107 | done 12-22 | P2 | An exact rule for a circle beside another shape kind, an obstacle or a polygon container (`docs/SHAPES.md`, "The rule on a circle beside another shape"). Version 5 of the hard rules has it. Next: `packing` reads `signedRegionDistance` after a release |
-| L117 | in progress | P2 | One timed run over 60 s on the joint runner, with a same-twice check that can go red and its flip. The check, the plan and the sentinels are ready. The home page states how many layouts have two timed runs and how many have one. Next: a person applies the workflow options from `notes/all-workflow-changes.workflow.patch`, and starts the first run with a plan |
+| L117 | in progress | P2 | One timed run over 60 s on the joint runner, with a same-twice check that can go red and its flip. The check, the plan and the sentinels are ready. The home page states how many layouts have two timed runs and how many have one. Next: a person applies the workflow options from `notes/all-workflow-changes.workflow.patch`, and the queue of the first runs starts the first run with a plan (`docs/SITE.md`) |
 | L133 | done | P2 | The epoch key changes when the joint space changes |
 
 ## Done
