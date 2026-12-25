@@ -1,10 +1,10 @@
 // The joint space of the published spaces of the two engines (roadmap items L34 and L148, `docs/SWEEP.md`): `packSpace` of `packing` and `routeSpace` of `highways`, with the lane options.
-// The nights use `JOINT_SPACE` until the switch. This module gives the space and the adapter of the switch, and names each config of the bench that has no point.
+// The nights use `JOINT_SPACE` until the switch, and `sweep-space.ts` gives a night the space by its name. This module gives the space and the adapter of the switch, and names each config of the bench that has no point.
 import { configId, splitConfig, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
 import { configOfMember, MEMBER_FORMS, routeSpace } from "@mark1russell7/highways";
 import { configOfStrategy, packSpace } from "@mark1russell7/packing";
 import { CONFIG_ID_PREFIX, configEntry, PACK_ENTRIES, routeConfigEntry, ROUTERS } from "./runner.ts";
-import { JOINT_SPACE, type JointAdapter, jointSpace, PACK_ENGINE, ROUTE_ENGINE } from "./space.ts";
+import { JOINT_SPACE, type JointAdapter, jointSpace, PACK_ENGINE, ROUTE_ENGINE, withAdapter } from "./space.ts";
 
 /** The two spaces of the engines, with the type of `layout-contract`. */
 const PACK_SPACE = packSpace as unknown as StrategySpace;
@@ -35,9 +35,10 @@ export function benchRoutePoints(): Readonly<Record<string, StrategyConfig>> {
 /**
  * This function gives the joint space of the two engine spaces and the lane options.
  * Its named configs are the named configs of `JOINT_SPACE` that have a point, with the same names.
+ * The space has the adapter `engineAdapter()`, so `configRun` reads its configs with no more argument.
  */
 export function engineJointSpace(): StrategySpace {
-  return jointSpace({ ...PACK_SPACE, named: benchPackPoints() }, { ...ROUTE_SPACE, named: benchRoutePoints() });
+  return withAdapter(jointSpace({ ...PACK_SPACE, named: benchPackPoints() }, { ...ROUTE_SPACE, named: benchRoutePoints() }), engineAdapter());
 }
 
 /** This function gives the names of the configs of `JOINT_SPACE` that have no config in the joint space of the engines. A switch runs them as named configs, outside the space. */

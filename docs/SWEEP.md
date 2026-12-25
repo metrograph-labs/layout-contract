@@ -69,14 +69,24 @@ The counts of version `bench-3`:
 
 ### The switch to the engine spaces
 
-The parts are local copies of the bench options. Both engines publish their spaces at this time, but the sweep does not read them. Later, the joint space becomes the product of `packSpace`, `routeSpace` and the lane part.
+The parts are local copies of the bench options. Both engines publish their spaces at this time, and a night can search them by name. After the switch, each night searches the product of `packSpace`, `routeSpace` and the lane part.
 
 1. Done: `engineJointSpace()` of `engine-space.ts` gives the joint space of the two engine spaces.
 2. Done: `engineAdapter()` gives the pack entry and the router of a config of this space.
-3. Set `JOINT_SPACE` to this space, and set the default adapter of `configRun` to `engineAdapter()`.
-4. Change `BENCH_SPACE_VERSION` and the pinned fingerprint. The new version starts a new epoch of the data.
+3. Done: `sweep-space.ts` gives a sweep its space by name. `bench` is `JOINT_SPACE`, and `engines` is the space of step 1 with the adapter of step 2.
+4. Run one night on the engines in CI: `sweep.ts plan --space engines`, or the input `space` of `sweep.yml`. Such a run does not push to the branch `sweep-data`.
+5. Set `SWEEP_SPACE` to `engines`. This one value is the switch, and the next night starts a new epoch.
 
-The epoch of the switch gives no value for the gain of the space, because the space changed. The steps 3 and 4 need a run in CI.
+The epoch of the switch gives no value for the gain of the space, because the space changed.
+
+How a night knows its space:
+
+- The name of the epoch ends with the version of its space: `BENCH_SPACE_VERSION` or `ENGINE_SPACE_VERSION`. `spaceOfState` reads it, so each later command and each page use the space of the epoch.
+- An epoch of the engines takes no value from an epoch of the bench. The carry refuses it, because the two states have different fingerprints.
+- `plan` refuses a space with no config for a name of the baseline arm. The arm has 2 pairs with the router `portfolio`. That router has a point in `routeSpace` from `highways` 0.23.2.
+- A space with constraints uses the draw `walk` (`drawOf`), and it refuses a Saltelli design. A design mixes the stages of two configs, and a constraint does not permit each mix.
+
+The facts of the space:
 
 - With `packing` 0.20.0 and `highways` 0.20.0, the space had 7,641 pack points, 1,016,275,071,962 route points and 166 lane options, with 3 levels for each number. The product is approximately 1.3e18.
 - Each of the 336 named configs of `JOINT_SPACE` has a point. A test gives each of them the same pair id, lane options and rounds in the two spaces. Thus the old records stay valid for them.

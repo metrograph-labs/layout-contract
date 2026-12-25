@@ -35,7 +35,7 @@
     "@mark1russell7/layout-contract": "workspace:*",
     "@mark1russell7/optional": "^1.6.0",
     "@mark1russell7/packing": "^0.21.1",
-    "@mark1russell7/rigor-bench": "^0.3.2",
+    "@mark1russell7/rigor-bench": "^0.5.1",
     "@mark1russell7/rigor-generators": "^0.2.10",
     "@mark1russell7/rigor-statistics": "^0.2.47",
     "@mark1russell7/strategy-search": "^0.1.4",

@@ -11,6 +11,7 @@ import type { SweepState } from "./night.ts";
 import { configLabel, namedId } from "./space.ts";
 import { readsOfEpoch, type StabilityRead } from "./stability-file.ts";
 import { INCUMBENT, baselineIds, type SummaryRow } from "./sweep.ts";
+import { spaceOfState } from "./sweep-space.ts";
 import { KIND_FACTOR, manifestFeatures } from "./surrogate.ts";
 
 /** The feature and the value of the region of all inputs. */
@@ -245,7 +246,8 @@ export function efficacyMap(source: EfficacySource, options: EfficacyOptions = {
   const ratios = options.ratios ?? [1, 1.01, 1.02, 1.05, 1.1, 1.25, 1.5, 2];
   const frontShare = options.frontShare ?? 0.05;
   const maxReport = options.maxReport ?? 12;
-  const incumbent = options.incumbent ?? namedId(INCUMBENT);
+  const space = spaceOfState(state);
+  const incumbent = options.incumbent ?? namedId(INCUMBENT, space);
   if (!(Number.isInteger(folds) && folds >= 2)) throw new RangeError(`efficacyMap: folds is an integer of 2 or more, not ${folds}.`);
 
   // The scope: the headline inputs of the state, by spec.
@@ -379,7 +381,7 @@ export function efficacyMap(source: EfficacySource, options: EfficacyOptions = {
   ];
 
   // The configs of the report, in the order of their use: the two references, the front, the choices of the regions and the baseline arm.
-  const report = [...new Set([best, incumbent, ...(fronts[0]?.points.filter((p) => p.front).map((p) => p.config) ?? []), ...regions.flatMap((r) => r.config ?? []), ...baselineIds().filter((id) => contest.includes(id))])].slice(0, maxReport);
+  const report = [...new Set([best, incumbent, ...(fronts[0]?.points.filter((p) => p.front).map((p) => p.config) ?? []), ...regions.flatMap((r) => r.config ?? []), ...baselineIds(space).filter((id) => contest.includes(id))])].slice(0, maxReport);
   const scope: FitScope = { specs, foldOf, folds, features, lambdas, draws, seed };
   const fits: EfficacyFit[] = [];
   const noFits: EfficacyNoRead[] = [];
@@ -418,7 +420,7 @@ export function efficacyMap(source: EfficacySource, options: EfficacyOptions = {
     incomplete: withValues.length - contest.length,
     best,
     incumbent,
-    labels: Object.fromEntries([...named].sort().map((id) => [id, configLabel(state.configs[id]!.config)])),
+    labels: Object.fromEntries([...named].sort().map((id) => [id, configLabel(state.configs[id]!.config, space)])),
     folds,
     minSpecs,
     level,

@@ -25,6 +25,7 @@ export * from "./split.ts";
 export * from "./option-floor.ts";
 export * from "./option-spread.ts";
 export * from "./sweep.ts";
+export * from "./sweep-space.ts";
 export * from "./strategy-catalog.ts";
 export * from "./confirm.ts";
 export * from "./promote.ts";

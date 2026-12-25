@@ -8,6 +8,7 @@ import type { DataStamps } from "@mark1russell7/site-pages";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkResponseFile } from "./response-data.ts";
 import { report as responseReport } from "../test/response-report.ts";
+import { FIRST_RUNS } from "./first-runs.ts";
 import { SHAPE_TITLE } from "./shape-run.ts";
 import { readStamps } from "./stamps.ts";
 import { enginesOf, measuredRun, newerRun, SOURCE_DAYS, sourceWarning, type WeeklyRun, withRun } from "./weekly-data.ts";
@@ -233,6 +234,20 @@ describe.skipIf(process.platform === "win32")("the script weekly-data.ts", () =>
     rmSync(join(gh, "lock.yaml"));
     expect(start()).toMatch(/^::warning::The shape run did not refresh the site.*HTTP 403/m);
     expect(existsSync(join(root, "data", "joint", "40.json"))).toBe(false);
+  });
+
+  it("writes the data file of a first run with a corpus of its own, also when the full run has newer engines", () => {
+    const { root, gh, start } = falseSite();
+    const sizes = FIRST_RUNS.find((entry) => entry.data !== undefined)!;
+    withShapes(root, gh, "0.19.0");
+    writeFileSync(join(gh, "shapes.json"), JSON.stringify([{ ...weekly(41, "2026-12-16T08:00:00Z"), displayTitle: sizes.title }]));
+    expect(start()).toMatch(/the site has the first run 41 of 2026-12-16T08:00:00Z on joint-v4/);
+    expect(JSON.parse(readFileSync(join(root, "data", "joint", "41.json"), "utf8"))).toMatchObject({ run: "41", item: "first run", corpus: "joint-v4", short: true, versions: { ...ENGINES, packing: "0.19.0" } });
+    expect(readStamps(readFileSync(join(root, "data", "stamps.json"), "utf8"))).toEqual(stamps);
+    expect(start()).toMatch(/no first run gives new data/);
+    rmSync(join(root, "data", "joint", "41.json"));
+    rmSync(join(gh, "report.json"));
+    expect(start()).toMatch(/^::warning::The first run did not refresh the site.*HTTP 403/m);
   });
 
   it("keeps the committed data when the report of the run is bad", () => {

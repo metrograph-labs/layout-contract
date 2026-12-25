@@ -13,8 +13,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import type { LayoutRecord } from "@mark1russell7/layout-contract";
-import * as bench from "@mark1russell7/rigor-bench";
-import { jointCorpus, PACK_ENTRIES, ROUTERS, runStalenessCase, STALENESS_VERDICT_SCHEMA, stalenessBase, stalenessCounts, stalenessDue, stalenessReads, type JointSet, type StalenessOutcome, type StalenessVerdictFile, type StalenessResult, type StalenessSampleFile } from "../src/index.ts";
+import { jointCorpus, runStalenessCase, STALENESS_VERDICT_SCHEMA, stalenessAnswer, stalenessBase, stalenessCounts, stalenessDue, stalenessReads, type JointSet, type StalenessVerdictFile, type StalenessResult, type StalenessSampleFile } from "../src/index.ts";
 
 const { positionals, values: args } = parseArgs({
   allowPositionals: true,
@@ -42,9 +41,6 @@ const linesFiles = (dir: string): string[] => readdirSync(dir, { recursive: true
 /** This function gives the results of a file with one JSON document on each line. */
 const resultsOf = (file: string): StalenessResult[] => readFileSync(file, "utf8").split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as StalenessResult);
 const lines = (results: readonly StalenessResult[]): string => results.map((r) => `${JSON.stringify(r)}\n`).join("");
-
-/** The verdict function of `rigor-bench`. A version before its release does not have it, and the read then has no verdict. */
-type VerdictOf = (cases: StalenessSampleFile["cases"], reads: ReturnType<typeof stalenessReads>["reads"], axes: { readonly rows: readonly string[]; readonly columns: readonly string[] }) => { readonly outcome: StalenessOutcome; readonly lines: readonly string[] };
 
 /** This function gives the newest full run of the stamps of the site, and the installed version of each of its engines. */
 function fullRun(): { readonly run: { readonly id: string; readonly engines: Readonly<Record<string, string>> }; readonly installed: Readonly<Record<string, string>> } {
@@ -102,14 +98,13 @@ async function read(): Promise<void> {
   const found = stalenessReads(sample, resultsOf(need("base")), [pass(need("first")), pass(need("second"))]);
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "reads.json"), `${JSON.stringify(found, null, 1)}\n`);
-  const verdictOf = (bench as unknown as { readonly stalenessVerdict?: VerdictOf }).stalenessVerdict;
-  const verdict = verdictOf?.(sample.cases, found.reads, { rows: PACK_ENTRIES.map((p) => p.id), columns: ROUTERS });
+  const verdict = stalenessAnswer(sample, found);
   const text = [
     "## The staleness read",
     "",
-    `Outcome: **${verdict?.outcome ?? "no read"}**`,
+    `Outcome: **${verdict.outcome}**`,
     "",
-    ...(verdict?.lines ?? ["No read: the installed `rigor-bench` has no `stalenessVerdict`. The file `reads.json` has the reads."]).map((line) => `- ${line}`),
+    ...verdict.lines.map((line) => `- ${line}`),
     `- ${found.skips.length} cases are a skip in the full run and in the new run.`,
     `- ${found.measuresOnly.length} moved cases have the same placement and the same routes. Only their measures moved.`,
     "",
@@ -121,12 +116,12 @@ async function read(): Promise<void> {
     run: run.id,
     engines: Object.fromEntries(Object.entries(installed).map(([name, version]) => [name.split("/").at(-1)!, version])),
     at: new Date().toISOString(),
-    outcome: verdict?.outcome ?? "no read",
+    outcome: verdict.outcome,
     ...stalenessCounts(found.reads, found.measuresOnly),
   };
   writeFileSync(join(out, "verdict.json"), `${JSON.stringify(file, null, 2)}\n`);
   console.log(text);
-  process.exitCode = verdict?.outcome === "same" ? 0 : verdict?.outcome === "changed" ? 1 : 2;
+  process.exitCode = verdict.outcome === "same" ? 0 : verdict.outcome === "changed" ? 1 : 2;
 }
 
 const COMMANDS: Readonly<Record<string, () => Promise<void>>> = { due, base, run, read };

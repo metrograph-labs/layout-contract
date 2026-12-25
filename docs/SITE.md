@@ -141,6 +141,30 @@ The `corpus` of a shape run is `joint-v3`, and its `pair-budget` is `5`. A perso
 exact-strip+corners,exact-strip+portfolio,hole-degree+corners,hole-degree+portfolio,circle-quasi-physical+corners,circle-quasi-physical+portfolio
 ```
 
+#### The first runs
+
+Some code of the bench is ready, and only its first run in CI is open. Such a run needs one start of a workflow with fixed inputs. The list `FIRST_RUNS` of `src/first-runs.ts` has these runs as data, and the workflow `release-run.yml` starts them one after the other. So no person copies a list of pairs into a form.
+
+| Run | Workflow | What it gives |
+| --- | --- | --- |
+| `optimizer` | `joint-bench.yml` | The records of the 6 optimizer pairs ([OPTIMIZER.md](OPTIMIZER.md)) |
+| `skeletons` | `joint-bench.yml` | The claims K1 to K9 and their decision ([JOINT-BENCH.md](JOINT-BENCH.md)) |
+| `confirmation` | `joint-bench.yml` | The test of the first joint default on fresh seeds |
+| `promotion` | `promotion.yml` | The test of the 9 configs of night 1 |
+| `vectors` | `vectors.yml` | The large set of vectors for the page `objective.html` |
+| `recorded sizes` | `joint-bench.yml` | The 6 base pairs on `joint-v4`, whose data goes to the site |
+| `one timed run` | `joint-bench.yml` | A weekly run with one timed run over 60 s |
+
+A run starts when each of these facts is true:
+
+- No release run and no shape run starts in the same check.
+- No full run, no run of some pairs and no other first run is active.
+- No run with its title ended with success, and none started in the last 24 hours. After 3 failed runs, the script gives a warning, and the next run of the list can start.
+
+The rule finds a run by its title. Two runs on one corpus have different titles, because the input `label` of `joint-bench.yml` goes into the title.
+
+The script `data:weekly` writes the data file of the run `recorded sizes`, as it does for a shape run. No other result has the corpus `joint-v4`, so a run of older engines counts too. For the other runs, a person reads the report and writes the result in the docs. Then remove the run from `FIRST_RUNS`.
+
 #### The check of the weekly run
 
 The freshness gate reads only `data/stamps.json`. It does not see a weekly run that ended without success until the age limit passes. On 2026-11-18, GitHub cancelled one shard of the weekly run of 2026-11-16 after 184 minutes. The job limit did not stop the shard, and the other 63 shards and the job `analyze` passed. The run thus ended as cancelled, and its data did not go to the site. The gate went red 4 days later.
