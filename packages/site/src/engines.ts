@@ -66,16 +66,13 @@ function paramAt(place: string): SpaceParam | undefined {
   return (found?.params as readonly SpaceParam[] | undefined)?.find((p) => p.name === name);
 }
 
-/** This function gives the largest count of the members of the option of `packSpace` at a place `<stage>.<option>.members`. The value is 0 for each other place. */
-function membersAt(place: string | null): number {
-  const [stage, option, name] = (place ?? "").split(".");
-  if (name !== "members") return 0;
-  return packing.packSpace.stages.find((s) => s.name === stage)?.options.find((o) => o.id === option)?.members?.max ?? 0;
-}
-
-/** This function gives the options of a strategy of `packing` that hold the one strategy that it wraps, in the order of `PACK_SPACE_OPTIONS`. */
-function wrapKeys(strategy: string): string[] {
-  return Object.entries(PACK_PLACES[strategy] ?? {}).flatMap(([key, place]) => (membersAt(place) === 1 ? [key] : []));
+/**
+ * This function gives the options of a strategy of `packing` that hold the one strategy that it wraps, from the declarations of the strategy catalog.
+ * An option of the type `strategy` holds an entry, or the id of a strategy with a second option for its options.
+ * The declaration covers `compact` too: `packSpace` gives its member a stage of its own, and no `members`.
+ */
+function wrapKeys(options: Readonly<Record<string, OptionDeclaration>>): string[] {
+  return Object.entries(options).flatMap(([key, o]) => (o.type !== "strategy" ? [] : typeof o.optionsKey === "string" ? [key, o.optionsKey] : [key]));
 }
 
 /**
@@ -107,7 +104,7 @@ function packOption(strategy: string, key: string, declaration: OptionDeclaratio
  */
 function packFacts(): StrategyFacts[] {
   return packCatalog.strategies.map((s) => {
-    const keys = wrapKeys(s.id);
+    const keys = wrapKeys(s.options);
     const options = Object.entries(s.options).filter(([key]) => !keys.includes(key)).map(([key, declaration]) => packOption(s.id, key, declaration));
     return { id: s.id, about: s.describe, options, ...(keys.length === 0 ? {} : { wraps: { keys, describe: s.options[keys[0]!]?.describe ?? "" } }) };
   });
@@ -274,7 +271,7 @@ export function engineCatalog(versions: Readonly<Record<string, string>>, coverR
 /**
  * This function gives the names of the router and highway entries of the registry of the pinned `highways`: the denominator of the measure `routers-on-compare`.
  * The other families of the registry (group, plugs, levels, curve, room, whole) are parts of a router, so they are not in the list.
- * Since `highways` 0.15.0, `KEYED_STRATEGIES` holds each keyed entry of the registry (L129). In `highways` 0.17.1, it has 90 router and highway names, and `STRATEGIES` holds 75 of them (L163).
+ * Since `highways` 0.15.0, `KEYED_STRATEGIES` holds each keyed entry of the registry (L129). In `highways` 0.23.2, it has 107 router and highway names (L163).
  */
 export function keyedRouterNames(): string[] {
   const routers = highways.listStrategies(highways.KEYED_STRATEGIES, "router") as unknown as readonly RouterStrategy[];

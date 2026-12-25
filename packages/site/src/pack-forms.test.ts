@@ -77,13 +77,25 @@ describe("the pack forms", () => {
 
 describe("the member form", () => {
   it("wraps one strategy for each strategy of packing with one member", () => {
-    const one = packing.packSpace.stages.find((s) => s.name === "combine")!.options.filter((o) => o.members?.max === 1).map((o) => o.id);
-    // The option `relax-pull` is the strategy `relax` with its option `pull`.
-    expect([...metas].sort()).toEqual(one.filter((id) => id !== "relax-pull").sort());
+    const one = new Set(packing.packSpace.stages.find((s) => s.name === "combine")!.options.filter((o) => o.members?.max === 1).map((o) => `combine.${o.id}.members`));
+    const places = Object.entries(packing.PACK_SPACE_OPTIONS as Record<string, Record<string, string | null>>);
+    const wraps = places.filter(([, options]) => Object.values(options).some((place) => place !== null && one.has(place))).map(([id]) => id);
+    // The pack space has a stage for `compact`, so its member is the other stages of the config and not a member of an option.
+    expect([...metas].sort()).toEqual([...wraps, "compact"].sort());
+  });
+
+  it("gives `compact` its member and the options of the member", () => {
+    const entry = coverEntries().find((e) => e.strategy === "compact")!;
+    expect(entry.options).toEqual({ strategy: "maxrects", options: { rule: "bl" } });
+    const back = packOfConfig(space, space.named![entry.id]!, controls);
+    expect(back.options).toMatchObject({ strategy: "maxrects", options: { rule: "bl" } });
+    const other = packOfConfig(space, roundTrip({ option: "compact", params: { direction: "left" }, member: { option: "skyline", params: {} } }), controls);
+    expect(other).toMatchObject({ strategy: "compact", options: { direction: "left", strategy: "skyline" } });
   });
 
   it("starts at the default member of the engine", () => {
-    for (const id of metas) {
+    // `compact` does not run without a strategy, and its member is not in `members` of the point.
+    for (const id of metas.filter((x) => x !== "compact")) {
       const point = packing.configOfStrategy(id, {});
       if (!point.ok) throw new Error(point.reason);
       const member = Object.values(point.config.stages).find((c) => c?.members !== undefined)!.members![0]!;
@@ -140,8 +152,10 @@ describe("the options from packSpace", () => {
         if (p.kind !== "enum" || p.name.endsWith(".mode")) continue;
         for (const v of p.values ?? []) {
           if (v === OMIT) continue;
+          // The place `null` tells that `packSpace` leaves the option out, with its reason.
+          if ((packing.PACK_SPACE_OPTIONS as Record<string, Record<string, string | null>>)[option.id]![p.name] === null) continue;
           const c = controls.find((x) => x.engine === "packing" && x.option === option.id && x.key === p.name)!;
-          const base = option.id === "portfolio" && p.name !== "k" ? { members: ["rows", "skyline"], budgetWork: undefined } : option.id === "treemap" ? { method: "pivot-split" } : {};
+          const base = option.id === "portfolio" && p.name !== "k" ? { members: ["rows", "skyline"], budgetWork: undefined } : option.id === "treemap" ? { method: "pivot-split" } : option.id === "compact" ? { strategy: "maxrects" } : {};
           const on = p.name === "budgetWork" ? undefined : packing.configOfStrategy(option.id, { ...base, [p.name]: c.values?.[String(v)] ?? v });
           if (on !== undefined && !on.ok) outside.push(`${option.id}.${p.name}=${v}: ${on.reason}`);
         }

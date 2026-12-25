@@ -173,3 +173,11 @@ The survey has the same 174 ids and the same versions of the engines. `checkRegi
 - The version 0.20.0 of `highways` divides the stability lengths by the unit of the board. The version 0.22.0 divides them by `W`, so its values differ. A new word is thus not sufficient, and the conflict stays until the update.
 - A read of the 143 rows of `highways` 0.22.0 gives 0 conflicts, 0 twins and 0 faults of the registry. Then only the 3 measures of the closed gap have no range.
 - The values of the study in `docs/OBJECTIVE-FAMILIES.md` do not change.
+
+### The survey of 2026-12-25
+
+The joint bench moves to `packing` 0.21.1 and `highways` 0.23.2. The survey has 203 distinct ids: 19 of the contract, 38 of `packing` and 146 of `highways`.
+
+- No id has two units or two directions, and no twin stays. Each source gives the stability lengths in `W`.
+- 3 measures of `highways` have no range. A closed list of a test holds them.
+- The values of `route.stability.mean` differ from the values of 0.20.0, because the divisor changed. Do not compare the two.

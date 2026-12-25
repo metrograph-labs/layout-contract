@@ -78,9 +78,10 @@ The parts are local copies of the bench options. Both engines publish their spac
 
 The epoch of the switch gives no value for the gain of the space, because the space changed. The steps 3 and 4 need a run in CI.
 
-- The space has 7,641 pack points, 1,016,275,071,962 route points and 166 lane options, with 3 levels for each number. The product is approximately 1.3e18.
-- 298 of the 336 named configs of `JOINT_SPACE` have a point. A test gives each of them the same pair id, lane options and rounds in the two spaces. Thus the old records stay valid for them.
-- The other 38 configs have the router `portfolio`. It is a selector, and it is not a point of `routeSpace`. `configsWithNoPoint()` gives their names.
+- With `packing` 0.20.0 and `highways` 0.20.0, the space had 7,641 pack points, 1,016,275,071,962 route points and 166 lane options, with 3 levels for each number. The product is approximately 1.3e18.
+- Each of the 336 named configs of `JOINT_SPACE` has a point. A test gives each of them the same pair id, lane options and rounds in the two spaces. Thus the old records stay valid for them.
+- Before `highways` 0.23.2, the 38 configs with the router `portfolio` had no point. Since 0.23.2, the router is a point of the stage `combine`, with the routes and the node limit of the bench. `configsWithNoPoint()` gives an empty list.
+- Most packers of `packSpace` refuse a container of free area. In a probe of 36 drawn configs, no config packed such an input.
 - A config with no name in the bench gets the id `cfg-<config id>`. Its run holds its entries (`packEntry`, `routerEntry`), and `entriesOfRuns` gives them to the runner.
 - The sampled wrappers of `packSpace` enter with the switch. `docs/WRAPPERS.md` has their cost, their limits and the plan.
 - Draw a sample of the space with `draw: "walk"`. The default draw refuses the space, because its constraints remove most of the points.
@@ -208,7 +209,7 @@ A night does not use the stratum on the joint space. A replay of the epoch `pack
 - With no stratum, the replay gave the 216 configs of the 3 nights. The coverage need kept each option near its uniform count. An entry had 11 to 13 configs and a router 12 to 15, with a floor of 14.
 - With the stratum, the same budget took 183 configs, and the count of each option fell (7 to 13 for an entry). Only 2 of the 10 best alive configs stayed in the sample of their night.
 
-Thus the stratum costs the race on the joint space and gives no gain. It stays for a walk sample, for example `routeSpace`. There, it lifts the smallest count of `levels` from 4 to 10.
+Thus the stratum costs the race on the joint space and gives no gain. It stays for a walk sample, for example `routeSpace`. There, it lifts the smallest count of `levels` from 3 to 11.
 
 | Arm | Configs | Same as the night | Smallest count, entry | Smallest count, router | Best 10 alive kept |
 | --- | --- | --- | --- | --- | --- |

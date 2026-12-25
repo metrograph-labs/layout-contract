@@ -1514,17 +1514,17 @@ Two runs of the same pairs differ by a factor of approximately 1.6, also for the
 The hand lists of the bench missed strategies and routers. `packages/joint/src/cover.ts` derives the rest from the registries, so a new strategy or a new router joins without a change here.
 
 - `coverEntries` gives one entry to each strategy with no entry in `PACK_ENTRIES`.
-- `aspect-fit` needs the strategy that it wraps, and `push` needs the mode `incremental`. `COVER_SETTINGS` gives both.
+- `aspect-fit` and `compact` need the strategy that they wrap, and `push` needs the mode `incremental`. `COVER_SETTINGS` gives both.
 - `push` starts each item with no earlier place, so it does not test a change of an input. It tests only that the strategy runs.
 - A cell that a strategy does not support gives a skipped record with the reason. A test fails when a strategy runs on no input.
 - Each new entry meets `corners`, `portfolio` and 2 other routers in turn. Each open router meets `maxrects-cp` and `select`.
 - `COVER_EXCEPTIONS` is a closed list. It is empty since L94. A test fails when the list grows, and when an exception starts to run.
-- `hole-degree` and `circle-quasi-physical` pack only circles, and `exact-strip` takes only small strips of whole sizes with no gap. The array `shapes` of `joint-v3` has inputs for the three. On `joint-v2`, they skip each input, so a cover run of `joint-v2` does not count them.
+- `hole-degree`, `circle-quasi-physical` and `circle-threshold` pack only circles, and `exact-strip` takes only small strips of whole sizes with no gap. The array `shapes` of `joint-v3` has inputs for the four. On `joint-v2`, they skip each input, so a cover run of `joint-v2` does not count them.
 - The test reads `strategies`, `composites` and `shapeStrategies` of `packing`. It changes to the single list when `packing` exports one.
 
 ### A cover that grows
 
-The plain cover has 710 pairs at `packing` 0.20.0 and `highways` 0.20.0. The list `fullCoverPairs` ends with each strategy and each keyed router as a pair.
+The plain cover has 868 pairs at `packing` 0.21.1 and `highways` 0.23.2. It had 710 pairs at 0.20.0 of each engine. The list `fullCoverPairs` ends with each strategy and each keyed router as a pair.
 
 - The option `--cover-size <n>` runs the first `n` pairs of this list. The plan prints the size and the count of the full list.
 - The plain cover comes first. Then each turn gives each strategy one more router, so each prefix of the list spreads over the two catalogs.

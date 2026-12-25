@@ -15,7 +15,7 @@ node scripts/wrapper-cost.ts --out data/wrapper-cost-limits.json --limits
 
 - The sample has 12 configs for each of the 15 wrappers. `enumerateSpace` draws them with a seed.
 - The inputs are 6 inputs of `joint-v2` with 100 boxes or fewer, with edges and with no obstacle.
-- **Refused:** a config is refused on an input when `packConfig` throws.
+- **Refused:** a config is refused on an input when `packConfig` throws. It is also refused when its first member alone throws, because the factor then has no base.
 - **Packs:** the count of the packs of the member, from the trace of the output. It does not depend on the computer.
 - **Pack factor:** the time of the wrapper divided by the time of its first member alone. Each time is the smallest of 3 runs.
 - **Pair factor:** the same quotient, with the time of one route and its measures added to both parts. The route is the router `corners` on the layout of `rows`. The plan of a night pays this factor.
@@ -36,6 +36,8 @@ Git has these predictions in a commit before the read. The author saw one run of
 | C6 | 0.5 | With a cap of 16 packs, the mean pair factor is 3 or less. |
 
 The wrappers with a pack loop are `restarts`, `ruin-recreate`, `anneal`, `genetic` and `tabu`.
+
+Since `packing` 0.21, the space has 8 more pack loops: `climb`, `threshold`, `record`, `late`, `grasp`, `reactive-grasp`, `ils` and `vns`. The cap of 16 packs holds for them too. A test fails when a new wrapper with `iterations` has no cap. The read below does not have them.
 
 ## The result
 

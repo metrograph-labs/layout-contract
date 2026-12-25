@@ -38,7 +38,7 @@ describe("the floor of each stage", () => {
 
   it("pins the floors of routeSpace, and a larger difference gives lower floors", () => {
     const floors = stageFloors(ROUTE);
-    expect(floors).toEqual({ grouping: 11, plugs: 13, routing: 17, gate: 11, "lane-order": 10, smoothing: 8, levels: 10 });
+    expect(floors).toEqual({ grouping: 12, plugs: 13, routing: 17, gate: 12, "lane-order": 10, smoothing: 8, levels: 10, combine: 8 });
     // Flip: twice the difference needs fewer configs for each stage.
     const wide = stageFloors(ROUTE, { delta: 2 * FLOOR_DELTA });
     for (const stage of ROUTE.stages) expect(wide[stage.name]).toBeLessThan(floors[stage.name]!);
@@ -145,19 +145,20 @@ describe("a sample with a stratum", () => {
     for (const c of out) expect(known.has(configId(JOINT_SPACE, c))).toBe(false);
   });
 
-  // The counts are for `highways` 0.20.0. With 0.15.0, the stratum gave 11 configs to the smallest option of `levels`.
+  // The counts are for `highways` 0.23.2. With 0.15.0, the stratum gave 11 configs to the smallest option of `levels`.
   // Local time of the two samples: approximately 1.6 s. The limit has a margin for a slow shared runner.
   it("pins the smallest counts of levels and grouping in a routeSpace sample of 216 picks", { timeout: 30000 }, () => {
     const floors = stageFloors(ROUTE);
     const base = { n: 216, seed: 20261105, known: new Set<string>(), draw: "walk" } as const;
     const withStratum = sampleConfigs({ ...base, stratum: { share: STRATUM_SHARE, floors } }, ROUTE);
     expect(withStratum).toHaveLength(216);
-    expect(smallest(withStratum, ROUTE, "levels")).toBe(10);
-    expect(smallest(withStratum, ROUTE, "grouping")).toBe(8);
+    expect(smallest(withStratum, ROUTE, "levels")).toBe(11);
+    // The version 0.23.2 has 84 routers, so the walk gives fewer picks to the configs with a grouping.
+    expect(smallest(withStratum, ROUTE, "grouping")).toBe(4);
     expect(smallest(withStratum, ROUTE, "levels")).toBeGreaterThanOrEqual(floors["levels"]!);
     // Flip: with no stratum, the walk balances only the largest stage, and levels stays under its floor.
     const without = sampleConfigs(base, ROUTE);
-    expect(smallest(without, ROUTE, "levels")).toBe(4);
-    expect(smallest(without, ROUTE, "grouping")).toBe(3);
+    expect(smallest(without, ROUTE, "levels")).toBe(3);
+    expect(smallest(without, ROUTE, "grouping")).toBe(1);
   });
 });

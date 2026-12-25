@@ -15,7 +15,7 @@ A neat drawing has little line, few crossings, few bends and no line through a b
 - Each definition reads `pack.overflow` first. A layout that leaves a box outside has fewer lines, but it is not neater.
 - `objectiveLeaders(candidates, objectives, registry)` gives the leader of each definition on one set of layouts.
 - `objectiveAgreement` counts the choices of a person that agree with a definition. Thus the choices tell which definition the person means.
-- A bench record does not hold `route.ink`, `route.bends` and `route.clearance.*`. `readerMeasures` of the joint bench adds them for a page or a study, from `measureQuality` of `highways`.
+- A bench record does not hold `route.ink` and `route.bends`. Since `highways` 0.23.2, it holds `route.clearance.*`. `readerMeasures` of the joint bench adds them for a page or a study, from `measureQuality` of `highways`.
 
 ## Clear structure
 

@@ -34,17 +34,18 @@ const POINTS_FIXED = PACKING_MAJOR > 0 || PACKING_MINOR > 10 || (PACKING_MINOR =
  */
 const KNOWN_DIFFER: readonly string[] = POINTS_FIXED ? [] : ["side-anchors", "near-rects", "raster-nofit"];
 
-/**
- * The entries that support none of the inputs of the test, so the test compares no hash of them (L129).
- * In `packing` 0.10.2 and 0.17.3, `packWith` refuses each input of the set for `masonry` and `treemap`.
- */
-const NO_TEST_INPUT: readonly string[] = ["masonry", "treemap"];
+/** The entries that support none of the inputs of the test, so the test compares no hash of them (L129). The list is empty since the set has a rectangle container of free size. */
+const NO_TEST_INPUT: readonly string[] = [];
+
+/** The key of the input with a rectangle container of free size. */
+const FREE_RECT = "none/rect";
 
 /** The largest count of boxes of an input of the set. */
 const MAX_BOXES = 100;
 
 /**
  * This function gives the inputs of the test: the first input of each container kind, obstacle case and box count, with at most `MAX_BOXES` boxes.
+ * The treemaps and three other packers take only a rectangle container of free size, so the set also has the first input with one.
  * Each input is the first seed of its spec in `joint-v1`. The set leaves out a container of free size with 100 boxes, because its size search takes approximately 6 to 15 s.
  */
 function testInputs(): LayoutInput[] {
@@ -56,6 +57,7 @@ function testInputs(): LayoutInput[] {
     if (count > MAX_BOXES || (pack.container.fixed === "none" && count === MAX_BOXES)) continue;
     const key = `${pack.container.fixed}/${(pack.obstacles?.length ?? 0) > 0}/${count}`;
     if (!picks.has(key)) picks.set(key, input);
+    if (pack.container.fixed === "none" && (pack.container.shape ?? "rect") === "rect" && (pack.obstacles?.length ?? 0) === 0 && !picks.has(FREE_RECT)) picks.set(FREE_RECT, input);
   }
   return [...picks.values()];
 }
@@ -124,9 +126,9 @@ describe("the pack entries of the cover as points of packSpace", () => {
     }
   });
 
-  it("has 17 inputs of each container kind, with and without obstacles", () => {
+  it("has 18 inputs of each container kind, with and without obstacles", () => {
     // `docs/STRATEGY-SPACE.md` gives this count.
-    expect(inputs).toHaveLength(17);
+    expect(inputs).toHaveLength(18);
     const kinds = new Set(inputs.map((input) => `${packInputOf(input).container.fixed}/${(packInputOf(input).obstacles?.length ?? 0) > 0}`));
     expect([...kinds].sort()).toEqual(["height/false", "height/true", "none/false", "none/true", "size/false", "size/true", "width/false", "width/true"]);
   });

@@ -52,6 +52,7 @@ import {
   mixedSegments,
   portfolioMember,
   portfolioRouter,
+  portfolioStrategy,
   routeConfig,
   routeMeasures,
   routerStrategies,
@@ -306,11 +307,12 @@ const NODE_LIMITS: ReadonlyMap<string, number | undefined> = /* @__PURE__ */ new
 
 /**
  * This function gives the router of a config of `routeSpace`. Its node limit is the limit of the strategy of the stage `routing`, because `routeConfig` does not examine it.
+ * A config with the option `portfolio` of the stage `combine` has no stage `routing`. It keeps the limit of the router `portfolio`.
  * A gate and the `follow` step keep the limit of their strategy.
  */
 function routerOfConfig(id: string, config: StrategyConfig): Router {
   const routing = config.stages["routing"]?.option;
-  const maxNodes = routing === undefined ? undefined : NODE_LIMITS.get(routing);
+  const maxNodes = config.stages["combine"]?.option === PORTFOLIO_ROUTER ? portfolioStrategy.maxNodes : routing === undefined ? undefined : NODE_LIMITS.get(routing);
   return { name: id, ...(maxNodes === undefined ? {} : { maxNodes }), route: (graph) => routeConfig(graph, config) };
 }
 
