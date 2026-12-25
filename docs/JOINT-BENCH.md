@@ -787,6 +787,22 @@ Each job writes `paired.jsonl` and `aa.jsonl`. Each line is one `PairedTime` rec
 6. An input does not go to a shard with an input of the same spec, while another shard has none. Thus a lost shard loses 1 seed of a spec, not 3.
 7. In a shard, the inputs run from the least cost to the most cost. Thus a timeout loses only the costly inputs at the end.
 
+### The parts of a large input
+
+One input ran on one shard before this rule. In run 50792850490, 2 shards stopped at the deadline of 330 minutes, and one of them had 131 missing pairs. The analysis now fails on such a shard. Thus the next weekly run fails without this rule.
+
+- `planParts` divides each input over 165 planned minutes (`PART_LIMIT_MS`). This time is one half of the deadline. The other half is for the error of the plan.
+- A part holds whole pack entries of the input, because the pairs of a pack entry share the pack.
+- Each part has the id of its input and its number, for example `<input>#2`. The plan prints the divided inputs with their counts of parts.
+- A shard counts the pairs of the other parts as done (`shardParts`). Thus the budget, the supervisor, the end file and a resume work with no change.
+- The analysis joins the records of all shards by input and pair, so a part changes no number of the report.
+- A run with lane pairs, iteration pairs, skeleton pairs or optimizer pairs keeps each input on one shard, because these pairs read the routes of other pairs.
+- The option `--part-minutes <n>` gives another limit. Each command of one run needs the same value.
+
+At `packing` 0.21.1 and `highways` 0.23.2, the longest shard of the plain cover goes from 650.9 to 164.2 predicted minutes.
+
+### The cost model of the plan
+
 The file `packages/joint/data/cost-margins.json` holds the cost model. The script `scripts/fit-cost.ts` writes it from the logs of the shard jobs of a full run.
 The script only reads the logs and writes the file. `fitCostModel` and `parseLogLine` of `src/fit-cost.ts` do the fit, and `marginsOf` of `src/margin-sets.ts` gives the margins.
 
@@ -1531,6 +1547,7 @@ The plain cover has 868 pairs at `packing` 0.21.1 and `highways` 0.23.2. It had 
 - A larger size keeps each pair of a smaller size. Thus a weekly run with a carry keeps the earlier records and measures only the new pairs.
 - The growth adds no member form of the portfolio, because a member form is not in the registry of `highways`.
 - The input `cover-size` of `joint-bench.yml` gives the size. Each weekly run adds 300 pairs to the size of the run that it carries.
+- With 1,010 pairs, the largest input has 757 predicted minutes. The plan divides it, and the longest shard has 178 minutes ("The parts of a large input").
 - `kpi.json` gives the state: `pairs-covered` counts the pairs with a result, and `pairs-keyed` counts all of them.
 - More pairs give a better floor on some inputs. Thus the misses of two runs with different sizes do not compare.
 
