@@ -33,7 +33,7 @@ export interface PartPlan {
   readonly parts: ReadonlyMap<string, InputPart>;
 }
 
-/** The work of one shard: its inputs in the order of the run, the pairs that it leaves out, and the parts of its divided inputs. */
+/** The work of one shard: its inputs in order, the pairs that it leaves out, and the parts of its divided inputs. */
 export interface ShardParts {
   readonly inputs: readonly string[];
   /** The pairs with a record, and the pairs of its inputs that another shard runs. The keys are from `doneKey`. */

@@ -92,7 +92,9 @@ jobs:
       # (3) The end of a sweep starts the run, and that sweep did not start on a Sunday (UTC). The schedule starts only on a Sunday.
       # The day is the day of the start of the sweep. A sweep of Sunday can end on Monday, and the fallback run of Sunday then left the gate to it.
       # The red rule below comes before case (3). Thus each plan stays red after a failed gate until main changes.
-      # A skip is green only after a pass. When the last nightly gate failed on this commit, the plan fails at no heavy cost. A new commit of main or a rerun of the failed run ends it.
+      # When the last nightly gate failed on this commit, the plan fails at no heavy cost. A new commit of main or a rerun of the failed run ends it.
+      # When the last nightly gate failed on an earlier commit, a skip of case (3) is green, and it gives a warning that names that commit.
+      # The gate of 2026-12-20 failed, and the skip after it ended as a green run with no word of the failure.
       # On 2026-10-31 and 2026-11-01 a skip after the failed gate of 2026-10-30 ended as a green run.
       # A failed read does not stop the gate. Each read has 4 tries with a backoff. After that the plan states it and the gate runs, the safe side.
       - id: changed
@@ -122,6 +124,8 @@ jobs:
           fi
           day="$(date -u -d "${SWEEP_START:-now}" +%u)"
           if [ "$skip" = false ] && [ "$EVENT" = workflow_run ] && [ "$day" != 7 ]; then skip=true; echo "The gate runs weekly, after the sweep of main of a Sunday (UTC). This sweep started on day $day of the week, so this run stops." | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          # The skip of a weekday ends green on a new commit, also after a failed gate. This warning keeps the failure in view until a gate passes.
+          if [ "$skip" = true ] && [ "$result" = failure ]; then echo "::warning::The last nightly gate failed on $last, and no gate has examined $SHA. This green run is not a pass. The next gate runs after the sweep of a Sunday." | tee -a "$GITHUB_STEP_SUMMARY"; fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
       - if: steps.changed.outputs.skip != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

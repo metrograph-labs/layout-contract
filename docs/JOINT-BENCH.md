@@ -789,14 +789,14 @@ Each job writes `paired.jsonl` and `aa.jsonl`. Each line is one `PairedTime` rec
 
 ### The parts of a large input
 
-One input ran on one shard before this rule. In run 50792850490, 2 shards stopped at the deadline of 330 minutes, and one of them had 131 missing pairs. The analysis now fails on such a shard. Thus the next weekly run fails without this rule.
+One input ran on one shard before this rule. In run 50792850490, 2 shards stopped at the deadline of 330 minutes, and one of them had 131 missing pairs. Since 2026-12-24, the analysis fails on such a shard. Thus the next weekly run fails without this rule.
 
 - `planParts` divides each input over 165 planned minutes (`PART_LIMIT_MS`). This time is one half of the deadline. The other half is for the error of the plan.
 - A part holds whole pack entries of the input, because the pairs of a pack entry share the pack.
 - Each part has the id of its input and its number, for example `<input>#2`. The plan prints the divided inputs with their counts of parts.
 - A shard counts the pairs of the other parts as done (`shardParts`). Thus the budget, the supervisor, the end file and a resume work with no change.
 - The analysis joins the records of all shards by input and pair, so a part changes no number of the report.
-- A run with lane pairs, iteration pairs, skeleton pairs or optimizer pairs keeps each input on one shard, because these pairs read the routes of other pairs.
+- Some runs have lane pairs, iteration pairs, skeleton pairs or optimizer pairs. These pairs read the routes of other pairs, so such a run keeps each input on one shard.
 - The option `--part-minutes <n>` gives another limit. Each command of one run needs the same value.
 
 At `packing` 0.21.1 and `highways` 0.23.2, the longest shard of the plain cover goes from 650.9 to 164.2 predicted minutes.
@@ -1853,6 +1853,7 @@ The gate takes its inputs from the bench, so it cannot leave out a family.
 - Until 2026-12-03, the gate ran each night. A gate held up to 72 jobs in the queue of the account for a day. Since then, the end of a sweep on another day starts only the plan job, and the plan stops.
 - A Sunday with no sweep gets the gate at 05:28 UTC. This scheduled run stops when a sweep on main started on the same day.
 - A nightly gate stops at its start when the last nightly gate examined the same commit of main. You can also start the gate. The full gate costs about as many CI minutes as one full bench.
+- A skip on another day can follow a failed gate of an earlier commit. The plan then ends green with a warning that names that commit. The warning comes back until a gate passes.
 - The gate runs 3 probe jobs at the same time. The account runs at most 20 jobs at once for all repos, and a rule of 2026-10-30 gives a heavy workflow 3 of them.
 
 ### The prediction for a gate with 3 jobs at once
