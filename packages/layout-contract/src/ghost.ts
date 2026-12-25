@@ -86,3 +86,48 @@ export function ghostLinks(input: LayoutInput, rules: readonly AttractRule[]): P
   }
   return [...links.values()].sort((x, y) => x.a - y.a || x.b - y.b);
 }
+
+/**
+ * This function gives the group of each edge under one rule, by the id of the edge. A bundle can then keep the edges of two groups apart.
+ *
+ * - With `same`, an edge between two boxes of one set has the group of that set. An edge between two sets has the group of that pair of sets, in each direction.
+ * - With `pairs`, an edge between two boxes of a declared pair has the group of the rule.
+ *
+ * Each other edge has no group and is not in the result. An example is an edge with an end that has no value.
+ */
+export function edgeGroups(input: LayoutInput, rule: AttractRule): Map<string, string> {
+  const boxes = new Map(input.boxes.map((b) => [b.id, b]));
+  const pairOf = (a: string, b: string): string => JSON.stringify(a < b ? [a, b] : [b, a]);
+  const declared = "pairs" in rule ? new Set(rule.pairs.map(({ a, b }) => pairOf(a, b))) : undefined;
+  const out = new Map<string, string>();
+  for (const { id, source, target } of input.edges ?? []) {
+    const [s, t] = [boxes.get(source), boxes.get(target)];
+    if (s === undefined || t === undefined) continue;
+    if ("pairs" in rule) {
+      if (declared!.has(pairOf(source, target))) out.set(id, rule.id);
+      continue;
+    }
+    const [a, b] = [keyOf(s, rule.same), keyOf(t, rule.same)];
+    if (a !== undefined && b !== undefined) out.set(id, a === b ? a : pairOf(a, b));
+  }
+  return out;
+}
+
+/**
+ * This function gives the input with the group of each edge under one rule (`edgeGroups`) in `data.collection`, the field that a router reads.
+ * The rule replaces the collection of each edge, so an edge with no group has no collection. The boxes and the other data stay.
+ */
+export function withEdgeGroups(input: LayoutInput, rule: AttractRule): LayoutInput {
+  if (input.edges === undefined) return input;
+  const groups = edgeGroups(input, rule);
+  return {
+    ...input,
+    edges: input.edges.map((edge) => {
+      const { data, ...plain } = edge;
+      const { collection: _old, ...rest } = data ?? {};
+      const group = groups.get(edge.id);
+      const next = group === undefined ? rest : { ...rest, collection: group };
+      return Object.keys(next).length === 0 ? plain : { ...plain, data: next };
+    }),
+  };
+}

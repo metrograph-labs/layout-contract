@@ -1,4 +1,3 @@
-import { mean as meanOf } from "@mark1russell7/rigor-statistics";
 import { SIDES, type Rect, type Side } from "./geometry.ts";
 import type { MeasureSpec } from "./measures.ts";
 import { SHAPE_KIND_IDS, type ShapeKind } from "./shapes.ts";
@@ -8,7 +7,7 @@ export interface PlacedBox extends Rect {
   readonly id: string;
 }
 
-/** The balance of one layout. `docs/BALANCE.md` gives the definitions. */
+/** The balance of one layout, from `balanceOf` of the entry `/drawing-measures`. `docs/BALANCE.md` gives the definitions. */
 export interface Balance {
   /** The standard deviation of the nearest-neighbour gaps divided by their mean. */
   readonly gapCv: number;
@@ -51,13 +50,6 @@ export const BALANCE_MEASURE_SUFFIXES: readonly BalanceMeasureSuffix[] = /* @__P
   "stability.procrustes",
   "stability.seed",
 ] as const);
-
-/** This function gives the area of the overlap of two rectangles. */
-function overlapArea(a: Rect, b: Rect): number {
-  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
-  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
-  return w > 0 && h > 0 ? w * h : 0;
-}
 
 /** This function gives the distance between two rectangles. Two rectangles that touch or overlap give 0. */
 function rectDistance(a: Rect, b: Rect): number {
@@ -145,63 +137,6 @@ export function nearestGaps(boxes: readonly Rect[]): number[] {
     gaps[k] = best;
   }
   return gaps;
-}
-
-/**
- * This function gives the balance of the placed boxes in the container: the evenness of the gaps and the place of the free space.
- * The boxes do not overlap, as in the output of a packer. The area of a box outside the container does not count.
- * `docs/BALANCE.md` gives the definitions and the reasons.
- */
-export function balanceOf(boxes: readonly Rect[], container: Rect): Balance {
-  const gaps = boxes.length < 2 ? [] : nearestGaps(boxes);
-  const mean = gaps.length === 0 ? 0 : meanOf(gaps);
-  // The gaps are the whole population of the layout. So the deviation is the root of the mean square, and not `sd` of `rigor-statistics`, which has the divisor n - 1.
-  const sd = gaps.length === 0 ? 0 : Math.sqrt(meanOf(gaps.map((g) => (g - mean) ** 2)));
-  const gapCv = mean > 0 ? sd / mean : 0;
-
-  const area = container.w * container.h;
-  const cx = container.x + container.w / 2;
-  const cy = container.y + container.h / 2;
-  let used = 0;
-  let mx = 0;
-  let my = 0;
-  for (const b of boxes) {
-    const x0 = Math.max(b.x, container.x);
-    const y0 = Math.max(b.y, container.y);
-    const x1 = Math.min(b.x + b.w, container.x + container.w);
-    const y1 = Math.min(b.y + b.h, container.y + container.h);
-    if (x1 <= x0 || y1 <= y0) continue;
-    const a = (x1 - x0) * (y1 - y0);
-    used += a;
-    mx += a * (x0 + x1) / 2;
-    my += a * (y0 + y1) / 2;
-  }
-  const free = area - used;
-  const half = Math.hypot(container.w, container.h) / 2;
-  let centroidOffset = 0;
-  if (free > 0 && half > 0) {
-    const fx = (area * cx - mx) / free;
-    const fy = (area * cy - my) / free;
-    centroidOffset = Math.min(1, Math.hypot(fx - cx, fy - cy) / half);
-  }
-
-  const dh = container.h * BALANCE_SIDE_DEPTH;
-  const dw = container.w * BALANCE_SIDE_DEPTH;
-  const strips: Record<Side, Rect> = {
-    top: { x: container.x, y: container.y, w: container.w, h: dh },
-    right: { x: container.x + container.w - dw, y: container.y, w: dw, h: container.h },
-    bottom: { x: container.x, y: container.y + container.h - dh, w: container.w, h: dh },
-    left: { x: container.x, y: container.y, w: dw, h: container.h },
-  };
-  const side = {} as Record<Side, number>;
-  for (const s of SIDES) {
-    const strip = strips[s];
-    const stripArea = strip.w * strip.h;
-    const filled = boxes.reduce((sum, b) => sum + overlapArea(b, strip), 0);
-    side[s] = stripArea > 0 ? Math.min(1, Math.max(0, 1 - filled / stripArea)) : 0;
-  }
-  const values = SIDES.map((s) => side[s]);
-  return { gapCv, gapMean: mean, centroidOffset, side, sideRange: Math.max(...values) - Math.min(...values) };
 }
 
 /** The options of `procrustesOf`. */

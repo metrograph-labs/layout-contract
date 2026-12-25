@@ -5,12 +5,12 @@ import {
   configId,
   enumerateSpace,
   selectBest,
-  verdict,
   type LayoutRecord,
   type StrategyConfig,
   type StrategySpace,
   type VerdictRecord,
 } from "@mark1russell7/layout-contract";
+import { verdict } from "@mark1russell7/layout-contract/verdict";
 import { deriveSeed } from "@mark1russell7/rigor-generators";
 import { configFactor } from "./config-cost.ts";
 import { wrapperFactor } from "./wrapper-factor.ts";

@@ -1,8 +1,9 @@
 // The study of the objective families: `node scripts/objective-study.ts` prints the values of `docs/OBJECTIVE-FAMILIES.md`, "The study".
 // It measures no time, so the same code gives the same numbers on each machine.
-import { CLARITY_OBJECTIVE, edgeStep, HIGHLIGHT_OBJECTIVE, type LayoutInput, medianGap, NEAT_OBJECTIVES, objectiveLeaders, type PackOutput, rankByObjective, stepRandom, surveyEntries, withOrbits } from "@mark1russell7/layout-contract";
+import { CLARITY_OBJECTIVE, edgeStep, HIGHLIGHT_OBJECTIVE, type LayoutInput, NEAT_OBJECTIVES, objectiveLeaders, type PackOutput, rankByObjective, stepRandom, surveyEntries, withOrbits } from "@mark1russell7/layout-contract";
+import { medianGap } from "@mark1russell7/layout-contract/drawing-measures";
 import { median, spearman } from "@mark1russell7/rigor-statistics";
-import { ablateTerm, drawingMeasures, ruleTerms } from "../src/ablation.ts";
+import { ablateBundleRule, ablateTerm, drawingMeasures, GROUP_ROUTERS, ruleTerms } from "../src/ablation.ts";
 import { EDGE_DIMENSIONS } from "../src/corpus.ts";
 import { GROUP_TERM } from "../src/energy.ts";
 import { measureSurvey } from "../src/measure-survey.ts";
@@ -96,6 +97,25 @@ console.log(`F1: ghost edges against the group force: median distance of the sil
 const ablation = ablateTerm(inputs, ruleTerms([{ ...rule, weight: 1 }])[0]!, { pack: PACKS[0]!, router: "corners", registry });
 for (const v of ablation.votes) console.log(`Ablation: ${v.objective}: better ${v.better}, worse ${v.worse}, equal ${v.equal}, p ${at(v.p)}`);
 console.log(`Ablation: the rule ${ablation.pays ? "pays" : "does not pay"} on ${CLARITY_OBJECTIVE.id}`);
+
+// B1 to B3: the group rule in the bundles, on one pack of each input. A form of the portfolio is not a router of its own, so it does not count.
+const bundling = GROUP_ROUTERS.filter((r) => !r.includes(":"));
+const purities: number[] = [];
+const inks: number[] = [];
+let pays = 0;
+for (const router of bundling) {
+  const { votes, change, pays: paid, inputs: drawn } = ablateBundleRule(inputs, { ...rule, weight: 9 }, { pack: PACKS[0]!, router, registry });
+  const vote = votes[0]!;
+  // The mean ink of the router without the rule makes the change of the ink a share.
+  const ink = median(inputs.map((input) => drawingMeasures(input, pack(input, PACKS[0]!), router)["route.ink"] ?? Number.NaN).filter((v) => !Number.isNaN(v)));
+  purities.push(change["structure.bundle.purity"]!);
+  inks.push(change["route.ink"]! / ink);
+  if (paid) pays++;
+  console.log(`Bundles: ${router}: ${drawn} inputs, purity ${at(purities.at(-1)!)}, ink ${at(inks.at(-1)!)}, ${vote.objective} better ${vote.better}, worse ${vote.worse}, equal ${vote.equal}, p ${at(vote.p)}`);
+}
+console.log(`B1: the median change of the purity over the routers is ${at(median(purities))}`);
+console.log(`B2: the median change of the ink over the routers is ${at(median(inks))}`);
+console.log(`B3: the rule pays on ${pays} of ${bundling.length} routers`);
 
 // O1: each box gets half of the orbit as more margin, so each gap grows by the orbit.
 const grown: number[] = [];

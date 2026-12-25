@@ -31,7 +31,7 @@ The energy is a weighted sum of terms. Each term has no unit, and a lower number
 
 ## Which terms stay
 
-`ablateTerm(inputs, term, options)` runs the optimizer with the term and without it, from one start and with one seed. A router draws the two layouts. Each objective then votes on each input: `clarity` and the three neat objectives by default.
+`ablateTerm(inputs, term, options)` runs the optimizer with the term and without it, from one start and with one seed. A router draws the two layouts. Each objective then votes on each input: `clarity` and the three neat objectives by default. `ablateBundleRule` does the same for a rule in the bundles of a router (`docs/OBJECTIVE-FAMILIES.md`).
 
 - The sign test gives the p of each objective, with the Holm correction. A term pays when the objective that decides is better at the level 0.05.
 - `change` gives the median change of each measure, so a page can show what the term costs.

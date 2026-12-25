@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { checkInput } from "./input-check.ts";
 import type { LayoutInput } from "./input.ts";
 import { objectiveProblems, OBJECTIVE_SCHEMA, type Objective, rankByObjective } from "./objective.ts";
-import { type OrbitBox, medianGap, orbitIntrusion, withOrbitCost, withOrbits } from "./orbit.ts";
-import { drawingOf, STRUCTURE_MEASURES, structureMeasures } from "./structure.ts";
+import { type OrbitBox, orbitIntrusion, withOrbitCost, withOrbits } from "./orbit.ts";
+import { drawingOf, STRUCTURE_MEASURES } from "./structure.ts";
+import { medianGap, structureMeasures } from "./drawing-measures.ts";
 import { turnBox } from "./turn.ts";
 
 const SEED = 760;

@@ -29,6 +29,11 @@
   "exports": {
     ".": "./src/index.ts",
     "./text": "./src/text.ts",
+    "./records": "./src/records.ts",
+    "./drawing-measures": "./src/drawing-measures.ts",
+    "./verdict": "./src/verdict.ts",
+    "./preference": "./src/preference.ts",
+    "./grid-walk": "./src/grid-walk.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -48,6 +53,26 @@
       "./text": {
         "types": "./build/text.d.ts",
         "default": "./build/text.js"
+      },
+      "./records": {
+        "types": "./build/records.d.ts",
+        "default": "./build/records.js"
+      },
+      "./drawing-measures": {
+        "types": "./build/drawing-measures.d.ts",
+        "default": "./build/drawing-measures.js"
+      },
+      "./verdict": {
+        "types": "./build/verdict.d.ts",
+        "default": "./build/verdict.js"
+      },
+      "./preference": {
+        "types": "./build/preference.d.ts",
+        "default": "./build/preference.js"
+      },
+      "./grid-walk": {
+        "types": "./build/grid-walk.d.ts",
+        "default": "./build/grid-walk.js"
       },
       "./package.json": "./package.json"
     }

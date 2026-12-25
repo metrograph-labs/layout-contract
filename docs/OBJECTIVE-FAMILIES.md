@@ -44,6 +44,7 @@ The micro measures read one node at a time. The value is P95 over the nodes with
 - Only lines on exactly the same place share a stretch. Two lines side by side in lanes do not share.
 - The three measures `route.bundle.ambiguity`, `route.overlap.*` and `route.group.*` of `highways` stay. They do not read the declared groups of the boxes.
 - `nodeReadings(drawing)` gives the values of each node, for a page that shows one node.
+- `structureMeasures`, `highlightMeasures` and `medianGap` are in the entry `/drawing-measures`.
 - `highlightMeasures` gives the values when the reader presses a node. The next section tells how.
 - The bench record does not hold these measures, so its files and its epoch stay. `readerMeasures` adds them.
 
@@ -86,22 +87,35 @@ A rule tells which boxes belong together, for example "the boxes of one collecti
 - `ghostLinks(input, rules)` adds the ghost edges to the links of a packer. A graph order of `packing` then reads the rules without a change in the engine.
 - `ruleTerms(rules)` of the joint package makes one energy term for each rule (`docs/OPTIMIZER.md`).
 - `ablateTerm(inputs, term, options)` draws each input with the term and without it. A rule stays only when the drawings with it are better on the objective that decides.
-- A bundle does not read a rule yet. A group term in the bundles is work of `highways`.
+- `withEdgeGroups(input, rule)` gives each edge its group under one rule, in `data.collection`. The routers of `highways` read this field.
+  - An edge between two boxes of one set gets the group of that set.
+  - An edge between two sets gets the group of that pair of sets.
+  - An edge with an end that has no value gets no group, and it bundles with each other edge.
+- `groupedRouter(router, rule)` of the joint package gives a bundling router the weight of the rule. The factor for two edges of two groups is `1 / (1 + weight)`.
+- The routers with this term are in `GROUP_ROUTERS`: `fdeb`, `hdbscan`, `spectral`, `resistance` and one form of the portfolio.
+- `ablateBundleRule(inputs, rule, options)` draws each pack with the term and without it.
+- An edge has one group, so a bundle reads one rule. Ghost edges and energy terms compose more than one.
 
 ## The study
 
-The claims come from 2026-10-29, before the code. `node packages/joint/scripts/objective-study.ts` gives the values, and they are of 2026-12-22. The study is small: 21 regions (7 edge shapes and 3 densities) with 18 boxes, 5 pack entries and 14 routers. It is not the corpus of the joint bench.
+The claims come from 2026-10-29, before the code. The claims B1 to B3 come from 2026-12-25, also before their code. `node packages/joint/scripts/objective-study.ts` gives the values, and they are of 2026-12-25, on `highways` 0.23.2 and `packing` 0.21.1. The newer engines changed the results of N1, N2, C1, I1 and O1. The study is small: 21 regions (7 edge shapes and 3 densities) with 18 boxes, 5 pack entries and 14 routers. It is not the corpus of the joint bench.
 
 | Claim | Confidence | Result |
 | --- | --- | --- |
-| N1: two neat definitions have different leaders in a third of the regions or more | 0.7 | Holds: 18 of 21 |
-| N2: the leader by ink and by crossings is in the worst half on clarity | 0.5 | Holds by a small margin: 12 of 21 for each one. The leader of `neat-clearance` is there in 5 of 21 |
-| C1: over the routers, the purity and the ink have a Spearman rho below -0.3 | 0.75 | Does not hold: the median is 0.18 on 82 packs, and 13 of 82 are below -0.3 |
+| N1: two neat definitions have different leaders in a third of the regions or more | 0.7 | Holds: 21 of 21 |
+| N2: the leader by ink and by crossings is in the worst half on clarity | 0.5 | Does not hold: 7 of 21 for each one. The leader of `neat-clearance` is there in 8 of 21 |
+| C1: over the routers, the purity and the ink have a Spearman rho below -0.3 | 0.75 | Holds: the median is -0.56 on 80 packs, and 55 of 80 are below -0.3 |
 | C2: a group rule raises the silhouette by 0.2 or more over the best packer, with less than 10% more area | 0.6 | Does not hold: the median gain is 0.11 with no more area, and 13 of 63 inputs gain 0.2 or more |
 | F1: ghost edges and a group force give silhouettes within 0.05 | 0.6 | Holds in the median, 0.012. On 20 of 63 inputs the distance is larger |
-| I1: the neat leader is within 0.1 of the best loss of `highlight` on most inputs | 0.55 | Does not hold: 5 or 6 of 21 for each definition |
-| O1: an orbit of half the median gap costs less than 15% area and cuts the intrusion by 80% or more | 0.7 | Does not hold: 20% more area, and the median cut of the lines in the orbits is 37% |
+| I1: the neat leader is within 0.1 of the best loss of `highlight` on most inputs | 0.55 | Holds by a small margin for `neat-ink` and `neat-crossings`: 12 of 21. It does not hold for `neat-clearance`: 4 of 21 |
+| B1: with a group rule of the weight 9, the median purity of a bundling router goes up by 0.05 or more | 0.6 | Does not hold: the median change is 0 for each router |
+| B2: that rule makes the drawn line of a bundling router less than 10% longer in the median | 0.65 | Holds, but it tells little: the median change is 0, because most drawings stay the same |
+| B3: that rule pays on `clarity` for 2 or more of the 4 bundling routers | 0.35 | Does not hold: 0 of 4 |
+| O1: an orbit of half the median gap costs less than 15% area and cuts the intrusion by 80% or more | 0.7 | Does not hold: 20% more area. The cut holds: on each of the 13 inputs with a line in an orbit, the cut is 100% |
 
-- The two families are thus not one: the neatest layout is often a bad one to press a node in.
-- In O1, each margin grows by a quarter of the gap. No box was in an orbit before, so only the lines count. An orbit needs a router that reads it, not only more room.
-- The ablation of the group rule with the weight 1 gives no gain on `clarity`: 30 inputs are better, and 26 are worse. The rule does not pay as a default. It is for a reader who asks for groups.
+- The two families are thus not one. In 9 or more of 21 regions, the neatest layout is far from the best one to press a node in.
+- In O1, each margin grows by a quarter of the gap. No box was in an orbit before, so only the lines count. More room clears the orbits, but it costs too much area. A router that reads the field has a chance to clear them with less.
+- The ablation of the group rule with the weight 1 gives no gain on `clarity`: 26 inputs are better, and 34 are worse. The rule does not pay as a default. It is for a reader who asks for groups.
+- In B1 to B3, the rule changes few drawings. For `hdbscan`, 57 of 63 drawings are equal on `clarity`, and for `spectral` 49 of 63 are equal. A pack of 18 boxes gives few long parallel lines, so there are few bundles of two groups.
+- The term itself works. On a board with one bundle of two groups, each of the 4 routers splits the bundle, and the purity goes to 1 (`ablation.test.ts`).
+- So the rule in the bundles is also not a default.
