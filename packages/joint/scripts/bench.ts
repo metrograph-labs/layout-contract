@@ -1,7 +1,7 @@
 // The joint benchmark (`docs/JOINT-BENCH.md`). Start it with `pnpm bench <command>`.
 //
 //   check [--corpus <set>]                                                  examines the claims of the committed manifest and its split file
-//   smoke [--corpus <set>]                                                  packs and routes 1 input of each value of spacing with corners
+//   smoke [--corpus <set>]                                                  packs and routes 1 input of each value of spacing with corners, and a stress input with straight
 //   run --shards <n> --shard <i> --out <dir> [--slice pr] [--corpus <set>] [--lanes on] [--iterate on] [--cover on] [--pairs <id,id>]   writes <dir>/records-<i>.jsonl
 //   plan --shards <n> [--slice pr] [--corpus <set>] [--lanes on] [--iterate on] [--cover on] [--pairs <id,id>]              prints the planned cost of each shard
 //   Each of run, plan, resume and costs takes --pair-budget <text>: the time budget of each stage of a pair (parsePairBudget). A run with a budget holds its stamp.
@@ -547,6 +547,7 @@ if (command === "check") {
   if (failed) process.exit(1);
 } else if (command === "smoke") {
   // For each value of spacing: the first input of seed 1 with count 10 and edges, packed by the first pack entry with no overflow and no overlap, and routed by corners.
+  // A stress input has no space between its boxes. It is the control of the counter, so `straight` routes it: its lines must cross the boxes. Since highways 0.23, `corners` goes around most of them. Each input of joint-v1 has gap 0 and margin 0, so it is a stress input.
   const rows = corpusSlice().filter(({ entry, input }) => entry.id.endsWith("/s1") && entry.cell.count === "10" && (input.edges?.length ?? 0) > 0);
   const values = set === SET ? ["none"] : SPACINGS;
   let failed = false;
@@ -554,14 +555,15 @@ if (command === "check") {
     const candidates = rows.filter(({ entry }) => (entry.cell.spacing ?? "none") === value);
     let done = false;
     for (const { input, entry } of candidates) {
+      const stress = entry.stress === true || set === SET;
+      const router = stress ? "straight" : "corners";
       for (const pack of PACK_ENTRIES) {
-        const [r] = runInput(input, entry.cell, { packs: [pack], routers: ["corners"], corpus: set });
+        const [r] = runInput(input, entry.cell, { packs: [pack], routers: [router], corpus: set });
         if (r === undefined || r.skipped !== undefined) continue;
         if ((r.measures["pack.overflow"] ?? 0) > 0 || (r.hard["pack.no-overlap"] ?? 0) > 0 || (r.measures["joint.routes"] ?? 0) === 0) continue;
         const breaks = r.hard["route.no-pass-through"] ?? 0;
-        const stress = entry.stress === true;
         const ok = stress ? breaks > 0 : breaks === 0;
-        console.log(`${value}: ${input.id} ${pack.id}+corners, ${r.measures["joint.routes"]} routes, ${breaks} breaks of no-pass-through: ${ok ? "ok" : "FAIL"}`);
+        console.log(`${value}: ${input.id} ${pack.id}+${router}, ${r.measures["joint.routes"]} routes, ${breaks} breaks of no-pass-through: ${ok ? "ok" : "FAIL"}`);
         if (!ok) failed = true;
         done = true;
         break;

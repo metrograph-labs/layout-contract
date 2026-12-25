@@ -31,10 +31,10 @@
     "vitest": "^5.0.3"
   },
   "dependencies": {
-    "@mark1russell7/highways": "^0.20.0",
+    "@mark1russell7/highways": "^0.23.2",
     "@mark1russell7/layout-contract": "workspace:*",
     "@mark1russell7/optional": "^1.6.0",
-    "@mark1russell7/packing": "^0.20.0",
+    "@mark1russell7/packing": "^0.21.1",
     "@mark1russell7/rigor-bench": "^0.3.2",
     "@mark1russell7/rigor-generators": "^0.2.10",
     "@mark1russell7/rigor-statistics": "^0.2.47",

@@ -145,7 +145,7 @@ describe("the controls of the playground", () => {
     const wraps = packCatalog.strategies.flatMap((s) => Object.entries(s.options).filter(([, o]) => o.type === "strategy").map(([key]) => `${s.id}.${key}`));
     const members = catalog.controls.filter((c) => c.kind === "member").map((c) => `${c.option}.${c.key}`);
     expect(members.filter((m) => !m.endsWith("ptions")).sort()).toEqual(wraps.sort());
-    expect(members.filter((m) => m.endsWith("ptions")).sort()).toEqual(["aspect-fit.options", "side-anchors.strategyOptions"]);
+    expect(members.filter((m) => m.endsWith("ptions")).sort()).toEqual(["aspect-fit.options", "compact.options", "side-anchors.strategyOptions"]);
   });
 
   it("starts an enum without a default on the value that keeps the rule of the engine", () => {

@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { coverEntries, OPEN_ROUTERS, PACK_ENTRIES, ROUTERS } from "@layout-contract/joint/browser";
 import { OPT_IN_STRATEGIES } from "@mark1russell7/highways";
+import { compareVersions } from "@mark1russell7/site-pages";
 import { describe, expect, it } from "vitest";
 import { PACK_NEEDS } from "./catalog.ts";
 import { compareCountsHtml } from "./compare-counts.ts";
@@ -106,13 +107,16 @@ describe("coverageFaults", () => {
 describe("the opt-in routers of highways", () => {
   // `highways` keeps these routers out of `STRATEGIES`, so a list that reads only `STRATEGIES` loses them without a word.
   const optIn = Object.values(OPT_IN_STRATEGIES).map((s) => s.name);
+  /** The version of `highways` that added a router after the stored full run. A run of an older version cannot have a row of the router. */
+  const ADDED: Readonly<Record<string, string>> = { rules: "0.21.0" };
   const dir = new URL("../data/joint/", import.meta.url);
   const files = readdirSync(dir).filter((n) => n.endsWith(".json")).map((n) => JSON.parse(readFileSync(new URL(n, dir), "utf8")) as JointData);
   const used = coverageRun(files)!.versions["highways"]!;
+  const raced = optIn.filter((name) => ADDED[name] === undefined || compareVersions(used, ADDED[name]) >= 0);
   /** This function gives the opt-in routers with no row in the runs, by the gate of the coverage. */
   const without = (list: readonly JointData[]): string[] => {
-    const names = { packing: [], highways: optIn };
-    const read = compareCounts(list, countSources(list, { about: { packing: {}, highways: {} } }, [], optIn), { names, versions: { packing: "", highways: used } })!;
+    const names = { packing: [], highways: raced };
+    const read = compareCounts(list, countSources(list, { about: { packing: {}, highways: {} } }, [], raced), { names, versions: { packing: "", highways: used } })!;
     return coverageFaults(read, {}).filter((fault) => fault.includes(" of highways "));
   };
 
@@ -124,7 +128,7 @@ describe("the opt-in routers of highways", () => {
 
   it("each have a row in the stored runs, and a lost row is a fault", () => {
     expect(without(files)).toEqual([]);
-    for (const name of optIn) {
+    for (const name of raced) {
       const cut = files.map((f) => ({ ...f, stress: { ...f.stress, byRouter: f.stress.byRouter.filter((r) => r.id !== name) } }));
       expect(without(cut), name).toEqual([`${name} of highways ${used} has no result, and no exception names it`]);
     }

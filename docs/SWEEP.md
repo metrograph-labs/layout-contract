@@ -78,9 +78,10 @@ The parts are local copies of the bench options. Both engines publish their spac
 
 The epoch of the switch gives no value for the gain of the space, because the space changed. The steps 3 and 4 need a run in CI.
 
-- The space has 7,641 pack points, 1,016,275,071,962 route points and 166 lane options, with 3 levels for each number. The product is approximately 1.3e18.
-- 298 of the 336 named configs of `JOINT_SPACE` have a point. A test gives each of them the same pair id, lane options and rounds in the two spaces. Thus the old records stay valid for them.
-- The other 38 configs have the router `portfolio`. It is a selector, and it is not a point of `routeSpace`. `configsWithNoPoint()` gives their names.
+- With `packing` 0.20.0 and `highways` 0.20.0, the space had 7,641 pack points, 1,016,275,071,962 route points and 166 lane options, with 3 levels for each number. The product is approximately 1.3e18.
+- Each of the 336 named configs of `JOINT_SPACE` has a point. A test gives each of them the same pair id, lane options and rounds in the two spaces. Thus the old records stay valid for them.
+- Before `highways` 0.23.2, the 38 configs with the router `portfolio` had no point. Since 0.23.2, the router is a point of the stage `combine`, with the routes and the node limit of the bench. `configsWithNoPoint()` gives an empty list.
+- Most packers of `packSpace` refuse a container of free area. In a probe of 36 drawn configs, no config packed such an input.
 - A config with no name in the bench gets the id `cfg-<config id>`. Its run holds its entries (`packEntry`, `routerEntry`), and `entriesOfRuns` gives them to the runner.
 - The sampled wrappers of `packSpace` enter with the switch. `docs/WRAPPERS.md` has their cost, their limits and the plan.
 - Draw a sample of the space with `draw: "walk"`. The default draw refuses the space, because its constraints remove most of the points.
@@ -178,12 +179,25 @@ Thus the sample goes first to the options, the pairs and the param bins with the
 A walk sample balances only the largest stage. Thus an option of a small stage can get too few configs for a comparison. The joint package gives a floor for each stage, a count for each option and a stratum of the sample. `src/option-floor.ts` has the functions.
 
 - `stageFloors` gives the floor of each stage: the smallest count of configs for each option. The count comes from `optionFloor` of `rigor-statistics`, by the Student t law, with power 0.8 and a family level of 0.05. The family of a stage has one test for each option of the stage.
-- The spread is 0.0243 and the smallest difference is 0.0389. The paired read of 2026-11-05 gave both values, on the 216 configs of the epoch `packing-0.4.1`. Read them again on the first 3 nights of a new epoch.
-- The floors of the joint space are 14 for `packing.entry`, 14 for `highways.router` and 10 for `lanes.mode`.
+- The spread is 0.026 and the smallest difference is 0.0339. The read of 2026-12-25 gave both values, on the 1,159 configs of the 21 nights of the epoch `packing-0.20.0_highways-0.20.0`.
+- `spreadRead` of `src/option-spread.ts` gives both values. The spread is the residual standard deviation of the additive fit of the options. The difference is half of the range between the quarters of the router effects.
+- The floors of the joint space are 20 for `packing.entry`, 19 for `highways.router` and 14 for `lanes.mode`.
 - `optionCounts` gives the count of each option beside the uniform count and the floor of its stage. The uniform count is the count of each option if the configs that set the stage have each option equally often.
 - With the option `stratum`, the first `round(share * n)` picks of `sampleConfigs` go to the options under their floor. The share of the strategist is 0.25 (`STRATUM_SHARE`).
 - The stratum takes the stage nearest to full first: the stage with the smallest sum of `floor - count`. In that stage, the option with the smallest count is the target.
 - When the pool has no config with the target option, the stratum draws new configs with the sample option `fixed` of the contract. It skips an option that the contract refuses, for example a meta option.
+
+The same function on the stored epochs gives this table:
+
+| Epoch | Nights | Configs | Spread | Difference | Floors: entry, router, lanes |
+| --- | --- | --- | --- | --- | --- |
+| `packing-0.4.1_highways-0.10.0` | 3 | 216 | 0.0243 | 0.0389 | 14, 14, 10 |
+| `packing-0.20.0_highways-0.20.0`, first 3 nights | 3 | 109 | 0.0244 | 0.0395 | 14, 13, 10 |
+| `packing-0.20.0_highways-0.20.0`, all nights | 21 | 1,159 | 0.0260 | 0.0339 | 20, 19, 14 |
+
+A short epoch has few configs for each option. The noise of the effects then makes their range wider, and the floor too low. Thus the values in use come from the long epoch. Each night prints its own read below the table of the floors (`spreadLine`).
+
+Each row of the floor table states its condition: the options of the other stages that its configs can have (`stageConditions`). The function reads the constraints of the space. In `routeSpace`, `levels` occurs only behind the router `sections`, and `plugs` only behind `corners`. The bench space has no constraint, so its rows have the condition "none".
 
 Each night prints the way of each stage to its floor in `night.md` (`floorReach`). The count has the configs of the sample with a record in this epoch.
 
@@ -193,12 +207,14 @@ Each night prints the way of each stage to its floor in `night.md` (`floorReach`
 - A stage that does not reach its floor reads families of options. The night gives the size of a family that has the floor at the end of the epoch.
 - When two such families do not fit in the stage, the stage reads no comparison in this epoch.
 
-The pin of `src/option-floor.test.ts` reads a routeSpace sample of 216 picks with the seed 20261105 and the walk draw, on `highways` 0.20.0:
+The pin of `src/option-floor.test.ts` reads a routeSpace sample of 216 picks with the seed 20261105 and the walk draw, on `highways` 0.23.2:
 
 | Stage | Floor | Smallest count, no stratum | Smallest count, stratum 0.25 |
 | --- | --- | --- | --- |
-| levels | 10 | 4 | 10 |
-| grouping | 11 | 3 | 8 |
+| levels | 14 | 3 | 8 |
+| grouping | 17 | 1 | 2 |
+
+Thus 216 picks do not take `levels` to its floor. With 324 picks, the stratum gives each of its options 14 configs or more.
 
 A night does not use the stratum on the joint space. A replay of the epoch `packing-0.4.1` gave this result on 2026-11-06.
 
@@ -208,7 +224,7 @@ A night does not use the stratum on the joint space. A replay of the epoch `pack
 - With no stratum, the replay gave the 216 configs of the 3 nights. The coverage need kept each option near its uniform count. An entry had 11 to 13 configs and a router 12 to 15, with a floor of 14.
 - With the stratum, the same budget took 183 configs, and the count of each option fell (7 to 13 for an entry). Only 2 of the 10 best alive configs stayed in the sample of their night.
 
-Thus the stratum costs the race on the joint space and gives no gain. It stays for a walk sample, for example `routeSpace`. There, it lifts the smallest count of `levels` from 4 to 10.
+Thus the stratum costs the race on the joint space and gives no gain. It stays for a walk sample, for example `routeSpace`. There, it lifts the smallest count of `levels` from 3 to 8.
 
 | Arm | Configs | Same as the night | Smallest count, entry | Smallest count, router | Best 10 alive kept |
 | --- | --- | --- | --- | --- | --- |

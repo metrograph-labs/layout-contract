@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { configId, STRATEGY_SPACE_SCHEMA, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
 import { routeSpace } from "@mark1russell7/highways";
 import { optionFloor } from "@mark1russell7/rigor-statistics";
-import { FLOOR_DELTA, FLOOR_SIGMA, floorLines, floorReach, optionCounts, type OptionCount, STRATUM_SHARE, stageFloors, stratumTarget } from "./option-floor.ts";
+import { conditionText, FLOOR_DELTA, FLOOR_SIGMA, floorLines, floorReach, optionCounts, type OptionCount, rowConditions, STRATUM_SHARE, stageConditions, stageFloors, stratumTarget } from "./option-floor.ts";
 import { JOINT_SPACE } from "./space.ts";
 import { sampleConfigs } from "./sweep.ts";
 
@@ -33,12 +33,12 @@ describe("the floor of each stage", () => {
   it("gives optionFloor with one test for each option of the stage", () => {
     const floors = stageFloors(JOINT_SPACE);
     for (const stage of JOINT_SPACE.stages) expect(floors[stage.name]).toBe(optionFloor({ sigma: FLOOR_SIGMA, delta: FLOOR_DELTA, tests: stage.options.length }));
-    expect(floors).toEqual({ "packing.entry": 14, "highways.router": 14, "lanes.mode": 10 });
+    expect(floors).toEqual({ "packing.entry": 20, "highways.router": 19, "lanes.mode": 14 });
   });
 
   it("pins the floors of routeSpace, and a larger difference gives lower floors", () => {
     const floors = stageFloors(ROUTE);
-    expect(floors).toEqual({ grouping: 11, plugs: 13, routing: 17, gate: 11, "lane-order": 10, smoothing: 8, levels: 10 });
+    expect(floors).toEqual({ grouping: 17, plugs: 18, routing: 25, gate: 16, "lane-order": 14, smoothing: 11, levels: 14, combine: 11 });
     // Flip: twice the difference needs fewer configs for each stage.
     const wide = stageFloors(ROUTE, { delta: 2 * FLOOR_DELTA });
     for (const stage of ROUTE.stages) expect(wide[stage.name]).toBeLessThan(floors[stage.name]!);
@@ -75,11 +75,53 @@ describe("the way of a stage to its floor", () => {
 
   it("gives one table row for each stage, with what the stage reads", () => {
     const rows = [...stage("a", 14, Array.from({ length: 12 }, () => 2)), ...stage("b", 10, [0, 3])];
-    const text = floorLines(floorReach(rows, 1, 3), 1, 3).join("\n");
+    const text = floorLines(floorReach(rows, 1, 3), 1, 3, SMALL).join("\n");
     expect(text).toContain("after 1 night of this epoch. The expected length of an epoch is 3 nights");
-    expect(text).toContain("| a | 14 | 12 of 12 | 2 (`o0`) | 6 | families of 3 options |");
-    expect(text).toContain("| b | 10 | 2 of 2 | 0 (`o0`) | not known, an option has no config | no comparison in this epoch |");
+    expect(text).toContain("| a | 14 | 12 of 12 | 2 (`o0`) | 6 | families of 3 options | none |");
+    expect(text).toContain("| b | 10 | 2 of 2 | 0 (`o0`) | not known, an option has no config | no comparison in this epoch | none |");
     expect(floorLines([], 1).join("\n")).toContain("No earlier epoch gives a length");
+  });
+});
+
+describe("the condition of a row", () => {
+  /** `SMALL` with 2 constraints: `x` removes the stage b, and `y` does not occur with `p`. */
+  const tied: StrategySpace = {
+    ...SMALL,
+    constraints: [
+      { if: { stage: "a", option: "x" }, then: { stage: "b", option: null } },
+      { if: { stage: "a", option: "y" }, then: { not: { stage: "b", option: "p" } } },
+    ],
+  };
+
+  it("names the options of the other stages that a config with the row can have", () => {
+    expect(rowConditions(tied, "b", "p")).toEqual([{ stage: "a", options: ["z"] }]);
+    expect(rowConditions(tied, "b", "q")).toEqual([{ stage: "a", options: ["y", "z"] }]);
+    expect(rowConditions(tied, "a", "x")).toEqual([{ stage: "b", options: [null] }]);
+    expect(rowConditions(tied, "a", "z")).toEqual([]);
+    // Flip: with no constraint, no row has a condition.
+    expect(rowConditions(SMALL, "b", "p")).toEqual([]);
+  });
+
+  it("gives a stage the condition that all its rows have", () => {
+    expect(stageConditions(tied, "b")).toEqual([{ stage: "a", options: ["y", "z"] }]);
+    // The option z of a permits each option of b, so the stage a has no condition.
+    expect(stageConditions(tied, "a")).toEqual([]);
+    const rows = [{ stage: "b", option: "p", count: 3, uniform: 3, floor: 2 }];
+    expect(floorLines(floorReach(rows, 1), 1, undefined, tied).at(-1)).toContain("| a has `y` or `z` |");
+  });
+
+  it("finds that the levels of routeSpace are behind sections, and the plugs behind corners", () => {
+    expect(stageConditions(ROUTE, "levels")).toEqual([{ stage: "routing", options: ["sections"] }]);
+    expect(stageConditions(ROUTE, "plugs")).toEqual([{ stage: "routing", options: ["corners"] }]);
+    expect(conditionText(ROUTE, stageConditions(ROUTE, "gate"))).toBe("routing has 67 of its 84 choices");
+    // The bench space has no constraint, so each of its rows reads all configs.
+    for (const stage of JOINT_SPACE.stages) expect(stageConditions(JOINT_SPACE, stage.name)).toEqual([]);
+  });
+
+  it("is true for each config of a sample", () => {
+    for (const config of sampleConfigs({ n: 60, seed: 3, known: new Set(), draw: "walk" }, ROUTE))
+      for (const [stage, choice] of Object.entries(config.stages))
+        if (choice !== null) for (const c of rowConditions(ROUTE, stage, choice.option)) expect(c.options, `${stage}=${choice.option}`).toContain(config.stages[c.stage]?.option ?? null);
   });
 });
 
@@ -145,19 +187,22 @@ describe("a sample with a stratum", () => {
     for (const c of out) expect(known.has(configId(JOINT_SPACE, c))).toBe(false);
   });
 
-  // The counts are for `highways` 0.20.0. With 0.15.0, the stratum gave 11 configs to the smallest option of `levels`.
-  // Local time of the two samples: approximately 1.6 s. The limit has a margin for a slow shared runner.
+  // The counts are for `highways` 0.23.2. With 0.15.0, the stratum gave 11 configs to the smallest option of `levels`.
+  // The floors of the read of 2026-12-25 are higher, so 216 picks do not take `levels` to its floor. 324 picks do.
+  // Local time of the samples: approximately 3 s. The limit has a margin for a slow shared runner.
   it("pins the smallest counts of levels and grouping in a routeSpace sample of 216 picks", { timeout: 30000 }, () => {
     const floors = stageFloors(ROUTE);
     const base = { n: 216, seed: 20261105, known: new Set<string>(), draw: "walk" } as const;
     const withStratum = sampleConfigs({ ...base, stratum: { share: STRATUM_SHARE, floors } }, ROUTE);
     expect(withStratum).toHaveLength(216);
-    expect(smallest(withStratum, ROUTE, "levels")).toBe(10);
-    expect(smallest(withStratum, ROUTE, "grouping")).toBe(8);
-    expect(smallest(withStratum, ROUTE, "levels")).toBeGreaterThanOrEqual(floors["levels"]!);
-    // Flip: with no stratum, the walk balances only the largest stage, and levels stays under its floor.
+    expect(smallest(withStratum, ROUTE, "levels")).toBe(8);
+    // The version 0.23.2 has 84 routers, so the walk gives fewer picks to the configs with a grouping.
+    expect(smallest(withStratum, ROUTE, "grouping")).toBe(2);
+    const larger = sampleConfigs({ ...base, n: 324, stratum: { share: STRATUM_SHARE, floors } }, ROUTE);
+    expect(smallest(larger, ROUTE, "levels")).toBeGreaterThanOrEqual(floors["levels"]!);
+    // Flip: with no stratum, the walk balances only the largest stage, and levels has fewer configs.
     const without = sampleConfigs(base, ROUTE);
-    expect(smallest(without, ROUTE, "levels")).toBe(4);
-    expect(smallest(without, ROUTE, "grouping")).toBe(3);
+    expect(smallest(without, ROUTE, "levels")).toBe(3);
+    expect(smallest(without, ROUTE, "grouping")).toBe(1);
   });
 });

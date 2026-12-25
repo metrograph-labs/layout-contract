@@ -1,7 +1,4 @@
 // The joint pack entries as points of `packSpace` (roadmap item L34). Each point has the output of its entry on a small set of inputs of `joint-v1`.
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
 import { checkConfig, configId, type LayoutInput, type StrategySpace } from "@mark1russell7/layout-contract";
 import { configOfStrategy, outputHash as packHash, packConfig, packSpace, packWith, UnsupportedCell, type PackOutput } from "@mark1russell7/packing";
 import { describe, expect, it } from "vitest";
@@ -18,33 +15,24 @@ const SPACE = packSpace as unknown as StrategySpace;
  */
 const OUTSIDE_SPACE: readonly string[] = [];
 
-/** The version of the installed `packing`. The list `KNOWN_DIFFER` depends on it, so the test passes before and after an update of the lockfile. */
-const PACKING_VERSION: string = JSON.parse(readFileSync(join(dirname(createRequire(import.meta.url).resolve("@mark1russell7/packing")), "..", "package.json"), "utf8")).version;
-const [PACKING_MAJOR = 0, PACKING_MINOR = 0, PACKING_PATCH = 0] = PACKING_VERSION.split(".").map((part) => Number.parseInt(part, 10));
-
-/** This value is true from `packing` 0.10.5. That version fixed the points of `near-rects` and `raster-nofit`, and 0.10.4 fixed `side-anchors`. */
-const POINTS_FIXED = PACKING_MAJOR > 0 || PACKING_MINOR > 10 || (PACKING_MINOR === 10 && PACKING_PATCH >= 5);
-
 /**
  * The entries whose point gives, with `packConfig`, an output that is not the output of `packWith` (L129).
- * In `packing` 0.10.2, `packConfig` of the point of `side-anchors` packs 10 inputs that `packWith` refuses. On 1 more input, the two hashes are not equal.
- * On the circle input with a rectangle container, `packWith` packs `near-rects` and `raster-nofit`, but `packConfig` of their points refuses it (L94).
- * In `packing` 0.11.0 and 0.11.1, the list is empty (the CI of the release train, pull request 267).
- * The runner uses `packWith`, so the records of the bench do not change.
+ * The list is empty since `packing` 0.10.5. Before it, `side-anchors`, `near-rects` and `raster-nofit` were in the list.
  */
-const KNOWN_DIFFER: readonly string[] = POINTS_FIXED ? [] : ["side-anchors", "near-rects", "raster-nofit"];
+const KNOWN_DIFFER: readonly string[] = [];
 
-/**
- * The entries that support none of the inputs of the test, so the test compares no hash of them (L129).
- * In `packing` 0.10.2 and 0.17.3, `packWith` refuses each input of the set for `masonry` and `treemap`.
- */
-const NO_TEST_INPUT: readonly string[] = ["masonry", "treemap"];
+/** The entries that support none of the inputs of the test, so the test compares no hash of them (L129). The list is empty since the set has a rectangle container of free size. */
+const NO_TEST_INPUT: readonly string[] = [];
+
+/** The key of the input with a rectangle container of free size. */
+const FREE_RECT = "none/rect";
 
 /** The largest count of boxes of an input of the set. */
 const MAX_BOXES = 100;
 
 /**
  * This function gives the inputs of the test: the first input of each container kind, obstacle case and box count, with at most `MAX_BOXES` boxes.
+ * The treemaps and three other packers take only a rectangle container of free size, so the set also has the first input with one.
  * Each input is the first seed of its spec in `joint-v1`. The set leaves out a container of free size with 100 boxes, because its size search takes approximately 6 to 15 s.
  */
 function testInputs(): LayoutInput[] {
@@ -56,6 +44,7 @@ function testInputs(): LayoutInput[] {
     if (count > MAX_BOXES || (pack.container.fixed === "none" && count === MAX_BOXES)) continue;
     const key = `${pack.container.fixed}/${(pack.obstacles?.length ?? 0) > 0}/${count}`;
     if (!picks.has(key)) picks.set(key, input);
+    if (pack.container.fixed === "none" && (pack.container.shape ?? "rect") === "rect" && (pack.obstacles?.length ?? 0) === 0 && !picks.has(FREE_RECT)) picks.set(FREE_RECT, input);
   }
   return [...picks.values()];
 }
@@ -124,9 +113,9 @@ describe("the pack entries of the cover as points of packSpace", () => {
     }
   });
 
-  it("has 17 inputs of each container kind, with and without obstacles", () => {
+  it("has 18 inputs of each container kind, with and without obstacles", () => {
     // `docs/STRATEGY-SPACE.md` gives this count.
-    expect(inputs).toHaveLength(17);
+    expect(inputs).toHaveLength(18);
     const kinds = new Set(inputs.map((input) => `${packInputOf(input).container.fixed}/${(packInputOf(input).obstacles?.length ?? 0) > 0}`));
     expect([...kinds].sort()).toEqual(["height/false", "height/true", "none/false", "none/true", "size/false", "size/true", "width/false", "width/true"]);
   });

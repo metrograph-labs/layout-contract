@@ -1,7 +1,7 @@
 import { heldOutError, parseResponseRecord } from "@mark1russell7/rigor-statistics";
 import { describe, expect, it } from "vitest";
 import type { JointManifest } from "./corpus.ts";
-import { fitJointResponse, JOINT_RESPONSE_SCHEMA, jointResponseData, jointResponseFile, jointResponseTerms, type JointResponseRow, sampleResponseRows } from "./response.ts";
+import { fitJointResponse, JOINT_RESPONSE_SCHEMA, jointResponseData, jointResponseFile, jointResponseTerms, type JointResponseRow, responseRow, sampleResponseRows } from "./response.ts";
 
 const COUNTS = ["1", "10", "100", "1k"];
 const SHAPES = ["rect", "circle"];
@@ -30,6 +30,16 @@ function row(pack: string, router: string, input: string, skipped?: string): Joi
 }
 
 const allRows = (): JointResponseRow[] => manifest().inputs.flatMap((e) => ["rows", "shelf"].flatMap((pack) => ["straight", "plugs"].map((router) => row(pack, router, e.id))));
+
+describe("responseRow", () => {
+  it("keeps the facts of the explorer and no other field, so the file of the report stays the same", () => {
+    const whole = [...allRows(), row("maxrects", "plugs", "c/rect.n1/s1", "over budget")].map((r) => ({ ...r, env: { node: "v26" }, options: { ...r.options, samples: 48 }, measures: { ...r.measures, "pack.area": 7 } }));
+    const small = whole.map(responseRow);
+    expect(small[0]).toEqual(allRows()[0]);
+    expect(small.at(-1)).toEqual(row("maxrects", "plugs", "c/rect.n1/s1", "over budget"));
+    expect(jointResponseFile(small, manifest())).toEqual(jointResponseFile(whole, manifest()));
+  });
+});
 
 describe("jointResponseData", () => {
   it("gives one point for each record, with the spec as its group", () => {

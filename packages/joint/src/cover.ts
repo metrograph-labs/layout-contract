@@ -32,11 +32,12 @@ export const COVER_EXCEPTIONS: Readonly<Record<string, CoverException>> = Object
 
 /**
  * The settings of the strategies that do not run with their defaults. The reason of each skip names the setting.
- * - `aspect-fit` needs the strategy that it wraps.
+ * - `aspect-fit` and `compact` need the strategy that they wrap. The entry `compact` has the settings of the bench entry `compact-maxrects-bl` of `packing`.
  * - `push` needs the mode `incremental`, and each input of the joint corpora has the mode `offline`.
  */
 const COVER_SETTINGS: Readonly<Record<string, Pick<PackEntry, "options" | "mode">>> = Object.freeze({
   "aspect-fit": { options: { strategy: "maxrects", options: { rule: "bl" } } },
+  compact: { options: { strategy: "maxrects", options: { rule: "bl" } } },
   push: { options: {}, mode: "incremental" },
 });
 

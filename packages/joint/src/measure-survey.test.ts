@@ -4,11 +4,8 @@ import { describe, expect, it } from "vitest";
 import { measureFacts } from "./measure-facts.ts";
 import { entryRow, measureSurvey, routeRow, surveyRow, surveyVersion, withFacts } from "./measure-survey.ts";
 
-/**
- * The twins that wait for a release of an engine, each with its reason. A twin that a release cures must leave this list.
- * highways 0.20.0 divides the stability lengths by the unit of the board. The version 0.22.0 divides them by the width W.
- */
-const OPEN_TWINS: readonly string[] = ["stability.mean (unit)"];
+/** The twins that wait for a release of an engine, each with its reason. The list is empty since `highways` 0.23.2, which divides the stability lengths by the width W. */
+const OPEN_TWINS: readonly string[] = [];
 
 const file = JSON.parse(readFileSync(new URL("../../../docs/measure-survey.json", import.meta.url), "utf8")) as MeasureSurvey;
 
