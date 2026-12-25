@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { checkRegistry } from "./measure-registry.ts";
 import { type MeasureSurvey, surveyEntries } from "./measure-survey.ts";
 import { objectiveProblems, rankByObjective } from "./objective.ts";
-import { bundlePurity, CLARITY_OBJECTIVE, HIGHLIGHT_OBJECTIVE, highlightMeasures, type Drawing, type DrawnBox, drawingOf, type DrawnEdge, groupSilhouette, neighborsKept, nodeReadings, STRUCTURE_MEASURES, structureMeasures } from "./structure.ts";
+import { bundlePurity, CLARITY_OBJECTIVE, HIGHLIGHT_OBJECTIVE, type Drawing, type DrawnBox, drawingOf, type DrawnEdge, groupSilhouette, neighborsKept, nodeReadings, STRUCTURE_MEASURES } from "./structure.ts";
+import { highlightMeasures, structureMeasures } from "./drawing-measures.ts";
 
 const SEED = 730;
 /** This function gives a box of size 2 with its center at the point. */

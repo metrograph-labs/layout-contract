@@ -1,6 +1,7 @@
 import { mulberry32 } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
-import { BALANCE_MEASURE_SUFFIXES, balanceMeasures, balanceMeasureSpecs, balanceOf, nearestGaps, perChange, procrustesOf, type PlacedBox, type Rect } from "./index.ts";
+import { BALANCE_MEASURE_SUFFIXES, balanceMeasures, balanceMeasureSpecs, nearestGaps, perChange, procrustesOf, type PlacedBox, type Rect } from "./index.ts";
+import { balanceOf } from "./drawing-measures.ts";
 
 const distance = (a: Rect, b: Rect): number =>
   Math.hypot(Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w)), Math.max(0, b.y - (a.y + a.h), a.y - (b.y + b.h)));

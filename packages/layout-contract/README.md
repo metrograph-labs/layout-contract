@@ -7,11 +7,28 @@ The package has six runtime dependencies. A host gets each one:
 | Dependency | Area |
 |---|---|
 | `@mark1russell7/rigor-generators` | Seeded random numbers (`mulberry32`), seeds from names, SHA-256 and canonical JSON. |
-| `@mark1russell7/rigor-statistics` | The bootstraps and the sign tests of the verdicts. |
+| `@mark1russell7/rigor-statistics` | The bootstraps and the sign tests of the verdicts, the fit of the weights, and the mean, the median and the quantile of the drawing measures. |
 | `@mark1russell7/predicates` | The exact orientation sign of three points. |
 | `@mark1russell7/collections` | The priority queue of the grid walk. |
 | `@mark1russell7/strategy-space` | The option declarations and the strategy spaces. |
 | `@mark1russell7/typeset` | Text segmentation, line breaking and hyphenation. |
+
+## The entries
+
+A page that uses no bundler loads each file that an entry imports, also the files of other packages. So each function that needs a large package has an entry of its own.
+
+| Entry | Contents | Statistics |
+|---|---|---|
+| `@mark1russell7/layout-contract` | Each export of this package that the other rows do not name. It gives the types of the other entries too. | Only through `strategy-space` |
+| `/records` | The records and the geometry, for a page that draws a layout or checks it. The root has the same exports. | No |
+| `/text` | The text layout. | No |
+| `/drawing-measures` | `balanceOf`, `medianGap`, `structureMeasures` and `highlightMeasures`. | Yes |
+| `/verdict` | `verdict` and its constants. | Yes |
+| `/preference` | `learnWeights`, `nextChoice` and `objectiveAgreement`. | Yes |
+| `/grid-walk` | The grid walk inside a polygon. | Through `collections` |
+
+- A page takes `/records`, and not the root. The bundle of `/records` is approximately a third of the bundle of the root.
+- The test `src/entries.test.ts` holds the packages and the size of each entry. A new entry needs a row in it.
 
 ## The contents
 
@@ -25,10 +42,10 @@ The package has six runtime dependencies. A host gets each one:
 | The record `layout-record/1` | `LayoutRecord`, `Stage`, `Supports`, `RunFacts`, `RunEnv`, `toLayoutRecord`, `checkLayoutRecord`, `parseLayoutRecord` |
 | The strategies | `StrategyInfo` |
 | The measures | `MeasureSpec`, `Direction`, `JointMeasureId`, `JOINT_MEASURES`, `JOINT_MOVED_MIN`, `Verdict`, `compareMeasure`, `minEffectOf` |
-| The balance and stability measures | `balanceOf`, `Balance`, `nearestGaps`, `procrustesOf`, `ProcrustesOptions`, `perChange`, `balanceMeasures`, `balanceMeasureSpecs`, `BALANCE_MEASURE_SUFFIXES`, `BalanceMeasureSuffix`, `BALANCE_SIDE_DEPTH`, `PlacedBox` |
+| The balance and stability measures | `balanceOf` (in `/drawing-measures`), `Balance`, `nearestGaps`, `procrustesOf`, `ProcrustesOptions`, `perChange`, `balanceMeasures`, `balanceMeasureSpecs`, `BALANCE_MEASURE_SUFFIXES`, `BalanceMeasureSuffix`, `BALANCE_SIDE_DEPTH`, `PlacedBox` |
 | The cell measures | `cellsOf`, `Cells`, `CellItem`, `cellMeasures`, `cellMeasureSpecs`, `cellMeasureEntries`, `CELL_MEASURE_SUFFIXES`, `CellMeasureSuffix`, `CELL_SOURCE`, `SQUARE_COMPACTNESS` |
 | The paths | `PathSegment`, `PathMove`, `PathLine`, `PathCubic`, `PathArc`, `PathTangent`, `PATH_KINDS`, `pathOf`, `samplePath`, `pathBounds`, `pathStart`, `pathEnd`, `toSvgPath`, `cubicAt`, `checkPath` |
-| The grid walk inside a polygon | `CellGrid`, `GridPoint`, `PolygonGridOptions`, `polygonGrid`, `cellCenter`, `cellNear`, `GridSearch`, `searchGrid`, `walkCells`, `inSight`, `straightenWalk`, `polylineLength` |
+| The grid walk inside a polygon, in the entry `/grid-walk` | `CellGrid`, `GridPoint`, `PolygonGridOptions`, `polygonGrid`, `cellCenter`, `cellNear`, `GridSearch`, `searchGrid`, `walkCells`, `inSight`, `straightenWalk`, `polylineLength` |
 | The picture `layout-picture/1` | `LayoutPicture`, `PictureBox`, `PictureRoute`, `PictureLabel`, `LabelAlign`, `LABEL_ALIGNS`, `PICTURE_SCHEMA`, `pictureOf`, `PictureParts`, `PictureRouteSource`, `checkPicture`, `parsePicture`, `pictureBounds` |
 | The boxes in boxes | `BoxNode`, `boxTree`, `topBoxes`, `siblingEdges`, `flattenInput`, `FlattenOptions`, `FLATTEN_SIDES`, `flatPortId` |
 | Text layout, in the subpath `/text` | `layoutText`, `TextLayout`, `TextLayoutOptions`, `TextBidi`, `TextLineOrder`, `TextDirection`, `TextSizing`, `createTextCharset`, `TextCharset`, `TextCharsetOptions`, `DIGITS`, `PRINTABLE_ASCII`, `createTextLayoutCache`, `TextLayoutCache`, `TextLayoutCacheOptions`, `TextLayoutCacheStats`, `createMeasurer`, `TextMeasurer`, `canvasAdvance`, `AdvanceFn`, `fontKey`, `graphemesOf`, `textMeasures`, `TEXT_MEASURES`, `TEXT_UNITS` |
@@ -40,7 +57,7 @@ The package has six runtime dependencies. A host gets each one:
 | The pick rule | `selectBest`, `SelectCandidate`, `SelectLevel`, `Selection`, `PickSpec` |
 | The corpus checks | `ClaimBreak`, `checkDeclared`, `declaredCounts`, `declaredClaimOf`, `DeclaredClaim`, `Declares`, `corpusHashOf`, `CorpusEntry` |
 | The families | `familyOf`, `FamilyBy`, `FamilyCell`, `FAMILY_ANY_KIND` |
-| The verdict | `verdict`, `VerdictOptions`, `VerdictResult`, `VerdictRecord`, `VerdictSide`, `VerdictInterval`, `FamilyVerdict`, `VerdictPermutation`, `VerdictSignTest`, `VerdictLabel`, `VerdictScope`, `VerdictBreadth`, `VERDICT_EXACT_MAX`, `VERDICT_EXACT_CAP`, `VERDICT_RUNS`, `VERDICT_DRAWS`, `VERDICT_SEED` |
+| The verdict, in the entry `/verdict` | `verdict`, `VerdictOptions`, `VerdictResult`, `VerdictRecord`, `VerdictSide`, `VerdictInterval`, `FamilyVerdict`, `VerdictPermutation`, `VerdictSignTest`, `VerdictLabel`, `VerdictScope`, `VerdictBreadth`, `VERDICT_EXACT_MAX`, `VERDICT_EXACT_CAP`, `VERDICT_RUNS`, `VERDICT_DRAWS`, `VERDICT_SEED` |
 | The split files | `checkSplit`, `splitFolds`, `leaveOneSeedOut`, `splitFileName`, `SPLIT_SCHEMA`, `CorpusSplit`, `SplitFold`, `SplitCorpus` |
 | The strategy space | `StrategySpace`, `SpaceStage`, `StageOption`, `OptionSupports`, `ShapeFilter`, `SpaceParam`, `ParamWhen`, `MemberRule`, `SpaceConstraint`, `OptionRef`, `StrategyConfig`, `StageChoice`, `ParamKind`, `ParamValue`, `STRATEGY_SPACE_SCHEMA` |
 | The space functions | `checkSpace`, `checkConfig`, `canonicalConfig`, `configId`, `spaceSize`, `spaceShapeKinds`, `paramLevels`, `enumerateSpace`, `productSpace`, `joinConfigs`, `splitConfig`, `SpaceSize`, `SpaceSizeOptions`, `EnumerateOptions`, `GridOptions`, `SampleOptions` |

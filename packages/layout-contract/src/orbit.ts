@@ -1,6 +1,5 @@
 // The orbit of a box: a soft ring that the layout keeps mostly clear, and the measure of what enters it (`docs/OBJECTIVE-FAMILIES.md`).
-import { median } from "@mark1russell7/rigor-statistics";
-import { nearestGaps, type PlacedBox } from "./balance.ts";
+import type { PlacedBox } from "./balance.ts";
 import { grow, type Margin, overlapOf, type Point, type Rect } from "./geometry.ts";
 import type { LayoutInput } from "./input.ts";
 import type { Objective } from "./objective.ts";
@@ -32,11 +31,6 @@ export function withOrbitCost(objective: Objective, weight = 1): Objective {
   const last = objective.tiers.length - 1;
   const cost = [{ measure: "structure.orbit.boxes", weight }, { measure: "structure.orbit.lines", weight }];
   return { ...objective, id: `${objective.id}+orbit`, tiers: objective.tiers.map((tier, i) => (i === last ? { ...tier, terms: [...tier.terms, ...cost] } : tier)) };
-}
-
-/** This function gives the median gap between a box and its nearest box, as a scale for an orbit. Fewer than 2 boxes give 0. */
-export function medianGap(boxes: readonly Rect[]): number {
-  return boxes.length < 2 ? 0 : median(nearestGaps(boxes));
 }
 
 /** This function gives the area of the overlap of two rectangles. */
