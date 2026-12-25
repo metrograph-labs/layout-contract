@@ -87,11 +87,18 @@ A rule tells which boxes belong together, for example "the boxes of one collecti
 - `ghostLinks(input, rules)` adds the ghost edges to the links of a packer. A graph order of `packing` then reads the rules without a change in the engine.
 - `ruleTerms(rules)` of the joint package makes one energy term for each rule (`docs/OPTIMIZER.md`).
 - `ablateTerm(inputs, term, options)` draws each input with the term and without it. A rule stays only when the drawings with it are better on the objective that decides.
-- A bundle does not read a rule yet. A group term in the bundles is work of `highways`.
+- `withEdgeGroups(input, rule)` gives each edge its group under one rule, in `data.collection`. The routers of `highways` read this field.
+  - An edge between two boxes of one set gets the group of that set.
+  - An edge between two sets gets the group of that pair of sets.
+  - An edge with an end that has no value gets no group, and it bundles with each other edge.
+- `groupedRouter(router, rule)` of the joint package gives a bundling router the weight of the rule. The factor for two edges of two groups is `1 / (1 + weight)`.
+- The routers with this term are in `GROUP_ROUTERS`: `fdeb`, `hdbscan`, `spectral`, `resistance` and one form of the portfolio.
+- `ablateBundleRule(inputs, rule, options)` draws each pack with the term and without it.
+- An edge has one group, so a bundle reads one rule. Ghost edges and energy terms compose more than one.
 
 ## The study
 
-The claims come from 2026-10-29, before the code. `node packages/joint/scripts/objective-study.ts` gives the values, and they are of 2026-12-22. The study is small: 21 regions (7 edge shapes and 3 densities) with 18 boxes, 5 pack entries and 14 routers. It is not the corpus of the joint bench.
+The claims come from 2026-10-29, before the code. The claims B1 to B3 come from 2026-12-25, also before their code. `node packages/joint/scripts/objective-study.ts` gives the values, and they are of 2026-12-22. The study is small: 21 regions (7 edge shapes and 3 densities) with 18 boxes, 5 pack entries and 14 routers. It is not the corpus of the joint bench.
 
 | Claim | Confidence | Result |
 | --- | --- | --- |
@@ -101,6 +108,9 @@ The claims come from 2026-10-29, before the code. `node packages/joint/scripts/o
 | C2: a group rule raises the silhouette by 0.2 or more over the best packer, with less than 10% more area | 0.6 | Does not hold: the median gain is 0.11 with no more area, and 13 of 63 inputs gain 0.2 or more |
 | F1: ghost edges and a group force give silhouettes within 0.05 | 0.6 | Holds in the median, 0.012. On 20 of 63 inputs the distance is larger |
 | I1: the neat leader is within 0.1 of the best loss of `highlight` on most inputs | 0.55 | Does not hold: 5 or 6 of 21 for each definition |
+| B1: with a group rule of the weight 9, the median purity of a bundling router goes up by 0.05 or more | 0.6 | No result yet |
+| B2: that rule makes the drawn line of a bundling router less than 10% longer in the median | 0.65 | No result yet |
+| B3: that rule pays on `clarity` for 2 or more of the 4 bundling routers | 0.35 | No result yet |
 | O1: an orbit of half the median gap costs less than 15% area and cuts the intrusion by 80% or more | 0.7 | Does not hold: 20% more area, and the median cut of the lines in the orbits is 37% |
 
 - The two families are thus not one: the neatest layout is often a bad one to press a node in.
