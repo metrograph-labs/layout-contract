@@ -1,7 +1,7 @@
-import { type AttractRule, CLARITY_OBJECTIVE, edgeStep, ghostLinks, type LayoutInput, type MeasureSurvey, NEAT_OBJECTIVES, type Objective, OBJECTIVE_SCHEMA, stepRandom, surveyEntries } from "@mark1russell7/layout-contract";
+import { type AttractRule, CLARITY_OBJECTIVE, edgeStep, ghostLinks, type LayoutInput, type MeasureSurvey, NEAT_OBJECTIVES, type Objective, OBJECTIVE_SCHEMA, type PackOutput, stepRandom, surveyEntries, withEdgeGroups } from "@mark1russell7/layout-contract";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ablateTerm, drawingMeasures, ruleTerms } from "./ablation.ts";
+import { ablateBundleRule, ablateTerm, drawingMeasures, GROUP_ROUTERS, groupedRouter, ruleTerms } from "./ablation.ts";
 import { energyProblem, LENGTH_TERM, placesOf } from "./energy.ts";
 import { type PackEntry, packEntry, packInputOf } from "./runner.ts";
 
@@ -77,5 +77,58 @@ describe("ghostLinks", () => {
     const pack = { ...packInputOf(input), links: ghostLinks(input, [{ ...GROUP, weight: 20 }]) };
     const silhouette = (p: typeof pack): number => drawingMeasures(input, packEntry(bfs, p, 1), "straight")["structure.groups.silhouette"]!;
     expect(silhouette(pack)).toBeGreaterThan(silhouette({ ...pack, links: ghostLinks(input, []) }));
+  });
+});
+
+/** Six near parallel edges from the left to the right: three between boxes of the group `p`, then three between boxes of the group `q`. Three more edges of `p` go down, far from them. */
+const lines: LayoutInput = {
+  schema: "layout-input/1",
+  id: "lines",
+  boxes: [
+    ...[0, 1, 2, 3, 4, 5].flatMap((i) => ["l", "r"].map((side) => ({ id: `${side}${i}`, w: 40, h: 20, group: i < 3 ? "p" : "q" }))),
+    ...[0, 1, 2].flatMap((i) => ["u", "d"].map((side) => ({ id: `${side}${i}`, w: 40, h: 20, group: "p" }))),
+  ],
+  edges: [...[0, 1, 2, 3, 4, 5].map((i) => ({ id: `e${i}`, source: `l${i}`, target: `r${i}` })), ...[0, 1, 2].map((i) => ({ id: `v${i}`, source: `u${i}`, target: `d${i}` }))],
+};
+const placed: PackOutput = {
+  placements: [
+    ...[0, 1, 2, 3, 4, 5].flatMap((i) => [{ id: `l${i}`, x: 0, y: 30 * i, w: 40, h: 20 }, { id: `r${i}`, x: 600, y: 30 * i, w: 40, h: 20 }]),
+    ...[0, 1, 2].flatMap((i) => [{ id: `u${i}`, x: 1200 + 60 * i, y: 0, w: 40, h: 20 }, { id: `d${i}`, x: 1200 + 60 * i, y: 600, w: 40, h: 20 }]),
+  ],
+  overflow: [],
+  size: { w: 1360, h: 620 },
+  moved: [],
+};
+
+describe("a rule in the bundles", () => {
+  it("is for the four bundling routers and one form of the portfolio", () => {
+    expect(GROUP_ROUTERS).toEqual(["hdbscan", "fdeb", "spectral", "resistance", "w3c:hdbscan+stretch"]);
+  });
+
+  it.each(["hdbscan", "fdeb", "spectral", "resistance"])("splits the mixed bundle of %s, and the purity goes to 1", (name) => {
+    // With three edges in a group, the core distance of `hdbscan` reads the second neighbour.
+    const router = { id: name, router: name, options: name === "hdbscan" ? { minSamples: 2 } : {} };
+    const input = withEdgeGroups(lines, GROUP);
+    const [without, withRule] = [drawingMeasures(input, placed, router), drawingMeasures(input, placed, groupedRouter(router, { ...GROUP, weight: 99 }))];
+    expect(without["structure.bundle.purity"]!).toBeLessThan(0.75);
+    expect(withRule["structure.bundle.purity"]).toBe(1);
+    // The rule needs the groups on the edges. Without them, the bundle stays.
+    expect(drawingMeasures(lines, placed, groupedRouter(router, { ...GROUP, weight: 99 }))).toEqual(drawingMeasures(lines, placed, router));
+  });
+
+  it("gives the weight of the rule to the option of the router, and keeps the other options", () => {
+    expect(groupedRouter({ id: "f", router: "fdeb", options: { cycles: 3 } }, { ...GROUP, weight: 3 })).toEqual({ id: "f~group", router: "fdeb", options: { cycles: 3, groupWeight: 0.75 } });
+    expect(() => groupedRouter("corners", GROUP)).toThrow(/no group term/);
+    for (const weight of [0, -1, Number.NaN, Infinity]) expect(() => groupedRouter("fdeb", { ...GROUP, weight })).toThrow(RangeError);
+  });
+
+  it("does not pay when the inputs have no mixed bundle, and counts each input with routes", () => {
+    const inputs = Array.from({ length: 3 }, (_, i) => grouped(i + 1));
+    const result = ablateBundleRule(inputs, GROUP, { pack: ROWS, router: "spectral", registry });
+    expect(result).toMatchObject({ term: "bundle:group", inputs: 3, pays: false });
+    expect(result.votes.map((v) => v.objective)).toEqual(["clarity", "neat-ink", "neat-crossings", "neat-clearance"]);
+    expect(() => ablateBundleRule(inputs, GROUP, { pack: ROWS, router: "spectral", registry, decide: "x" })).toThrow(/ablateBundleRule/);
+    const alone: LayoutInput = { ...inputs[0]!, edges: [] };
+    expect(ablateBundleRule([alone], GROUP, { pack: ROWS, router: "spectral", registry }).inputs).toBe(0);
   });
 });

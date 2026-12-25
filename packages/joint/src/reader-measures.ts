@@ -1,6 +1,7 @@
 // The measures that a page or a study adds to the record of a pair. Since `highways` 0.23.2, a bench record holds the two clearance measures with the same values. It does not hold the others.
 import { inputGraph, measureQuality } from "@mark1russell7/highways";
-import { drawingOf, highlightMeasures, structureMeasures } from "@mark1russell7/layout-contract";
+import { drawingOf } from "@mark1russell7/layout-contract";
+import { highlightMeasures, structureMeasures } from "@mark1russell7/layout-contract/drawing-measures";
 import type { PairRun } from "./runner.ts";
 
 /** The measures of `highways` that `readerMeasures` adds to a record. */

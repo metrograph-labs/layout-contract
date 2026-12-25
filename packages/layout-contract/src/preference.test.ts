@@ -2,7 +2,8 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { measureEntry, type MeasureEntry } from "./measure-registry.ts";
 import { OBJECTIVE_SCHEMA, rankByObjective, type Objective, type ObjectiveCandidate, type ObjectiveTerm } from "./objective.ts";
-import { learnedTier, learnWeights, nextChoice, objectiveAgreement, type LayoutChoice } from "./preference.ts";
+import { learnWeights, nextChoice, objectiveAgreement, type LayoutChoice } from "./preference.ts";
+import { learnedTier } from "./learned-weights.ts";
 import { mulberry32 } from "./random.ts";
 
 const SEED = 690;

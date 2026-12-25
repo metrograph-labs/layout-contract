@@ -292,6 +292,9 @@ const RUNTIME_DEPENDENCIES = ["@mark1russell7/collections", "@mark1russell7/opti
  */
 const TRANSITIVE_DEPENDENCIES = ["@mark1russell7/algebra"];
 
+/** The source file of each entry of the package, from the field `exports`. */
+const ENTRY_FILES = Object.values((JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { exports: Record<string, string> }).exports).flatMap((file) => (file.startsWith("./src/") ? [file.replace("./src/", "./")] : []));
+
 /** This function gives the local files of the import closure of a module, and the external imports. */
 function closure(entry: URL): { files: string[]; external: string[] } {
   const files: string[] = [];
@@ -345,10 +348,11 @@ function examineBuild(dep: string, from: NodeRequire, seen: Set<string>): void {
 }
 
 describe("browser safety", () => {
-  it("has no API of Node in the import closure of families.ts and of the package root", () => {
-    for (const entry of ["./families.ts", "./index.ts"]) {
+  it("has no API of Node in the import closure of families.ts and of each entry of the package", () => {
+    expect(ENTRY_FILES).toContain("./index.ts");
+    for (const entry of ["./families.ts", ...ENTRY_FILES]) {
       const { files, external } = closure(new URL(entry, import.meta.url));
-      expect(files.length).toBeGreaterThan(3);
+      expect(files.length, entry).toBeGreaterThan(1);
       expect(external.filter((s) => NODE_IMPORT.test(s)), entry).toEqual([]);
       expect(external.filter((s) => !RUNTIME_DEPENDENCIES.includes(packageOf(s))), entry).toEqual([]);
       for (const f of files) {
@@ -364,7 +368,7 @@ describe("browser safety", () => {
     const require = createRequire(import.meta.url);
     const seen = new Set<string>();
     // The package imports some entries of a dependency by their subpath, for example `@mark1russell7/optional/read`.
-    const { external } = closure(new URL("./index.ts", import.meta.url));
+    const external = ENTRY_FILES.flatMap((entry) => closure(new URL(entry, import.meta.url)).external);
     for (const dep of new Set([...RUNTIME_DEPENDENCIES, ...external])) examineBuild(dep, require, seen);
     expect(seen.size).toBeGreaterThanOrEqual(RUNTIME_DEPENDENCIES.length);
   });
