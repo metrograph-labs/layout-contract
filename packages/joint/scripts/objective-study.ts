@@ -1,6 +1,7 @@
 // The study of the objective families: `node scripts/objective-study.ts` prints the values of `docs/OBJECTIVE-FAMILIES.md`, "The study".
 // It measures no time, so the same code gives the same numbers on each machine.
-import { CLARITY_OBJECTIVE, edgeStep, HIGHLIGHT_OBJECTIVE, type LayoutInput, medianGap, NEAT_OBJECTIVES, objectiveLeaders, type PackOutput, rankByObjective, stepRandom, surveyEntries, withOrbits } from "@mark1russell7/layout-contract";
+import { CLARITY_OBJECTIVE, edgeStep, HIGHLIGHT_OBJECTIVE, type LayoutInput, NEAT_OBJECTIVES, objectiveLeaders, type PackOutput, rankByObjective, stepRandom, surveyEntries, withOrbits } from "@mark1russell7/layout-contract";
+import { medianGap } from "@mark1russell7/layout-contract/drawing-measures";
 import { median, spearman } from "@mark1russell7/rigor-statistics";
 import { ablateTerm, drawingMeasures, ruleTerms } from "../src/ablation.ts";
 import { EDGE_DIMENSIONS } from "../src/corpus.ts";

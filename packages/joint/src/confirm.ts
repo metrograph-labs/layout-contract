@@ -1,5 +1,6 @@
 // The confirmation of the first joint default (`docs/JOINT-BENCH.md`, roadmap item L40). It reads the records of a run on fresh seeds and gives a decision. It has no input or output of its own.
-import { JOINT_MEASURES, verdict, type LayoutRecord, type VerdictResult, type VerdictSignTest } from "@mark1russell7/layout-contract";
+import { JOINT_MEASURES, type LayoutRecord, type VerdictResult, type VerdictSignTest } from "@mark1russell7/layout-contract";
+import { verdict } from "@mark1russell7/layout-contract/verdict";
 import { holm, quantileSorted } from "@mark1russell7/rigor-statistics";
 import { cellValues, hardOf, HEADLINE, indexRecords, scoreOf, type AnalysisInput, type CellValues } from "./analysis.ts";
 import { iterEntries, ITER_VARIANTS, laneEntries, LANE_VARIANTS, type IterEntry, type LaneEntry } from "./lanes.ts";

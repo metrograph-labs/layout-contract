@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { mulberry32, stepRandom, verdict, VERDICT_EXACT_MAX, type VerdictOptions, type VerdictRecord } from "./index.ts";
+import { mulberry32, stepRandom, type VerdictOptions, type VerdictRecord } from "./index.ts";
+import { verdict, VERDICT_EXACT_MAX } from "./verdict.ts";
 
 // The verdict over families (VERDICT, SCREEN-WEIGHT step 1). All data is made up.
 

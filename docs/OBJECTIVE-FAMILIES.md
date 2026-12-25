@@ -44,6 +44,7 @@ The micro measures read one node at a time. The value is P95 over the nodes with
 - Only lines on exactly the same place share a stretch. Two lines side by side in lanes do not share.
 - The three measures `route.bundle.ambiguity`, `route.overlap.*` and `route.group.*` of `highways` stay. They do not read the declared groups of the boxes.
 - `nodeReadings(drawing)` gives the values of each node, for a page that shows one node.
+- `structureMeasures`, `highlightMeasures` and `medianGap` are in the entry `/drawing-measures`.
 - `highlightMeasures` gives the values when the reader presses a node. The next section tells how.
 - The bench record does not hold these measures, so its files and its epoch stay. `readerMeasures` adds them.
 

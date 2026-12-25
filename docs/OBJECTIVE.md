@@ -75,7 +75,7 @@ A term for stability is a term as each other term. `pairStability` of the joint 
 
 ## Weights from choices
 
-A person can tell which of two layouts is better more easily than the weight of a measure. `learnWeights(choices, terms, registry)` gives the weights from such choices.
+A person can tell which of two layouts is better more easily than the weight of a measure. `learnWeights(choices, terms, registry)` of the entry `/preference` gives the weights from such choices.
 
 - The items of the fit are the terms, not the layouts. In one choice, each term that favors the picked layout wins against each term that favors the other layout.
 - The fit is the Bradley-Terry model of `@mark1russell7/rigor-statistics`. The weight of a term is its strength, divided by the sum of the strengths.

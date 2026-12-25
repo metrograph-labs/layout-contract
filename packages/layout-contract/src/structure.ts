@@ -1,10 +1,9 @@
 // The clarity of the structure of a drawing: the macro measures of all of it, and the micro measures of one node (`docs/OBJECTIVE-FAMILIES.md`).
-import { quantile } from "@mark1russell7/rigor-statistics";
 import { type Point, pointAlongPolyline, rectCenter, segmentsCross } from "./geometry.ts";
 import type { LayoutInput } from "./input.ts";
-import { type InteractionState, type MeasureEntry, measureEntry, measureKey, NO_UNIT, SHARE_UNIT } from "./measure-registry.ts";
+import { type InteractionState, type MeasureEntry, measureEntry, NO_UNIT, SHARE_UNIT } from "./measure-registry.ts";
 import type { MeasureSpec } from "./measures.ts";
-import { type OrbitBox, orbitIntrusion } from "./orbit.ts";
+import type { OrbitBox } from "./orbit.ts";
 import { type Objective, OBJECTIVE_SCHEMA } from "./objective.ts";
 import { SHAPE_KIND_IDS } from "./shapes.ts";
 
@@ -353,44 +352,6 @@ export function bundlePurity(drawing: Drawing): number {
     },
   });
   return length === 0 ? 1 : Math.min(1, pure / length);
-}
-
-/** This function gives the structure measures of the node readings, at `NODE_QUANTILE` over the nodes. */
-function nodeMeasures(readings: readonly NodeReading[]): Partial<Record<StructureMeasureId, number>> {
-  if (readings.length === 0) return {};
-  const high = (key: "crossings" | "ink" | "shared"): number => quantile(readings.map((r) => r[key]), NODE_QUANTILE);
-  const angles = readings.flatMap((r) => (r.angle === undefined ? [] : [r.angle]));
-  return {
-    "structure.node.crossings": high("crossings"),
-    "structure.node.ink": high("ink"),
-    ...(angles.length === 0 ? {} : { "structure.node.angle": quantile(angles, 1 - NODE_QUANTILE) }),
-    "structure.node.shared": high("shared"),
-  };
-}
-
-/**
- * This function gives the values of the structure measures when the reader presses the node `node`. The keys are those of `measureKey`.
- * Without a node, the value is P95 over the nodes with a line: a hard node. A node without a line gives no value.
- */
-export function highlightMeasures(drawing: Drawing, node?: string): Record<string, number> {
-  const readings = nodeReadings(drawing).filter((r) => node === undefined || r.id === node);
-  if (readings.length === 0) return {};
-  const high = (key: "crossings" | "shared"): number => quantile(readings.map((r) => r.highlight[key]), NODE_QUANTILE);
-  return { [measureKey("structure.node.crossings", "highlight")]: high("crossings"), [measureKey("structure.node.shared", "highlight")]: high("shared") };
-}
-
-/** This function gives the structure measures of a drawing. A measure that the drawing cannot have is not in the result, for example the silhouette without groups. */
-export function structureMeasures(drawing: Drawing): Partial<Record<StructureMeasureId, number>> {
-  const silhouette = groupSilhouette(drawing.boxes);
-  const kept = neighborsKept(drawing);
-  const orbit = orbitIntrusion(drawing.boxes, drawing.edges);
-  return {
-    ...(silhouette === undefined ? {} : { "structure.groups.silhouette": silhouette }),
-    ...(kept === undefined ? {} : { "structure.neighbors.kept": kept }),
-    ...(drawing.edges.length === 0 ? {} : { "structure.bundle.purity": bundlePurity(drawing) }),
-    ...nodeMeasures(nodeReadings(drawing)),
-    ...(orbit === undefined ? {} : { "structure.orbit.boxes": orbit.boxes, "structure.orbit.lines": orbit.lines }),
-  };
 }
 
 /** This function gives a spec of the structure family. */
