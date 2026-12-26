@@ -1122,17 +1122,17 @@
   },
   "joint-v2_packing-0.21.1_highways-0.23.2_space-bench-3": {
    "corpus": "joint-v2",
-   "nights": 1,
-   "last": "2026-12-25",
-   "missing": 433,
+   "nights": 2,
+   "last": "2026-12-26",
+   "missing": 383,
    "differ": 0,
-   "configs": 51,
+   "configs": 96,
    "counts": {
     "baseline": 3,
-    "screened": 47,
-    "alive": 0,
-    "dropped": 1,
-    "halved": 0,
+    "screened": 34,
+    "alive": 4,
+    "dropped": 49,
+    "halved": 6,
     "design": 0
    },
    "step": {
@@ -1244,36 +1244,36 @@
     }
    },
    "cost": {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "jobMinutes": {
-     "planned": 308.5912394675678,
-     "lo": 256.09868941123267,
-     "hi": 1171.4422331668632,
-     "real": 442.48876818894996,
+     "planned": 371.1573068333687,
+     "lo": 391.7700313535376,
+     "hi": 1204.4066364043422,
+     "real": 446.90206375905,
      "side": "hit",
      "brier": 0.03999999999999998
     },
     "jobMinutesStatus": "scored",
     "wall": {
-     "planned": 108.15190582780846,
-     "lo": 95.24638241121376,
-     "hi": 506.48343172439115,
-     "real": 173.43333333333334,
+     "planned": 123.71910227778955,
+     "lo": 144.60899364989984,
+     "hi": 491.45655245628814,
+     "real": 175.4,
      "side": "hit",
      "brier": 0.03999999999999998
     },
     "wallStatus": "scored",
     "shards": {
-     "lo": 0.5054922178515731,
-     "hi": 5.357664166875159,
-     "width": 10.598905339524578,
+     "lo": 0.5113914218121038,
+     "hi": 6.150651987939776,
+     "width": 12.027288150718448,
      "overCap": true,
-     "shards": 16,
-     "hits": 8,
-     "low": 0,
+     "shards": 22,
+     "hits": 12,
+     "low": 2,
      "high": 8,
      "stopped": 8,
-     "brier": 0.3400000000000001
+     "brier": 0.31272727272727285
     },
     "widthCap": 5,
     "budget": "The memory gate does not run after this night, because it runs only on a Sunday (UTC). Thus the budget holds no time for it.",
