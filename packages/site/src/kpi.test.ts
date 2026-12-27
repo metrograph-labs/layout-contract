@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { spaceSize, STRATEGY_SPACE_SCHEMA, type StrategySpace } from "@mark1russell7/layout-contract";
+import { kpiProblems } from "@mark1russell7/site-pages";
 import { describe, expect, it } from "vitest";
 import { latestFull, shownAge, shownRuns, type JointData } from "./data.ts";
 import { report } from "../test/response-report.ts";
@@ -258,6 +259,16 @@ describe("the targets of the measures", () => {
     expect(measures).toHaveLength(17);
     expect(measures.filter((m) => (m.targets === undefined) === (m.noTarget === undefined)).map((m) => m.id)).toEqual([]);
     expect(measures.filter((m) => m.targets?.length === 0 || m.noTarget?.trim() === "").map((m) => m.id)).toEqual([]);
+  });
+
+  it("stops the build for a measure with no target and no reason", () => {
+    const { requireTargets, measures: some, ...file } = input(keyed);
+    const problems = (measures: typeof some): string[] => kpiProblems({ format: "kpi/1", commit: "0".repeat(40), ...file, measures }, Date.parse("2026-11-23T00:00:00Z"), { requireTargets });
+    const all = [...some, explorerMeasure(undefined, commitAt), ...spaceConfigMeasures([space("pack"), space("route")])];
+    expect(problems(all)).toEqual([]);
+    const index = all.findIndex((m) => m.targets !== undefined);
+    const { targets: _targets, ...bare } = all[index]!;
+    expect(problems(all.with(index, bare)).join(" ")).toContain("target");
   });
 
   it("puts the target of a share of the registry at the count of the registry", () => {

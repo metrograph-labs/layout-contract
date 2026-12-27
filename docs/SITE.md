@@ -86,7 +86,7 @@ Each measure of `kpi.json` has a target with its date, or the reason for no targ
 | `coverage-shown` | 1 by 2026-12-31 | The page shows it at each read |
 | `explorer-live` | 1 by 2026-12-31 | The records of the weekly run of 2026-12-21 gave the first file. Each later weekly run gives its own file |
 
-The measures `pairs-in-run`, `pairs-shown`, `packers-measured`, `routers-keyed`, `pairs-keyed`, `engine-releases-behind-<engine>` and `space-configs-*` have no target. Each one gives its reason in the field `noTarget`. The file shows this field after the next release of `site-pages`.
+The measures `pairs-in-run`, `pairs-shown`, `packers-measured`, `routers-keyed`, `pairs-keyed`, `engine-releases-behind-<engine>` and `space-configs-*` have no target. Each one gives its reason in the field `noTarget`. The file shows this field. The input of the writer sets `requireTargets`, so the build stops for a measure that has no target and no reason.
 
 ## How an item updates the site
 
