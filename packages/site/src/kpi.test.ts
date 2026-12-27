@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { spaceSize, STRATEGY_SPACE_SCHEMA, type StrategySpace } from "@mark1russell7/layout-contract";
-import { kpiProblems } from "@mark1russell7/site-pages";
+import { siteKpi } from "@mark1russell7/site-pages/vite";
 import { describe, expect, it } from "vitest";
 import { latestFull, shownAge, shownRuns, type JointData } from "./data.ts";
 import { report } from "../test/response-report.ts";
@@ -262,13 +262,18 @@ describe("the targets of the measures", () => {
   });
 
   it("stops the build for a measure with no target and no reason", () => {
-    const { requireTargets, measures: some, ...file } = input(keyed);
-    const problems = (measures: typeof some): string[] => kpiProblems({ format: "kpi/1", commit: "0".repeat(40), ...file, measures }, Date.parse("2026-11-23T00:00:00Z"), { requireTargets });
-    const all = [...some, explorerMeasure(undefined, commitAt), ...spaceConfigMeasures([space("pack"), space("route")])];
-    expect(problems(all)).toEqual([]);
-    const index = all.findIndex((m) => m.targets !== undefined);
-    const { targets: _targets, ...bare } = all[index]!;
-    expect(problems(all.with(index, bare)).join(" ")).toContain("target");
+    const file = input(keyed);
+    const all = [...file.measures, explorerMeasure(undefined, commitAt), ...spaceConfigMeasures([space("pack"), space("route")])];
+    /** This function runs the plugin of the build on the measures, and gives the names of the files that it writes. */
+    const build = (measures: typeof all): string[] => {
+      const files: string[] = [];
+      const context = { emitFile: ({ fileName }: { readonly fileName: string }) => void files.push(fileName) };
+      siteKpi({ ...file, measures }, { GITHUB_SHA: "0".repeat(40) }).generateBundle.call(context as never);
+      return files;
+    };
+    expect(build(all)).toEqual(["kpi.json"]);
+    const { targets: _targets, ...bare } = all.find((m) => m.id === "pairs-covered")!;
+    expect(() => build(all.map((m) => (m.id === bare.id ? bare : m)))).toThrow(/\(pairs-covered\) has no target/);
   });
 
   it("puts the target of a share of the registry at the count of the registry", () => {
