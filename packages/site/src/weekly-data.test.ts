@@ -66,7 +66,7 @@ describe("the stamps of the weekly run", () => {
   });
 
   it("removes the hold of a slow run with that run, and keeps the hold of a run that is still in flight", () => {
-    const hold = { until: "2026-12-29T00:00:00Z", stallHours: 6, reason: "The shared queue of CI is full." };
+    const hold = { until: "2026-12-21T00:00:00Z", stallHours: 6, reason: "The shared queue of CI is full." };
     const held = (inFlight: typeof FLIGHT): DataStamps => ({ ...stamps, pages: stamps.pages.map((p) => ({ ...p, inFlight, hold })) });
     // The freshness gate refuses a hold with no run in flight, so a hold that stays would stop the next deploy.
     expect(withRun(held(FLIGHT), NEW, ENGINES).pages.map((p) => "hold" in p)).toEqual([false, false]);
