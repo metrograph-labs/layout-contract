@@ -12,6 +12,7 @@ import type { SweepState } from "./night.ts";
 import { PACK_ENTRIES, packEntry, packInputOf } from "./runner.ts";
 import { JOINT_SPACE } from "./space.ts";
 import { INCUMBENT } from "./sweep.ts";
+import { epochNameOf, sweepSpace } from "./sweep-space.ts";
 
 const theory = atlasTheory();
 const BASE = JOINT_SPACE.named![INCUMBENT]!;
@@ -108,6 +109,37 @@ describe("the atlas", () => {
   it("passes its own parser, and the same source gives the same atlas", () => {
     expect(readAtlas(JSON.parse(JSON.stringify(atlas)))).toEqual(atlas);
     expect(jointAtlas(source, FAST)).toEqual(atlas);
+  });
+});
+
+describe("the atlas of an epoch of the engine spaces", () => {
+  const names = ["rows+corners", "rows+search", "skyline+corners", "skyline+search", "select+corners", "rows+portfolio"];
+  const base = sourceOf(() => 0.5, () => 0.5);
+  const epoch = epochNameOf("test", { packing: "1.0.0", highways: "1.0.0" }, "engines");
+  // The router sets most of the score, and each input has its own small part.
+  const value = (name: string, i: number): number => (name.endsWith("+search") ? 0.2 : 0.5) + (name.startsWith("skyline") ? 0.01 : 0) + (i % 7) / 1000;
+  const state = {
+    ...base.state,
+    epoch,
+    configs: Object.fromEntries(names.map((name) => [name, { config: sweepSpace("engines").named![name]!, status: "alive", first: "2026-12-01" }])),
+    values: Object.fromEntries(names.map((name) => [name, INPUTS.map((_, i) => value(name, i))])),
+  } as unknown as SweepState;
+  const atlas = jointAtlas({ ...base, state }, FAST);
+
+  it("gives the theory of each packer and each router from the stages of the engines", () => {
+    const method = (stage: string, option: string): string | undefined => atlas.strategies.find((s) => s.stage === stage && s.option === option)!.theory?.method;
+    const row = (part: string, id: string): string => theory.find((t) => t.part === part && t.id === id)!.method;
+    expect(method("packing.placement", "skyline")).toBe(row("pack", "skyline"));
+    expect(method("packing.combine", "select")).toBe(row("pack", "select"));
+    expect(method("highways.routing", "search")).toBe(row("route", "search"));
+    expect(method("highways.combine", "portfolio")).toBe(row("route", "portfolio"));
+    // A stage with no strategy of its own gets no theory.
+    expect(method("packing.size-search", "log-sweep")).toBeUndefined();
+  });
+
+  it("gives the sensitivity to the groups of the engines, and not an index of 0 for each group", () => {
+    const router = atlas.sensitivity.find((s) => s.stage === "router")!;
+    expect(router.estimate).toBeGreaterThan(0.9);
   });
 });
 

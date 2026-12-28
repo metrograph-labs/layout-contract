@@ -100,6 +100,10 @@ describe("the commands of the sweep script", () => {
     cpSync(join(dir, "engines", "records1"), join(dir, "engines", "artifacts", "sweep-records-1-0"), { recursive: true });
     start("fit-config-cost.ts", ["--records", join(dir, "engines", "artifacts"), "--state", end, "--plans", plans, "--run", "1", "--night", "2026-01-01", "--out", join(dir, "engines", "cost.json")]);
     expect(existsSync(join(dir, "engines", "cost.json"))).toBe(true);
+    // The groups of the bench space give the level none to each config of the engines.
+    start("sensitivity.ts", ["--state", end, "--draws", "20", "--json", join(dir, "engines", "sensitivity.json")]);
+    const { groups } = JSON.parse(readFileSync(join(dir, "engines", "sensitivity.json"), "utf8")) as { groups: { name: string; levels: Record<string, number> }[] };
+    for (const name of ["router", "pack"]) expect(Object.keys(groups.find((g) => g.name === name)!.levels).filter((level) => level !== "none").length).toBeGreaterThan(1);
     expect(() => start("surrogate.ts", [end, join(root, "corpus", SET_V2, "corpus.json"), "blocks", join(dir, "engines", "surrogate")])).toThrow(/has constraints, so it has no Sobol design/);
   });
 

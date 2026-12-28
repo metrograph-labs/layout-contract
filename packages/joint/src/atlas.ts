@@ -47,6 +47,16 @@ export interface AtlasOptions {
   readonly minSpecs?: number;
 }
 
+/** The part of the theory for each stage with strategies. The first two stages are of the bench space, and the others are of the spaces of the engines. */
+const THEORY_PART: Readonly<Record<string, TheoryRow["part"]>> = Object.freeze({
+  "packing.entry": "pack",
+  "highways.router": "route",
+  "packing.placement": "pack",
+  "packing.combine": "pack",
+  "highways.routing": "route",
+  "highways.combine": "route",
+});
+
 const r6 = (x: number): number => Number(x.toFixed(6)) + 0;
 
 /** This function gives the interval of the samples at 95 % around an estimate. */
@@ -233,7 +243,6 @@ export function jointAtlas(source: AtlasSource, options: AtlasOptions = {}): Joi
   );
 
   const stages = [...new Set(configs.flatMap((c) => Object.keys(c.stages)))].sort();
-  const theoryPart: Readonly<Record<string, TheoryRow["part"]>> = { "packing.entry": "pack", "highways.router": "route" };
   const means = scores.map((row) => meanAt(row, all));
   const strategies = stages.flatMap((stage) =>
     [...Map.groupBy([...configs.keys()], (i) => configs[i]!.stages[stage]?.option ?? "none")]
@@ -241,7 +250,7 @@ export function jointAtlas(source: AtlasSource, options: AtlasOptions = {}): Joi
         const best = members[topOf(members.map((i) => means[i]!))]!;
         const response: Record<string, Record<string, number>> = {};
         for (const r of regions) if (r.feature !== ALL_REGION) (response[r.feature] ??= {})[r.value] = r6(meanAt(scores[best]!, r.members));
-        const row = source.theory.find((t) => t.part === theoryPart[stage] && t.id === option);
+        const row = source.theory.find((t) => t.part === THEORY_PART[stage] && t.id === option);
         const { part: _part, id: _id, ...theory } = row ?? { part: "pack", id: "", method: "", cost: { text: "", basis: "none" }, guarantee: { text: "", basis: "none" } };
         return { stage, option, configs: members.length, best: nameOf(ids[best]!), mean: r6(means[best]!), response, ...(row === undefined ? {} : { theory }) };
       })
