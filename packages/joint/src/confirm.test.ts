@@ -17,8 +17,7 @@ import {
   confirmDefault,
   confirmIterate,
   confirmLanes,
-  confirmMarkdown,
-} from "./confirm.ts";
+  confirmMarkdown, checkConfirmCorpus } from "./confirm.ts";
 import { jointCorpus, jointInput, jointSpecs, SET, SET_V2 } from "./corpus.ts";
 import { pairRuns } from "./runner.ts";
 
@@ -212,13 +211,24 @@ describe("confirmDefault", () => {
     expect(CONFIRM_PLAN.guards).toEqual(CONFIRM_GUARDS.map((g) => g.id));
   });
 
+  it("stops on a corpus that is not the corpus of the plan", () => {
+    expect(() => checkConfirmCorpus(CONFIRM_PLAN.corpus)).not.toThrow();
+    expect(() => checkConfirmCorpus("joint-v3")).toThrow('The confirmation runs on the corpus "joint-v2", not on "joint-v3".');
+  });
+
   it("gives each prediction its result", () => {
     const held = (list: readonly LayoutRecord[]) => Object.fromEntries(confirmDefault(list, inputs).predictions.map((p) => [p.id, p.held]));
     const clear = held(records(inputs, CLEAR));
     expect(Object.keys(clear)).toEqual(CONFIRM_PREDICTIONS.map((p) => p.id));
-    expect(clear).toMatchObject({ C1: true, C2: true, C4: true, C5: true });
+    // The base pair is far below the candidates in these records, so C3 misses.
+    expect(clear).toEqual({ C1: true, C2: true, C3: false, C4: true, C5: true });
     // A baseline that ties with the candidates breaks C1.
     expect(held(records(inputs, { ...CLEAR, [CONFIRM_BASELINES[0]!]: CLEAR[CONFIRM_ITER2]! }))["C1"]).toBe(false);
+    // An incumbent that ties with the candidates breaks C2, and a base pair that ties holds C3.
+    expect(held(records(inputs, { ...CLEAR, [CONFIRM_INCUMBENT]: CLEAR[CONFIRM_ITER2]! }))["C2"]).toBe(false);
+    expect(held(records(inputs, { ...CLEAR, [CONFIRM_BASE]: CLEAR[CONFIRM_ITER2]! }))["C3"]).toBe(true);
+    // A worse guard of the chosen cap breaks C5.
+    expect(held(records(inputs, CLEAR, (pair) => ({ "joint.spill": pair === CONFIRM_ITER2 ? 0.2 : 0 })))["C5"]).toBe(false);
     // A better cap 3 breaks C4.
     expect(held(records(inputs, { ...CLEAR, [CONFIRM_ITER3]: CLEAR[CONFIRM_ITER2]! + 0.1 }))["C4"]).toBe(false);
   });

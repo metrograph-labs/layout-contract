@@ -31,6 +31,8 @@ pnpm --filter @layout-contract/joint corpus
 
 `catalogPairRun(id, options)` gives the lane entry, the iteration entry or the optimizer entry that the runner takes. `catalogRouterEntry(router, options)` checks the options of a router, and gives its entry of the runner. A bad value gives a fault with its path, for example `["options", "lane"]`.
 
+The option `--pairs` of the bench takes these options in the id of a pair, for example `rows+springs?iterations=10&spring=0.5`. The pair with the default options also runs.
+
 After a change of an entry or an engine, write the file again and commit it:
 
 ```sh

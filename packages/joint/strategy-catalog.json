@@ -1659,8 +1659,77 @@
         }
       },
       "deterministic": true,
+      "determinismNote": "With the option `budgetMs`, a clock stops the pick, so the routes depend on the speed of the machine.",
       "optIn": false,
-      "options": {}
+      "options": {
+        "rule": {
+          "type": "enum",
+          "describe": "With `collection`, a shared segment holds edges of one collection only. With `all`, collections can mix.",
+          "values": [
+            "collection",
+            "all"
+          ],
+          "default": "collection"
+        },
+        "cap": {
+          "type": "number",
+          "describe": "The stretch cap. An output with an edge above the cap does not win.",
+          "min": 1.1,
+          "max": 1.5,
+          "values": [
+            1.1,
+            1.25,
+            1.5
+          ],
+          "default": 1.5
+        },
+        "k": {
+          "type": "integer",
+          "describe": "The count of members after the base. Without it, the router uses the fit of the size band.",
+          "min": 3,
+          "max": 8,
+          "values": [
+            3,
+            5,
+            8
+          ],
+          "noDefault": {
+            "reason": "derived",
+            "describe": "The router uses the fit of the size band."
+          }
+        },
+        "budgetMs": {
+          "type": "integer",
+          "describe": "The time limit of the pick in milliseconds. Without it, there is no limit. A cut by the limit makes the output depend on the machine.",
+          "min": 0,
+          "max": 10000,
+          "step": 10,
+          "noDefault": {
+            "reason": "unset",
+            "describe": "The pick has no time limit."
+          }
+        },
+        "maxMembers": {
+          "type": "integer",
+          "describe": "The largest count of members that run, with the base. Without it, each member of the pick runs.",
+          "min": 1,
+          "max": 9,
+          "step": 1,
+          "noDefault": {
+            "reason": "unset",
+            "describe": "Each member of the pick runs."
+          }
+        },
+        "hashes": {
+          "type": "enum",
+          "describe": "With `pick`, only the base and the winner get an output hash in the trace. With `all`, each member gets one.",
+          "values": [
+            "pick",
+            "all"
+          ],
+          "default": "pick"
+        }
+      }
     },
     {
       "key": "route/repel",

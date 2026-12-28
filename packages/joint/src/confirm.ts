@@ -153,7 +153,7 @@ export interface ConfirmReport {
   readonly predictions: readonly ConfirmOutcome[];
 }
 
-/** The result of one prediction. `held` is `null` when the records are not complete, because a part of a run gives no verdict. */
+/** The result of one prediction. `held` is `null` when a headline record or a guard value is not there, because a part of a run gives no verdict. The stress inputs have no part in a prediction. */
 export interface ConfirmOutcome {
   readonly id: string;
   readonly claim: string;
@@ -214,7 +214,7 @@ export interface ConfirmPlan {
 
 /**
  * The plan of the confirmation as data: the inputs, the pairs, the comparisons of each scope and the limits of the decision.
- * The run and `confirmDefault` read the same constants, so the plan cannot differ from the run.
+ * The run and `confirmDefault` read the same constants. `checkConfirmCorpus` stops a run on another corpus, so the run cannot differ from the plan.
  */
 export const CONFIRM_PLAN: ConfirmPlan = Object.freeze({
   schema: "joint-confirm-plan/1",
@@ -226,6 +226,11 @@ export const CONFIRM_PLAN: ConfirmPlan = Object.freeze({
   level: SWEEP_LEVEL,
   guards: Object.freeze(CONFIRM_GUARDS.map((g) => g.id)),
 });
+
+/** This function stops a confirmation on a corpus that is not the corpus of the plan. The predictions are for that corpus only. */
+export function checkConfirmCorpus(corpus: string): void {
+  if (corpus !== CONFIRM_PLAN.corpus) throw new RangeError(`The confirmation runs on the corpus "${CONFIRM_PLAN.corpus}", not on "${corpus}".`);
+}
 
 /** This function gives the median of the times of the records. */
 function medianMs(records: readonly LayoutRecord[]): number {
@@ -252,7 +257,7 @@ function scopeOf(scope: ConfirmScope["scope"], records: readonly LayoutRecord[],
   const ids = new Set(inputs.map((i) => i.id));
   const inScope = records.filter((r) => ids.has(r.input) && r.skipped === undefined);
   const cell = cellValues(indexRecords(inScope), inputs, HEADLINE.rule, HEADLINE.cap);
-  const compares = compareAll(cell, inputs, comparePairs());
+  const compares = compareAll(cell, inputs, CONFIRM_PLAN.comparisons);
   const pairs = CONFIRM_PAIRS.map((pair): ConfirmPair => {
     const mine = inScope.filter((r) => r.strategy === pair);
     const at = new Set(mine.map((r) => r.input));

@@ -64,7 +64,7 @@ describe("firstPlan", () => {
     const tries = Array.from({ length: FIRST_TRIES }, (_, i) => run(String(i), "One", 30 + 24 * i, { conclusion: "failure" }));
     const left = plan(tries);
     expect(left).toMatchObject({ next: { id: "two" }, stuck: ["one"] });
-    expect(firstLines(left)).toEqual(['::warning::The last 3 tries of the first run "one" failed. Read its runs.', 'The first run "two" starts. 2 of 2 first runs are open.']);
+    expect(firstLines(left, list)).toEqual(['::warning::The last 3 tries of the first run "one" failed. Read its runs. After a repair, start it with: gh workflow run one.yml -R metrograph-labs/layout-contract --ref main', 'The first run "two" starts. 2 of 2 first runs are open.']);
   });
 
   it("gives the workflow the file and the inputs of the run, and an empty file name with no run", () => {

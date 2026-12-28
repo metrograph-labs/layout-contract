@@ -68,7 +68,7 @@ export const FIRST_RUNS: readonly FirstRun[] = Object.freeze([
 /** The repository of the workflows. */
 const REPOSITORY = "metrograph-labs/layout-contract";
 
-/** This function gives the command that starts a run by hand. The docs show it for a run that a person starts before its turn. */
+/** This function gives the command that starts a run by hand. The log shows it for a stuck run, and the docs show it for a run that a person starts before its turn. */
 export function dispatchLine(run: FirstRun): string {
   const quoted = (text: string): string => (/^[\w.,+=/-]+$/.test(text) ? text : `'${text.replaceAll("'", "'\\''")}'`);
   return [`gh workflow run ${run.workflow} -R ${REPOSITORY} --ref main`, ...Object.entries(run.inputs).map(([key, value]) => `-f ${quoted(`${key}=${value}`)}`)].join(" ");
@@ -128,8 +128,9 @@ function isBench(run: BenchRun): boolean {
 }
 
 /** This function gives the lines of a plan for the log. A stuck run is a workflow warning, so it shows on the page of the check. */
-export function firstLines(plan: FirstPlan): string[] {
-  return [...plan.stuck.map((id) => `::warning::The last ${FIRST_TRIES} tries of the first run "${id}" failed. Read its runs.`), plan.reason];
+export function firstLines(plan: FirstPlan, list: readonly FirstRun[] = FIRST_RUNS): string[] {
+  const command = (id: string): string => list.filter((run) => run.id === id).map((run) => ` After a repair, start it with: ${dispatchLine(run)}`).join("");
+  return [...plan.stuck.map((id) => `::warning::The last ${FIRST_TRIES} tries of the first run "${id}" failed. Read its runs.${command(id)}`), plan.reason];
 }
 
 /** This function gives the outputs of the step that reads the runs: the file of the workflow and its inputs as JSON. With no run to start, the file is empty. */

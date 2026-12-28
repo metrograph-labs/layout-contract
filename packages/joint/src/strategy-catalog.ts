@@ -2,11 +2,13 @@
 // A chooser reads the pack entries, the routers and the pairs of the joint benchmark from it, with no code for each strategy.
 import { catalogKey, optionIssue, type AnyOption, type CatalogEntry, type CatalogLimit, type StrategyCatalogSource } from "@mark1russell7/layout-contract";
 import { listStrategies, OPT_IN_STRATEGIES, portfolioStrategy, STRATEGIES, strategyCatalog as routeCatalog, type Strategy } from "@mark1russell7/highways";
-import { err, ok, type Result } from "@mark1russell7/optional";
-import { isRecord, type Path } from "@mark1russell7/optional/read";
+import { err, isErr, ok, type Result } from "@mark1russell7/optional";
+import { formatPointer, isRecord, type Path } from "@mark1russell7/optional/read";
 import { strategyCatalog as packCatalog } from "@mark1russell7/packing/strategy-catalog";
+import { chosenOptions } from "./cover.ts";
 import { ITER_ROUNDS, ITER_VARIANTS, LANE_CAP, LANE_CLEARANCE, LANE_SEPARATOR, LANE_SPACE, type IterEntry, type LaneEntry, type LaneMode } from "./lanes.ts";
 import { optimizeEntries, type OptimizeEntry } from "./optimize-pairs.ts";
+import { pairId, partsOfPair } from "./pair-id.ts";
 import { HIGHWAY_ROUTERS, highwayRouterOf, PACK_ENTRIES, PORTFOLIO_ROUTER, ROUTERS, type PackEntry, type RouterEntry } from "./runner.ts";
 import { ITER_OPTION, ITER_PARAMS, JOINT_ENGINE, LANE_PARAMS, laneVariantName } from "./space.ts";
 
@@ -106,6 +108,8 @@ function routerLimits(name: string): Record<string, CatalogLimit> {
 function routeCatalogEntry(name: string): CatalogEntry {
   const facts = routerFactsOf(name);
   const composite = name === PORTFOLIO_ROUTER;
+  // The runner gives the options of `portfolio` to `portfolioRouter`, so the entry has the typed options of the engine.
+  const engine = composite ? routeCatalogOf(name) : undefined;
   return {
     key: catalogKey(name, CATALOG_ROUTE_STEP),
     id: name,
@@ -116,21 +120,29 @@ function routeCatalogEntry(name: string): CatalogEntry {
     supports: {},
     limits: routerLimits(name),
     deterministic: true,
+    ...(engine?.determinismNote === undefined ? {} : { determinismNote: engine.determinismNote }),
     optIn: false,
-    options: {},
+    options: (engine?.options ?? {}) as CatalogEntry["options"],
   };
+}
+
+/** This function gives the entry of a router in the catalog of `highways`. */
+function routeCatalogOf(name: string): (typeof routeCatalog.strategies)[number] {
+  const found = routeCatalog.strategies.find((s) => s.step === "router" && s.id === name);
+  if (found === undefined) throw new RangeError(`The catalog of highways has no router "${name}".`);
+  return found;
 }
 
 /**
  * The opt-in routers of `highways` that `ROUTERS` does not have, from the export `OPT_IN_STRATEGIES`.
- * A new opt-in router is thus in the catalog with no change here. The router `portfolio` is in `ROUTERS`.
+ * A new opt-in router is thus in the catalog with no change here.
+ * The router `portfolio` is in `ROUTERS`, so the default pairs of the bench use it. Its entry has typed options too, but it is not opt-in here.
  */
 export const OPT_IN_ROUTERS: readonly string[] = Object.freeze(OPT_IN_STRATEGIES.map((s) => s.name).filter((name) => !ROUTERS.includes(name)));
 
 /** This function gives the catalog entry of an opt-in router. The facts and the typed options come from the catalog of `highways`. */
 function optInCatalogEntry(name: string): CatalogEntry {
-  const base = routeCatalog.strategies.find((s) => s.step === "router" && s.id === name);
-  if (base === undefined) throw new RangeError(`The catalog of highways has no router "${name}".`);
+  const base = routeCatalogOf(name);
   return {
     key: catalogKey(name, CATALOG_ROUTE_STEP),
     id: name,
@@ -217,6 +229,45 @@ export function catalogRouterEntry(router: string, options: unknown = {}): Resul
   own.sort(([a], [b]) => (a < b ? -1 : 1));
   const id = own.length === 0 ? router : `${router}?${own.map(([key, value]) => `${key}=${typeof value === "string" ? value : JSON.stringify(value)}`).join("&")}`;
   return ok({ id, router, options: Object.fromEntries(own) });
+}
+
+/** This function reads the value of one option in a pair id: a number, `true`, `false` or a text. */
+function optionValue(text: string): unknown {
+  try {
+    const value: unknown = JSON.parse(text);
+    return typeof value === "number" || typeof value === "boolean" ? value : text;
+  } catch {
+    return text;
+  }
+}
+
+/** This function gives the router entry of the router part of a pair id, for example `springs?iterations=10&spring=0.5`. A fault stops the run with the path of each bad value. */
+function routerEntryOfText(id: string, text: string): RouterEntry {
+  const [router = "", ...rest] = text.split("?");
+  const parts = rest.join("?").split("&").map((part): [string, unknown] => {
+    const at = part.indexOf("=");
+    return at < 0 ? [part, ""] : [part.slice(0, at), optionValue(part.slice(at + 1))];
+  });
+  const options = Object.fromEntries(parts);
+  if (Object.keys(options).length !== parts.length) throw new RangeError(`The pair "${id}" has an option two times.`);
+  const read = catalogRouterEntry(router, options);
+  if (isErr(read)) throw new RangeError(`The pair "${id}" has faults. ${read.error.map((f) => `${formatPointer(f.path)}: ${f.message}`).join(" ")}`);
+  return read.value;
+}
+
+/**
+ * This function gives the options of `pairRuns` for chosen pairs, as `chosenOptions` does. A pair can also give options to its router: `rows+springs?iterations=10`.
+ * The pair with the defaults of that router also runs, because the analysis compares the two. The id of a pair in the records is the canonical id of `catalogRouterEntry`.
+ */
+export function chosenCatalogOptions(ids: readonly string[]): ReturnType<typeof chosenOptions> {
+  const custom = ids.filter((id) => id.includes("?")).map((id) => {
+    const { pack, router } = partsOfPair(id);
+    return { pack, entry: routerEntryOfText(id, router) };
+  });
+  const base = chosenOptions([...ids.filter((id) => !id.includes("?")), ...custom.map(({ pack, entry }) => pairId(pack, entry.router))]);
+  if (custom.length === 0) return base;
+  const entries = new Map(custom.filter(({ entry }) => entry.id !== entry.router).map(({ entry }) => [entry.id, entry]));
+  return { ...base, routers: [...(base.routers ?? []), ...entries.values()], pairs: [...new Set([...(base.pairs ?? []), ...custom.map(({ pack, entry }) => pairId(pack, entry.id))])] };
 }
 
 /** What the runner does for a pair of the catalog with its options. */

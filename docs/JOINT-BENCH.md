@@ -1587,7 +1587,7 @@ The rule is `confirmDefault`, and it does not change after the run.
 
 ### The predictions
 
-`CONFIRM_PREDICTIONS` of `packages/joint/src/confirm.ts` holds these claims as data. The report of the run gives the result of each one. A run with a lost record gives no result.
+`CONFIRM_PREDICTIONS` of `packages/joint/src/confirm.ts` holds these claims as data. The report of the run gives the result of each one. A run with a lost headline record gives no result. The predictions do not read the stress inputs.
 
 | Claim | Prediction | The numbers before the run |
 |---|---|---|
