@@ -135,7 +135,8 @@ describe("the shape run that the site takes", () => {
       return versions;
     });
     expect(choice.taken?.run.databaseId).toBe(2);
-    expect(choice.left).toEqual(["the engines of the run 3 are not known: HTTP 404"]);
+    expect(choice.failed).toEqual(["the engines of the run 3 are not known: HTTP 404"]);
+    expect(choice.left).toEqual([]);
   });
 
   it("reads the engines of only some runs, and of no run when no packer waits", () => {
@@ -144,7 +145,7 @@ describe("the shape run that the site takes", () => {
     const many = Array.from({ length: SHAPE_LOOK + 3 }, (_, i) => titled(20 - i, `2026-02-${20 - i}T00:00:00Z`));
     expect(chosenShapeRun(many, [full], other).taken).toBeUndefined();
     expect(read).toEqual([20, 19, 18, 17, 16]);
-    expect(chosenShapeRun(many, [full, shapes()], () => { throw new Error("a read"); })).toEqual({ left: [] });
+    expect(chosenShapeRun(many, [full, shapes()], () => { throw new Error("a read"); })).toEqual({ left: [], failed: [] });
   });
 
   it("has the engines of the newest full run", () => {

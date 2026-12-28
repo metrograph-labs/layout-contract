@@ -136,7 +136,8 @@ function addShort(source: TitledRun, engines: Readonly<Record<string, string>>, 
 
 /** This function writes the data file of the newest shape run, when a packer waits for a result. A run of other engines than the newest full run gives no file. */
 function refreshShapes(dir: string): void {
-  const { taken, left } = chosenShapeRun(manualRuns(20), jointFiles(), lockEngines);
+  const { taken, left, failed } = chosenShapeRun(manualRuns(20), jointFiles(), lockEngines);
+  for (const line of failed) warn(`The shape run did not refresh the site from each run, because ${line}`);
   for (const line of left) console.log(`weekly-data: ${line}.`);
   if (taken === undefined) return console.log("weekly-data: no shape run is new.");
   addShort(taken.run, taken.engines, SHAPE_CORPUS, "shape run", dir);

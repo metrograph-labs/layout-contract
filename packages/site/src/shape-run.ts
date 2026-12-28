@@ -109,10 +109,11 @@ export interface TitledRun extends WeeklyRun {
   readonly displayTitle: string;
 }
 
-/** The shape run that the site takes, and the reason of each newer run that it does not take. */
+/** The shape run that the site takes, and the reason of each newer run that it does not take. The runs in `left` have other engines. The runs in `failed` had a read that failed, so they give a warning. */
 export interface ShapeChoice {
   readonly taken?: { readonly run: TitledRun; readonly engines: Readonly<Record<string, string>> };
   readonly left: readonly string[];
+  readonly failed: readonly string[];
 }
 
 /**
@@ -127,7 +128,8 @@ export interface ShapeChoice {
  */
 export function chosenShapeRun(runs: readonly TitledRun[], files: readonly JointData[], enginesOf: (run: TitledRun) => Readonly<Record<string, string>>): ShapeChoice {
   const left: string[] = [];
-  if (shapePairs(files).length === 0) return { left };
+  const failed: string[] = [];
+  if (shapePairs(files).length === 0) return { left, failed };
   const stored = new Set(files.map((file) => file.run));
   const shapes = runs.filter((run) => run.displayTitle === SHAPE_TITLE).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   for (const run of shapes.slice(0, SHAPE_LOOK)) {
@@ -136,14 +138,14 @@ export function chosenShapeRun(runs: readonly TitledRun[], files: readonly Joint
     try {
       engines = enginesOf(run);
     } catch (error) {
-      left.push(`the engines of the run ${run.databaseId} are not known: ${error instanceof Error ? error.message : String(error)}`);
+      failed.push(`the engines of the run ${run.databaseId} are not known: ${error instanceof Error ? error.message : String(error)}`);
       continue;
     }
     const fault = shapeRunFault(files, engines);
-    if (fault === undefined) return { taken: { run, engines }, left };
+    if (fault === undefined) return { taken: { run, engines }, left, failed };
     left.push(`the run ${run.databaseId} gives no data, because ${fault}`);
   }
-  return { left };
+  return { left, failed };
 }
 
 /** This function gives the reason to leave a shape run out. Its engines are then not the engines of the newest full run, so its results are of other code. */
