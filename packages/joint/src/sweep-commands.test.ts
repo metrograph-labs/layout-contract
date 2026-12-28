@@ -92,10 +92,21 @@ describe("the commands of the sweep script", () => {
     const page = readFileSync(join(dir, "engines", "out", "night.md"), "utf8");
     expect(page).toMatch(/^\| highways\.routing \| \d+ \|/m);
     expect(page).not.toContain("| packing.entry |");
+    // The fit of the cost factors and the surrogate read the space from the epoch of the state.
+    const end = join(dir, "engines", "night2", "state.json");
+    // The plan has no runs here, so the script gives each run from the config of the state.
+    const plans = join(dir, "engines", "plan-without-runs.json");
+    writeFileSync(plans, JSON.stringify({ ...(JSON.parse(readFileSync(join(out, "plan.json"), "utf8")) as object), runs: undefined }));
+    cpSync(join(dir, "engines", "records1"), join(dir, "engines", "artifacts", "sweep-records-1-0"), { recursive: true });
+    start("fit-config-cost.ts", ["--records", join(dir, "engines", "artifacts"), "--state", end, "--plans", plans, "--run", "1", "--night", "2026-01-01", "--out", join(dir, "engines", "cost.json")]);
+    expect(existsSync(join(dir, "engines", "cost.json"))).toBe(true);
+    expect(() => start("surrogate.ts", [end, join(root, "corpus", SET_V2, "corpus.json"), "blocks", join(dir, "engines", "surrogate")])).toThrow(/has constraints, so it has no Sobol design/);
   });
 
   it("run two nights, the first on a new epoch and the second on the tree of the first", { timeout: 300_000 }, () => {
-    const first = night("2026-01-01", join(dir, "no-data"), join(dir, "no-branch"));
+    // The assertions below name the stages of the bench space, so this test names its space. The test above has a night on the engines.
+    const bench = ["--space", "bench"];
+    const first = night("2026-01-01", join(dir, "no-data"), join(dir, "no-branch"), bench);
     expect(first).toBe("2026-01-01");
     const tree = join(dir, "2026-01-01", "out");
     expect(readFileSync(join(tree, "night.md"), "utf8")).toContain("# Sweep of 2026-01-01");
@@ -122,7 +133,7 @@ describe("the commands of the sweep script", () => {
     writeFileSync(join(tree, "epochs", index1.latest, "no-reference.jsonl"), `${keptLine}\n`);
 
     // The second night reads the state of the first night, and the check compares its tree with the tree of the first night.
-    const second = night("2026-01-02", tree, tree);
+    const second = night("2026-01-02", tree, tree, bench);
     expect(second).toBe("2026-01-02");
     expect(readFileSync(join(dir, "2026-01-02", "night", "kept-earlier.jsonl"), "utf8")).toBe(`${keptLine}\n`);
     const page = readFileSync(join(dir, "2026-01-02", "out", "night.md"), "utf8");
@@ -164,7 +175,7 @@ describe("the commands of the sweep script", () => {
     const at = (name: string): string => join(dir, "carry", name);
     // The budget reads the measured speed of this computer. On a slow computer, the baseline arm takes all of a small budget, and no pair of the audit fits. So this night has many shards.
     const wide = ["--max-shards", "200", "--target-minutes", "30", "--max-configs", "4", "--budget-minutes", "12000", "--lanes", "3"];
-    start("sweep.ts", ["plan", "--data", data, "--out", at("night"), "--date", "2026-01-03", ...wide]);
+    start("sweep.ts", ["plan", "--data", data, "--out", at("night"), "--date", "2026-01-03", ...wide, ...bench]);
     const planned = JSON.parse(readFileSync(at("night/state.json"), "utf8")) as { epoch: string; carry: { from: string; open: { audit: unknown[] } } };
     expect(planned.epoch).toBe(index.latest);
     expect(planned.carry.from).toBe(old);

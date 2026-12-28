@@ -11,7 +11,7 @@ import type { EfficacyInterval } from "./efficacy-file.ts";
 import { familyOf } from "./memory-gate.ts";
 import type { SweepState } from "./night.ts";
 import { packInputOf } from "./runner.ts";
-import { firstOrder } from "./sensitivity.ts";
+import { firstOrder, jointGroupsOf } from "./sensitivity.ts";
 import { configLabel } from "./space.ts";
 import { spaceOfState } from "./sweep-space.ts";
 import { KIND_FACTOR, manifestFeatures } from "./surrogate.ts";
@@ -284,7 +284,7 @@ export function jointAtlas(source: AtlasSource, options: AtlasOptions = {}): Joi
   });
 
   const covered = new Set(regions.flatMap((r, i) => (atlas[i]!.solved === undefined ? [] : r.members)));
-  const sensitivity = firstOrder(state, undefined, { seed, draws }).groups.map((g): AtlasSensitivity => ({ stage: g.name, estimate: r6(g.eps2), low: r6(g.low), high: r6(g.high) }));
+  const sensitivity = firstOrder(state, jointGroupsOf(spaceOfState(state)), { seed, draws }).groups.map((g): AtlasSensitivity => ({ stage: g.name, estimate: r6(g.eps2), low: r6(g.low), high: r6(g.high) }));
   return {
     schema: ATLAS_SCHEMA,
     epoch: state.epoch,

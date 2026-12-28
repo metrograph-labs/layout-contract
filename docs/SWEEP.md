@@ -85,6 +85,8 @@ How a night knows its space:
 - An epoch of the engines takes no value from an epoch of the bench. The carry refuses it, because the two states have different fingerprints.
 - `plan` refuses a space with no config for a name of the baseline arm. The arm has 2 pairs with the router `portfolio`. That router has a point in `routeSpace` from `highways` 0.23.2.
 - A space with constraints uses the draw `walk` (`drawOf`), and it refuses a Saltelli design. A design mixes the stages of two configs, and a constraint does not permit each mix.
+- The atlas, `scripts/sensitivity.ts` and `scripts/fit-config-cost.ts` read the space from the name of the epoch. On an epoch of the engines, the group of the packer is the stage `packing.combine` or `packing.placement`. The group of the router is the stage `highways.combine` or `highways.routing`.
+- The coverage surrogate needs a Saltelli design, so it refuses an epoch of the engines. The page of the run then gives the reason, and the trend has no record of the night.
 
 The facts of the space:
 

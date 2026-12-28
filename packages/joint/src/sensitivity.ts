@@ -22,6 +22,26 @@ export const JOINT_GROUPS: readonly SensitivityGroup[] = Object.freeze([
   stageGroup("pack", "packing.entry"),
 ]);
 
+/** This function gives a group that reads the first stage of a list that the config has. A meta strategy has the stage `combine` in place of its base stage. */
+function firstStageGroup(name: string, stages: readonly string[]): SensitivityGroup {
+  return { name, of: (config) => stages.map((stage) => config.stages[stage]?.option).find((option) => option !== undefined) ?? "none" };
+}
+
+/** The groups of the joint space of the two engines, with the names of `JOINT_GROUPS`. The space has no stage `packing.entry` and no stage `highways.router`. */
+export const ENGINE_GROUPS: readonly SensitivityGroup[] = Object.freeze([
+  firstStageGroup("router", ["highways.combine", "highways.routing"]),
+  stageGroup("lanes", "lanes.mode"),
+  firstStageGroup("pack", ["packing.combine", "packing.placement"]),
+]);
+
+/**
+ * This function gives the groups of a joint space: `JOINT_GROUPS` for the bench space, and `ENGINE_GROUPS` for the space of the engines.
+ * With the groups of the other space, each config has the level `none`, so each index is 0 with no error.
+ */
+export function jointGroupsOf(space: StrategySpace): readonly SensitivityGroup[] {
+  return space.stages.some((stage) => stage.name === "packing.entry") ? JOINT_GROUPS : ENGINE_GROUPS;
+}
+
 /** The options of `firstOrder`. */
 export interface FirstOrderOptions {
   /** The count of the bootstrap draws over the inputs. The default is 2000. */
