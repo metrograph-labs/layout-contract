@@ -1,11 +1,13 @@
 // The strategy catalog of the joint strategies: `strategy-catalog.json` of this package (`docs/STRATEGY-CATALOG.md`).
 // A chooser reads the pack entries, the routers and the pairs of the joint benchmark from it, with no code for each strategy.
-import { catalogKey, type AnyOption, type CatalogEntry, type CatalogLimit, type StrategyCatalogSource } from "@mark1russell7/layout-contract";
-import { listStrategies, portfolioStrategy, STRATEGIES, type Strategy } from "@mark1russell7/highways";
+import { catalogKey, optionIssue, type AnyOption, type CatalogEntry, type CatalogLimit, type StrategyCatalogSource } from "@mark1russell7/layout-contract";
+import { listStrategies, OPT_IN_STRATEGIES, portfolioStrategy, STRATEGIES, strategyCatalog as routeCatalog, type Strategy } from "@mark1russell7/highways";
+import { err, ok, type Result } from "@mark1russell7/optional";
+import { isRecord, type Path } from "@mark1russell7/optional/read";
 import { strategyCatalog as packCatalog } from "@mark1russell7/packing/strategy-catalog";
 import { ITER_ROUNDS, ITER_VARIANTS, LANE_CAP, LANE_CLEARANCE, LANE_SEPARATOR, LANE_SPACE, type IterEntry, type LaneEntry, type LaneMode } from "./lanes.ts";
 import { optimizeEntries, type OptimizeEntry } from "./optimize-pairs.ts";
-import { HIGHWAY_ROUTERS, highwayRouterOf, PACK_ENTRIES, PORTFOLIO_ROUTER, ROUTERS, type PackEntry } from "./runner.ts";
+import { HIGHWAY_ROUTERS, highwayRouterOf, PACK_ENTRIES, PORTFOLIO_ROUTER, ROUTERS, type PackEntry, type RouterEntry } from "./runner.ts";
 import { ITER_OPTION, ITER_PARAMS, JOINT_ENGINE, LANE_PARAMS, laneVariantName } from "./space.ts";
 
 /** The version in `strategy-catalog.json`: the version of this private package. */
@@ -119,6 +121,32 @@ function routeCatalogEntry(name: string): CatalogEntry {
   };
 }
 
+/**
+ * The opt-in routers of `highways` that `ROUTERS` does not have, from the export `OPT_IN_STRATEGIES`.
+ * A new opt-in router is thus in the catalog with no change here. The router `portfolio` is in `ROUTERS`.
+ */
+export const OPT_IN_ROUTERS: readonly string[] = Object.freeze(OPT_IN_STRATEGIES.map((s) => s.name).filter((name) => !ROUTERS.includes(name)));
+
+/** This function gives the catalog entry of an opt-in router. The facts and the typed options come from the catalog of `highways`. */
+function optInCatalogEntry(name: string): CatalogEntry {
+  const base = routeCatalog.strategies.find((s) => s.step === "router" && s.id === name);
+  if (base === undefined) throw new RangeError(`The catalog of highways has no router "${name}".`);
+  return {
+    key: catalogKey(name, CATALOG_ROUTE_STEP),
+    id: name,
+    step: CATALOG_ROUTE_STEP,
+    family: base.family,
+    kind: base.kind,
+    describe: base.describe,
+    supports: base.supports as CatalogEntry["supports"],
+    limits: base.limits,
+    deterministic: base.deterministic,
+    ...(base.determinismNote === undefined ? {} : { determinismNote: base.determinismNote }),
+    optIn: true,
+    options: base.options as CatalogEntry["options"],
+  };
+}
+
 /** The two options that each pair has: its pack entry and its router. */
 const PAIR_OPTIONS: Readonly<Record<string, AnyOption>> = {
   pack: { type: "strategy", step: CATALOG_PACK_STEP, default: catalogKey(DEFAULT_PACK, CATALOG_PACK_STEP), describe: "The pack entry that places the boxes." },
@@ -145,12 +173,13 @@ function pairCatalogEntry(id: string, describe: string, options: Readonly<Record
 /** The modes of the option `mode` of the pair `lanes`. */
 const LANE_MODES: readonly LaneMode[] = ["max", "sides"];
 
-/** The strategy catalog of the joint benchmark: the entries of `PACK_ENTRIES`, the routers of `ROUTERS`, and the pairs that use them. */
+/** The strategy catalog of the joint benchmark: the entries of `PACK_ENTRIES`, the routers of `ROUTERS`, the routers of `OPT_IN_ROUTERS`, and the pairs that use them. */
 export const jointCatalog: StrategyCatalogSource = Object.freeze({
   engine: JOINT_ENGINE,
   strategies: [
     ...PACK_ENTRIES.map(packCatalogEntry),
     ...ROUTERS.map(routeCatalogEntry),
+    ...OPT_IN_ROUTERS.map(optInCatalogEntry),
     pairCatalogEntry(PLAIN_PAIR, "This strategy packs the boxes one time, then it routes the edges one time.", {}),
     pairCatalogEntry(LANES_PAIR, "This strategy counts the lanes of a first route, then it packs again with space for them.", {
       mode: { type: "enum", values: [...LANE_MODES], default: "sides", describe: "With `max`, all boxes get the largest lane need of the board. With `sides`, each side gets its own need." },
@@ -160,6 +189,35 @@ export const jointCatalog: StrategyCatalogSource = Object.freeze({
     pairCatalogEntry(OPTIMIZE_PAIR, "This strategy packs the boxes, then the optimizer moves them for shorter edges with fewer crossings. A router draws the edges of the result.", {}),
   ],
 });
+
+/** One fault of a router and its options. The path starts at the record `{ router, options }`, for example `["options", "lane"]`. */
+export interface RouterFault {
+  readonly path: Path;
+  readonly message: string;
+}
+
+/**
+ * This function gives the entry of the runner for a router of the catalog with its options. An option that the caller leaves out has its default.
+ * The options come from the caller as JSON, so the function checks each value against its declaration. It gives each fault with its path, and it throws nothing.
+ * An entry with only default values has the name of the router as its id. Each other value is a part of the id, so the records of two entries stay apart.
+ */
+export function catalogRouterEntry(router: string, options: unknown = {}): Result<RouterEntry, readonly RouterFault[]> {
+  const entry = jointCatalog.strategies.find((s) => s.step === CATALOG_ROUTE_STEP && s.id === router);
+  if (entry === undefined) return err([{ path: ["router"], message: `The joint catalog has no router "${router}".` }]);
+  if (!isRecord(options)) return err([{ path: ["options"], message: "The options are not a record." }]);
+  const faults: RouterFault[] = [];
+  const own: [string, unknown][] = [];
+  for (const [key, value] of Object.entries(options)) {
+    const declared = Object.hasOwn(entry.options, key) ? entry.options[key] : undefined;
+    const message = declared === undefined ? `The router "${router}" has no option "${key}".` : optionIssue(key, value, declared)?.message;
+    if (message !== undefined) faults.push({ path: ["options", key], message });
+    else if (value !== undefined && value !== declared?.default) own.push([key, value]);
+  }
+  if (faults.length > 0) return err(faults);
+  own.sort(([a], [b]) => (a < b ? -1 : 1));
+  const id = own.length === 0 ? router : `${router}?${own.map(([key, value]) => `${key}=${typeof value === "string" ? value : JSON.stringify(value)}`).join("&")}`;
+  return ok({ id, router, options: Object.fromEntries(own) });
+}
 
 /** What the runner does for a pair of the catalog with its options. */
 export interface CatalogPairRun {

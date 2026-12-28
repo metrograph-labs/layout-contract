@@ -119,7 +119,8 @@ describe("the opt-in routers of highways", () => {
   const ADDED: Readonly<Record<string, string>> = { rules: "0.21.0" };
   const dir = new URL("../data/joint/", import.meta.url);
   const files = readdirSync(dir).filter((n) => n.endsWith(".json")).map((n) => JSON.parse(readFileSync(new URL(n, dir), "utf8")) as JointData);
-  const used = coverageRun(files)!.versions["highways"]!;
+  const newest = coverageRun(files)!;
+  const used = newest.versions["highways"]!;
   const raced = optIn.filter((name) => ADDED[name] === undefined || compareVersions(used, ADDED[name]) >= 0);
   /** This function gives the opt-in routers with no row in the runs, by the gate of the coverage. */
   const without = (list: readonly JointData[]): string[] => {
@@ -132,6 +133,11 @@ describe("the opt-in routers of highways", () => {
     expect(optIn.length).toBeGreaterThan(10);
     expect(optIn.filter((name) => !keyedRouterNames().includes(name))).toEqual([]);
     expect(optIn.filter((name) => !ROUTERS.includes(name) && !OPEN_ROUTERS.includes(name))).toEqual([]);
+  });
+
+  it("each have a row in the newest full run, so a row of an older run hides no loss", () => {
+    const rows = newest.stress.byRouter.map((r) => r.id);
+    expect(raced.filter((name) => !rows.includes(name)), newest.run).toEqual([]);
   });
 
   it("each have a row in the stored runs, and a lost row is a fault", () => {

@@ -1,6 +1,6 @@
 // The routers of the joint runner as points of `routeSpace` (roadmap item L34). Each point has the routes of its router on a small set of inputs of `joint-v1`.
 import { readFileSync } from "node:fs";
-import { configOfMember, inputGraph, MEMBER_FORMS, MEMBER_MISFITS, type Result, ROUTE_SPACE_MISFITS, routeConfig, routeSpace } from "@mark1russell7/highways";
+import { configOfMember, inputGraph, MEMBER_FORMS, MEMBER_MISFITS, OPT_IN_STRATEGIES, type Result, ROUTE_SPACE_MISFITS, routeConfig, routeSpace } from "@mark1russell7/highways";
 import { applyPack, checkConfig, type LayoutInput, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
 import { packWith, UnsupportedCell } from "@mark1russell7/packing";
 import { describe, expect, it } from "vitest";
@@ -85,6 +85,14 @@ describe("the routers of the cover as points of routeSpace", () => {
     expect(Object.keys(SPACE.named ?? {}).filter((id) => !routers.includes(id))).toEqual([]);
     expect(MEMBER_MISFITS).toEqual({});
     expect([routers.length, members.length, others.length]).toEqual([96, 74, 11]);
+  });
+
+  it("has a point of configOfMember for each opt-in router, and the cover races each one", () => {
+    // The list comes from the export of `highways`, so a new opt-in router with no point fails here.
+    const optIn = OPT_IN_STRATEGIES.map((s) => s.name).filter((name) => name !== PORTFOLIO_ROUTER);
+    expect(optIn.length).toBeGreaterThan(10);
+    expect(optIn.filter((name) => !configOfMember(name).ok)).toEqual([]);
+    expect(optIn.filter((name) => !routers.includes(name))).toEqual([]);
   });
 
   it("has a reason of the engine for each router with no point, and the table of the docs has a row for each one", () => {

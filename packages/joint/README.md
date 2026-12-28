@@ -26,10 +26,12 @@ pnpm --filter @layout-contract/joint corpus
 `strategy-catalog.json` gives the joint strategies as data, in the format of `docs/STRATEGY-CATALOG.md`. It has three steps:
 
 - `pack` has each pack entry of `PACK_ENTRIES`, with the facts of its strategy from the catalog of `packing`.
-- `route` has each router of `ROUTERS`.
+- `route` has each router of `ROUTERS`, and each other opt-in router of `OPT_IN_STRATEGIES` of `highways`. An opt-in router has `optIn: true` and its typed options with their ranges.
 - `pair` has `plain`, `lanes`, `iter` and `optimize`. Their options `pack` and `router` name an entry of the other two steps.
 
-`catalogPairRun(id, options)` gives the lane entry, the iteration entry or the optimizer entry that the runner takes. After a change of an entry or an engine, write the file again and commit it:
+`catalogPairRun(id, options)` gives the lane entry, the iteration entry or the optimizer entry that the runner takes. `catalogRouterEntry(router, options)` checks the options of a router, and gives its entry of the runner. A bad value gives a fault with its path, for example `["options", "lane"]`.
+
+After a change of an entry or an engine, write the file again and commit it:
 
 ```sh
 pnpm --filter @layout-contract/joint run catalog
