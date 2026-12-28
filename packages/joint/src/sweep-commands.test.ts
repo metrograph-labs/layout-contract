@@ -2,7 +2,7 @@
 // The commands of `bench.ts` and `sensitivity.ts` that no job of a pull request starts also run here, on small inputs.
 // `fit-cost.ts` also runs here, on the log of a few inputs.
 // A crash at load time or in a command then fails the pull request, not the night. The night of 2026-11-02 failed in summarize on such a crash.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,7 +16,10 @@ import type { EpochStep } from "./epoch-step.ts";
 import { NO_GATE_TODAY } from "./memory-gate.ts";
 import { PACK_ENTRIES, ROUTERS, runInput } from "./runner.ts";
 import { PRIOR_PAIRS_FILE, shardEndFile } from "./shard-run.ts";
+import { pairId } from "./pair-id.ts";
+import type { ConfigRun } from "./space.ts";
 import { armWithNoPoint, spaceNameOf, sweepSpace } from "./sweep-space.ts";
+import { BATCH_CONFIGS } from "./unit-run.ts";
 
 const root = join(import.meta.dirname, "..");
 const dir = mkdtempSync(join(tmpdir(), "sweep-commands-"));
@@ -69,6 +72,90 @@ function night(date: string, data: string, branch: string, extra: readonly strin
 }
 
 describe("the commands of the sweep script", () => {
+  // The gate of the memory of a shard. Each number is the heap after a collection, so the load of the machine does not change it.
+  it("run does not keep more memory for a unit with two times the configs", { timeout: 180_000 }, () => {
+    const at = (name: string): string => join(dir, "memory", name);
+    // One pack and one router with 1000 boxes and 500 edges. Each config has its own margins, so it has its own packs, graphs and routes.
+    // The first configs have the widest margins, so a config that comes later does not need more memory than they do.
+    const input = "joint-v2/rect-grid.freeWidth.ellipse.none.nearIdentical.n1000.e-sparse.bundled.nested.fixed.sp-margin/s1";
+    const names = Array.from({ length: 2 * BATCH_CONFIGS }, (_, i) => `lanes-max-${i}`);
+    const runs = Object.fromEntries(
+      names.map((name, i): [string, ConfigRun] => {
+        const lane = { id: `${name}.rows.straight`, variant: { name, mode: "max" as const, passes: 1 }, pack: "rows", router: "straight", options: { clearance: 5, space: 12 - i, cap: 8 } };
+        return [name, { pack: "rows", router: "straight", lane, pair: pairId(lane.id, "straight"), passes: 1, rounds: 0 }];
+      }),
+    );
+    // The first unit fills the caches of the engines.
+    const units = [1, BATCH_CONFIGS, 2 * BATCH_CONFIGS].map((count) => ({ id: `unit-${count}`, input, cost: 1, configs: names.slice(0, count) }));
+    mkdirSync(at("night"), { recursive: true });
+    writeFileSync(at("night/plan.json"), JSON.stringify({ round: 1, corpus: SET_V2, runs, units, shards: [units.map((u) => u.id)], loads: [3] }));
+    // The probe reads the live heap at the start of each unit, where the command writes the shard file, and after each record.
+    const probe = at("probe.mjs");
+    writeFileSync(
+      probe,
+      `import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
+const units = [];
+const live = () => (gc(), process.memoryUsage().heapUsed / 2 ** 20);
+const { appendFileSync, writeFileSync } = fs;
+fs.writeFileSync = (file, ...rest) => {
+  writeFileSync(file, ...rest);
+  if (String(file).endsWith("shard-1-0.json")) units.push([live()]);
+};
+fs.appendFileSync = (file, ...rest) => {
+  appendFileSync(file, ...rest);
+  if (String(file).endsWith("records-1-0.jsonl")) units.at(-1).push(live());
+};
+syncBuiltinESMExports();
+process.on("exit", () => writeFileSync(${JSON.stringify(at("heap.json"))}, JSON.stringify(units)));
+`,
+    );
+    execFileSync(process.execPath, ["--expose-gc", "--import", probe, join(root, "scripts", "sweep.ts"), "run", "--plan", at("night"), "--shard", "0", "--out", at("records")], { cwd: root, encoding: "utf8" });
+    const heap = JSON.parse(readFileSync(at("heap.json"), "utf8")) as number[][];
+    // The last write of the shard file is after the last unit.
+    expect(heap.map((unit) => unit.length - 1)).toEqual([...units.map((u) => u.configs.length), 0]);
+    const least = Math.min(...heap.map((unit) => unit[0]!));
+    const [, one, two] = heap.map((unit) => Math.max(...unit) - least);
+    // The state of 4 configs is more than 10 MB, so the probe sees the state that a unit keeps.
+    expect(one).toBeGreaterThan(10);
+    expect(two! / one!, `growth ${one!.toFixed(1)} MB and ${two!.toFixed(1)} MB`).toBeLessThan(1.15);
+  });
+
+  it("keeps each record of a shard whose process fills its heap, and states the unit in progress", { timeout: 120_000 }, () => {
+    const at = (name: string): string => join(dir, "heap", name);
+    start("sweep.ts", ["plan", "--data", join(dir, "no-data"), "--out", at("night"), "--date", "2026-01-01", ...LIMITS]);
+    trim(join("heap", "night"));
+    const { units } = JSON.parse(readFileSync(at("night/plan.json"), "utf8")) as Plan;
+    const first = units[0]!.configs.length;
+    const kept = first + 1;
+    // The fault: the child of the shard fills its heap when it makes the text of the second record of the second unit. The parent has no fault.
+    // The fault does not start in a write, so a shard that keeps its records in the memory loses them.
+    const fault = at("fault.mjs");
+    writeFileSync(
+      fault,
+      `const stringify = JSON.stringify;
+let records = 0;
+const text = (value, ...rest) => {
+  if (value?.options?.pair !== undefined && ++records > ${kept}) for (const full = []; ; ) full.push(new Array(1e5).fill(records));
+  return stringify(value, ...rest);
+};
+if (process.argv.includes("--child")) JSON.stringify = text;
+`,
+    );
+    const args = ["run", "--plan", at("night"), "--shard", "0", "--out", at("records"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"];
+    const run = spawnSync(process.execPath, ["--max-old-space-size=300", "--import", fault, join(root, "scripts", "sweep.ts"), ...args], { cwd: root, encoding: "utf8", env: { ...process.env, GITHUB_SHA: "" } });
+    expect(run.stderr).toContain("JavaScript heap out of memory");
+    // The job fails, so the night is red. The step of the upload also runs after a failure.
+    expect(run.status).toBeGreaterThan(0);
+    const lines = readFileSync(at("records/records-1-0.jsonl"), "utf8").trimEnd().split("\n");
+    const records = lines.map((line) => JSON.parse(line) as { strategy: string });
+    expect(records).toHaveLength(kept);
+    const left = units[1]!.configs.filter((c) => c !== records.at(-1)!.strategy);
+    const end = JSON.parse(readFileSync(at("records/shard-1-0.json"), "utf8")) as { stopped: boolean; done: number; censored: { unit: string; configs: string[]; reason: string } };
+    expect(end).toMatchObject({ stopped: true, done: 1, censored: { unit: units[1]!.id, reason: "child failed" } });
+    expect([...end.censored.configs].sort()).toEqual([...left].sort());
+  });
+
   it("plans a night on the space of the engines in an epoch of its own, or states the config that the space does not have", { timeout: 300_000 }, () => {
     const out = join(dir, "engines", "night");
     const plan = (...space: string[]): string => start("sweep.ts", ["plan", "--data", join(dir, "no-data"), "--out", out, "--date", "2026-01-01", ...LIMITS, ...space]);
