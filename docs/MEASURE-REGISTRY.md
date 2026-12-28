@@ -181,3 +181,4 @@ The joint bench moves to `packing` 0.21.1 and `highways` 0.23.2. The survey has 
 - No id has two units or two directions, and no twin stays. Each source gives the stability lengths in `W`.
 - 3 measures of `highways` have no range. A closed list of a test holds them.
 - The values of `route.stability.mean` differ from the values of 0.20.0, because the divisor changed. Do not compare the two.
+- The bench moves to `packing` 0.22.1 and `highways` 0.24.0 on 2026-12-28. The counts of this list stay the same.

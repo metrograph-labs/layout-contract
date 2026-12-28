@@ -311,7 +311,7 @@ The button **Each stage** of the playground opens a second form of a side. `src/
 - The worker makes the entry with `configEntry` or `routeConfigEntry`, the functions of the benchmark. The entry has the id `cfg-` and the config id.
 - The address holds the config in `packStages` and `routeStages`.
 
-The two forms stay side by side, because `routeSpace` of `highways` 0.23.2 has no point for 11 of the 181 routers of the page. The router `stress` is one of them.
+The two forms stay side by side, because `routeSpace` of `highways` 0.24.0 has no point for 11 of the 181 routers of the page. The router `stress` is one of them.
 
 The joint space is `jointSpace(pack, route)` of `@layout-contract/joint`, the function that also makes `JOINT_SPACE`. Thus the site and the benchmark have one joint space. Its named pairs are each pack entry of the site with each router of `ROUTERS`, then the joint pairs. The playground gives the current counts.
 
@@ -340,6 +340,7 @@ The page `response.html` mounts the explorer of `site-pages` on the newest file 
 - The page states the sample, the run and the versions of the engines above the explorer.
 - The build examines each file, and a bad file stops the build. The limit of a file is 6 million characters.
 - Only this page loads the file. The other pages have a link to the page, and the link comes with the first file.
+- The site check of each pull request opens the page in a frame of 1280 px and in a frame of 390 px. It changes the dimension and the measure, and it examines the points, the fit, the band and the held-out error of each choice.
 - The measure `explorer-live` of `kpi.json` is 1 when the first view has points, a fit and its held-out error. It is 0 before the first file.
 - The first view shows the fill over the packers on one spec, because each packer of the sample ran on that spec.
 

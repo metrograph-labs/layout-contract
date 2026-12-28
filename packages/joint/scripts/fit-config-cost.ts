@@ -10,15 +10,16 @@
 // `fitConfigCost` does the fit. `costScale` of `sweep.ts` uses its scale until the sweep has shards of the new model.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { configRun, costRecordsOf, fitConfigCost, jobCost, JOINT_SPACE, jointCorpus, parseCliOptions, runsOfPlans, type CostRecord, type FitPlan, type FitShard, type TimedRecord } from "../src/index.ts";
+import { configRun, costRecordsOf, fitConfigCost, jobCost, jointCorpus, parseCliOptions, runsOfPlans, spaceOfState, type CostRecord, type FitPlan, type FitShard, type TimedRecord } from "../src/index.ts";
 
 const args = parseCliOptions(Object.fromEntries(["night", "out", "plans", "records", "run", "state"].map((name) => [name, {}])), process.argv.slice(2));
 for (const name of ["records", "state", "plans", "run", "night"]) if (args[name] === undefined) throw new Error(`give --${name}`);
 const out = args["out"] ?? "data/config-cost.json";
 
-const state = JSON.parse(readFileSync(args["state"]!, "utf8")) as { corpus: Parameters<typeof jointCorpus>[0]; configs: Record<string, { config: Parameters<typeof configRun>[0] }> };
+const state = JSON.parse(readFileSync(args["state"]!, "utf8")) as { epoch: string; corpus: Parameters<typeof jointCorpus>[0]; configs: Record<string, { config: Parameters<typeof configRun>[0] }> };
+const space = spaceOfState(state);
 const plans = args["plans"]!.split(",").map((file) => JSON.parse(readFileSync(file, "utf8")) as FitPlan);
-const runOf = runsOfPlans(plans, (id) => (state.configs[id] === undefined ? undefined : configRun(state.configs[id].config, JOINT_SPACE)));
+const runOf = runsOfPlans(plans, (id) => (state.configs[id] === undefined ? undefined : configRun(state.configs[id].config, space)));
 
 const records: CostRecord[] = [];
 const shards: FitShard[] = [];

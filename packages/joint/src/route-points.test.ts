@@ -1,5 +1,6 @@
 // The routers of the joint runner as points of `routeSpace` (roadmap item L34). Each point has the routes of its router on a small set of inputs of `joint-v1`.
-import { configOfMember, inputGraph, MEMBER_FORMS, MEMBER_MISFITS, type Result, routeConfig, routeSpace } from "@mark1russell7/highways";
+import { readFileSync } from "node:fs";
+import { configOfMember, inputGraph, MEMBER_FORMS, MEMBER_MISFITS, type Result, ROUTE_SPACE_MISFITS, routeConfig, routeSpace } from "@mark1russell7/highways";
 import { applyPack, checkConfig, type LayoutInput, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
 import { packWith, UnsupportedCell } from "@mark1russell7/packing";
 import { describe, expect, it } from "vitest";
@@ -11,8 +12,8 @@ import { PACK_ENTRIES, packInputOf, PORTFOLIO_ROUTER, routeHash, routerEntryOf, 
 const SPACE = routeSpace as unknown as StrategySpace;
 
 /**
- * The router entries of `KEYED_STRATEGIES` that `routeSpace` of `highways` 0.23.2 does not name (L129, L163).
- * The cover races them, but this test cannot compare a point with them. The fix belongs to `highways`.
+ * The router entries of `KEYED_STRATEGIES` that `routeSpace` of `highways` 0.24.0 does not name (L129, L163).
+ * The cover races them, but this test cannot compare a point with them. `ROUTE_SPACE_MISFITS` of `highways` gives the reason of each one.
  * Since `highways` 0.15.1, `BASELINE_STRATEGIES` has the routers `one-trunk` and `perimeter`. `routeSpace` does not name them.
  */
 const UNNAMED_ROUTERS: readonly string[] = ["angle-cross", "border-walk", "branched", "colonies", "drainage", "image", "one-trunk", "perimeter", "rip-up", "stress", "vascular"];
@@ -80,8 +81,18 @@ describe("the routers of the cover as points of routeSpace", () => {
     // When `highways` names a router of the closed list, remove it from the list. The router `portfolio` is a named point since `highways` 0.23.2.
     expect(others.sort()).toEqual([...UNNAMED_ROUTERS].sort());
     expect(routers).toContain(PORTFOLIO_ROUTER);
+    // The cover has each name of the space, so each named router gets a comparison of its routes.
+    expect(Object.keys(SPACE.named ?? {}).filter((id) => !routers.includes(id))).toEqual([]);
     expect(MEMBER_MISFITS).toEqual({});
     expect([routers.length, members.length, others.length]).toEqual([96, 74, 11]);
+  });
+
+  it("has a reason of the engine for each router with no point, and the table of the docs has a row for each one", () => {
+    expect(Object.keys(ROUTE_SPACE_MISFITS).sort()).toEqual([...UNNAMED_ROUTERS].sort());
+    const rows = readFileSync(new URL("../../../docs/STRATEGY-SPACE.md", import.meta.url), "utf8").split("\n").filter((line) => line.startsWith("|"));
+    for (const [id, reason] of Object.entries(ROUTE_SPACE_MISFITS)) {
+      expect(rows.filter((row) => row.includes(`\`${id}\``) && row.includes(reason.split(".")[0]!)), id).toHaveLength(1);
+    }
   });
 
   it("gives points that pass the checks of routeSpace", () => {
