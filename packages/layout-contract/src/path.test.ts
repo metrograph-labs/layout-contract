@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkPath, cubicAt, PATH_KINDS, pathBounds, pathEnd, pathOf, type PathSegment, pathStart, type Point, pointSegmentDistance, samplePath, toSvgPath } from "./index.ts";
 
@@ -80,8 +80,8 @@ describe("pathOf", () => {
     ]);
   });
 
-  it("gives a good path whose polyline is the points", () => {
-    fc.assert(
+  it("gives a good path whose polyline is the points", async () => {
+    await fc.assert(
       fc.property(fc.array(point, { minLength: 1, maxLength: 12 }), (points) => {
         expect(checkPath(pathOf(points))).toEqual([]);
         expect(samplePath(pathOf(points))).toEqual(points);
@@ -91,8 +91,8 @@ describe("pathOf", () => {
 });
 
 describe("samplePath", () => {
-  it("starts at the move and goes through the end of each segment, in their order", () => {
-    fc.assert(
+  it("starts at the move and goes through the end of each segment, in their order", async () => {
+    await fc.assert(
       fc.property(path, (segments) => {
         const polyline = samplePath(segments);
         expect(polyline[0]).toEqual(segments[0]!.to);
@@ -107,8 +107,8 @@ describe("samplePath", () => {
     );
   });
 
-  it("keeps each point of the path within the tolerance of the polyline", () => {
-    fc.assert(
+  it("keeps each point of the path within the tolerance of the polyline", async () => {
+    await fc.assert(
       fc.property(path, fc.constantFrom(0.05, 0.5, 3), (segments, tolerance) => {
         const polyline = samplePath(segments, tolerance);
         for (const p of dense(segments)) expect(distanceTo(polyline, p)).toBeLessThanOrEqual(tolerance + 1e-9);
@@ -126,8 +126,8 @@ describe("samplePath", () => {
 });
 
 describe("pathBounds", () => {
-  it("contains each point of the path", () => {
-    fc.assert(
+  it("contains each point of the path", async () => {
+    await fc.assert(
       fc.property(path, (segments) => {
         const b = pathBounds(segments);
         for (const p of dense(segments)) {
@@ -140,8 +140,8 @@ describe("pathBounds", () => {
     );
   });
 
-  it("is not larger than the box of a fine polyline, plus its tolerance", () => {
-    fc.assert(
+  it("is not larger than the box of a fine polyline, plus its tolerance", async () => {
+    await fc.assert(
       fc.property(path, (segments) => {
         const b = pathBounds(segments);
         const fine = samplePath(segments, 0.01);
@@ -191,11 +191,11 @@ describe("pathStart and pathEnd", () => {
     expect(pathEnd(segments)).toEqual({ point: { x: 4, y: 9 }, direction: { x: 0, y: 1 } });
   });
 
-  it("give the direction to a near point of one segment", () => {
+  it("give the direction to a near point of one segment", async () => {
     // A control point on an end, or an arc with almost no turn, has no near point at this distance, so the examples below examine them.
     const apart = (a: Point, b: Point): boolean => a.x !== b.x || a.y !== b.y;
     const one = fc.tuple(point, fc.oneof(line, cubic, arc)).filter(([first, s]) => (s.kind === "line" ? apart(first, s.to) : s.kind === "cubic" ? apart(first, s.c1) && apart(s.c2, s.to) : Math.abs(s.sweep) > 0.01));
-    fc.assert(
+    await fc.assert(
       fc.property(one, ([first, s]) => {
         const segments = pathFrom(first, [s]);
         const last = segments[1]!;
@@ -281,16 +281,16 @@ describe("toSvgPath", () => {
 });
 
 describe("checkPath", () => {
-  it("gives no problem for a generated path", () => {
-    fc.assert(
+  it("gives no problem for a generated path", async () => {
+    await fc.assert(
       fc.property(path, (segments) => {
         expect(checkPath(segments)).toEqual([]);
       }),
     );
   });
 
-  it("gives no problem for a path that went through JSON", () => {
-    fc.assert(
+  it("gives no problem for a path that went through JSON", async () => {
+    await fc.assert(
       fc.property(path, (segments) => {
         expect(checkPath(JSON.parse(JSON.stringify(segments)))).toEqual([]);
       }),

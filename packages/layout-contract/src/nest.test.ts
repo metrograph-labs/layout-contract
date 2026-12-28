@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   type BoxNode,
@@ -100,8 +100,8 @@ describe("boxTree", () => {
     expect(() => boxTree([{ id: "a", parent: "a", ...at }])).toThrow(new RangeError("boxTree: the parents of the boxes make a loop."));
   });
 
-  it("has each box one time, below its parent, for each forest", () => {
-    fc.assert(
+  it("has each box one time, below its parent, for each forest", async () => {
+    await fc.assert(
       fc.property(forests, ({ boxes }) => {
         const seen: string[] = [];
         const walk = (nodes: readonly BoxNode[], parent: string | undefined): void => {
@@ -157,8 +157,8 @@ describe("siblingEdges", () => {
     expect(siblingEdges(inputOf(deep))).toEqual([]);
   });
 
-  it("gives edges between two different boxes with the same parent, for each forest", () => {
-    fc.assert(
+  it("gives edges between two different boxes with the same parent, for each forest", async () => {
+    await fc.assert(
       fc.property(forests, ({ boxes, edges }) => {
         const byId = new Map(boxes.map((box) => [box.id, box]));
         const above = (id: string): string[] => {
@@ -363,8 +363,8 @@ describe("flattenInput", () => {
     ]);
   });
 
-  it("gives edges between two different top boxes, with each port on the border of its box, for each forest", () => {
-    fc.assert(
+  it("gives edges between two different top boxes, with each port on the border of its box, for each forest", async () => {
+    await fc.assert(
       fc.property(forests, fc.constantFrom<readonly ("top" | "right" | "bottom" | "left")[]>(["right", "left"], ["top", "bottom"], ["top", "right", "bottom", "left"], ["left"]), ({ boxes, edges }, sides) => {
         const flat = flattenInput(inputOf(boxes, edges), { sides });
         const top = topBoxes(boxes);

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   boxCenterDistance,
@@ -139,9 +139,9 @@ describe("nearestShare", () => {
     expect(nearestShare(p(3, 4), p(1, 2), p(1, 2))).toBe(0);
   });
 
-  it("does not change when the picture gets two times larger", () => {
+  it("does not change when the picture gets two times larger", async () => {
     const at = fc.record({ x: fc.integer({ min: -1000, max: 1000 }), y: fc.integer({ min: -1000, max: 1000 }) });
-    fc.assert(
+    await fc.assert(
       fc.property(at, at, at, (q, a, b) => {
         const twice = ({ x, y }: { x: number; y: number }) => p(2 * x, 2 * y);
         expect(nearestShare(twice(q), twice(a), twice(b))).toBe(nearestShare(q, a, b));
@@ -199,9 +199,9 @@ describe("nearestOnSegment", () => {
     ["doubles", fc.double({ min: -1e4, max: 1e4, noNaN: true })],
   ];
 
-  it.each(grids)("gives a point of the segment at the distance of pointSegmentDistance, and no sample of the segment is nearer, on %s", (_name, coordinate) => {
+  it.each(grids)("gives a point of the segment at the distance of pointSegmentDistance, and no sample of the segment is nearer, on %s", async (_name, coordinate) => {
     const point: fc.Arbitrary<Point> = fc.record({ x: coordinate, y: coordinate });
-    fc.assert(
+    await fc.assert(
       fc.property(point, point, point, (q, a, b) => {
         const n = nearestOnSegment(q, a, b);
         expect(onSegment(n, a, b, 1e-9)).toBe(true);
@@ -279,10 +279,10 @@ describe("locateOnPolyline", () => {
     expect(locateOnPolyline(p(3, 2), [p(0, 0), p(0, 0), p(4, 0)])).toEqual({ point: p(3, 0), along: 3, distance: 2, segment: 1, side: 1 });
   });
 
-  it("gives the distance of pointPolylineDistance, and a point that pointAlongPolyline gives back", () => {
+  it("gives the distance of pointPolylineDistance, and a point that pointAlongPolyline gives back", async () => {
     const coordinate = fc.integer({ min: -50, max: 50 });
     const point = fc.record({ x: coordinate, y: coordinate });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(point, { minLength: 1, maxLength: 7 }), point, (points, q) => {
         const place = locateOnPolyline(q, points)!;
         expect(place.distance).toBe(pointPolylineDistance(q, points));
@@ -341,8 +341,8 @@ describe("chainPolylines", () => {
     expect(chainPolylines([[a, b], [b, c], [b, up]])).toEqual([[a, b, c], [b, up]]);
   });
 
-  it("gives back one polyline that a seeded shuffle cut into parts and reversed", () => {
-    fc.assert(
+  it("gives back one polyline that a seeded shuffle cut into parts and reversed", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 2, max: 9 }), fc.integer({ min: 0, max: 2 ** 30 }), (parts, seed) => {
         const line = Array.from({ length: parts + 1 }, (_, i) => p(i, (i * i) % 7));
         let state = seed;
@@ -417,11 +417,11 @@ describe("rectPolylineDistance", () => {
     expect(rectPolylineDistance({ x: 0, y: 0, w: 10, h: 0 }, [p(5, -5), p(5, 5)])).toBe(0);
   });
 
-  it("is the minimum of the distance of the points of the polyline", () => {
+  it("is the minimum of the distance of the points of the polyline", async () => {
     const at = fc.integer({ min: -40, max: 40 });
     const point = fc.record({ x: at, y: at });
     const size = fc.integer({ min: 0, max: 30 });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.record({ x: at, y: at, w: size, h: size }), fc.array(point, { minLength: 1, maxLength: 5 }), (box, points) => {
         // The distance to a convex area is a convex function along a segment, so a ternary search finds its minimum.
         let want = pointRegionDistance(points[0]!, { kind: "rect", ...box });

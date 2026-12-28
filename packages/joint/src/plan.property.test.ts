@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { planShards, type PlanItem } from "./plan.ts";
 
@@ -15,8 +15,8 @@ const counts = fc.integer({ min: 1, max: 24 });
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 
 describe("the laws of planShards", () => {
-  it("gives each input to exactly one of `count` shards, and each load is the sum of the costs of its shard", () => {
-    fc.assert(
+  it("gives each input to exactly one of `count` shards, and each load is the sum of the costs of its shard", async () => {
+    await fc.assert(
       fc.property(itemsOf(6), counts, (items, count) => {
         const plan = planShards(items, count);
         expect(plan.shards).toHaveLength(count);
@@ -29,9 +29,9 @@ describe("the laws of planShards", () => {
     );
   });
 
-  it("gives the same plan for each order of the inputs", () => {
-    fc.assert(
-      fc.property(itemsOf(6), counts, fc.infiniteStream(fc.nat()), (items, count, stream) => {
+  it("gives the same plan for each order of the inputs", async () => {
+    await fc.assert(
+      fc.property(itemsOf(6), counts, fc.iterator(fc.nat(), { minLength: Infinity }), (items, count, stream) => {
         const shuffled = [...items];
         const draw = stream[Symbol.iterator]();
         for (let i = shuffled.length - 1; i > 0; i--) {
@@ -44,8 +44,8 @@ describe("the laws of planShards", () => {
     );
   });
 
-  it("runs the inputs of a shard from the least cost to the most cost", () => {
-    fc.assert(
+  it("runs the inputs of a shard from the least cost to the most cost", async () => {
+    await fc.assert(
       fc.property(itemsOf(6), counts, (items, count) => {
         const cost = new Map(items.map((i) => [i.id, i.cost]));
         for (const ids of planShards(items, count).shards) for (let i = 1; i < ids.length; i++) expect(cost.get(ids[i]!)!).toBeGreaterThanOrEqual(cost.get(ids[i - 1]!)!);
@@ -54,8 +54,8 @@ describe("the laws of planShards", () => {
     );
   });
 
-  it("puts no two seeds of a spec on one shard when the spec has no more seeds than there are shards", () => {
-    fc.assert(
+  it("puts no two seeds of a spec on one shard when the spec has no more seeds than there are shards", async () => {
+    await fc.assert(
       fc.property(itemsOf(4), fc.integer({ min: 1, max: 24 }), (items, count) => {
         const perSpec = new Map<string, number>();
         for (const item of items) perSpec.set(item.spec, (perSpec.get(item.spec) ?? 0) + 1);
@@ -69,8 +69,8 @@ describe("the laws of planShards", () => {
     );
   });
 
-  it("keeps the most costly shard below the mean load plus the largest cost, for inputs with no shared spec", () => {
-    fc.assert(
+  it("keeps the most costly shard below the mean load plus the largest cost, for inputs with no shared spec", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.double({ min: 0, max: 1e6, noNaN: true, noDefaultInfinity: true }), { maxLength: 60 }),
         counts,
@@ -85,11 +85,11 @@ describe("the laws of planShards", () => {
     );
   });
 
-  it("refuses a count that is not an integer of 1 or more, a repeated id and a cost that is not finite", () => {
-    fc.assert(fc.property(itemsOf(3), fc.oneof(fc.integer({ min: -50, max: 0 }), fc.double({ noNaN: false }).filter((x) => !Number.isInteger(x))), (items, count) => {
+  it("refuses a count that is not an integer of 1 or more, a repeated id and a cost that is not finite", async () => {
+    await fc.assert(fc.property(itemsOf(3), fc.oneof(fc.integer({ min: -50, max: 0 }), fc.double({ noNaN: false }).filter((x) => !Number.isInteger(x))), (items, count) => {
       expect(() => planShards(items, count)).toThrow(RangeError);
     }), RUNS);
-    fc.assert(fc.property(fc.double({ noDefaultInfinity: false }).filter((x) => !(Number.isFinite(x) && x >= 0)), (cost) => {
+    await fc.assert(fc.property(fc.double({ noDefaultInfinity: false }).filter((x) => !(Number.isFinite(x) && x >= 0)), (cost) => {
       expect(() => planShards([{ id: "a", spec: "a", cost }], 2)).toThrow(RangeError);
     }), RUNS);
     expect(() => planShards([{ id: "a", spec: "a", cost: 1 }, { id: "a", spec: "b", cost: 1 }], 2)).toThrow(RangeError);
