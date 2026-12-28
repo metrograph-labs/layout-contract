@@ -69,6 +69,8 @@ describe("the scripts take their options from the module", () => {
       expect(run(script, [...command, "--no-such-option", "1"]), script).toMatch(/Unknown option '--no-such-option'/);
     }
     expect(run("bench.ts", ["plan", "--shards", "two"])).toContain('The option --shards is a whole number of 1 or more, not "two".');
+    expect(run("bench.ts", ["plan", "--confirm", "on", "--corpus", "joint-v3"])).toContain('The confirmation runs on the corpus "joint-v2", not on "joint-v3".');
+    expect(run("bench.ts", ["plan", "--pairs", "rows+nudge?lane=-1"])).toContain("/options/lane: ");
     expect(run("sweep.ts", ["plan", "--max-shards", "x"])).toContain('The option --max-shards is a number above 0, not "x".');
     expect(run("sensitivity.ts", ["--state", "x.json", "--draws", "many"])).toContain('The option --draws is a whole number of 1 or more, not "many".');
   });

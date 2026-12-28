@@ -1587,11 +1587,26 @@ The rule is `confirmDefault`, and it does not change after the run.
 
 ### The predictions
 
-- The chosen cap beats both baselines.
-- The chosen cap beats `lanes-sides`. On the seeds 1 to 3, the gain was +0.013 [0.007, 0.020].
-- The gain over `maxrects-cp+corners` stays unproven. Its interval held 0 on 6 of 6 pairs in L11 (H10).
-- The cap 3 does not beat the cap 2, so the run chooses the cap 2.
-- No guard is worse against `lanes-sides`.
+`CONFIRM_PREDICTIONS` of `packages/joint/src/confirm.ts` holds these claims as data. The report of the run gives the result of each one. A run with a lost headline record gives no result. The predictions do not read the stress inputs.
+
+| Claim | Prediction | The numbers before the run |
+|---|---|---|
+| C1 | The chosen cap beats both baselines. | |
+| C2 | The chosen cap beats `lanes-sides`. | On the seeds 1 to 3, the gain was +0.013 [0.007, 0.020]. |
+| C3 | The gain over `maxrects-cp+corners` stays unproven. | Its interval held 0 on 6 of 6 pairs in L11 (H10). |
+| C4 | The cap 3 does not beat the cap 2, so the run chooses the cap 2. | |
+| C5 | No guard is worse against `lanes-sides`. | |
+
+### The start of the run
+
+`CONFIRM_PLAN` gives the corpus, the seeds, the pairs, the 9 comparisons, the limits and the guards as data. No run of the plan exists on 2026-12-28.
+The queue of the first runs starts it after the night on the engine spaces ([SITE.md](SITE.md)). This command starts it before its turn:
+
+```sh
+gh workflow run joint-bench.yml -R metrograph-labs/layout-contract --ref main -f confirm=true
+```
+
+The run uses the engines of the lock file, and L11 used older engines. The predictions stay as they are.
 
 ## The result of iteration pairs (L11)
 

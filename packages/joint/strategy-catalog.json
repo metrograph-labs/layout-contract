@@ -1147,6 +1147,357 @@
       }
     },
     {
+      "key": "route/adam",
+      "id": "adam",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "Adam with a seeded sample of pairs (RULE-020). The free legs of the routes of `shared` move along their normals, away from near legs and boxes.",
+      "supports": {
+        "nodePositions": [
+          "host"
+        ]
+      },
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The strategy has no check of this limit. The benchmarks and the router `portfolio` skip a larger input."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "options": {
+        "eta": {
+          "type": "number",
+          "describe": "The first step size, in units of the clearance. It falls to a tenth at the last step.",
+          "min": 0.01,
+          "max": 1,
+          "step": 0.01,
+          "marks": [
+            0.01,
+            0.1,
+            1
+          ],
+          "default": 0.1
+        },
+        "samples": {
+          "type": "integer",
+          "describe": "The number of other legs that each leg samples at each step.",
+          "min": 4,
+          "max": 32,
+          "step": 1,
+          "marks": [
+            4,
+            8,
+            16,
+            32
+          ],
+          "default": 8
+        },
+        "steps": {
+          "type": "integer",
+          "describe": "The number of steps: the budget of the search.",
+          "min": 100,
+          "max": 2000,
+          "step": 100,
+          "marks": [
+            100,
+            200,
+            500,
+            2000
+          ],
+          "default": 200
+        },
+        "seed": {
+          "type": "integer",
+          "describe": "The seed of the samples. The same seed gives the same routes.",
+          "min": 0,
+          "max": 1000000,
+          "step": 1,
+          "marks": [
+            1,
+            2,
+            3
+          ],
+          "default": 1
+        },
+        "clearance": {
+          "type": "number",
+          "describe": "A leg nearer than this distance to another leg or to a box gets a push.",
+          "min": 4,
+          "max": 32,
+          "step": 1,
+          "marks": [
+            4,
+            8,
+            16,
+            32
+          ],
+          "default": 8
+        },
+        "crossingCount": {
+          "type": "enum",
+          "describe": "The count of the crossings that sends the output back to `shared`: the drawn crossings, or the pairs of routes that cross.",
+          "values": [
+            "drawn",
+            "pairs"
+          ],
+          "default": "drawn"
+        }
+      }
+    },
+    {
+      "key": "route/annealing",
+      "id": "annealing",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "Simulated annealing over candidate routes (RULE-021, with WILD-028). Each edge picks one of a few ways, for less ink and fewer crossings.",
+      "supports": {
+        "nodePositions": [
+          "host"
+        ]
+      },
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The strategy has no check of this limit. The benchmarks and the router `portfolio` skip a larger input."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "options": {
+        "candidates": {
+          "type": "integer",
+          "describe": "The number of candidate ways of each edge.",
+          "min": 3,
+          "max": 8,
+          "step": 1,
+          "marks": [
+            3,
+            4,
+            6
+          ],
+          "default": 4
+        },
+        "crossing": {
+          "type": "number",
+          "describe": "The cost of one crossing, in units of the median box side.",
+          "min": 0,
+          "max": 20,
+          "step": 0.5,
+          "marks": [
+            1,
+            4,
+            10
+          ],
+          "default": 4
+        },
+        "temperature": {
+          "type": "number",
+          "describe": "The start temperature, in units of the median box side.",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "marks": [
+            0.5,
+            1,
+            4
+          ],
+          "default": 1
+        },
+        "cooling": {
+          "type": "number",
+          "describe": "The factor of the temperature after each sweep of the edges.",
+          "min": 0.9,
+          "max": 0.99,
+          "step": 0.01,
+          "marks": [
+            0.9,
+            0.95,
+            0.98
+          ],
+          "default": 0.95
+        },
+        "budget": {
+          "type": "integer",
+          "describe": "The budget: the number of changes for each edge.",
+          "min": 20,
+          "max": 200,
+          "step": 10,
+          "marks": [
+            20,
+            50,
+            100
+          ],
+          "default": 50
+        },
+        "seed": {
+          "type": "integer",
+          "describe": "The seed of the random choices. The same seed gives the same routes.",
+          "min": 0,
+          "max": 1000000,
+          "step": 1,
+          "marks": [
+            1,
+            2,
+            3
+          ],
+          "default": 1
+        }
+      }
+    },
+    {
+      "key": "route/attraction",
+      "id": "attraction",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "Negotiated attraction (HWY-044). The router `shared` routes each edge again in each pass, and the busy links of the passes before pull the edges.",
+      "supports": {
+        "nodePositions": [
+          "host"
+        ]
+      },
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The strategy has no check of this limit. The benchmarks and the router `portfolio` skip a larger input."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "options": {
+        "passes": {
+          "type": "integer",
+          "describe": "The number of passes. Each later pass routes each edge again from no ways.",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "marks": [
+            2,
+            3,
+            5
+          ],
+          "default": 3
+        },
+        "attraction": {
+          "type": "number",
+          "describe": "The pull of the history of a link. A busy link of the passes before costs less.",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "marks": [
+            0.25,
+            0.5,
+            0.75
+          ],
+          "default": 0.5
+        },
+        "capacityWeight": {
+          "type": "number",
+          "describe": "The cost weight of each edge over the capacity of a link.",
+          "min": 0,
+          "max": 10,
+          "step": 0.5,
+          "marks": [
+            0,
+            1,
+            4
+          ],
+          "default": 1
+        },
+        "laneWidth": {
+          "type": "number",
+          "describe": "The width of one lane. The capacity of a link is its free width divided by this width.",
+          "min": 1,
+          "max": 12,
+          "step": 1,
+          "marks": [
+            4,
+            6
+          ],
+          "default": 4
+        }
+      }
+    },
+    {
+      "key": "route/canals",
+      "id": "canals",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "Canalization feeder trees (NAT-004). The members of a hub are sources of flux, and the links with more flux get cheaper until the ways make one tree.",
+      "supports": {
+        "nodePositions": [
+          "host"
+        ]
+      },
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The strategy has no check of this limit. The benchmarks and the router `portfolio` skip a larger input."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "options": {
+        "mu": {
+          "type": "number",
+          "describe": "The exponent of the flux in the growth of a conductance. A value above 1 gives a tree.",
+          "min": 1,
+          "max": 3,
+          "step": 0.5,
+          "marks": [
+            1,
+            2,
+            3
+          ],
+          "default": 2
+        },
+        "steps": {
+          "type": "integer",
+          "describe": "The largest number of updates of the conductances.",
+          "min": 30,
+          "max": 150,
+          "step": 10,
+          "marks": [
+            30,
+            60,
+            150
+          ],
+          "default": 60
+        },
+        "decay": {
+          "type": "number",
+          "describe": "The decay of a conductance.",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.25,
+          "marks": [
+            0.5,
+            1,
+            2
+          ],
+          "default": 1
+        },
+        "minMembers": {
+          "type": "integer",
+          "describe": "A hub has this number of edges of one key or more.",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "marks": [
+            2,
+            3,
+            5,
+            8
+          ],
+          "default": 3
+        }
+      }
+    },
+    {
       "key": "route/corners",
       "id": "corners",
       "step": "route",
@@ -1219,6 +1570,68 @@
       "options": {}
     },
     {
+      "key": "route/nudge",
+      "id": "nudge",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "Even gaps for `shared` (PHYSICAL). The parallel tracks of the routes move to even gaps, and each lane stays one lane.",
+      "supports": {
+        "nodePositions": [
+          "host"
+        ]
+      },
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The strategy has no check of this limit. The benchmarks and the router `portfolio` skip a larger input."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "options": {
+        "reach": {
+          "type": "number",
+          "describe": "The largest distance of two neighbor tracks.",
+          "min": 4,
+          "max": 96,
+          "step": 4,
+          "marks": [
+            16,
+            32,
+            64
+          ],
+          "default": 32
+        },
+        "lane": {
+          "type": "number",
+          "describe": "The width of one lane of a track.",
+          "min": 0,
+          "max": 16,
+          "step": 1,
+          "marks": [
+            0,
+            4,
+            8
+          ],
+          "default": 4
+        },
+        "spacing": {
+          "type": "number",
+          "describe": "The smallest free gap between the lanes of two neighbor tracks.",
+          "min": 0,
+          "max": 32,
+          "step": 1,
+          "marks": [
+            0,
+            4,
+            8
+          ],
+          "default": 4
+        }
+      }
+    },
+    {
       "key": "route/plugs",
       "id": "plugs",
       "step": "route",
@@ -1246,8 +1659,491 @@
         }
       },
       "deterministic": true,
+      "determinismNote": "With the option `budgetMs`, a clock stops the pick, so the routes depend on the speed of the machine.",
       "optIn": false,
-      "options": {}
+      "options": {
+        "rule": {
+          "type": "enum",
+          "describe": "With `collection`, a shared segment holds edges of one collection only. With `all`, collections can mix.",
+          "values": [
+            "collection",
+            "all"
+          ],
+          "default": "collection"
+        },
+        "cap": {
+          "type": "number",
+          "describe": "The stretch cap. An output with an edge above the cap does not win.",
+          "min": 1.1,
+          "max": 1.5,
+          "values": [
+            1.1,
+            1.25,
+            1.5
+          ],
+          "default": 1.5
+        },
+        "k": {
+          "type": "integer",
+          "describe": "The count of members after the base. Without it, the router uses the fit of the size band.",
+          "min": 3,
+          "max": 8,
+          "values": [
+            3,
+            5,
+            8
+          ],
+          "noDefault": {
+            "reason": "derived",
+            "describe": "The router uses the fit of the size band."
+          }
+        },
+        "budgetMs": {
+          "type": "integer",
+          "describe": "The time limit of the pick in milliseconds. Without it, there is no limit. A cut by the limit makes the output depend on the machine.",
+          "min": 0,
+          "max": 10000,
+          "step": 10,
+          "noDefault": {
+            "reason": "unset",
+            "describe": "The pick has no time limit."
+          }
+        },
+        "maxMembers": {
+          "type": "integer",
+          "describe": "The largest count of members that run, with the base. Without it, each member of the pick runs.",
+          "min": 1,
+          "max": 9,
+          "step": 1,
+          "noDefault": {
+            "reason": "unset",
+            "describe": "Each member of the pick runs."
+          }
+        },
+        "hashes": {
+          "type": "enum",
+          "describe": "With `pick`, only the base and the winner get an output hash in the trace. With `all`, each member gets one.",
+          "values": [
+            "pick",
+            "all"
+          ],
+          "default": "pick"
+        }
+      }
+    },
+    {
+      "key": "route/repel",
+      "id": "repel",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "Physical routes (PHYSICAL). The boxes and the other routes push the straight lines, and springs keep them smooth. A route through a box gets the route of `corners`.",
+      "supports": {
+        "nodePositions": [
+          "host"
+        ]
+      },
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The strategy has no check of this limit. The benchmarks and the router `portfolio` skip a larger input."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "options": {
+        "iterations": {
+          "type": "integer",
+          "describe": "The number of the steps of the forces.",
+          "min": 0,
+          "max": 200,
+          "step": 10,
+          "marks": [
+            30,
+            60,
+            120
+          ],
+          "default": 60
+        },
+        "leg": {
+          "type": "number",
+          "describe": "The largest length of a leg after the resampling.",
+          "min": 2,
+          "max": 32,
+          "step": 1,
+          "marks": [
+            4,
+            6,
+            12
+          ],
+          "default": 6
+        },
+        "clearance": {
+          "type": "number",
+          "describe": "The distance up to which a box pushes a point.",
+          "min": 2,
+          "max": 40,
+          "step": 2,
+          "marks": [
+            4,
+            8,
+            16
+          ],
+          "default": 8
+        },
+        "boxPush": {
+          "type": "number",
+          "describe": "The weight of the push of the boxes.",
+          "min": 0,
+          "max": 4,
+          "step": 0.25,
+          "marks": [
+            0,
+            1,
+            2
+          ],
+          "default": 1
+        },
+        "gap": {
+          "type": "number",
+          "describe": "The distance up to which a point of another route pushes a point.",
+          "min": 1,
+          "max": 32,
+          "step": 1,
+          "marks": [
+            4,
+            6,
+            12
+          ],
+          "default": 6
+        },
+        "edgePush": {
+          "type": "number",
+          "describe": "The weight of the push between the routes.",
+          "min": 0,
+          "max": 4,
+          "step": 0.25,
+          "marks": [
+            0,
+            0.5,
+            1
+          ],
+          "default": 0.5
+        },
+        "spring": {
+          "type": "number",
+          "describe": "The weight of the spring that pulls each point to the middle of its neighbors.",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "marks": [
+            0.2,
+            0.5,
+            0.8
+          ],
+          "default": 0.5
+        }
+      }
+    },
+    {
+      "key": "route/reroute",
+      "id": "reroute",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "Rule prices and rip-up (RULE-044). The ways of `shared` with the largest prices of narrow channels, other keys and turns get a new search.",
+      "supports": {
+        "nodePositions": [
+          "host"
+        ]
+      },
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The strategy has no check of this limit. The benchmarks and the router `portfolio` skip a larger input."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "options": {
+        "alpha": {
+          "type": "number",
+          "describe": "The price of a link in a narrow channel.",
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "marks": [
+            0,
+            1,
+            2
+          ],
+          "default": 1
+        },
+        "beta": {
+          "type": "number",
+          "describe": "The price of each edge of another key on a link.",
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "marks": [
+            0,
+            0.5,
+            1
+          ],
+          "default": 0.5
+        },
+        "gamma": {
+          "type": "number",
+          "describe": "The discount of a link that an edge of the same key uses.",
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "marks": [
+            0,
+            0.5,
+            1
+          ],
+          "default": 0.5
+        },
+        "tau": {
+          "type": "number",
+          "describe": "The price of a turn, in units of the clearance.",
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "marks": [
+            0,
+            0.25,
+            1
+          ],
+          "default": 0.25
+        },
+        "rounds": {
+          "type": "integer",
+          "describe": "The number of rounds of rip-up and reroute.",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "marks": [
+            1,
+            2,
+            3,
+            5
+          ],
+          "default": 2
+        },
+        "q": {
+          "type": "number",
+          "describe": "The share of the edges that each round rips up: the edges with the largest price over their direct length.",
+          "min": 0.05,
+          "max": 0.3,
+          "step": 0.05,
+          "marks": [
+            0.05,
+            0.15,
+            0.3
+          ],
+          "default": 0.15
+        },
+        "clearance": {
+          "type": "number",
+          "describe": "A channel narrower than this width gets the price alpha.",
+          "min": 4,
+          "max": 64,
+          "step": 1,
+          "marks": [
+            8,
+            16,
+            32
+          ],
+          "default": 16
+        }
+      }
+    },
+    {
+      "key": "route/rules",
+      "id": "rules",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "Rules of the drawing as data (RULE-036). A rule file compiles to one energy, and the free legs or points of the routes of `shared` move down it.",
+      "supports": {
+        "nodePositions": [
+          "host"
+        ]
+      },
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The strategy has no check of this limit. The benchmarks and the router `portfolio` skip a larger input."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "options": {
+        "eta": {
+          "type": "number",
+          "describe": "The first step size, in units of the clearance. It falls to a tenth at the last step.",
+          "min": 0.01,
+          "max": 1,
+          "step": 0.01,
+          "marks": [
+            0.01,
+            0.1,
+            1
+          ],
+          "default": 0.1
+        },
+        "samples": {
+          "type": "integer",
+          "describe": "The number of other legs that each leg samples at each step.",
+          "min": 4,
+          "max": 32,
+          "step": 1,
+          "marks": [
+            4,
+            8,
+            16,
+            32
+          ],
+          "default": 8
+        },
+        "steps": {
+          "type": "integer",
+          "describe": "The number of steps: the budget of the search.",
+          "min": 100,
+          "max": 2000,
+          "step": 100,
+          "marks": [
+            100,
+            200,
+            500,
+            2000
+          ],
+          "default": 200
+        },
+        "seed": {
+          "type": "integer",
+          "describe": "The seed of the samples. The same seed gives the same routes.",
+          "min": 0,
+          "max": 1000000,
+          "step": 1,
+          "marks": [
+            1,
+            2,
+            3
+          ],
+          "default": 1
+        },
+        "clearance": {
+          "type": "number",
+          "describe": "A leg nearer than this distance to another leg or to a box gets a push.",
+          "min": 4,
+          "max": 32,
+          "step": 1,
+          "marks": [
+            4,
+            8,
+            16,
+            32
+          ],
+          "default": 8
+        },
+        "crossingCount": {
+          "type": "enum",
+          "describe": "The count of the crossings that sends the output back to `shared`: the drawn crossings, or the pairs of routes that cross.",
+          "values": [
+            "drawn",
+            "pairs"
+          ],
+          "default": "drawn"
+        },
+        "preset": {
+          "type": "enum",
+          "describe": "The rule file. A caller of `rulesRouter` gives its own file as data.",
+          "values": [
+            "elastic",
+            "repulsion",
+            "adam",
+            "energy",
+            "torque",
+            "image",
+            "magnetic"
+          ],
+          "default": "elastic"
+        },
+        "descent": {
+          "type": "enum",
+          "describe": "The method: `adam` with a sample of legs, or `gradient` over all near legs.",
+          "values": [
+            "adam",
+            "gradient"
+          ],
+          "default": "adam"
+        },
+        "variable": {
+          "type": "enum",
+          "describe": "What the solver moves: each free leg along its normal, or each free point in x and y. The presets `torque`, `image` and `magnetic` always move points.",
+          "values": [
+            "legs",
+            "points"
+          ],
+          "default": "legs"
+        },
+        "guard": {
+          "type": "enum",
+          "describe": "What happens when the crossings of the board rise: the first routes of the whole board come back, or one moved route at a time goes back. The presets `torque`, `image` and `magnetic` always use `routes`.",
+          "values": [
+            "board",
+            "routes"
+          ],
+          "default": "board"
+        }
+      }
+    },
+    {
+      "key": "route/seams",
+      "id": "seams",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "Ways along the sides of boxes that touch (PASS-SEAMS). An edge with no way in the plain corner graph goes along the seams.",
+      "supports": {
+        "nodePositions": [
+          "host"
+        ]
+      },
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The strategy has no check of this limit. The benchmarks and the router `portfolio` skip a larger input."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "options": {
+        "margin": {
+          "type": "number",
+          "describe": "The distance from a box to the corners of the plain way finder.",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "marks": [
+            1,
+            5,
+            20
+          ],
+          "default": 5
+        },
+        "k": {
+          "type": "integer",
+          "describe": "The number of visible neighbours of each corner of the seam graph.",
+          "min": 4,
+          "max": 24,
+          "step": 1,
+          "default": 12
+        }
+      }
     },
     {
       "key": "route/search",
@@ -1340,6 +2236,280 @@
       "options": {}
     },
     {
+      "key": "route/shared-stretch",
+      "id": "shared-stretch",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "The same ways as `shared`. The runs that follow each other on the routes share one lane order, so fewer lanes cross between them (LANE-STRETCH).",
+      "supports": {
+        "nodePositions": [
+          "host"
+        ]
+      },
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The strategy has no check of this limit. The benchmarks and the router `portfolio` skip a larger input."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "options": {
+        "margin": {
+          "type": "number",
+          "describe": "The distance from a box to the corners of the graph.",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "default": 5
+        },
+        "k": {
+          "type": "integer",
+          "describe": "The number of visible neighbours of each corner.",
+          "min": 2,
+          "max": 16,
+          "step": 1,
+          "default": 8
+        },
+        "smooth": {
+          "type": "boolean",
+          "describe": "With `true`, a way that shares nothing uses the inflection rule in clear view, and the own stretches of the other ways get round corners. A shared stretch keeps its corners.",
+          "default": false
+        },
+        "outSteps": {
+          "type": "boolean",
+          "describe": "With `false`, a way keeps the whole margin, so a closed gap gives the straight line.",
+          "default": true
+        },
+        "linkCost": {
+          "type": "number",
+          "describe": "The cost of each link between two corners of a way, on top of its length. A larger value gives fewer corners.",
+          "min": 0,
+          "max": 60,
+          "step": 5,
+          "marks": [
+            20
+          ],
+          "default": 0
+        },
+        "rule": {
+          "type": "enum",
+          "describe": "The edges with one key share their ways. With `collection`, the key is `data.collection`. With `all`, all edges share.",
+          "values": [
+            "collection",
+            "all"
+          ],
+          "custom": "function",
+          "noDefault": {
+            "reason": "function",
+            "describe": "The default is the built-in rule that groups the edges by their collection."
+          }
+        },
+        "discount": {
+          "type": "number",
+          "describe": "The cost of a link that an edge with the same key uses already, as a share of its length.",
+          "min": 0.05,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.5
+        },
+        "laneOrder": {
+          "type": "enum",
+          "describe": "With `bundle`, two edges keep one lane order on each shared way of their common stretch. With `run`, each shared way gets its order alone.",
+          "values": [
+            "bundle",
+            "run"
+          ],
+          "default": "bundle"
+        },
+        "cost": {
+          "type": "enum",
+          "describe": "With `fixed`, a shared link costs `discount` of its length. With `flow`, a link with `f` edges costs `len * f^alpha` (EDA-029).",
+          "values": [
+            "fixed",
+            "flow"
+          ],
+          "default": "fixed"
+        },
+        "alpha": {
+          "type": "number",
+          "describe": "The exponent of the cost `flow`. A smaller value gives more sharing.",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.6
+        },
+        "passes": {
+          "type": "integer",
+          "describe": "In each pass after the first, each edge finds its way again with the ways of the other edges fixed (HWY-039).",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "default": 1
+        },
+        "order": {
+          "type": "enum",
+          "describe": "The order of the edges of a key: the longest first, the shortest first, the most edges between two sections first, or the input order (NAT-024).",
+          "values": [
+            "span",
+            "shortest",
+            "load",
+            "input"
+          ],
+          "default": "span"
+        },
+        "reuse": {
+          "type": "number",
+          "describe": "With a value above 0, each later pass routes the edges again, and the busy links of the pass before cost less (HWY-005).",
+          "min": 0,
+          "max": 2,
+          "step": 0.25,
+          "default": 0
+        },
+        "reuseExponent": {
+          "type": "number",
+          "describe": "The exponent of the pull of the busy links of the option `reuse`.",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.25,
+          "default": 1
+        },
+        "capacity": {
+          "type": "number",
+          "describe": "With a value above 0, a link costs more for each lane that does not fit in the free space across it (HWY-016).",
+          "min": 0,
+          "max": 10,
+          "step": 0.5,
+          "default": 0
+        },
+        "laneWidth": {
+          "type": "number",
+          "describe": "The width of one lane, for the option `capacity`.",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "default": 4
+        },
+        "merge": {
+          "type": "enum",
+          "describe": "With `corner`, a route joins a run at a corner of the graph. With `snell`, it joins at the angle `acos(d)` (NAT-035).",
+          "values": [
+            "corner",
+            "snell"
+          ],
+          "default": "corner"
+        },
+        "stretchOrder": {
+          "type": "enum",
+          "describe": "With `none`, each run gets its lane order alone. With the other values, the runs that follow each other share one order (LANE-STRETCH).",
+          "values": [
+            "none",
+            "consensus",
+            "periphery",
+            "sifting"
+          ],
+          "default": "sifting"
+        },
+        "siftPasses": {
+          "type": "integer",
+          "describe": "The number of passes of the method `sifting`. In each pass, each edge moves to its best place.",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "default": 2
+        }
+      }
+    },
+    {
+      "key": "route/springs",
+      "id": "springs",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "Spring smoothing of `shared` (PHYSICAL). Springs make curves of the corners, and the boxes push the points. A route through a box keeps its route of `shared`.",
+      "supports": {
+        "nodePositions": [
+          "host"
+        ]
+      },
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The strategy has no check of this limit. The benchmarks and the router `portfolio` skip a larger input."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "options": {
+        "iterations": {
+          "type": "integer",
+          "describe": "The number of the steps of the forces.",
+          "min": 0,
+          "max": 200,
+          "step": 10,
+          "marks": [
+            10,
+            30,
+            60
+          ],
+          "default": 30
+        },
+        "leg": {
+          "type": "number",
+          "describe": "The largest length of a leg after the resampling.",
+          "min": 2,
+          "max": 32,
+          "step": 1,
+          "marks": [
+            4,
+            6,
+            12
+          ],
+          "default": 6
+        },
+        "clearance": {
+          "type": "number",
+          "describe": "The distance up to which a box pushes a point.",
+          "min": 2,
+          "max": 40,
+          "step": 2,
+          "marks": [
+            4,
+            8,
+            16
+          ],
+          "default": 8
+        },
+        "boxPush": {
+          "type": "number",
+          "describe": "The weight of the push of the boxes.",
+          "min": 0,
+          "max": 4,
+          "step": 0.25,
+          "marks": [
+            0,
+            1,
+            2
+          ],
+          "default": 1
+        },
+        "spring": {
+          "type": "number",
+          "describe": "The weight of the spring that pulls each point to the middle of its neighbors.",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "marks": [
+            0.1,
+            0.3,
+            0.6
+          ],
+          "default": 0.3
+        }
+      }
+    },
+    {
       "key": "route/steiner",
       "id": "steiner",
       "step": "route",
@@ -1387,6 +2557,60 @@
       "deterministic": true,
       "optIn": false,
       "options": {}
+    },
+    {
+      "key": "route/tight",
+      "id": "tight",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "Tight edges first (WILD-023). The router `shared` routes first the edges whose second way costs much more than their first way.",
+      "supports": {
+        "nodePositions": [
+          "host"
+        ]
+      },
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The strategy has no check of this limit. The benchmarks and the router `portfolio` skip a larger input."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "options": {
+        "penalty": {
+          "type": "number",
+          "describe": "The cost factor of the links of the first way in the search of the second way.",
+          "min": 2,
+          "max": 10,
+          "step": 0.5,
+          "marks": [
+            2,
+            3,
+            5
+          ],
+          "default": 3
+        },
+        "first": {
+          "type": "enum",
+          "describe": "The edges that go first: the edges with few good ways, or the edges with many good ways.",
+          "values": [
+            "tight",
+            "loose"
+          ],
+          "default": "tight"
+        },
+        "ties": {
+          "type": "enum",
+          "describe": "The order of two edges with the same slack: by the edge id, or the longer edge first.",
+          "values": [
+            "id",
+            "length"
+          ],
+          "default": "length"
+        }
+      }
     },
     {
       "key": "route/trunks",

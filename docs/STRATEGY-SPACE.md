@@ -66,6 +66,11 @@ Each name of `packSpace` and each name of `routeSpace` has an equal output hash.
 
 These 11 strategies are entries of `KEYED_STRATEGIES` that are not member forms. `configOfMember` refuses them, and a closed list of the test holds them. The change belongs to `highways`. A sweep on the engine spaces does not draw them, and the bench continues to race them.
 
+No router of the table is in `OPT_IN_STRATEGIES`. `configOfMember` gives a point for each opt-in router, and `route-points.test.ts` reads the list from the engine.
+The catalog of the joint bench lists each opt-in router with its typed options (`packages/joint/strategy-catalog.json`).
+The tests of the site compare the same list with the rows of the newest full run. They leave out a router that the engine of that run did not have.
+On 2026-12-28 this is `rules`: it came in `highways` 0.21.0, and the newest full run used 0.20.0. So `rules` has no row, and the next full run gives its first one.
+
 Two gaps of `highways` 0.20.0 are closed in 0.23.2. The router `portfolio` is a point of the stage `combine`, and the form `w3a:diffusion-l3` fits its schema.
 
 So a joint space of `productSpace(packSpace, routeSpace)` reaches 170 routers of the cover. `engineJointSpace()` of the joint bench gives this space (`docs/SWEEP.md`). The packing engine has `configOfStrategy` for the same job.
