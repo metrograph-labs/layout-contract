@@ -65,6 +65,15 @@ export const FIRST_RUNS: readonly FirstRun[] = Object.freeze([
   { id: "one timed run", workflow: "joint-bench.yml", title: "Joint bench, one timed run", inputs: { weekly: "true", "one-run": "true", label: "one timed run" } },
 ]);
 
+/** The repository of the workflows. */
+const REPOSITORY = "metrograph-labs/layout-contract";
+
+/** This function gives the command that starts a run by hand. The docs show it for a run that a person starts before its turn. */
+export function dispatchLine(run: FirstRun): string {
+  const quoted = (text: string): string => (/^[\w.,+=/-]+$/.test(text) ? text : `'${text.replaceAll("'", "'\\''")}'`);
+  return [`gh workflow run ${run.workflow} -R ${REPOSITORY} --ref main`, ...Object.entries(run.inputs).map(([key, value]) => `-f ${quoted(`${key}=${value}`)}`)].join(" ");
+}
+
 /** The workflows of the first runs, each one time. */
 export const FIRST_WORKFLOWS: readonly string[] = Object.freeze([...new Set(FIRST_RUNS.map((run) => run.workflow))]);
 
