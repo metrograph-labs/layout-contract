@@ -17,7 +17,7 @@ import type { JointData } from "../src/data.ts";
 import { newerFirstRun } from "../src/first-runs.ts";
 import { ENGINE_SCOPE } from "../src/kpi.ts";
 import { type ResponseFacts, responseFile } from "../src/response-data.ts";
-import { newerShapeRun, SHAPE_CORPUS, shapeRunFault, type TitledRun } from "../src/shape-run.ts";
+import { chosenShapeRun, SHAPE_CORPUS, type TitledRun } from "../src/shape-run.ts";
 import { readStamps, stampFaults } from "../src/stamps.ts";
 import { enginesOf, measuredRun, newerRun, sourceWarning, stampedRun, type WeeklyRun, withRun } from "../src/weekly-data.ts";
 
@@ -136,13 +136,10 @@ function addShort(source: TitledRun, engines: Readonly<Record<string, string>>, 
 
 /** This function writes the data file of the newest shape run, when a packer waits for a result. A run of other engines than the newest full run gives no file. */
 function refreshShapes(dir: string): void {
-  const files = jointFiles();
-  const shape = newerShapeRun(manualRuns(20), files);
-  if (shape === undefined) return console.log("weekly-data: no shape run is new.");
-  const engines = lockEngines(shape);
-  const fault = shapeRunFault(files, engines);
-  if (fault !== undefined) return console.log(`weekly-data: the run ${shape.databaseId} gives no data, because ${fault}.`);
-  addShort(shape, engines, SHAPE_CORPUS, "shape run", dir);
+  const { taken, left } = chosenShapeRun(manualRuns(20), jointFiles(), lockEngines);
+  for (const line of left) console.log(`weekly-data: ${line}.`);
+  if (taken === undefined) return console.log("weekly-data: no shape run is new.");
+  addShort(taken.run, taken.engines, SHAPE_CORPUS, "shape run", dir);
 }
 
 /**

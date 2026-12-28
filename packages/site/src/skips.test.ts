@@ -110,7 +110,7 @@ describe("the published runs", () => {
     expect(counted.filter((s) => PACK_NEEDS[s.name] !== undefined && s.corpus === "joint-v2").map((s) => s.name)).toEqual([]);
   });
 
-  it("names a last result of each packer that the newest run skipped", () => {
-    expect(skips.filter((s) => s.last === undefined).map((s) => s.id)).toEqual([]);
+  it("names a last result of each packer that the newest run skipped, or the shape run gives it the first one", () => {
+    expect(skips.filter((s) => s.last === undefined && PACK_NEEDS[s.id] === undefined).map((s) => s.id)).toEqual([]);
   });
 });
