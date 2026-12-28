@@ -129,6 +129,15 @@ describe("the shape run that the site takes", () => {
     expect(choice.left).toEqual(["the run 3 gives no data, because the shape run has packing 0.6.0 and highways 0.9.0, and the newest full run has packing 0.5.0 and highways 0.9.0"]);
   });
 
+  it("is an older run when the read of the engines of the newest run fails", () => {
+    const choice = chosenShapeRun(runs, [full], (run) => {
+      if (run.databaseId === 3) throw new Error("HTTP 404");
+      return versions;
+    });
+    expect(choice.taken?.run.databaseId).toBe(2);
+    expect(choice.left).toEqual(["the engines of the run 3 are not known: HTTP 404"]);
+  });
+
   it("reads the engines of only some runs, and of no run when no packer waits", () => {
     const read: number[] = [];
     const other = (run: TitledRun) => (read.push(run.databaseId), { ...versions, packing: "0.6.0" });

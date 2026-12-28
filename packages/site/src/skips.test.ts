@@ -8,6 +8,7 @@ import { PACK_NEEDS, type PackSkip, skipNote, skipTag, skipText } from "./catalo
 import { type CellView, type JointData, latestFull, type RankRow, skippedPacks } from "./data.ts";
 import { registryIds } from "./engines.ts";
 import { countSources, packersMeasured, packSkips } from "./kpi.ts";
+import { shapePairs } from "./shape-run.ts";
 
 const row = (members: readonly string[], misses: number, score: number): RankRow => ({ rank: 1, group: members[0]!, members, misses, score });
 
@@ -110,7 +111,9 @@ describe("the published runs", () => {
     expect(counted.filter((s) => PACK_NEEDS[s.name] !== undefined && s.corpus === "joint-v2").map((s) => s.name)).toEqual([]);
   });
 
-  it("names a last result of each packer that the newest run skipped, or the shape run gives it the first one", () => {
-    expect(skips.filter((s) => s.last === undefined && PACK_NEEDS[s.id] === undefined).map((s) => s.id)).toEqual([]);
+  it("names a last result of each packer that the newest run skipped, but for a packer that still waits for its first shape run", () => {
+    // A packer that a shape run at these engines had does not wait, so a second skip fails here.
+    const waiting = new Set(shapePairs(files).map((pair) => pair.split("+")[0]!));
+    expect(skips.filter((s) => s.last === undefined && !waiting.has(s.id)).map((s) => s.id)).toEqual([]);
   });
 });

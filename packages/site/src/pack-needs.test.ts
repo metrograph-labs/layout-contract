@@ -5,7 +5,7 @@ import { PACK_NEEDS } from "./catalog.ts";
 import { SHAPE_CORPUS, SHAPE_ROUTERS } from "./shape-run.ts";
 
 /** This function gives the strategies that pack no input of a corpus. The smallest inputs come first, and each strategy stops at its first result. */
-function withNoInput(set: Parameters<typeof jointSpecs>[0]): string[] {
+function withNoInput(set: NonNullable<Parameters<typeof jointSpecs>[0]>): string[] {
   const registry = jointRegistry(set);
   const inputs = jointSpecs(set)
     .flatMap((spec) => spec.seeds.map((seed) => ({ seed, ...jointInput(spec, seed, set, registry) })))

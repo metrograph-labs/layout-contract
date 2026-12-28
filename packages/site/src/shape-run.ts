@@ -118,6 +118,7 @@ export interface ShapeChoice {
 /**
  * This function chooses the newest shape run with no data file whose engines are the engines of the newest full run.
  * A newer shape run can have newer engines, because it does not wait for its full run. Its results are then of other code, so an older run with the right engines comes first.
+ * A failed read of the engines of one run does not hide the older runs.
  * A run that is older than a run with a data file is not a choice. With no packer that waits for a result, the function reads no engines.
  *
  * @param runs - The manual runs that ended with success.
@@ -131,7 +132,13 @@ export function chosenShapeRun(runs: readonly TitledRun[], files: readonly Joint
   const shapes = runs.filter((run) => run.displayTitle === SHAPE_TITLE).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   for (const run of shapes.slice(0, SHAPE_LOOK)) {
     if (stored.has(String(run.databaseId))) break;
-    const engines = enginesOf(run);
+    let engines: Readonly<Record<string, string>>;
+    try {
+      engines = enginesOf(run);
+    } catch (error) {
+      left.push(`the engines of the run ${run.databaseId} are not known: ${error instanceof Error ? error.message : String(error)}`);
+      continue;
+    }
     const fault = shapeRunFault(files, engines);
     if (fault === undefined) return { taken: { run, engines }, left };
     left.push(`the run ${run.databaseId} gives no data, because ${fault}`);
