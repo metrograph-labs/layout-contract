@@ -257,7 +257,8 @@ function routerEntryOfText(id: string, text: string): RouterEntry {
 
 /**
  * This function gives the options of `pairRuns` for chosen pairs, as `chosenOptions` does. A pair can also give options to its router: `rows+springs?iterations=10`.
- * The pair with the defaults of that router also runs, because the analysis compares the two. The id of a pair in the records is the canonical id of `catalogRouterEntry`.
+ * The pair with the defaults of that router also runs, and the analysis compares the two (`defaultsPairOf`). The id of a pair in the records is the canonical id of `catalogRouterEntry`.
+ * A lane pair, a skeleton pair and an optimizer pair name their router two times, so they take no options.
  */
 export function chosenCatalogOptions(ids: readonly string[]): ReturnType<typeof chosenOptions> {
   const custom = ids.filter((id) => id.includes("?")).map((id) => {
@@ -266,8 +267,18 @@ export function chosenCatalogOptions(ids: readonly string[]): ReturnType<typeof 
   });
   const base = chosenOptions([...ids.filter((id) => !id.includes("?")), ...custom.map(({ pack, entry }) => pairId(pack, entry.router))]);
   if (custom.length === 0) return base;
+  const packs = new Set((base.packs ?? []).map((pack) => pack.id));
+  const joint = custom.filter(({ pack }) => !packs.has(pack)).map(({ pack, entry }) => pairId(pack, entry.id));
+  if (joint.length > 0) throw new RangeError(`Only a pair of a pack entry and a router takes router options, and these pairs are not: ${joint.join(", ")}.`);
   const entries = new Map(custom.filter(({ entry }) => entry.id !== entry.router).map(({ entry }) => [entry.id, entry]));
   return { ...base, routers: [...(base.routers ?? []), ...entries.values()], pairs: [...new Set([...(base.pairs ?? []), ...custom.map(({ pack, entry }) => pairId(pack, entry.id))])] };
+}
+
+/** This function gives the pair with the default options of the router, or `undefined` for a pair that has no router options in its id. */
+export function defaultsPairOf(pair: string): string | undefined {
+  const { pack, router } = partsOfPair(pair);
+  const at = router.indexOf("?");
+  return at < 0 ? undefined : pairId(pack, router.slice(0, at));
 }
 
 /** What the runner does for a pair of the catalog with its options. */

@@ -140,6 +140,7 @@ import {
   selectMemberOf,
   SET,
   chosenCatalogOptions,
+  defaultsPairOf,
   checkConfirmCorpus,
   coverOptions,
   fullCoverPairs,
@@ -1034,7 +1035,12 @@ if (command === "check") {
     return rounds !== undefined && rounds > 1 && start !== undefined && hasPair(start) ? [...own, `${p}:${start}`] : own;
   });
   const graphCompare = GRAPH_COMPARE.filter(([a, b]) => hasPair(a) && hasPair(b)).map(([a, b]) => `${a}:${b}`);
-  const defaultCompare = [...(hasPair(BASELINE) ? [selectPortfolio, packPortfolio].filter(hasPair).map((p) => `${p}:${BASELINE}`) : []), ...graphCompare, ...laneCompare];
+  // Each pair with router options against the pair with the defaults of its router.
+  const optionCompare = [...new Set(records.map((r) => r.strategy))].sort().flatMap((p) => {
+    const defaults = defaultsPairOf(p);
+    return defaults !== undefined && hasPair(p) && hasPair(defaults) ? [`${p}:${defaults}`] : [];
+  });
+  const defaultCompare = [...(hasPair(BASELINE) ? [selectPortfolio, packPortfolio].filter(hasPair).map((p) => `${p}:${BASELINE}`) : []), ...graphCompare, ...laneCompare, ...optionCompare];
   const compare = (list(args["compare"]) ?? defaultCompare).map((c) => {
     const pair = c.split(":");
     if (pair.length !== 2) throw new RangeError(`A comparison is two pairs with a colon, for example ${selectPortfolio}:${BASELINE}, not "${c}".`);

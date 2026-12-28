@@ -490,6 +490,10 @@ describe("the commands of the bench script on a run that stopped", () => {
     const lines = readFileSync(at("options/records-0.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line) as { strategy: string; options?: Record<string, unknown> });
     expect(new Set(lines.map((r) => r.strategy))).toEqual(new Set(["rows+portfolio", "rows+springs", pair]));
     expect(lines.find((r) => r.strategy === pair)!.options).toMatchObject({ routerStrategy: "springs", routerOptions: { iterations: 10, spring: 0.5 } });
+    // The analysis compares the options with the defaults, with no `--compare`.
+    start("bench.ts", ["analyze", "--slice", "pr", "--records", at("options"), "--out", at("options-report")]);
+    const report = JSON.parse(readFileSync(at("options-report/report.json"), "utf8")) as { cells: { compare?: { a: string; b: string }[] }[] };
+    expect(report.cells.flatMap((cell) => cell.compare ?? []).map((c) => [c.a, c.b])).toContainEqual([pair, "rows+springs"]);
   });
 
   it("confirm writes the decision of the first default from the records of the fresh seeds", { timeout: 120_000 }, () => {

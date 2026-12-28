@@ -139,6 +139,8 @@ describe("the joint strategy catalog", () => {
     expect(() => chosenCatalogOptions(["rows+nudge?lane=-1&reach=far"])).toThrow(/"rows\+nudge\?lane=-1&reach=far" has faults\. \/options\/lane: .*out of the range 0 to 16\. \/options\/reach: /);
     expect(() => chosenCatalogOptions(["rows+nudge?lane"])).toThrow("/options/lane:");
     expect(() => chosenCatalogOptions(["rows+nudge?lane=1&lane=2"])).toThrow("has an option two times");
+    // A lane pair has a pack part that no pack entry has, so its options would reach no record.
+    expect(() => chosenCatalogOptions(["lanes-sides.rows.portfolio+portfolio?rule=all"])).toThrow("Only a pair of a pack entry and a router takes router options");
     expect(() => chosenCatalogOptions(["rows+none?lane=1"])).toThrow('/router: The joint catalog has no router "none".');
   });
 
