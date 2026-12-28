@@ -1536,7 +1536,7 @@ The hand lists of the bench missed strategies and routers. `packages/joint/src/c
 - A cell that a strategy does not support gives a skipped record with the reason. A test fails when a strategy runs on no input.
 - Each new entry meets `corners`, `portfolio` and 2 other routers in turn. Each open router meets `maxrects-cp` and `select`.
 - `COVER_EXCEPTIONS` is a closed list. It is empty since L94. A test fails when the list grows, and when an exception starts to run.
-- `hole-degree`, `circle-quasi-physical` and `circle-threshold` pack only circles, and `exact-strip` takes only small strips of whole sizes with no gap. The array `shapes` of `joint-v3` has inputs for the four. On `joint-v2`, they skip each input, so a cover run of `joint-v2` does not count them.
+- `hole-degree`, `circle-quasi-physical`, `circle-threshold` and `front-chain` pack only circles, and `exact-strip` takes only small strips of whole sizes with no gap. The array `shapes` of `joint-v3` has inputs for the five. On `joint-v2`, they skip each input, so a cover run of `joint-v2` does not count them.
 - The test reads `strategies`, `composites` and `shapeStrategies` of `packing`. It changes to the single list when `packing` exports one.
 
 ### A cover that grows

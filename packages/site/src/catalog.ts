@@ -135,10 +135,15 @@ export interface PackSkip {
   readonly last?: PackResult;
 }
 
-/** The inputs that each special packer needs. The corpus `joint-v2` of the weekly run has no such input, and the array `shapes` of `joint-v3` has them. */
+/**
+ * The inputs that each special packer needs. The corpus `joint-v2` of the weekly run has no such input, and the array `shapes` of `joint-v3` has them.
+ * The shape run takes its packers from this list. A test packs each input with each packer of the pinned engine, and it fails when the list is not the same.
+ */
 export const PACK_NEEDS: Readonly<Record<string, string>> = {
   "hole-degree": "It packs only circles in a rectangle.",
   "circle-quasi-physical": "It packs only circles in a circle.",
+  "circle-threshold": "It packs only circles in a circle.",
+  "front-chain": "It packs only circles in a circle.",
   "exact-strip": "It packs only a small strip of boxes with whole sizes and no gap.",
 };
 

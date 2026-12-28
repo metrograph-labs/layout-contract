@@ -47,9 +47,9 @@ The time `at` of `kpi.json` is the date of the oldest pair that the page shows, 
 
 A run can have rows of a packer and no result of it, because the run skipped each of its inputs. Such a packer does not count in `packers-measured`. The function `skippedPacks` of `src/data.ts` finds it: all its pairs are in one output group of different routers, with the score 0 on each input. The compare page gives it the tag "no input in the newest run". A list below the packers gives the reason and the last result.
 
-The packers `hole-degree`, `circle-quasi-physical` and `exact-strip` have no input in `joint-v2`, and the weekly run uses `joint-v2`. The shape run gives them a result on `joint-v3`. Then the tag changes to "result on joint-v3", and the count includes the three packers.
+The packers `hole-degree`, `circle-quasi-physical`, `circle-threshold`, `front-chain` and `exact-strip` have no input in `joint-v2`, and the weekly run uses `joint-v2`. The shape run gives them a result on `joint-v3`. Then the tag changes to "result on joint-v3", and the count includes them. The list is `PACK_NEEDS` of `src/catalog.ts`. A test packs the inputs of the two corpora with each packer, so the list follows the pinned `packing`.
 
-The measure `packers-without-result` counts the strategies of the pinned `packing` with no result in the runs of `packers-measured`. Its target is 0. The number goes up when the weekly run uses a new release of an engine, because the short run is then of older code. Start the short run again after each such release. The compare page lists each of these strategies by name, with its reason.
+The measure `packers-without-result` counts the strategies of the pinned `packing` with no result in the runs of `packers-measured`. Its target is 0. The number goes up when the lock file has a new release of `packing`, because the newest full run is then of older code. The next weekly run and its shape run bring it down again. The compare page lists each of these strategies by name, with its reason.
 
 The measure `coverage-shown` of `kpi.json` is 1 when the page shows a week view with its engine steps, and 0 when it does not. The build reads `sweep-data` at its start, as the page does, and the daily build reads it again. Its time is the latest night of the trend. A failed read gives a warning and no measure.
 
@@ -126,19 +126,20 @@ The home page states the newest run that measured each of its records, next to t
 
 Some packers need a shape that the corpus of the weekly run does not have. The shape run is a short run on `joint-v3` with only these packers, each with the routers `corners` and `portfolio`. The workflow `release-run.yml` starts it when no release waits for a run. The rule is in `src/shape-run.ts`, and a run starts when each of these facts is true:
 
-- A packer has no result at the engines of the newest full run, and no shape run at these engines had it.
-- The lock file of main has the engines of the newest full run. A new engine release gets its full run first.
+- A packer has no result at the engines of the lock file, and no shape run at these engines had it.
 - No run is active, and no shape run started in the last 24 hours.
 - No shape run ended with success on these engines. After 3 failed runs, the script gives a warning and starts no more runs.
 
+The shape run does not wait for a full run on the same engines. The lock file changes often, and a run that waits then has no day to start. For engines with no full run, the list `PACK_NEEDS` names the packers. The result stays out of the site until the full run on these engines ends.
+
 The list of the runs tells the kind of a run by its title. The field `run-name` of `joint-bench.yml` gives a run of some pairs the title "Joint bench, short run on" with its corpus. So a short run does not count as the run of a release.
 
-The script `data:weekly` also takes the newest shape run that ended with success. It reads the engines from the lock file of the commit of the run, and writes the data file with `--short on`. The stamps do not change. A run of other engines gives no file.
+The script `data:weekly` also takes a shape run that ended with success. It takes the newest one with the engines of the newest full run, and it looks at the 5 newest shape runs. It reads the engines from the lock file of the commit of the run, and writes the data file with `--short on`. The stamps do not change. A run of other engines gives no file.
 
-The `corpus` of a shape run is `joint-v3`, and its `pair-budget` is `5`. A person can also start the workflow with these inputs. For the engines of packing 0.20.0, the pairs are:
+The `corpus` of a shape run is `joint-v3`, and its `pair-budget` is `5`. A person can also start the workflow with these inputs. For the engines of packing 0.21.1, the pairs are:
 
 ```text
-exact-strip+corners,exact-strip+portfolio,hole-degree+corners,hole-degree+portfolio,circle-quasi-physical+corners,circle-quasi-physical+portfolio
+circle-quasi-physical+corners,circle-quasi-physical+portfolio,circle-threshold+corners,circle-threshold+portfolio,exact-strip+corners,exact-strip+portfolio,front-chain+corners,front-chain+portfolio,hole-degree+corners,hole-degree+portfolio
 ```
 
 #### The first runs
