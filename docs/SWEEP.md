@@ -299,7 +299,7 @@ The nights of 2026-12-25 to 2026-12-28 had 16 shards that ended with a full heap
 - One config alone filled a heap of 2.5 GB in approximately 20 seconds. The heap was 73 MB at its start.
 - The fault came with the free cells of highways on 2026-12-23. The version 0.24.0 has it too.
 
-The repair is one line: a step costs no less than the state that it comes from. It is a patch of the dependency (`patches/`), until highways has a release with it. On 2,902 routes of the corpus, the routes before and after the patch are the same. The two failed units of 2026-12-28 then give all their 10 records, and their shards use 486 MB and 458 MB at most.
+The repair is one line: a step costs no less than the state that it comes from. It is a patch of the dependency (`patches/`), until highways has a release with it. The patch changes a cost only where the rounding gave a step under zero. Such a step with no loop can change a route. A sample of 2,902 routes of inputs with 100 boxes or fewer had no change, so the epoch stays. No test repeats this comparison. The two failed units of 2026-12-28 then give all their 10 records, and their shards use 486 MB and 458 MB at most.
 
 **The limit of a unit.** `pairRuns` keeps the packs, the graphs and the routes of an input until it ends. One call for a whole unit thus kept 12 MB to 40 MB more for each config, and a unit has up to 48 configs. `unitRuns` divides a unit into batches. A batch has one pack and 4 lane or iteration configs at most. Its state is free when it ends. The iteration configs of one router stay in one batch when they fit, because they read one chain of rounds.
 
@@ -315,6 +315,8 @@ The repair is one line: a step costs no less than the state that it comes from. 
 - A shard whose process fills its heap keeps each finished record, and its shard file names the unit in progress.
 
 **The records of the four nights are not lost.** Each failed shard kept its finished records, and each night is on the branch `sweep-data`. The nights lost the rest of the unit in progress and the units after it.
+
+**What is open.** No night has the repair at this time. The repair has its proof when two nights in a row end with success in CI.
 
 ## The score
 

@@ -8,7 +8,7 @@
 
 **The repair.** The cost of a state is no less than the cost of the state before it. Then no ring is possible: along a ring, each cost is no less than the cost before it, and the last step needs a cost that is smaller.
 
-**The effect on routes.** The change has an effect only where the rounding gave a step under zero. On 2,902 routes of 234 inputs with 9 routers, no route changed.
+**The effect on routes.** The change has an effect only where the rounding gave a step under zero. In a sample of 2,902 routes with 9 routers, no route changed. The inputs had 10 to 100 boxes.
 
 **The test.** Route the input of the script in a process with a heap of 256 MB, and expect one route.
 
