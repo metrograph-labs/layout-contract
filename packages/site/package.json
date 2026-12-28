@@ -17,7 +17,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
   },
   "devDependencies": {
-    "@mark1russell7/cue": "^7.0.0",
+    "@mark1russell7/cue": "^8.0.0",
     "@types/node": "^26.6.4",
     "@vitest/coverage-v8": "^5.0.3",
     "linkedom": "^0.18.15",
@@ -32,7 +32,7 @@
     "@mark1russell7/optional": "^1.6.0",
     "@mark1russell7/packing": "^0.22.1",
     "@mark1russell7/site-pages": "^0.12.0",
-    "@mark1russell7/text": "^0.0.51",
+    "@mark1russell7/text": "^0.0.52",
     "marked": "^18.1.2"
   },
   "description": "The GitHub Pages site of layout-contract: the joint benchmark, the strategy-space explorer and the news, from the data in the repository."
