@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { SWEEP_SPACES } from "@layout-contract/joint";
 import { chosenOptions, SETS } from "@layout-contract/joint/browser";
 import { describe, expect, it } from "vitest";
-import { FIRST_RUNS, FIRST_TRIES, FIRST_WORKFLOWS, type FirstFacts, firstLines, firstOutput, firstPlan, type FirstRun, newerFirstRun } from "./first-runs.ts";
+import { dispatchLine, FIRST_RUNS, FIRST_TRIES, FIRST_WORKFLOWS, type FirstFacts, firstLines, firstOutput, firstPlan, type FirstRun, newerFirstRun } from "./first-runs.ts";
 import { type BenchRun, isFull } from "./release-run.ts";
 import { SHAPE_TITLE, type TitledRun } from "./shape-run.ts";
 
@@ -64,7 +64,7 @@ describe("firstPlan", () => {
     const tries = Array.from({ length: FIRST_TRIES }, (_, i) => run(String(i), "One", 30 + 24 * i, { conclusion: "failure" }));
     const left = plan(tries);
     expect(left).toMatchObject({ next: { id: "two" }, stuck: ["one"] });
-    expect(firstLines(left)).toEqual(['::warning::The last 3 tries of the first run "one" failed. Read its runs.', 'The first run "two" starts. 2 of 2 first runs are open.']);
+    expect(firstLines(left, list)).toEqual(['::warning::The last 3 tries of the first run "one" failed. Read its runs. After a repair, start it with: gh workflow run one.yml -R metrograph-labs/layout-contract --ref main', 'The first run "two" starts. 2 of 2 first runs are open.']);
   });
 
   it("gives the workflow the file and the inputs of the run, and an empty file name with no run", () => {
@@ -122,6 +122,13 @@ describe("the list of the first runs", () => {
         for (const input of Object.keys(entry.inputs)) expect(text, `${workflow} has the input ${input}`).toMatch(new RegExp(`^ {6}${input}:$`, "m"));
       }
     }
+  });
+
+  it("gives the command of a run, and the docs have the command of the confirmation", () => {
+    expect(dispatchLine({ id: "x", workflow: "x.yml", title: "X", inputs: { set: "large", label: "a b" } })).toBe("gh workflow run x.yml -R metrograph-labs/layout-contract --ref main -f set=large -f 'label=a b'");
+    const line = dispatchLine(byId("confirmation"));
+    expect(line).toBe("gh workflow run joint-bench.yml -R metrograph-labs/layout-contract --ref main -f confirm=true");
+    expect(read("docs/JOINT-BENCH.md").split("\n")).toContain(line);
   });
 
   it("has the titles that the workflow writes", () => {

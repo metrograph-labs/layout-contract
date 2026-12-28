@@ -19,7 +19,7 @@ Only a config with a value on each headline input is in the atlas. The mean of a
 
 ## The theory of a strategy
 
-`packages/joint/data/theory.json` has one row for each pack entry and each router of the joint space. A test fails when an option has no row. Each row has the method, its cost and its guarantee. Each claim has a basis:
+`packages/joint/data/theory.json` has one row for each pack entry and each router of the joint space. A test fails when an option has no row. An epoch of the engine spaces reads the same rows, by the name of its placement, routing or combine option. Many options of these spaces have no row, and then the atlas gives no theory. Each row has the method, its cost and its guarantee. Each claim has a basis:
 
 - `engine`: the code or the text of the engine states it.
 - `method`: the publication of the method states it. Nobody proved it for the code of the engine.

@@ -66,7 +66,7 @@ describe("the stamps of the weekly run", () => {
   });
 
   it("removes the hold of a slow run with that run, and keeps the hold of a run that is still in flight", () => {
-    const hold = { until: "2026-12-29T00:00:00Z", stallHours: 6, reason: "The shared queue of CI is full." };
+    const hold = { until: "2026-12-21T00:00:00Z", stallHours: 6, reason: "The shared queue of CI is full." };
     const held = (inFlight: typeof FLIGHT): DataStamps => ({ ...stamps, pages: stamps.pages.map((p) => ({ ...p, inFlight, hold })) });
     // The freshness gate refuses a hold with no run in flight, so a hold that stays would stop the next deploy.
     expect(withRun(held(FLIGHT), NEW, ENGINES).pages.map((p) => "hold" in p)).toEqual([false, false]);
@@ -232,7 +232,7 @@ describe.skipIf(process.platform === "win32")("the script weekly-data.ts", () =>
     withShapes(root, gh, "0.21.0");
     expect(start()).toMatch(/the run 40 gives no data, because the shape run has packing 0\.21\.0/);
     rmSync(join(gh, "lock.yaml"));
-    expect(start()).toMatch(/^::warning::The shape run did not refresh the site.*HTTP 403/m);
+    expect(start()).toMatch(/^::warning::The shape run did not refresh the site from each run, because the engines of the run 40 are not known:.*HTTP 403/m);
     expect(existsSync(join(root, "data", "joint", "40.json"))).toBe(false);
   });
 

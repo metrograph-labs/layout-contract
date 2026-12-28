@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { LayoutRecord } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
 import type { AnalysisInput } from "./analysis.ts";
@@ -10,12 +11,13 @@ import {
   CONFIRM_ITER3,
   CONFIRM_PAIRS,
   CONFIRM_PLAIN_PAIRS,
+  CONFIRM_PLAN,
+  CONFIRM_PREDICTIONS,
   CONFIRM_SEEDS,
   confirmDefault,
   confirmIterate,
   confirmLanes,
-  confirmMarkdown,
-} from "./confirm.ts";
+  confirmMarkdown, checkConfirmCorpus } from "./confirm.ts";
 import { jointCorpus, jointInput, jointSpecs, SET, SET_V2 } from "./corpus.ts";
 import { pairRuns } from "./runner.ts";
 
@@ -200,6 +202,47 @@ describe("confirmDefault", () => {
     const report = confirmDefault(lost, inputs);
     expect(report.stress.incomplete).toBe(1);
     expect(report.confirmed).toBe(true);
+  });
+
+  it("compares the pairs of the plan, in its order", () => {
+    const report = confirmDefault(records(inputs, CLEAR), inputs);
+    expect(report.headline.compares.map((c) => [c.a, c.b])).toEqual(CONFIRM_PLAN.comparisons);
+    expect(CONFIRM_PLAN.comparisons).toHaveLength(9);
+    expect(CONFIRM_PLAN.guards).toEqual(CONFIRM_GUARDS.map((g) => g.id));
+  });
+
+  it("stops on a corpus that is not the corpus of the plan", () => {
+    expect(() => checkConfirmCorpus(CONFIRM_PLAN.corpus)).not.toThrow();
+    expect(() => checkConfirmCorpus("joint-v3")).toThrow('The confirmation runs on the corpus "joint-v2", not on "joint-v3".');
+  });
+
+  it("gives each prediction its result", () => {
+    const held = (list: readonly LayoutRecord[]) => Object.fromEntries(confirmDefault(list, inputs).predictions.map((p) => [p.id, p.held]));
+    const clear = held(records(inputs, CLEAR));
+    expect(Object.keys(clear)).toEqual(CONFIRM_PREDICTIONS.map((p) => p.id));
+    // The base pair is far below the candidates in these records, so C3 misses.
+    expect(clear).toEqual({ C1: true, C2: true, C3: false, C4: true, C5: true });
+    // A baseline that ties with the candidates breaks C1.
+    expect(held(records(inputs, { ...CLEAR, [CONFIRM_BASELINES[0]!]: CLEAR[CONFIRM_ITER2]! }))["C1"]).toBe(false);
+    // An incumbent that ties with the candidates breaks C2, and a base pair that ties holds C3.
+    expect(held(records(inputs, { ...CLEAR, [CONFIRM_INCUMBENT]: CLEAR[CONFIRM_ITER2]! }))["C2"]).toBe(false);
+    expect(held(records(inputs, { ...CLEAR, [CONFIRM_BASE]: CLEAR[CONFIRM_ITER2]! }))["C3"]).toBe(true);
+    // A worse guard of the chosen cap breaks C5.
+    expect(held(records(inputs, CLEAR, (pair) => ({ "joint.spill": pair === CONFIRM_ITER2 ? 0.2 : 0 })))["C5"]).toBe(false);
+    // A better cap 3 breaks C4.
+    expect(held(records(inputs, { ...CLEAR, [CONFIRM_ITER3]: CLEAR[CONFIRM_ITER2]! + 0.1 }))["C4"]).toBe(false);
+  });
+
+  it("gives no result of a prediction when the records are not complete", () => {
+    const all = records(inputs, CLEAR);
+    const report = confirmDefault(all.filter((r) => r.input !== inputs[0]!.id), inputs);
+    expect(report.predictions.map((p) => p.held)).toEqual(CONFIRM_PREDICTIONS.map(() => null));
+    expect(confirmMarkdown(report)).toContain("| no read |");
+  });
+
+  it("has the predictions of the document, word for word", () => {
+    const text = readFileSync(new URL("../../../docs/JOINT-BENCH.md", import.meta.url), "utf8");
+    for (const p of CONFIRM_PREDICTIONS) expect(text).toContain(`| ${p.id} | ${p.claim} |`);
   });
 
   it("gives the decision, the pairs and the guards in the text", () => {

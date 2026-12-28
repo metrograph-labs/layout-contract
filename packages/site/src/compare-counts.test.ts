@@ -69,6 +69,14 @@ describe("compareCounts", () => {
   });
 });
 
+/** This function gives a shape run with rows of each packer. A packer with no row in the run gets the rows of `hole-degree`, because a stored run can be older than the packer. */
+function withPacks(run: JointData, packs: readonly string[]): JointData {
+  const missing = packs.filter((id) => !run.stress.byPacker.some((packer) => packer.id === id));
+  const copy = <T,>(list: readonly T[]): T[] => [...list, ...missing.flatMap((id) => list.filter((row) => JSON.stringify(row).includes("hole-degree")).map((row) => JSON.parse(JSON.stringify(row).replaceAll("hole-degree", id)) as T))];
+  const view = (v: JointData["stress"]): JointData["stress"] => ({ ...v, ranking: copy(v.ranking), byPacker: copy(v.byPacker) });
+  return { ...run, headline: view(run.headline), stress: view(run.stress) };
+}
+
 describe("coverageFaults", () => {
   it("names each strategy with no result, and accepts a named exception", () => {
     const all = compareCounts([run({ packers: ["rows"], routers: ["corners", "steiner"] })], countSources([run({ packers: ["rows"], routers: ["corners", "steiner"] })], { about: { packing: { rows: "", shelf: "", beam: "" }, highways: {} } }, entries, pinned.names.highways), { ...pinned, versions: { packing: "0.19.0", highways: "0.19.3" } })!;
@@ -94,10 +102,10 @@ describe("coverageFaults", () => {
     // The same runs without the rows of one keyed router do not land.
     const cut = files.map((f) => ({ ...f, stress: { ...f.stress, byRouter: f.stress.byRouter.filter((r) => r.id !== "corridors+stretch") } }));
     if (read(files).engines[1]!.used === versions.highways) expect(coverageFaults(read(cut), shapeExceptions(packSkips(cut)))).toEqual([`corridors+stretch of highways ${versions.highways} has no result, and no exception names it`]);
-    // A shape run at the engines of the newest full run gives the three packers a result, and its data lands with no exception.
+    // A shape run at the engines of the newest full run gives each packer of the list a result, and its data lands with no exception.
     const newest = coverageRun(files)!;
     const shape = files.find((f) => f.short === true && f.corpus === "joint-v3")!;
-    const landed = [...files, { ...shape, run: "shape", date: "2099-01-01", versions: newest.versions }];
+    const landed = [...files, { ...withPacks(shape, Object.keys(PACK_NEEDS)), run: "shape", date: "2099-01-01", versions: newest.versions }];
     expect(shapeExceptions(packSkips(landed))).toEqual({});
     expect(coverageFaults(read(landed), shapeExceptions(packSkips(landed)))).toEqual([]);
     if (newest.versions["packing"] === versions.packing) for (const name of Object.keys(PACK_NEEDS)) expect(read(landed).engines[0]!.excluded.map((x) => x.name)).not.toContain(name);
@@ -111,7 +119,8 @@ describe("the opt-in routers of highways", () => {
   const ADDED: Readonly<Record<string, string>> = { rules: "0.21.0" };
   const dir = new URL("../data/joint/", import.meta.url);
   const files = readdirSync(dir).filter((n) => n.endsWith(".json")).map((n) => JSON.parse(readFileSync(new URL(n, dir), "utf8")) as JointData);
-  const used = coverageRun(files)!.versions["highways"]!;
+  const newest = coverageRun(files)!;
+  const used = newest.versions["highways"]!;
   const raced = optIn.filter((name) => ADDED[name] === undefined || compareVersions(used, ADDED[name]) >= 0);
   /** This function gives the opt-in routers with no row in the runs, by the gate of the coverage. */
   const without = (list: readonly JointData[]): string[] => {
@@ -124,6 +133,11 @@ describe("the opt-in routers of highways", () => {
     expect(optIn.length).toBeGreaterThan(10);
     expect(optIn.filter((name) => !keyedRouterNames().includes(name))).toEqual([]);
     expect(optIn.filter((name) => !ROUTERS.includes(name) && !OPEN_ROUTERS.includes(name))).toEqual([]);
+  });
+
+  it("each have a row in the newest full run, so a row of an older run hides no loss", () => {
+    const rows = newest.stress.byRouter.map((r) => r.id);
+    expect(raced.filter((name) => !rows.includes(name)), newest.run).toEqual([]);
   });
 
   it("each have a row in the stored runs, and a lost row is a fault", () => {
