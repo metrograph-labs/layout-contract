@@ -1,0 +1,58 @@
+diff --git a/docs/ROADMAP.md b/docs/ROADMAP.md
+index be199a8..2318748 100644
+--- a/docs/ROADMAP.md
++++ b/docs/ROADMAP.md
+@@ -47,7 +47,7 @@ A row with the status `later (parked to 11-11)` waits until 2026-11-11. Until th
+ | --- | --- | --- | --- |
+ | L129 | done 12-24 | P1 | The joint bench and the site use `packing` 0.17.3 and `highways` 0.17.1 (L163), and read the routers of `KEYED_STRATEGIES` (90 names) |
+ | L5 | done 12-25 | P2 | highways reads the contract: it depends on `@mark1russell7/layout-contract`, and each gap G1 to G9 of `docs/LAYOUT-RECORDS.md` is closed |
+-| L34 | in progress | P1 | The strategy space as data. The nightly sweep can run on the spaces of the engines: `--space engines` of the plan, or the input `space` of `sweep.yml`. Each name of the two spaces has the output hash of its strategy, and 11 routers with no point have a reason (`docs/STRATEGY-SPACE.md`). Next: the queue of the first runs starts one night with this input (`docs/SITE.md`), then the switch (`docs/SWEEP.md`, "The switch to the engine spaces") |
++| L34 | done | P1 | The strategy space as data. The nightly sweep runs on the spaces of the engines, because `SWEEP_SPACE` is `engines`. Each name of the two spaces has the output hash of its strategy, and 11 routers with no point have a reason (`docs/STRATEGY-SPACE.md`). |
+ | L52 | done 12-22 | P1 | Measure joint space coverage, with a weekly trend that rises. The page gives the coverage of the whole space and its weekly change. Next: a design night on the current engines |
+ | L81 | done | P2 | Memory gate over each family of the bench, then the dense-hubs peak (3.4-4.3 GB) |
+ | L82 | done | P2 | The bench scripts in TypeScript (rule typed-scripts of conventions 0.5.0). Each workflow names the `.ts` file. The two files `bench.mjs` and `sweep.mjs` are gone, and a test fails when a file `.mjs` comes back |
+diff --git a/docs/SWEEP.md b/docs/SWEEP.md
+index 9c92f2c..eacc676 100644
+--- a/docs/SWEEP.md
++++ b/docs/SWEEP.md
+@@ -74,8 +74,8 @@ The parts are local copies of the bench options. Both engines publish their spac
+ 1. Done: `engineJointSpace()` of `engine-space.ts` gives the joint space of the two engine spaces.
+ 2. Done: `engineAdapter()` gives the pack entry and the router of a config of this space.
+ 3. Done: `sweep-space.ts` gives a sweep its space by name. `bench` is `JOINT_SPACE`, and `engines` is the space of step 1 with the adapter of step 2.
+-4. Run one night on the engines in CI: `sweep.ts plan --space engines`, or the input `space` of `sweep.yml`. Such a run does not push to the branch `sweep-data`. The queue of the first runs starts it ([SITE.md](SITE.md)).
+-5. Set `SWEEP_SPACE` to `engines`. This one value is the switch, and the next night starts a new epoch.
++4. Done: one night on the engines in CI: `sweep.ts plan --space engines`, or the input `space` of `sweep.yml`. Such a run does not push to the branch `sweep-data`. The queue of the first runs starts it ([SITE.md](SITE.md)).
++5. Done: `SWEEP_SPACE` is `engines`. This one value is the switch, and the next night starts a new epoch.
+ 
+ The epoch of the switch gives no value for the gain of the space, because the space changed.
+ 
+diff --git a/packages/joint/src/sweep-space.test.ts b/packages/joint/src/sweep-space.test.ts
+index 81455a3..19f99e0 100644
+--- a/packages/joint/src/sweep-space.test.ts
++++ b/packages/joint/src/sweep-space.test.ts
+@@ -44,9 +44,9 @@ function recordsOf(plan: NightPlan): LayoutRecord[] {
+ }
+ 
+ describe("the spaces of a sweep", () => {
+-  it("has the bench space as its default, so no night starts a new epoch before the switch", () => {
+-    expect([SWEEP_SPACE, sweepSpace() === JOINT_SPACE, sweepSpaceVersion()]).toEqual(["bench", true, BENCH_SPACE_VERSION]);
+-    expect(epochNameOf("joint-v2", VERSIONS)).toBe("joint-v2_packing-0.21.1_highways-0.23.2_space-bench-3");
++  it("has the space of the engines as its default, so each night searches the two engine spaces", () => {
++    expect([SWEEP_SPACE, sweepSpace() === ENGINES, sweepSpaceVersion()]).toEqual(["engines", true, ENGINE_SPACE_VERSION]);
++    expect(epochNameOf("joint-v2", VERSIONS)).toBe("joint-v2_packing-0.21.1_highways-0.23.2_space-engines-1");
+   });
+ 
+   it("reads the name of a space, and refuses another name", () => {
+diff --git a/packages/joint/src/sweep-space.ts b/packages/joint/src/sweep-space.ts
+index 42b06a2..a4873f0 100644
+--- a/packages/joint/src/sweep-space.ts
++++ b/packages/joint/src/sweep-space.ts
+@@ -12,7 +12,7 @@ export const SWEEP_SPACES = ["bench", "engines"] as const;
+ export type SweepSpaceName = (typeof SWEEP_SPACES)[number];
+ 
+ /** The space of a sweep with no option `--space`. The switch of the nights changes this one value. */
+-export const SWEEP_SPACE: SweepSpaceName = "bench";
++export const SWEEP_SPACE: SweepSpaceName = "engines";
+ 
+ /** The start of each version of the engine space. An epoch with another version has the bench space. */
+ const ENGINE_VERSION_PREFIX = "engines-";
