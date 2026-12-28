@@ -25,29 +25,46 @@ The output of a named config is equal to the output of the old named strategy. T
 
 ### The joint pack entries in `packSpace`
 
-The joint cover has 48 pack entries, and each one is a point of `packSpace` of `packing` 0.17.3. `configOfStrategy` gives the point of each entry.
-The 3 entries `shelf-split-fit`, `shelf-floor-ceiling` and `shelf-knapsack` are new in `packing` 0.17.2 (L163).
+`packSpace` of `packing` 0.22.1 has 143 named strategies. The joint bench has 79 pack entries, and 76 of them are named strategies. `configOfStrategy` gives the point of each entry.
+A table of `pack-points.test.ts` holds the other 67 names, each as a strategy with its options. The test fails when a name of `packSpace` has no row, or when a row gives another config than its name.
 Up to `packing` 0.7.0, the 8 standalone strategies were outside `packSpace`. Since 0.8.0 they are points too (roadmap item L129). The closed list of the strategies outside the space is thus empty.
 
 The test `pack-points.test.ts` checks each point with `checkConfig`, and compares the `outputHash` of `packConfig` with the hash of the entry on 18 inputs of `joint-v1`. It also compares them on one circle input for each container of `CIRCLE_CONTAINERS`, from `joint-v3`. Without them, `hole-degree` and `circle-quasi-physical` get no comparison.
 
-- The counts are for `packing` 0.21.1. 669 of the 1,580 cases have equal hashes.
-- In 911 cases, the strategy does not support the input. The point and the entry then both throw `UnsupportedCell`.
+- The counts are for `packing` 0.22.1, with 146 entries and 20 inputs. 1,440 of the 2,920 cases have equal hashes.
+- In 1,480 cases, the strategy does not support the input. The point and the entry then both throw `UnsupportedCell`.
 - No case differs. `packing` 0.10.4 fixed the point of `side-anchors`, and 0.10.5 fixed the points of `near-rects` and `raster-nofit`. Thus the closed list of the entries that differ is empty.
-- Each entry has an input. The treemaps take only a rectangle container of free size, so the set has one such input.
+- Each named strategy packs one or more of the inputs, so each one has a comparison. The treemaps take only a rectangle container of free size, so the set has one such input.
+
+Two joint entries have an id that is the name of another config. The entries `aspect-fit` and `compact` pack `maxrects` with the rule `bl`. In `packSpace`, their configs have the names `aspect-fit-maxrects-bl` and `compact-maxrects-bl`. The names `aspect-fit` and `compact` of `packSpace` pack `maxrects` with the rule `bssf`. Thus compare a record of these two entries by its config, not by its name. A closed list of the test holds the two entries.
 
 With `packing` 0.10.2, 13 of 855 cases differed: 11 of `side-anchors`, and 1 each of `near-rects` and `raster-nofit`.
 
-The cover has 181 routers, and 96 of them are named points of `routeSpace` of `highways` 0.23.2. The test `route-points.test.ts` checks each of these points with `checkConfig`.
+The cover has 181 routers, and 96 of them are named points of `routeSpace` of `highways` 0.24.0. The test `route-points.test.ts` checks each of these points with `checkConfig`.
 It also compares the hash of the routes of the router and of `routeConfig` on 8 inputs of `joint-v1`. These inputs give one input for each container kind and obstacle case, and each hash is equal.
-Since `highways` 0.15.0, the cover takes its routers from `KEYED_STRATEGIES`. In `highways` 0.23.2, this list has 107 router and highway names.
+Since `highways` 0.15.0, the cover takes its routers from `KEYED_STRATEGIES`. In `highways` 0.24.0, this list has 107 router and highway names.
 
 `routeSpace` does not name the other 85 routers. 74 of them are member forms of `MEMBER_FORMS`, for example `corners-side` and `w2a:shared-ways+stretch`. `configOfMember` of `highways` gives the point of each of these forms (L148 step 7). The test checks each of these points with `checkConfig`, and compares the hashes of their routes on the 8 inputs. Each hash is equal. Thus 170 of the 181 routers of the cover have a point.
 
-**Gap:** 11 routers have no point:
+### The named strategies with no equal point
 
-- They are router entries of `KEYED_STRATEGIES` that are not member forms, for example `stress` and `rip-up`. `configOfMember` refuses them. A closed list of the test holds them. The fix belongs to `highways`.
-- 2 of these 11 entries are the baseline routers `one-trunk` and `perimeter` of `BASELINE_STRATEGIES`. They are in `highways` since 0.15.1.
+Each name of `packSpace` and each name of `routeSpace` has an equal output hash. The strategies of this table have no point, so there is no hash to compare. `ROUTE_SPACE_MISFITS` of `highways` gives each reason, and `route-points.test.ts` compares this table with it.
+
+| Engine | Strategy | Point | Reason |
+|---|---|---|---|
+| `highways` | `one-trunk` | None | It is a control: a screen compares a router with it, and no chooser offers it. |
+| `highways` | `perimeter` | None | It is a control: a screen compares a router with it, and no chooser offers it. |
+| `highways` | `border-walk` | None | It is a control: a screen compares a router with it, and no chooser offers it. |
+| `highways` | `image` | None | It has no recorded screen. It gets a point after its screen. |
+| `highways` | `rip-up` | None | It has no recorded screen. It gets a point after its screen. |
+| `highways` | `angle-cross` | None | It has no recorded screen. It gets a point after its screen. |
+| `highways` | `stress` | None | It has no recorded screen. It gets a point after its screen. |
+| `highways` | `drainage` | None | It has no recorded screen. It gets a point after its screen. |
+| `highways` | `branched` | None | It has no recorded screen. It gets a point after its screen. |
+| `highways` | `vascular` | None | It has no recorded screen. It gets a point after its screen. |
+| `highways` | `colonies` | None | It has no recorded screen. It gets a point after its screen. |
+
+These 11 strategies are entries of `KEYED_STRATEGIES` that are not member forms. `configOfMember` refuses them, and a closed list of the test holds them. The change belongs to `highways`. A sweep on the engine spaces does not draw them, and the bench continues to race them.
 
 Two gaps of `highways` 0.20.0 are closed in 0.23.2. The router `portfolio` is a point of the stage `combine`, and the form `w3a:diffusion-l3` fits its schema.
 
