@@ -289,6 +289,33 @@ The result of the night of 2026-11-02 (run [41384329446](https://github.com/metr
 - B4: one scale for all shards does not see which spec is slow. The next cost model gets a scale for each family of specs, from the 32 shards of this night. The next night scores it.
 - B4, after the analysis: a scale for each spec did not help. The cost factor of each config helps, so the sweep uses it. "The cost factors of the configs" tells the data.
 
+### The memory of a shard
+
+The nights of 2026-12-25 to 2026-12-28 had 16 shards that ended with a full heap of 6 GB. Six were in round 1 and 10 were in round 2.
+
+**The cause is one config, not the count of the configs.** The router `sections-tree` looks for a way through the free cells between the boxes. Some cells have almost no width. In such a cell, the rounding of a sum made a step cost less than nothing. Two cells then named each other as the cell before. The walk back from the end of the way did not stop, and each step added a point to a list.
+
+- A heap snapshot at 450 MB had 5.2 million points in one list, 411 MB with their numbers.
+- One config alone filled a heap of 2.5 GB in approximately 20 seconds. The heap was 73 MB at its start.
+- The fault came with the free cells of highways on 2026-12-23. The version 0.24.0 has it too.
+
+The repair is one line: a step costs no less than the state that it comes from. It is a patch of the dependency (`patches/`), until highways has a release with it. On 2,902 routes of the corpus, the routes before and after the patch are the same. The two failed units of 2026-12-28 then give all their 10 records, and their shards use 486 MB and 458 MB at most.
+
+**The limit of a unit.** `pairRuns` keeps the packs, the graphs and the routes of an input until it ends. One call for a whole unit thus kept 12 MB to 40 MB more for each config, and a unit has up to 48 configs. `unitRuns` divides a unit into batches. A batch has one pack and 4 lane or iteration configs at most. Its state is free when it ends. The iteration configs of one router stay in one batch when they fit, because they read one chain of rounds.
+
+| Configs of the unit | Growth of the live heap, one call | Growth of the live heap, batches |
+| --- | --- | --- |
+| 4 | 57.3 MB | 57.3 MB |
+| 8 | 103.2 MB | 57.4 MB |
+
+**The gates.** They are in `packages/joint/src/unit-run.test.ts` and `packages/joint/src/sweep-commands.test.ts`:
+
+- The live heap after a collection does not grow when a unit has two times the configs. The test starts the command `run` of `sweep.ts`.
+- The router ends on a small input that had the loop, in a heap of 256 MB.
+- A shard whose process fills its heap keeps each finished record, and its shard file names the unit in progress.
+
+**The records of the four nights are not lost.** Each failed shard kept its finished records, and each night is on the branch `sweep-data`. The nights lost the rest of the unit in progress and the units after it.
+
 ## The score
 
 The baseline arm of the night gives the reference of each input. The reference holds the pick values of the 3 configs.

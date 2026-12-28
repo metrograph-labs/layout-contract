@@ -184,6 +184,9 @@ settings:
 overrides:
   htmlparser2>domutils: ^4.1.0
 
+patchedDependencies:
+  '@mark1russell7/highways@0.24.0': dfa0b3bacdb1840c03711d11e0562f3ac593c6b00859a8da02b856f0f1064ad9
+
 importers:
 
   .:
@@ -235,7 +238,7 @@ importers:
     dependencies:
       '@mark1russell7/highways':
         specifier: ^0.24.0
-        version: 0.24.0
+        version: 0.24.0(patch_hash=dfa0b3bacdb1840c03711d11e0562f3ac593c6b00859a8da02b856f0f1064ad9)
       '@mark1russell7/layout-contract':
         specifier: workspace:*
         version: link:../layout-contract
@@ -351,7 +354,7 @@ importers:
         version: link:../joint
       '@mark1russell7/highways':
         specifier: ^0.24.0
-        version: 0.24.0
+        version: 0.24.0(patch_hash=dfa0b3bacdb1840c03711d11e0562f3ac593c6b00859a8da02b856f0f1064ad9)
       '@mark1russell7/layout-contract':
         specifier: workspace:*
         version: link:../layout-contract
@@ -2379,7 +2382,7 @@ snapshots:
 
   '@mark1russell7/files@0.0.13': {}
 
-  '@mark1russell7/highways@0.24.0':
+  '@mark1russell7/highways@0.24.0(patch_hash=dfa0b3bacdb1840c03711d11e0562f3ac593c6b00859a8da02b856f0f1064ad9)':
     dependencies:
       '@mark1russell7/layout-contract': 0.13.4
       '@mark1russell7/predicates': 0.1.8

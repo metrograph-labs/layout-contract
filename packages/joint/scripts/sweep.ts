@@ -21,7 +21,7 @@
 //        --run-jobs is the output of `gh run view --json jobs`. It gives the wall of the rounds. With no such file, the wall reads "not read".
 //
 // The date is the night of the run in UTC. It seeds the sample, so a rerun of a night has the same plan.
-// Each unit is one run of `pairRuns` on one input with the pairs and the lane entries of its configs. The records get the config id as their strategy, and each goes to the file when it ends.
+// Each unit runs with `unitRuns` on one input, in batches, with the pairs and the lane entries of its configs. The records get the config id as their strategy, and each goes to the file when it ends.
 // Each unit prints `<input id>#<k>: <records> records, <skipped> skipped, <wall ms> ms, <pairs> pairs, <passes> lane passes`. `fit-cost.ts` reads these lines.
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -46,7 +46,6 @@ import {
   CONFIG_COST_ID,
   configLabel,
   emptyState,
-  entriesOfRuns,
   epochStep,
   closeEpochCarry,
   epochCarryLines,
@@ -88,7 +87,6 @@ import {
   floorLines,
   floorReach,
   optionCounts,
-  pairRuns,
   planDesign,
   planRound1,
   planDate,
@@ -118,6 +116,7 @@ import {
   summaryRows,
   summaryTable,
   unitExpected,
+  unitRuns,
   wholeLines,
   parseCliOptions,
   type BudgetFacts,
@@ -558,18 +557,14 @@ if (command === "plan") {
     writeShard(true);
     const { input, entry } = byInput.get(unit.input)!;
     const runs = unit.configs.map((c) => ({ id: c, run: plan.runs[c]! }));
-    const pairs = runs.filter((r) => r.run.lane === undefined && r.run.iter === undefined).map((r) => r.run.pair);
-    const lanes = runs.filter((r) => r.run.lane !== undefined).map((r) => r.run.lane!);
     const iterate = runs.filter((r) => r.run.iter !== undefined).map((r) => r.run.iter!);
-    const byPair = new Map(runs.map((r) => [r.run.pair, r.id]));
     const slow = oneRun === undefined ? {} : { secondRun: secondRunRule(oneRun, unit.input, new Map(runs.map((r) => [r.id, r.run.pair]))) };
     const t0 = performance.now();
-    // With freeRoutes, the runner frees each route after its record (L63). The records do not change.
+    // The unit runs in batches, and the runner frees each route after its record (L63). Thus the memory does not grow with the count of the configs. The records do not change.
     let written = 0;
     let skipped = 0;
-    for (const { record } of pairRuns(input, entry.cell, { env, corpus: plan.corpus, pairs, lanes, iterate, ...entriesOfRuns(runs.map((r) => r.run)), freeRoutes: true, ...slow, ...(commit === undefined ? {} : { commit }) })) {
-      if (!byPair.has(record.strategy)) continue;
-      appendFileSync(file, JSON.stringify({ ...record, strategy: byPair.get(record.strategy), options: { ...record.options, pair: record.strategy } }) + "\n");
+    for (const { record, config } of unitRuns(input, entry.cell, runs, { env, corpus: plan.corpus, ...slow, ...(commit === undefined ? {} : { commit }) })) {
+      appendFileSync(file, JSON.stringify({ ...record, strategy: config, options: { ...record.options, pair: record.strategy } }) + "\n");
       written++;
       if (record.skipped !== undefined) skipped++;
     }
