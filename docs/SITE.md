@@ -340,6 +340,7 @@ The page `response.html` mounts the explorer of `site-pages` on the newest file 
 - The page states the sample, the run and the versions of the engines above the explorer.
 - The build examines each file, and a bad file stops the build. The limit of a file is 6 million characters.
 - Only this page loads the file. The other pages have a link to the page, and the link comes with the first file.
+- The site check of each pull request opens the page in a frame of 1280 px and in a frame of 390 px. It changes the dimension and the measure, and it examines the points, the fit, the band and the held-out error of each choice.
 - The measure `explorer-live` of `kpi.json` is 1 when the first view has points, a fit and its held-out error. It is 0 before the first file.
 - The first view shows the fill over the packers on one spec, because each packer of the sample ran on that spec.
 

@@ -3,7 +3,8 @@
  * deploy. A failed check stops the deploy.
  *
  * The probe drives the core of the site. The worker packs and routes one input with the real engines, a recipe changes
- * the pair, and another input gives another result.
+ * the pair, and another input gives another result. Then it opens the response explorer in a frame of 1280 px and in a
+ * frame of 390 px, and it changes the measure and the dimension.
  *
  * The site check reads this TypeScript file directly. It removes the types and the `export` line, and it starts the
  * result as the body of an async function.
@@ -76,6 +77,72 @@ location.hash = firstHash;
 check("a changed address changes the input", await until(() => text("#pg-size") === firstSize), text("#pg-size"));
 check("a changed address changes the config id", await until(() => text(".config-id") === firstConfig), text(".config-id"));
 check("a changed address starts the run", await until(() => done() && text(".result-figure figcaption") === firstCaption, RUN_MS), text(".result-figure figcaption"));
+
+// The response explorer in a frame of 1280 px and in a frame of 390 px. A frame has its own viewport, so the page takes its form for a desktop and for a phone.
+// A visitor chooses a measure and a dimension. The picture, the points, the fit and the held-out error are those of the choice.
+const EXPLORER_WIDTHS: readonly number[] = [1280, 390];
+/** The explorer draws in less than a second here. The limit is small, because the site check stops the whole probe after 60 s. */
+const EXPLORER_MS = 6000;
+
+for (const width of EXPLORER_WIDTHS) {
+  const at = `the explorer at ${width} px`;
+  const box = document.createElement("div");
+  // The box clips the frame, so the frame does not make the page of the playground wider.
+  box.dataset["overflowOk"] = "";
+  box.style.cssText = "position: fixed; inset: 0; overflow: hidden; z-index: 9";
+  const frame = document.createElement("iframe");
+  frame.title = "The response explorer";
+  frame.style.cssText = `width: ${width}px; height: 900px; border: 0`;
+  frame.src = "response.html";
+  box.append(frame);
+  document.body.append(box);
+  const one = (selector: string): Element | null => frame.contentDocument?.querySelector(selector) ?? null;
+  const words = (selector: string): string => one(selector)?.textContent ?? "";
+  const count = (selector: string): number => frame.contentDocument?.querySelectorAll(selector).length ?? 0;
+  /** This function gives the chart as text: each mark with its position. */
+  const picture = (): string => one(".rx-panel svg")?.innerHTML ?? "";
+  /** This function selects a dimension for the horizontal axis, as a visitor does. */
+  const chooseAcross = (dimension: string): boolean => {
+    const control = one('select[data-key="x"]') as HTMLSelectElement | null;
+    if (control === null || ![...control.options].some((option) => option.value === dimension && !option.disabled)) return false;
+    control.value = dimension;
+    control.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  };
+  /** This function selects a measure by its label. The measures are radio inputs. */
+  const chooseMeasure = (label: string): boolean => {
+    const inputs = [...(frame.contentDocument?.querySelectorAll('input[data-key^="measure"]') ?? [])] as HTMLInputElement[];
+    const found = inputs.find((input) => input.closest("label")?.textContent?.trim() === label);
+    found?.click();
+    return found !== undefined;
+  };
+
+  // Without a first view, each later check fails too, and each wait takes its full time.
+  if (!check(`${at} draws its first view`, await until(() => count(".rx-panel svg .rx-dot") > 0, EXPLORER_MS), words("#facts"))) {
+    box.remove();
+    continue;
+  }
+  check(`${at} has the viewport of its width`, frame.contentWindow?.innerWidth === width, frame.contentWindow?.innerWidth);
+  check(`${at} names the run of its records`, /of the run \d+ on /.test(words("#facts")), words("#facts"));
+  check(`${at} states the held-out error of the first measure`, /^Held-out error\. .*\d/.test(words(".rx-error")), words(".rx-error"));
+
+  // The choice of a dimension: the count of the boxes in place of the packer.
+  const first = { picture: picture(), error: words(".rx-error") };
+  check(`${at} has the dimension count for the horizontal axis`, chooseAcross("count"), words(".rx-axes"));
+  check(`${at} draws another picture for another dimension`, await until(() => picture() !== first.picture && words(".rx-axis-name").includes("count"), EXPLORER_MS), words(".rx-panel svg"));
+  check(`${at} shows the points over the count`, count(".rx-panel svg .rx-dot") > 0 && /^\d+ measured point/.test(words(".rx-panel .rx-note")), words(".rx-panel .rx-note"));
+  check(`${at} draws the fit over the count, with its band`, count(".rx-panel svg .rx-line") > 0 && count(".rx-panel svg .rx-band, .rx-panel svg .rx-whisker") > 0, words(".rx-legend-box"));
+
+  // The choice of a measure: the time in place of the fill.
+  const second = { picture: picture(), error: words(".rx-error") };
+  check(`${at} has the measure time`, chooseMeasure("time"), words(".rx-controls").slice(0, 200));
+  check(`${at} draws another picture for another measure`, await until(() => picture() !== second.picture, EXPLORER_MS), words(".rx-panel svg"));
+  check(`${at} states the held-out error of the other measure`, words(".rx-error") !== second.error && /^Held-out error\. .*\d/.test(words(".rx-error")), words(".rx-error"));
+  check(`${at} keeps the points and the fit for the other measure`, count(".rx-panel svg .rx-dot") > 0 && count(".rx-panel svg .rx-line") > 0, words(".rx-legend-box"));
+  const root = frame.contentDocument?.documentElement;
+  check(`${at} is not wider than its frame`, root !== undefined && root.scrollWidth <= width, root?.scrollWidth);
+  box.remove();
+}
 
 // The site publishes its measures, with the time of the data.
 const kpi = (await fetch("kpi.json")
