@@ -98,7 +98,7 @@ The Pages workflow and the site check start `pnpm --filter @layout-contract/site
 2. It downloads the artifacts `joint-report` and `joint-carry-audit` of that run. The versions of the engines come from `carry.json`.
 3. It writes `data/joint/<run>.json` with `scripts/joint-data.ts`, and puts the run in the stamp of each page. It removes a run in flight that started earlier.
 
-A person can start a manual run with no carry, and such a run has no `joint-carry-audit`. The script then gives a warning and takes the run before it, at most 3 runs in one start. So a manual run does not hide the weekly run.
+A manual run can have the title of a weekly run and another plan. So the script reads its `carry.json`: a weekly run carries from the run of the stamps, on `joint-v2`, with the cover. For another plan or a run with no `joint-carry-audit`, the script gives a warning and takes the run before it. It reads at most 3 runs in one start. So a manual run does not hide the weekly run.
 
 A failed read or a bad result gives a warning in the log, and the committed data stays. The freshness gate then judges the age of the committed data, so a site that does not refresh turns red after 14 days.
 

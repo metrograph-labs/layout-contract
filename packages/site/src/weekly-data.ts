@@ -3,6 +3,7 @@
  * The script `scripts/weekly-data.ts` reads GitHub and writes the files. This file has no I/O.
  */
 
+import { SET_V2 } from "@layout-contract/joint/browser";
 import type { DataStamps } from "@mark1russell7/site-pages";
 import type { JointData } from "./data.ts";
 import { FIRST_RUNS } from "./first-runs.ts";
@@ -28,6 +29,8 @@ export interface WeeklyRun {
   /** The commit of the run. */
   readonly headSha: string;
   readonly url: string;
+  /** The event that started the run. The read of one run by its id does not give it. */
+  readonly event?: string;
 }
 
 /** One run of the list of all runs, with the fields that tell its kind. */
@@ -45,6 +48,21 @@ const WEEKLY_TITLES: ReadonlySet<string> = new Set([FULL_TITLE, ...FIRST_RUNS.fi
  */
 export function isWeekly(run: Pick<ListedRun, "event" | "displayTitle">): boolean {
   return run.event === "schedule" || (run.event === "workflow_dispatch" && WEEKLY_TITLES.has(run.displayTitle));
+}
+
+/**
+ * This function tells why a manual run is not a weekly run, or it gives `undefined`. The title of a manual run with no label is always the title of a weekly run, so only its `carry.json` tells its plan.
+ * A weekly run carries from the run of the stamps at its commit, on the corpus `joint-v2`, with the cover. A scheduled run always has this plan, and a person chooses the run of the option `--run`.
+ *
+ * @param run - The run. A run with no event is the run of the option `--run`.
+ * @param carry - The parsed `carry.json` of the run.
+ * @param source - The id of the run of the stamps at the commit of the run.
+ */
+export function planFault(run: Pick<WeeklyRun, "event">, carry: unknown, source: string): string | undefined {
+  if (run.event !== "workflow_dispatch") return undefined;
+  const plan = (carry ?? {}) as { readonly run?: unknown; readonly corpus?: unknown; readonly cover?: unknown };
+  if (plan.run === source && plan.corpus === SET_V2 && plan.cover === true) return undefined;
+  return `The manual run is not a weekly run: it carries from the run ${String(plan.run)} on the corpus ${String(plan.corpus)}, ${plan.cover === true ? "with" : "without"} the cover. A weekly run carries from the run ${source} on ${SET_V2} with the cover.`;
 }
 
 /** This function gives the newest run of the stamps: the run that the pages show, and the run that the next weekly run carries from. */

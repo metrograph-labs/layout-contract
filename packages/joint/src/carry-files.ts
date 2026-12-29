@@ -83,6 +83,8 @@ export interface CarryFilesFacts extends ResumeFacts {
   readonly changed?: readonly string[];
   /** The id of the earlier run. */
   readonly run: string;
+  /** This value is true when the run has the pairs of the cover. `carry.json` holds it, so a reader can tell a weekly run from another manual run. */
+  readonly cover?: boolean;
   /** The seed of the audit of a carry with no code change. The default is `run`. */
   readonly seed?: string | number;
 }
@@ -129,7 +131,7 @@ export function carryFiles(files: readonly NamedText[], facts: CarryFilesFacts):
   out.push({ name: "carry-audit.jsonl", text: plan.carried.filter((r) => audit.has(doneKey(r.input, r.strategy))).map((r) => `${JSON.stringify(r)}\n`).join("") });
   const changedPairs = plan.counts["pack changed"] + plan.counts["router changed"] + plan.counts["options changed"];
   const changedShare = records.length === 0 ? 0 : changedPairs / records.length;
-  const summaryJson = { fromStamp, stamp: facts.stamp, from: from.engines, to: to.engines, records: records.length, carried: plan.carried.length, audit: audit.size, kept: kept.length, again: plan.counts, changedShare, codeChanged: facts.changed ?? [], ...(plan.code === undefined ? {} : { code: plan.code }) };
+  const summaryJson = { run: facts.run, corpus: to.corpus, cover: facts.cover === true, fromStamp, stamp: facts.stamp, from: from.engines, to: to.engines, records: records.length, carried: plan.carried.length, audit: audit.size, kept: kept.length, again: plan.counts, changedShare, codeChanged: facts.changed ?? [], ...(plan.code === undefined ? {} : { code: plan.code }) };
   out.push({ name: "carry.json", text: `${JSON.stringify(summaryJson, null, 2)}\n` });
   const lines = [
     `Carry from stamp ${fromStamp} to ${facts.stamp}: ${records.length} records, ${plan.carried.length} carried (${audit.size} of them in the audit, so the run measures them again), ${kept.length} kept.`,

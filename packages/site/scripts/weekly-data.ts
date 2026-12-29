@@ -19,7 +19,7 @@ import { ENGINE_SCOPE } from "../src/kpi.ts";
 import { type ResponseFacts, responseFile } from "../src/response-data.ts";
 import { chosenShapeRun, SHAPE_CORPUS, type TitledRun } from "../src/shape-run.ts";
 import { readStamps, stampFaults } from "../src/stamps.ts";
-import { enginesOf, type ListedRun, measuredRun, newerRuns, sourceWarning, stampedRun, type WeeklyRun, withRun } from "../src/weekly-data.ts";
+import { enginesOf, type ListedRun, measuredRun, newerRuns, planFault, sourceWarning, stampedRun, type WeeklyRun, withRun } from "../src/weekly-data.ts";
 
 const REPO = process.env["GITHUB_REPOSITORY"] ?? "metrograph-labs/layout-contract";
 const STAMPS = "packages/site/data/stamps.json";
@@ -84,9 +84,12 @@ function refresh(stamps: ReturnType<typeof readStamps>, weekly: WeeklyRun, dir: 
   run("gh", ["run", "download", id, "-R", REPO, "-n", "joint-report", "-D", join(dir, "report")]);
   run("gh", ["run", "download", id, "-R", REPO, "-n", "joint-carry-audit", "-D", join(dir, "carry")]);
   const carry = join(dir, "carry", "carry.json");
-  const engines = enginesOf(JSON.parse(readFileSync(carry, "utf8")));
+  const carried = JSON.parse(readFileSync(carry, "utf8")) as unknown;
+  const engines = enginesOf(carried);
   // The weekly run carries from the run of the stamps at its own commit, not from the run of the stamps of this checkout.
   const source = stampedRun(readStamps(fileAt(STAMPS, weekly.headSha)));
+  const fault = planFault(weekly, carried, source.id);
+  if (fault !== undefined) throw new Error(fault);
   const measured = measuredRun(source, existsSync(dataFile(source.id)) ? (JSON.parse(readFileSync(dataFile(source.id), "utf8")) as JointData) : undefined);
   const versions = Object.entries(engines).map(([name, version]) => `${name}=${version}`).join(",");
   const facts = ["--run", id, "--date", weekly.createdAt.slice(0, 10), "--item", "weekly", "--versions", versions, "--cover", "on", ...responseOption(join(dir, "report"), { run: id, date: weekly.createdAt.slice(0, 10), versions: engines })];

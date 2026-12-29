@@ -12,7 +12,7 @@ import { FIRST_RUNS } from "./first-runs.ts";
 import { ANALYSIS_TITLE, CONFIRM_TITLE, FULL_TITLE } from "./release-run.ts";
 import { SHAPE_TITLE } from "./shape-run.ts";
 import { readStamps } from "./stamps.ts";
-import { enginesOf, isWeekly, type ListedRun, measuredRun, newerRuns, SOURCE_DAYS, sourceWarning, WEEKLY_LOOK, withRun } from "./weekly-data.ts";
+import { enginesOf, isWeekly, type ListedRun, measuredRun, newerRuns, planFault, SOURCE_DAYS, sourceWarning, WEEKLY_LOOK, withRun } from "./weekly-data.ts";
 
 const OLD = { id: "10", url: "https://example.test/10", date: "2026-11-22T06:10:50Z", engines: { "@mark1russell7/highways": "0.19.3", "@mark1russell7/packing": "0.19.0" } };
 const FLIGHT = { ...OLD, id: "20", url: "https://example.test/20", date: "2026-12-06T14:02:26Z" };
@@ -41,6 +41,16 @@ describe("the choice of the weekly run", () => {
   it("takes no run of some pairs, no analysis, no confirmation and no pull request", () => {
     for (const title of [SHAPE_TITLE, `${ANALYSIS_TITLE} of the run 3`, CONFIRM_TITLE, `${FULL_TITLE}, a trial`]) expect(newerRuns([manual(32, "2026-12-17T06:50:00Z", title)], stamps)).toEqual([]);
     expect(isWeekly({ event: "pull_request", displayTitle: FULL_TITLE })).toBe(false);
+  });
+
+  it("takes a manual run only with the plan of a weekly run", () => {
+    const plan = { run: "10", corpus: "joint-v2", cover: true };
+    expect(planFault({ event: "workflow_dispatch" }, plan, "10")).toBeUndefined();
+    for (const other of [{ corpus: "joint-v3" }, { run: "9" }, { cover: false }]) expect(planFault({ event: "workflow_dispatch" }, { ...plan, ...other }, "10")).toMatch(/^The manual run is not a weekly run/);
+    expect(planFault({ event: "workflow_dispatch" }, null, "10")).toMatch(/is not a weekly run/);
+    // The scheduled run always has the plan, and a person chooses the run of the option --run.
+    expect(planFault({ event: "schedule" }, {}, "10")).toBeUndefined();
+    expect(planFault({}, {}, "10")).toBeUndefined();
   });
 
   it("reads a fixed count of runs at most", () => {
@@ -112,6 +122,8 @@ const of = (flag) => args[args.indexOf(flag) + 1];
 const names = { "joint-report": "report.json", "joint-carry-audit": "carry.json" };
 const bad = args[1] === "download" && existsSync(join(home, args[2] + ".bad"));
 if (bad) { console.error("no artifact matches any of the names or patterns provided"); process.exit(1); }
+if (args[1] === "download" && of("-n") === "joint-carry-audit" && existsSync(join(home, args[2] + ".carry.json"))) {
+  mkdirSync(of("-D"), { recursive: true }); copyFileSync(join(home, args[2] + ".carry.json"), join(of("-D"), "carry.json")); process.exit(0); }
 const file = join(home, args[1] === "list" ? (args.includes("workflow_dispatch") ? "shapes.json" : "list.json") : args[1] === "download" ? names[of("-n")] : args.some((a) => a.includes("pnpm-lock.yaml")) ? "lock.yaml" : "stamps.json");
 if (!existsSync(file)) { console.error("HTTP 403: Resource not accessible by integration"); process.exit(1); }
 if (args[1] === "download") { mkdirSync(of("-D"), { recursive: true }); copyFileSync(file, join(of("-D"), basename(file)));
@@ -141,7 +153,7 @@ function falseSite(): { readonly root: string; readonly gh: string; readonly sta
   writeFileSync(join(gh, "stamps.json"), text);
   writeFileSync(join(gh, "list.json"), JSON.stringify([NEW]));
   writeFileSync(join(gh, "shapes.json"), "[]");
-  writeFileSync(join(gh, "carry.json"), JSON.stringify({ to: ENGINES, kept: 5 }));
+  writeFileSync(join(gh, "carry.json"), JSON.stringify({ run: "10", corpus: "joint-v2", cover: true, to: ENGINES, kept: 5 }));
   writeFileSync(join(gh, "report.json"), JSON.stringify(reportOf()));
   const start = (...args: string[]): string => {
     const env = { ...process.env, PATH: `${join(root, "bin")}${delimiter}${dirname(process.execPath)}${delimiter}${process.env["PATH"] ?? ""}`, FALSE_GH: gh, GITHUB_ACTIONS: "true" };
@@ -188,6 +200,16 @@ describe.skipIf(process.platform === "win32")("the script weekly-data.ts", () =>
     writeFileSync(join(gh, "list.json"), JSON.stringify([NEW, manual(31, "2026-12-16T06:50:00Z")]));
     expect(start()).toMatch(/the site shows run 31 of 2026-12-16T06:50:00Z/);
     expect(readStamps(readFileSync(join(root, "data", "stamps.json"), "utf8")).pages[0]!.runs[0]!.id).toBe("31");
+  });
+
+  it("shows the weekly run when a newer manual run has the same title and another corpus", () => {
+    const { root, gh, start } = falseSite();
+    writeFileSync(join(gh, "list.json"), JSON.stringify([NEW, manual(31, "2026-12-16T06:50:00Z")]));
+    writeFileSync(join(gh, "31.carry.json"), JSON.stringify({ run: "9", corpus: "joint-v3", cover: false, to: ENGINES, kept: 5 }));
+    const out = start();
+    expect(out).toMatch(/^::warning::The run 31 gives no data.*carries from the run 9 on the corpus joint-v3, without the cover/m);
+    expect(out).toMatch(/the site shows run 30/);
+    expect(existsSync(join(root, "data", "joint", "31.json"))).toBe(false);
   });
 
   it("shows the weekly run when a newer manual run has no report", () => {

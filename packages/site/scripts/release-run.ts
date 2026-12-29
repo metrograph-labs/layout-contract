@@ -3,9 +3,9 @@
 //   node scripts/release-run.ts runs.json [first.json ...]
 // Each file `first.json` is the same list for one workflow of the first runs, with `--event workflow_dispatch --limit 200`. Without such a file, no first run starts.
 // It reads npm, the lock file and `data/joint/`. It prints the state of each engine, and writes `start=true` or `start=false` to GITHUB_OUTPUT.
-// With no release that waits, it also writes `shape=true` or `shape=false`, and `pairs` with the pairs of the shape run.
-// With no shape run either, it writes `first` with the file of a workflow and `first-inputs` with its inputs as JSON, or an empty `first`.
-// A first run that waits takes turns with the other two runs, so a release each day does not hold the first runs (`checkPlan`).
+// It also writes `shape=true` or `shape=false`, and `pairs` with the pairs of the shape run. The release run comes before the shape run.
+// It also writes `first` with the file of a workflow and `first-inputs` with its inputs as JSON, or an empty `first`.
+// At most one of the three runs starts. A first run that waits takes turns with the other two, so it can start before a release run (`checkPlan`).
 // It starts no run. The workflow does that, so a local start of this script changes nothing. The clone needs its full history for the time of a pin.
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readdirSync, readFileSync } from "node:fs";
