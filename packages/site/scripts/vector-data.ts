@@ -4,40 +4,25 @@
 // It writes the file of data/vectors/, so the page "Your objective" reads the new vectors with no commit. With no newer run, it changes nothing.
 // It also prints the count of the page: in how many of the named objectives the prediction beats one pair for all inputs.
 // A failed read, a bad file or a file that GitHub deleted gives a warning, and the file before it stays.
-import { spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { readVectorFile, type VectorFile } from "@layout-contract/joint/browser";
 import survey from "../../../docs/measure-survey.json" with { type: "json" };
 import type { MeasureSurvey } from "@mark1russell7/layout-contract";
 import { errorMessage } from "@mark1russell7/text";
-import { createPrinter } from "@mark1russell7/text/print";
 import { objectiveSurvey, registryOf } from "../src/objectives.ts";
 import { KEPT_DAYS, newerVectorRuns, vectorCheck, vectorCount } from "../src/vector-data.ts";
 import { SOURCE_DAYS, type WeeklyRun } from "../src/weekly-data.ts";
+import { printer, REPO, run as command, site, warn } from "./command.ts";
 
-const REPO = process.env["GITHUB_REPOSITORY"] ?? "metrograph-labs/layout-contract";
-/** The time limit of one command, in milliseconds. The file of a run has some megabytes. */
-const LIMIT_MS = 120_000;
 /** The most runs that one start reads. A person starts each run, so the list is short. */
 const MOST_RUNS = 20;
 const DAY_MS = 86_400_000;
 
 const { values } = parseArgs({ options: { data: { type: "string" } } });
-const folder = values.data ?? fileURLToPath(new URL("../data/vectors/", import.meta.url));
-const printer = createPrinter({ out: process.stdout });
-// A line of stdout with this mark is a warning of the CI run.
-const warn = (message: string): void => printer.line(`${process.env["GITHUB_ACTIONS"] === "true" ? "::warning::" : "Warning: "}${message.replaceAll("\n", " ")}`);
-
-/** This function starts the GitHub CLI with no shell and gives its output. A failed command throws its error text. */
-function gh(args: readonly string[]): string {
-  const r = spawnSync("gh", args, { encoding: "utf8", timeout: LIMIT_MS, maxBuffer: 1 << 26 });
-  if (r.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(" ")} failed: ${(r.error?.message ?? r.stderr).trim()}`);
-  return r.stdout;
-}
+const folder = values.data ?? join(site, "data", "vectors");
 
 /** This function gives the one file of the folder with its path. */
 function shownFile(): { readonly path: string; readonly file: VectorFile } {
@@ -54,14 +39,14 @@ function shownFile(): { readonly path: string; readonly file: VectorFile } {
  * Each run must have all that the good run before it has. So a later run of the smaller set does not take the place of the larger set.
  */
 function refresh(shown: ReturnType<typeof shownFile>, registry: ReturnType<typeof registryOf>, dir: string): string | undefined {
-  const list = gh(["run", "list", "-R", REPO, "--workflow", "vectors.yml", "--branch", "main", "--event", "workflow_dispatch", "--status", "success", "--limit", String(MOST_RUNS), "--json", "databaseId,createdAt,headSha,url"]);
+  const list = command("gh", ["run", "list", "-R", REPO, "--workflow", "vectors.yml", "--branch", "main", "--event", "workflow_dispatch", "--status", "success", "--limit", String(MOST_RUNS), "--json", "databaseId,createdAt,headSha,url"]);
   const runs = newerVectorRuns(JSON.parse(list) as WeeklyRun[], shown.file, new Date());
   for (const run of runs.gone) warn(`The run ${run.databaseId} of the vectors is more than ${KEPT_DAYS} days old, so GitHub deleted its file. The page does not show it. Start the workflow vectors.yml again, and commit the new file.`);
   let good: { readonly run: WeeklyRun; readonly file: VectorFile; readonly count: string } | undefined;
   for (const run of runs.kept) {
     const id = String(run.databaseId);
     try {
-      gh(["run", "download", id, "-R", REPO, "-n", "vectors", "-D", join(dir, id)]);
+      command("gh", ["run", "download", id, "-R", REPO, "-n", "vectors", "-D", join(dir, id)]);
       const check = vectorCheck(good?.file ?? shown.file, JSON.parse(readFileSync(join(dir, id, `${shown.file.corpus}.json`), "utf8")), registry);
       if ("faults" in check) throw new Error(check.faults.join(" "));
       good = { run, ...check };

@@ -141,7 +141,7 @@ describe.skipIf(process.platform === "win32")("the script vector-data.ts", SLOW,
   it("keeps the larger set when a later run has the smaller set, with a warning", () => {
     const small = { ...shown, date: ago(3).slice(0, 10) };
     const { start, now } = falseGitHub([{ run: run(8, ago(3)), file: small }, { run: run(7, ago(5)), file: big }], page);
-    expect(start()).toMatch(/^::warning::The run 8 gives the page no vectors\. It does not have 1 of the 81 pairs of the shown file, for example extra\+corners\./m);
+    expect(start()).toMatch(new RegExp(`^::warning::The run 8 gives the page no vectors\\. It does not have 1 of the ${big.configs.length} pairs of the shown file, for example extra\\+corners\\.`, "m"));
     expect(now()).toEqual(big);
   });
 
@@ -166,6 +166,16 @@ describe.skipIf(process.platform === "win32")("the script vector-data.ts", SLOW,
     expect(out).toMatch(message);
     expect(out).toContain(`the page keeps the vectors of ${shown.date}`);
     expect(now()).toEqual(shown);
+  });
+});
+
+describe("the count in the docs", () => {
+  it("is the count of the committed file", SLOW, () => {
+    const doc = readFileSync(join(site, "..", "..", "docs", "OBJECTIVE.md"), "utf8");
+    const [, wins, names] = /in (\d+) of 10 named objectives\.(?: They are: (.+)\.)?$/.exec(vectorCount(shown, registry))!;
+    const line = doc.split("\n").find((text) => text.includes(`With the file of ${shown.date}, the count is ${wins} of 10`));
+    expect(line, "docs/OBJECTIVE.md has the date and the count of the committed file.").toBeDefined();
+    for (const name of names?.split(", ") ?? []) expect(line).toContain(`\`${name}\``);
   });
 });
 

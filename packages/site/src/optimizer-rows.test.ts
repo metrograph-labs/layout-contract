@@ -46,8 +46,10 @@ describe("the rows of the optimizer pairs", () => {
       expect(table).toContain(p.optimizer);
       expect(table).toContain(p.base);
     }
+    // The list has each run, also after a newer full run.
+    const later: JointData = { ...files.find((f) => f.short !== true)!, run: "99999999999", date: "2099-01-01" };
     const all = { innerHTML: "", addEventListener() {}, querySelector: () => null };
-    renderJoint(all as unknown as HTMLElement, files);
+    renderJoint(all as unknown as HTMLElement, [...files, later]);
     expect(all.innerHTML).toContain(`<option value="${newest!.run}"`);
   });
 });
