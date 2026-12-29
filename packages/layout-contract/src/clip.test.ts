@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { clipPolyline, clipRingToRect, regionArea, type Point, type Rect, type Ring } from "./index.ts";
 
@@ -51,8 +51,8 @@ describe("clipPolyline", () => {
   const coord = fc.double({ min: -20, max: 30, noNaN: true }).map((value) => Math.round(value * 1e6) / 1e6);
   const polyline = fc.array(fc.record({ x: coord, y: coord }), { minLength: 2, maxLength: 12 });
 
-  it("gives only corners inside the rectangle, and keeps each corner strictly inside", () => {
-    fc.assert(
+  it("gives only corners inside the rectangle, and keeps each corner strictly inside", async () => {
+    await fc.assert(
       fc.property(polyline, (line) => {
         const parts = clipPolyline(line, box);
         for (const part of parts) {
@@ -67,8 +67,8 @@ describe("clipPolyline", () => {
     );
   });
 
-  it("keeps the length of the polyline inside the rectangle", () => {
-    fc.assert(
+  it("keeps the length of the polyline inside the rectangle", async () => {
+    await fc.assert(
       fc.property(polyline, (line) => {
         // A fine walk of each segment measures the length inside the rectangle.
         let walk = 0;

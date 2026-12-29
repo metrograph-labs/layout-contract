@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { PART_LIMIT_MS, planParts, shardParts, type PlannedInput } from "./input-parts.ts";
 import { partsOfPair } from "./pair-id.ts";
@@ -37,8 +37,8 @@ const cases = fc
   });
 
 describe("the parts of a large input", () => {
-  it("runs each missing pair on exactly one shard, and no recorded pair", () => {
-    fc.assert(
+  it("runs each missing pair on exactly one shard, and no recorded pair", async () => {
+    await fc.assert(
       fc.property(cases, ({ pairs, inputs, done, count }) => {
         const plan = planParts(inputs, count, LIMIT);
         const ran: string[] = [];
@@ -63,8 +63,8 @@ describe("the parts of a large input", () => {
     );
   });
 
-  it("keeps the pairs of one pack entry of an input in one part", () => {
-    fc.assert(
+  it("keeps the pairs of one pack entry of an input in one part", async () => {
+    await fc.assert(
       fc.property(cases, ({ inputs, count }) => {
         const home = new Map<string, number>();
         for (const part of planParts(inputs, count, LIMIT).parts.values())

@@ -65,7 +65,8 @@ describe("the wrappers that enter a night", () => {
     expect(limited.map((c) => id(limitWrapper(c)))).toEqual(limited.map(id));
   });
 
-  it("all pack the probe, although the sample has configs that refuse it", () => {
+  // It packs up to eight configs of each wrapper: 2.4 to 5.1 seconds in eight CI runs, so the default limit of 5 seconds is too near.
+  it("all pack the probe, although the sample has configs that refuse it", { timeout: 30_000 }, () => {
     const raw = wrapperIds().flatMap((w) => sampleWrapper(w, 4, 5));
     expect(raw.some((c) => wrapperMiss(c, SMALL) !== undefined)).toBe(true);
     const entering = enteringWrappers({ perWrapper: 1, seed: 5, probe: SMALL });

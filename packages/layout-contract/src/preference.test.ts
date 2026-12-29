@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { measureEntry, type MeasureEntry } from "./measure-registry.ts";
 import { OBJECTIVE_SCHEMA, rankByObjective, type Objective, type ObjectiveCandidate, type ObjectiveTerm } from "./objective.ts";
@@ -84,11 +84,11 @@ describe("learnWeights", () => {
     expect(l.weights[0]!.strength).toBeLessThanOrEqual(pair.weights[0]!.strength + 0.1);
   });
 
-  it("does not change when the two sides of each choice change places", () => {
+  it("does not change when the two sides of each choice change places", async () => {
     const share = fc.integer({ min: 0, max: 5 }).map((v) => v / 5);
     const layout = fc.tuple(share, share, share).map((v) => c(...v));
     const choice = fc.record({ a: layout, b: layout, picked: fc.constantFrom("a" as const, "b" as const, "tie" as const) });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(choice, { maxLength: 15 }), (choices) => {
         const swapped = choices.map((x): LayoutChoice => ({ a: x.b, b: x.a, picked: x.picked === "a" ? "b" : x.picked === "b" ? "a" : "tie" }));
         const [one, two] = [learnWeights(choices, TERMS, REGISTRY), learnWeights(swapped, TERMS, REGISTRY)];

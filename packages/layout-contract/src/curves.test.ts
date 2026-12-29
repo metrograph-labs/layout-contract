@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   applySymmetry,
@@ -65,9 +65,9 @@ function neighbours([ax, ay]: readonly number[], [bx, by]: readonly number[]): b
 }
 
 describe("curves", () => {
-  it("gives the index of a cell back from the cell of an index, and the cell back from its index, for each curve", () => {
+  it("gives the index of a cell back from the cell of an index, and the cell back from its index, for each curve", async () => {
     for (const curve of CURVES) {
-      fc.assert(
+      await fc.assert(
         fc.property(sideIndexCell, ({ side, index, x, y }) => {
           const [cx, cy] = curveCell(curve, index, side);
           expect(curveIndex(curve, cx, cy, side)).toBe(index);
@@ -86,9 +86,9 @@ describe("curves", () => {
     }
   });
 
-  it("puts two cells in a row of the Hilbert and Moore curves side by side, and closes the Moore curve", () => {
+  it("puts two cells in a row of the Hilbert and Moore curves side by side, and closes the Moore curve", async () => {
     for (const curve of [HILBERT_CURVE, MOORE_CURVE]) {
-      fc.assert(
+      await fc.assert(
         fc.property(
           fc.integer({ min: 1, max: 12 }).chain((levels) => fc.tuple(fc.constant(2 ** levels), fc.integer({ min: 0, max: 4 ** levels - 2 }))),
           ([side, index]) => {
@@ -104,7 +104,7 @@ describe("curves", () => {
     }
   });
 
-  it("gives the published values of the Hilbert curve and the Morton curve", () => {
+  it("gives the published values of the Hilbert curve and the Morton curve", async () => {
     for (const side of [2, 4, 8, 16]) {
       for (let index = 0; index < side * side; index += 1) expect(hilbertCell(index, side)).toEqual(referenceHilbert(side, index));
     }
@@ -112,7 +112,7 @@ describe("curves", () => {
       [0, 0], [1, 0], [1, 1], [0, 1], [0, 2], [0, 3], [1, 3], [1, 2],
       [2, 2], [2, 3], [3, 3], [3, 2], [3, 1], [2, 1], [2, 0], [3, 0],
     ]);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 1023 }), fc.integer({ min: 0, max: 1023 }), (x, y) => {
         expect(mortonIndex(x, y, 1024)).toBe(referenceMorton(x, y));
       }),
@@ -128,8 +128,8 @@ describe("curves", () => {
     expect(mooreIndex(2, 0, 4)).toBe(15);
   });
 
-  it("keeps each symmetry in its square, and undoes each symmetry with its inverse", () => {
-    fc.assert(
+  it("keeps each symmetry in its square, and undoes each symmetry with its inverse", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...CURVE_SYMMETRIES), fc.integer({ min: 0, max: 63 }), fc.integer({ min: 0, max: 63 }), (symmetry, s, t) => {
         const [p, q] = applySymmetry(symmetry, s, t, 63);
         expect(p >= 0 && p <= 63 && q >= 0 && q <= 63).toBe(true);

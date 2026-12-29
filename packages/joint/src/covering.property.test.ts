@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { coveringRows, random, tupleCoverage } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 
@@ -14,8 +14,8 @@ const dimensions = fc
 const rowsOf = (dims: Record<string, readonly string[]>, seed: number, candidates?: number) => coveringRows(dims, random(seed).fork("pairwise"), candidates === undefined ? {} : { candidates });
 
 describe("the laws of the covering array of the corpus", () => {
-  it("holds each pair of values of 2 dimensions in a row, and gives only values of the dimensions", () => {
-    fc.assert(
+  it("holds each pair of values of 2 dimensions in a row, and gives only values of the dimensions", async () => {
+    await fc.assert(
       fc.property(dimensions, fc.integer({ min: 0, max: 2 ** 31 }), (dims, seed) => {
         const rows = rowsOf(dims, seed);
         const coverage = tupleCoverage(rows, dims);
@@ -27,8 +27,8 @@ describe("the laws of the covering array of the corpus", () => {
     );
   });
 
-  it("gives the same rows for the same seed, and no more rows than the full product", () => {
-    fc.assert(
+  it("gives the same rows for the same seed, and no more rows than the full product", async () => {
+    await fc.assert(
       fc.property(dimensions, fc.integer({ min: 0, max: 2 ** 31 }), (dims, seed) => {
         const rows = rowsOf(dims, seed);
         expect(rowsOf(dims, seed)).toEqual(rows);
@@ -41,14 +41,14 @@ describe("the laws of the covering array of the corpus", () => {
     );
   });
 
-  it("refuses a count of candidates that is not a whole number of 1 or more, and covers each pair with any other count", () => {
-    fc.assert(
+  it("refuses a count of candidates that is not a whole number of 1 or more, and covers each pair with any other count", async () => {
+    await fc.assert(
       fc.property(dimensions, fc.oneof(fc.integer({ min: -20, max: 0 }), fc.double({ noNaN: false }).filter((x) => !Number.isInteger(x))), (dims, candidates) => {
         expect(() => rowsOf(dims, 1, candidates)).toThrow(RangeError);
       }),
       RUNS,
     );
-    fc.assert(
+    await fc.assert(
       fc.property(dimensions, fc.integer({ min: 1, max: 60 }), (dims, candidates) => {
         expect(tupleCoverage(rowsOf(dims, 3, candidates), dims).share).toBe(1);
       }),

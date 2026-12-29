@@ -1,5 +1,5 @@
 import { mulberry32 } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { canvasAdvance, createMeasurer, fontKey, graphemesOf, layoutText, TEXT_MEASURES, TEXT_UNITS, textMeasures, type AdvanceFn } from "./text.ts";
 
@@ -117,9 +117,9 @@ describe("layoutText", () => {
     expect(calls).toBeLessThan(40);
   });
 
-  it("keeps the longest prefix that fits, as a loop that drops one cluster at a time does", () => {
+  it("keeps the longest prefix that fits, as a loop that drops one cluster at a time does", async () => {
     const word = fc.array(fc.constantFrom("a", "W", "é", "\u{1F44D}\u{1F3FD}", "-", "x.y", "漢"), { minLength: 1, maxLength: 30 }).map((parts) => parts.join(""));
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(word, { minLength: 2, maxLength: 6 }), fc.integer({ min: 5, max: 160 }), fc.integer({ min: 1, max: 3 }), (words, wrapWidth, maxLines) => {
         const text = words.join(" ");
         const cut = layoutText(text, base({ wrapWidth, maxLines }));

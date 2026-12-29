@@ -1,5 +1,5 @@
 import { candidateOfRecord, JOINT_MEASURES, MEASURE_REGISTRY, OBJECTIVE_SCHEMA, rankByObjective, type LayoutInput } from "@mark1russell7/layout-contract";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { PACK_ENTRIES, pairRuns } from "./runner.ts";
 import { changeInput, pairStability, STABILITY_CHANGES, STABILITY_RESIZE, stabilityMeasures, type StabilityOutput } from "./pair-stability.ts";
@@ -95,7 +95,7 @@ describe("stabilityMeasures", () => {
     expect(() => stabilityMeasures(base, base, 0)).toThrow(RangeError);
   });
 
-  it("is 0 for the same output, symmetric, and free of the scale of the board", () => {
+  it("is 0 for the same output, symmetric, and free of the scale of the board", async () => {
     const at = fc.record({ x: fc.integer({ min: 0, max: 300 }), y: fc.integer({ min: 0, max: 300 }) });
     const output = fc.array(fc.tuple(at, at, at), { minLength: 1, maxLength: 6 }).map((rows): StabilityOutput => ({
       boxes: rows.map(([p], i) => ({ id: `b${i}`, ...p, w: 10, h: 10 })),
@@ -105,7 +105,7 @@ describe("stabilityMeasures", () => {
       boxes: o.boxes.map((b) => ({ ...b, x: b.x! * 4, y: b.y! * 4 })),
       routes: o.routes.map((r) => ({ edge: r.edge, points: r.points.map((p) => ({ x: p.x * 4, y: p.y * 4 })) })),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(output, output, (a, b) => {
         const m = stabilityMeasures(a, b, 300);
         expect(stabilityMeasures(a, a, 300)["joint.stability.mean"]).toBe(0);

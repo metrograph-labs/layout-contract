@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { jointCorpus, SET_V2 } from "./corpus.ts";
 import { pairId } from "./pair-id.ts";
@@ -35,8 +35,8 @@ const units = fc
   .map((list) => list.map((c, i) => config(c.pack, c.router, c.kind, i)));
 
 describe("the batches of a unit", () => {
-  it("hold each config one time, one pack, and no more lane and iteration configs than the limit", () => {
-    fc.assert(
+  it("hold each config one time, one pack, and no more lane and iteration configs than the limit", async () => {
+    await fc.assert(
       fc.property(units, fc.integer({ min: 1, max: 6 }), (configs, limit) => {
         const batches = unitBatches(configs, limit);
         expect(batches.flat().map((c) => c.id).sort()).toEqual(configs.map((c) => c.id).sort());
@@ -51,8 +51,8 @@ describe("the batches of a unit", () => {
     );
   });
 
-  it("puts the iteration configs of a pack and a router in one batch when they fit, so their chain of rounds runs one time", () => {
-    fc.assert(
+  it("puts the iteration configs of a pack and a router in one batch when they fit, so their chain of rounds runs one time", async () => {
+    await fc.assert(
       fc.property(units, fc.integer({ min: 1, max: 6 }), (configs, limit) => {
         const batches = unitBatches(configs, limit);
         for (const chain of Map.groupBy(configs.filter((c) => c.run.iter !== undefined), (c) => `${c.run.pack} ${c.run.router}`).values()) {

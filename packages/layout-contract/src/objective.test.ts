@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkRegistry, MEASURE_REGISTRY, measureEntry, type MeasureEntry, measureKey } from "./measure-registry.ts";
@@ -109,9 +109,9 @@ describe("rankByObjective", () => {
   });
   const spec = fc.array(tier, { minLength: 1, maxLength: 3 }).map((tiers) => objective(...tiers));
 
-  it("gives each candidate the same rank and the same losses after a change of the order of the list", () => {
-    fc.assert(
-      fc.property(fc.array(candidate, { maxLength: 12 }), spec, fc.infiniteStream(fc.nat()), (list, o, keys) => {
+  it("gives each candidate the same rank and the same losses after a change of the order of the list", async () => {
+    await fc.assert(
+      fc.property(fc.array(candidate, { maxLength: 12 }), spec, fc.iterator(fc.nat(), { minLength: Infinity }), (list, o, keys) => {
         const moved = list.map((x, i) => ({ x, i, k: keys.next().value as number })).sort((a, b) => a.k - b.k);
         const base = new Map(rankByObjective(list, o, REGISTRY).map((r) => [r.index, [r.rank, r.losses]]));
         for (const r of rankByObjective(moved.map((m) => m.x), o, REGISTRY)) expect([r.rank, r.losses]).toEqual(base.get(moved[r.index]!.i));
@@ -120,8 +120,8 @@ describe("rankByObjective", () => {
     );
   });
 
-  it("does not put a layout before a layout that is as good or better on each measure and strictly better on one", () => {
-    fc.assert(
+  it("does not put a layout before a layout that is as good or better on each measure and strictly better on one", async () => {
+    await fc.assert(
       fc.property(fc.array(candidate, { minLength: 1, maxLength: 8 }), spec, (list, o) => {
         const first = list[0]!;
         const better = c({ fill: Math.min(1, first.measures["fill"]! + 0.05), gap: Math.max(0, first.measures["gap"]! - 1), length: Math.max(0, first.measures["length"]! - 1) }, first.hard);

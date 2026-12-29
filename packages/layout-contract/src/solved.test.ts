@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkSolvedProof, type LeaderRead, solvedProof, type SolvedRule } from "./index.ts";
 
@@ -56,9 +56,9 @@ describe("solvedProof by weeks", () => {
     expect(solvedProof({ reads: hole }, { ...rule, maxGapDays: 28 })).toMatchObject({ weeks: 8 });
   });
 
-  it("does not depend on the order of the reads, and its proof passes the check", () => {
+  it("does not depend on the order of the reads, and its proof passes the check", async () => {
     const read = fc.record({ week: fc.integer({ min: 0, max: 12 }), leader: fc.constantFrom("rows", "bands") });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(read, { maxLength: 14 }), fc.integer({ min: 1, max: 5 }), (rows, weeks) => {
         const reads = rows.flatMap((r) => weekly(r.leader, r.week, 1));
         const proof = solvedProof({ reads }, { within: 0, weeks });

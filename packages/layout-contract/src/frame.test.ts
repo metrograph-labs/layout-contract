@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { FRAME_SCHEMA, type FrameAtOptions, frameAt, frameDifference, frameMove, frameOf, type FrameSource, fixedPointMove, type LayoutFrame, outputOf, type Presence } from "./index.ts";
 
@@ -51,8 +51,8 @@ function expectSame(actual: LayoutFrame, expected: LayoutFrame): void {
 }
 
 describe("frameAt", () => {
-  it("gives the end layout at the time 1", () => {
-    fc.assert(
+  it("gives the end layout at the time 1", async () => {
+    await fc.assert(
       fc.property(pair, presence, ([a, b], options) => {
         expect(frameAt(a, b, 1, options)).toEqual(b);
       }),
@@ -60,8 +60,8 @@ describe("frameAt", () => {
     );
   });
 
-  it("gives the start layout at the time 0, and each entering box is not visible", () => {
-    fc.assert(
+  it("gives the start layout at the time 0, and each entering box is not visible", async () => {
+    await fc.assert(
       fc.property(pair, presence, ([a, b], options) => {
         const f = frameAt(a, b, 0, options);
         const start = new Map(a.boxes.map((p) => [p.id, p]));
@@ -78,8 +78,8 @@ describe("frameAt", () => {
     );
   });
 
-  it("moves to the end at a constant rate: the move to the end at the time t is (1 - t) times the full move", () => {
-    fc.assert(
+  it("moves to the end at a constant rate: the move to the end at the time t is (1 - t) times the full move", async () => {
+    await fc.assert(
       fc.property(pair, time, time, ([a, b], s, t) => {
         const full = frameMove(a, b);
         const at = (u: number): number => frameMove(frameAt(a, b, u), b);
@@ -91,8 +91,8 @@ describe("frameAt", () => {
     );
   });
 
-  it("composes: the frame at the time u from the frame at the time s is the frame at the time s + u (1 - s)", () => {
-    fc.assert(
+  it("composes: the frame at the time u from the frame at the time s is the frame at the time s + u (1 - s)", async () => {
+    await fc.assert(
       fc.property(pair, presence, time, time, ([a, b], options, s, u) => {
         expectSame(frameAt(frameAt(a, b, s, options), b, u, options), frameAt(a, b, s + u * (1 - s), options));
       }),
@@ -100,8 +100,8 @@ describe("frameAt", () => {
     );
   });
 
-  it("keeps each presence from 0 to 1, and each id one time", () => {
-    fc.assert(
+  it("keeps each presence from 0 to 1, and each id one time", async () => {
+    await fc.assert(
       fc.property(pair, presence, fc.double({ min: 0, max: 1, noNaN: true }), ([a, b], options, t) => {
         const f = frameAt(a, b, t, options);
         for (const g of f.boxes) expect(g.presence >= 0 && g.presence <= 1).toBe(true);
@@ -182,8 +182,8 @@ describe("frameMove", () => {
 });
 
 describe("outputOf and frameOf", () => {
-  it("give back the placements of a layout", () => {
-    fc.assert(
+  it("give back the placements of a layout", async () => {
+    await fc.assert(
       fc.property(pair, ([a]) => {
         expect(outputOf(a)).toEqual(a.boxes.map((p) => (p.turn === undefined ? { id: p.id, x: p.x, y: p.y } : { id: p.id, x: p.x, y: p.y, turn: p.turn })));
         expect(frameOf(a.boxes)).toEqual(a);
@@ -268,8 +268,8 @@ describe("fixedPointMove", () => {
   });
 
 
-  it("gives 0 for a start that the engine does not change, and the move for a start that it changes", () => {
-    fc.assert(
+  it("gives 0 for a start that the engine does not change, and the move for a start that it changes", async () => {
+    await fc.assert(
       fc.property(pair, fc.integer({ min: 1, max: 9 }), ([a], dx) => {
         expect(fixedPointMove(a, (start) => start)).toBe(0);
         // The flip of the gate: an engine that moves each box by dx gives dx for each box.

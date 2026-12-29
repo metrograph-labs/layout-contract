@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { scaleRect, snapRect } from "./geometry.ts";
 
@@ -20,8 +20,8 @@ describe("scaleRect", () => {
     }
   });
 
-  it("keeps a rectangle at the factor 1, and the inverse factor gives the rectangle back", () => {
-    fc.assert(
+  it("keeps a rectangle at the factor 1, and the inverse factor gives the rectangle back", async () => {
+    await fc.assert(
       fc.property(coordinate, coordinate, size, size, factor, (x, y, w, h, f) => {
         const rect = { x, y, w, h };
         expect(scaleRect(rect, 1)).toEqual(rect);
@@ -33,8 +33,8 @@ describe("scaleRect", () => {
     );
   });
 
-  it("gives whole pixels with snapRect after it, with each edge at most half a pixel from the exact edge", () => {
-    fc.assert(
+  it("gives whole pixels with snapRect after it, with each edge at most half a pixel from the exact edge", async () => {
+    await fc.assert(
       fc.property(coordinate, coordinate, size, size, factor, (x, y, w, h, f) => {
         const snapped = snapRect(scaleRect({ x, y, w, h }, f));
         expect(Math.abs(snapped.x - x * f)).toBeLessThanOrEqual(0.5);
