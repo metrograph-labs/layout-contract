@@ -81,6 +81,15 @@ describe("signedArea", () => {
     );
   });
 
+  it("changes only its sign when the corners go in the other direction", async () => {
+    await fc.assert(
+      fc.property(rings, (ring) => {
+        // The sum of a number and its opposite is 0, also for the areas 0 and -0.
+        expect(signedArea([...ring].reverse()) + signedArea(ring)).toBe(0);
+      }),
+    );
+  });
+
   it("keeps the digits of a small ring far from the origin", () => {
     const side = 2 ** -10;
     const tiny: Ring = [[1e9, 1e9], [1e9 + side, 1e9], [1e9 + side, 1e9 + side], [1e9, 1e9 + side]];
@@ -100,6 +109,18 @@ describe("ringDistance", () => {
   it("gives the distance to the point for one corner, and Infinity for no corner", () => {
     expect(ringDistance({ x: 3, y: 4 }, [[0, 0]])).toBe(5);
     expect(ringDistance({ x: 3, y: 4 }, [])).toBe(Infinity);
+  });
+
+  it("is 0 for each point on the ring, also on the side from the last corner to the first", async () => {
+    await fc.assert(
+      fc.property(rings, fc.nat(7), fc.integer({ min: 0, max: 16 }), (ring, side, share) => {
+        const [ax, ay] = ring[side % ring.length]!;
+        const [bx, by] = ring[(side + 1) % ring.length]!;
+        // The corners are whole and the share is in 16ths, so the point is exactly on the side.
+        const p = { x: ax + ((bx - ax) * share) / 16, y: ay + ((by - ay) * share) / 16 };
+        expect(ringDistance(p, ring)).toBeLessThan(1e-12);
+      }),
+    );
   });
 
   it("is the distance to the region for a point out of the ring", async () => {
