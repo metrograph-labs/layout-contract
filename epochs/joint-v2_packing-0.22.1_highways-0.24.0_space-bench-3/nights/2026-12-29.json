@@ -1,0 +1,422 @@
+{
+ "date": "2026-12-29",
+ "seed": 20261229,
+ "drift": 0,
+ "values": 5359,
+ "missing": 0,
+ "shards": [
+  {
+   "round": 1,
+   "shard": 0,
+   "planned": 15.253189554119013,
+   "real": 27.28388546378333,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 1,
+   "shard": 1,
+   "planned": 15.25319085280021,
+   "real": 33.620531143983335,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 1,
+   "shard": 2,
+   "planned": 15.253195708100458,
+   "real": 22.546439720749998,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 1,
+   "shard": 3,
+   "planned": 15.253188517308988,
+   "real": 18.051754651783334,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 1,
+   "shard": 4,
+   "planned": 15.253188869865888,
+   "real": 24.39700765896667,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 1,
+   "shard": 5,
+   "planned": 15.253196699519687,
+   "real": 33.3561021061,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 2,
+   "shard": 0,
+   "planned": 15.786999800942827,
+   "real": 7.830498359016667,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 2,
+   "shard": 1,
+   "planned": 15.787015322133719,
+   "real": 11.293665369266668,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 2,
+   "shard": 2,
+   "planned": 15.78699085127803,
+   "real": 6.503521398366667,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 2,
+   "shard": 3,
+   "planned": 15.787013773185409,
+   "real": 25.13421634045,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 2,
+   "shard": 4,
+   "planned": 15.787011346020217,
+   "real": 9.732611032616665,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 2,
+   "shard": 5,
+   "planned": 15.78703047115552,
+   "real": 13.535014784183334,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 2,
+   "shard": 6,
+   "planned": 15.787011803359206,
+   "real": 12.610619203466666,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 2,
+   "shard": 7,
+   "planned": 15.78717586578876,
+   "real": 29.3311408082,
+   "costModel": "factors-2026-11-02"
+  },
+  {
+   "round": 2,
+   "shard": 8,
+   "planned": 15.78700593671583,
+   "real": 44.829181302833334,
+   "costModel": "factors-2026-11-02"
+  }
+ ],
+ "waiting": {
+  "1": {
+   "configs": 0,
+   "pairs": 0,
+   "overBudgetPairs": 0,
+   "overBudgetInputs": 0,
+   "noFresh": false
+  },
+  "2": {
+   "configs": 0,
+   "pairs": 0,
+   "overBudgetPairs": 0,
+   "overBudgetInputs": 0,
+   "noFresh": false
+  }
+ },
+ "round1": {
+  "configs": 41,
+  "sampled": 21,
+  "jobs": 3330,
+  "units": 313,
+  "shards": 6,
+  "minutes": 91.51915020171424,
+  "longest": 15.253196699519687
+ },
+ "history": {
+  "model": "factors-2026-11-02",
+  "nights": [
+   "2026-12-24",
+   "2026-12-25",
+   "2026-12-26",
+   "2026-12-27",
+   "2026-12-28"
+  ],
+  "shard": {
+   "lo": 0.6892179447321815,
+   "hi": 6.92745765988707,
+   "width": 10.051185859037615,
+   "n": 59
+  },
+  "round": {
+   "lo": 0.8097060278256043,
+   "hi": 2.6165925664728378,
+   "width": 3.231534009323694,
+   "n": 10
+  },
+  "wall": {
+   "lo": 1.0874816782141379,
+   "hi": 3.7959085280821503,
+   "width": 3.4905494079824777,
+   "n": 10
+  }
+ },
+ "cost": {
+  "1": {
+   "scale": 1.6634665294977566,
+   "budget": 95,
+   "maxShards": 6,
+   "plannedMinutes": 91.51915020171424,
+   "plannedWall": 30.506383400571412
+  },
+  "2": {
+   "scale": 1.694101224987263,
+   "budget": 121,
+   "maxShards": 9,
+   "plannedMinutes": 142.0832551705795,
+   "plannedWall": 47.36108505685983
+  }
+ },
+ "budget": {
+  "gateMinutes": 0,
+  "estimate": "the memory gate runs only after the sweep of a Sunday (UTC)",
+  "runsRead": 2,
+  "failedRead": null,
+  "fallback": false,
+  "windowEnd": "2026-12-29T14:00Z",
+  "lastGate": "2c11478a0d7ddd457237c3965dedb88d385d6f5a"
+ },
+ "oneRunLimitMs": 60000,
+ "sameTwice": {
+  "twice": 5651,
+  "differ": 0,
+  "oneRun": 8,
+  "skipped": 0,
+  "unstated": 0,
+  "differs": []
+ },
+ "sentinels": [
+  {
+   "group": "anneal-skyline-k16",
+   "firstMs": 77657.08567200007,
+   "secondMs": 76547.063693
+  },
+  {
+   "group": "anneal-skyline-k16",
+   "firstMs": 178486.20212699985,
+   "secondMs": 179614.059811
+  }
+ ],
+ "lost": {
+  "rounds": {
+   "1": {
+    "planned": 3030,
+    "noRecord": 0,
+    "noReference": 0,
+    "censored": 0
+   },
+   "2": {
+    "planned": 2329,
+    "noRecord": 0,
+    "noReference": 0,
+    "censored": 0
+   }
+  }
+ },
+ "carry": {
+  "from": "joint-v2_packing-0.21.1_highways-0.23.2_space-bench-3",
+  "night": "2026-12-29",
+  "status": "carried",
+  "baseline": {
+   "pairs": 909,
+   "moved": 0,
+   "unread": 0
+  },
+  "audit": {
+   "pairs": 300,
+   "moved": 0,
+   "unread": 0
+  },
+  "upper": 0.012642971224546034,
+  "movedPairs": [],
+  "configs": 128,
+  "values": 3013
+ },
+ "race": {
+  "raced": 31,
+  "dropped": 28,
+  "halved": 2,
+  "alive": 1,
+  "full": 4,
+  "fullDropped": 0,
+  "aliveAtStart": 7,
+  "held": [
+   {
+    "config": "c87d8f6242cf22dd",
+    "status": "alive",
+    "missing": 3,
+    "of": 303,
+    "reason": "3 of 303 inputs have no value: 3 censored rows, so it reads no read",
+    "noRead": true
+   },
+   {
+    "config": "fd3f2f7392dd983d",
+    "status": "alive",
+    "missing": 3,
+    "of": 303,
+    "reason": "3 of 303 inputs have no value"
+   },
+   {
+    "config": "87e5630d079063ec",
+    "status": "alive",
+    "missing": 3,
+    "of": 303,
+    "reason": "3 of 303 inputs have no value"
+   }
+  ],
+  "withRows": 3
+ },
+ "round2": {
+  "configs": 24,
+  "sampled": 21,
+  "jobs": 2329,
+  "units": 319,
+  "shards": 9,
+  "minutes": 142.0832551705795,
+  "longest": 15.78717586578876
+ },
+ "run": "52504240194",
+ "wall": {
+  "rounds": {
+   "1": 67.96666666666667,
+   "2": 77.38333333333334
+  }
+ },
+ "epochBefore": {
+  "epoch": "joint-v2_packing-0.21.1_highways-0.23.2_space-bench-3",
+  "open": 12,
+  "leftOut": 0
+ },
+ "counts": {
+  "baseline": 3,
+  "screened": 21,
+  "alive": 8,
+  "dropped": 128,
+  "halved": 13,
+  "design": 0
+ },
+ "facts": {
+  "costModel": {
+   "p": 0.6,
+   "within": 0.25,
+   "shards": 15,
+   "hits": 5,
+   "stopped": 0,
+   "brier": 0.2933333333333333,
+   "cost": {
+    "1": {
+     "scale": 1.6634665294977566,
+     "budget": 95,
+     "maxShards": 6,
+     "plannedMinutes": 91.51915020171424,
+     "plannedWall": 30.506383400571412
+    },
+    "2": {
+     "scale": 1.694101224987263,
+     "budget": 121,
+     "maxShards": 9,
+     "plannedMinutes": 142.0832551705795,
+     "plannedWall": 47.36108505685983
+    }
+   },
+   "interval": {
+    "p": 0.8,
+    "widthCap": 5,
+    "capNote": "The cap of the width is provisional, and it was chosen after the back-test.",
+    "history": {
+     "model": "factors-2026-11-02",
+     "nights": [
+      "2026-12-24",
+      "2026-12-25",
+      "2026-12-26",
+      "2026-12-27",
+      "2026-12-28"
+     ],
+     "shard": {
+      "lo": 0.6892179447321815,
+      "hi": 6.92745765988707,
+      "width": 10.051185859037615,
+      "n": 59
+     },
+     "round": {
+      "lo": 0.8097060278256043,
+      "hi": 2.6165925664728378,
+      "width": 3.231534009323694,
+      "n": 10
+     },
+     "wall": {
+      "lo": 1.0874816782141379,
+      "hi": 3.7959085280821503,
+      "width": 3.4905494079824777,
+      "n": 10
+     }
+    },
+    "jobMinutes": {
+     "planned": 233.60240537229373,
+     "lo": 189.14927574450655,
+     "hi": 611.2423174073183,
+     "real": 320.0561893437667,
+     "side": "hit",
+     "brier": 0.03999999999999998
+    },
+    "jobMinutesStatus": "scored",
+    "wall": {
+     "planned": 77.86746845743124,
+     "lo": 84.67944527637377,
+     "hi": 295.5777875777311,
+     "real": 145.35000000000002,
+     "side": "hit",
+     "brier": 0.03999999999999998
+    },
+    "wallStatus": "scored",
+    "shards": {
+     "lo": 0.6892179447321815,
+     "hi": 6.92745765988707,
+     "width": 10.051185859037615,
+     "overCap": true,
+     "shards": 15,
+     "hits": 12,
+     "low": 3,
+     "high": 0,
+     "stopped": 0,
+     "brier": 0.16000000000000003
+    }
+   }
+  },
+  "longestShard": 44.829181302833334,
+  "newConfigs": 42,
+  "raced": 31,
+  "dropShare": 0.9032258064516129,
+  "better": 1,
+  "plannedMinutes": 233.6024053722938,
+  "realMinutes": 320.0561893437667,
+  "misses": {
+   "rows+portfolio": {
+    "misses": 161,
+    "of": 222
+   },
+   "select+portfolio": {
+    "misses": 151,
+    "of": 222
+   },
+   "lanes-sides.maxrects-cp.corners+corners": {
+    "misses": 27,
+    "of": 222
+   }
+  },
+  "incumbent": "lanes-sides.maxrects-cp.corners+corners"
+ }
+}

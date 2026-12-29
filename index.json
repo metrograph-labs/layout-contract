@@ -1279,7 +1279,167 @@
     "budget": "The memory gate does not run after this night, because it runs only on a Sunday (UTC). Thus the budget holds no time for it.",
     "thin": false
    }
+  },
+  "joint-v2_packing-0.22.1_highways-0.24.0_space-bench-3": {
+   "corpus": "joint-v2",
+   "nights": 1,
+   "last": "2026-12-29",
+   "missing": 0,
+   "differ": 0,
+   "configs": 173,
+   "counts": {
+    "baseline": 3,
+    "screened": 21,
+    "alive": 8,
+    "dropped": 128,
+    "halved": 13,
+    "design": 0
+   },
+   "step": {
+    "from": "joint-v2_packing-0.21.1_highways-0.23.2_space-bench-3",
+    "to": "joint-v2_packing-0.22.1_highways-0.24.0_space-bench-3",
+    "pairs": 909,
+    "dropped": {
+     "space": 0,
+     "input": 0,
+     "hash": 0,
+     "config": 0,
+     "missing": 0
+    },
+    "metrics": {
+     "joint.fill": {
+      "n": 909,
+      "median": 1,
+      "q10": 1,
+      "q90": 1
+     },
+     "hard": {
+      "n": 623,
+      "median": 1,
+      "q10": 1,
+      "q90": 1
+     },
+     "joint.straight.crossings": {
+      "n": 782,
+      "median": 1,
+      "q10": 1,
+      "q90": 1
+     }
+    },
+    "zeros": {
+     "joint.fill": {
+      "pairs": 0,
+      "above": 0
+     },
+     "hard": {
+      "pairs": 286,
+      "above": 0
+     },
+     "joint.straight.crossings": {
+      "pairs": 127,
+      "above": 0
+     }
+    },
+    "routes": {
+     "route.detour.mean": {
+      "ratio": {
+       "n": 909,
+       "median": 1,
+       "q10": 1,
+       "q90": 1
+      },
+      "noOld": 0,
+      "noNew": 0,
+      "oldZero": 0,
+      "mixed": 0
+     },
+     "route.detour.q95": {
+      "ratio": {
+       "n": 909,
+       "median": 1,
+       "q10": 1,
+       "q90": 1
+      },
+      "noOld": 0,
+      "noNew": 0,
+      "oldZero": 0,
+      "mixed": 0
+     },
+     "joint.route.length": {
+      "ratio": {
+       "n": 881,
+       "median": 1,
+       "q10": 1,
+       "q90": 1
+      },
+      "noOld": 28,
+      "noNew": 0,
+      "oldZero": 0,
+      "mixed": 0
+     },
+     "route.crossings": {
+      "ratio": {
+       "n": 840,
+       "median": 1,
+       "q10": 1,
+       "q90": 1
+      },
+      "noOld": 0,
+      "noNew": 0,
+      "oldZero": 69,
+      "mixed": 0
+     },
+     "route.crossings.pairs": {
+      "ratio": {
+       "n": 840,
+       "median": 1,
+       "q10": 1,
+       "q90": 1
+      },
+      "noOld": 0,
+      "noNew": 0,
+      "oldZero": 69,
+      "mixed": 0
+     }
+    }
+   },
+   "cost": {
+    "date": "2026-12-29",
+    "jobMinutes": {
+     "planned": 233.60240537229373,
+     "lo": 189.14927574450655,
+     "hi": 611.2423174073183,
+     "real": 320.0561893437667,
+     "side": "hit",
+     "brier": 0.03999999999999998
+    },
+    "jobMinutesStatus": "scored",
+    "wall": {
+     "planned": 77.86746845743124,
+     "lo": 84.67944527637377,
+     "hi": 295.5777875777311,
+     "real": 145.35000000000002,
+     "side": "hit",
+     "brier": 0.03999999999999998
+    },
+    "wallStatus": "scored",
+    "shards": {
+     "lo": 0.6892179447321815,
+     "hi": 6.92745765988707,
+     "width": 10.051185859037615,
+     "overCap": true,
+     "shards": 15,
+     "hits": 12,
+     "low": 3,
+     "high": 0,
+     "stopped": 0,
+     "brier": 0.16000000000000003
+    },
+    "widthCap": 5,
+    "budget": "The memory gate does not run after this night, because it runs only on a Sunday (UTC). Thus the budget holds no time for it.",
+    "thin": false
+   }
   }
  },
- "latest": "joint-v2_packing-0.21.1_highways-0.23.2_space-bench-3"
+ "latest": "joint-v2_packing-0.22.1_highways-0.24.0_space-bench-3"
 }
