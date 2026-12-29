@@ -88,6 +88,8 @@ The first run of the 6 pairs is [run 51956584157](https://github.com/metrograph-
 | `select`, `portfolio` | 187 | 0.116 | 161 | 0.173 |
 | `maxrects-cp`, `portfolio` | 189 | 0.111 | 142 | 0.171 |
 
+The table has the numbers of the data file of the site. The other numbers are from the report of the run, in its table of the lane pairs and in "The energy of the optimizer pairs".
+
 - A large part of the misses comes from inputs that the optimizer does not read. 126 of the 222 inputs have a container shape or obstacles, and each one counts as a miss.
 - On the other 96 inputs, the optimizer lowers its own energy. The mean energy falls from 22.4 to 12.5 with the start `maxrects-cp`, from 19.3 to 13.2 with `rows`, and from 19.4 to 13.3 with `select`.
 - On these inputs, the drawings are less dense. The mean of `joint.fill` falls from 0.690 to 0.646 with `rows`.
