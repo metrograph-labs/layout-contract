@@ -151,7 +151,6 @@ Some code of the bench is ready, and only its first run in CI is open. Such a ru
 
 | Run | Workflow | What it gives |
 | --- | --- | --- |
-| `optimizer` | `joint-bench.yml` | The records of the 6 optimizer pairs ([OPTIMIZER.md](OPTIMIZER.md)) |
 | `skeletons` | `joint-bench.yml` | The claims K1 to K9 and their decision ([JOINT-BENCH.md](JOINT-BENCH.md)) |
 | `engine spaces` | `sweep.yml` | One night on the spaces of the engines, before the switch ([SWEEP.md](SWEEP.md)). It does not push its data |
 | `confirmation` | `joint-bench.yml` | The test of the first joint default on fresh seeds |
@@ -303,7 +302,7 @@ The Vite plugin `jointCatalog` makes the module `virtual:joint-catalog` at build
 | The routers | `listStrategies(STRATEGIES, "router")` of `@mark1russell7/highways`, the highway strategies of `HIGHWAY_ROUTERS`, then `portfolio`. They are `ROUTERS` of the joint benchmark. The list then has the open routers of `OPEN_ROUTERS`. The benchmark does not race those routers, and only the playground uses them. |
 | The options of a router | The strategy catalog of `highways` (`@mark1russell7/highways/strategy-catalog.json`): the line of each router, and the range, the default and the text of each option. A keyed router with no record stops the build. The member forms of the portfolio have no record, so the router objects give their options. |
 | The options of a packer | The strategy catalog of `packing` (`@mark1russell7/packing/strategy-catalog`): the line of each strategy, and the range, the default and the text of each option. An option without a default starts on "default", so the engine keeps its own rule. `PACK_SPACE_OPTIONS` and `packSpace` give the members, the conditions, and the names of the tables of `select`, `portfolio`, `restarts` and `side-anchors`. |
-| The joint pairs | `laneEntries()` and `iterEntries()` of `@layout-contract/joint`: 18 lane pairs and 18 iteration pairs. They are the named configs of `JOINT_SPACE` after the pairs of the product. `optimizeEntries()` gives 6 optimizer pairs more ([OPTIMIZER.md](OPTIMIZER.md)). They are on the compare page only. |
+| The joint pairs | `laneEntries()` and `iterEntries()` of `@layout-contract/joint`: 18 lane pairs and 18 iteration pairs. They are the named configs of `JOINT_SPACE` after the pairs of the product. `optimizeEntries()` gives 6 optimizer pairs more ([OPTIMIZER.md](OPTIMIZER.md)). They are on the compare page, and the joint benchmark has the rows of their first run. |
 | The joint options | `laneSpace()` of `@layout-contract/joint`. |
 | The inputs | `jointCorpus("joint-v2")`. The build compares each hash with the committed manifest. |
 
@@ -337,7 +336,7 @@ The page `objective.html` answers an objective of the reader from the stored vec
 - The page loads the file of `data/vectors/` by address, so no other page loads it. A failed read shows its reason.
 - `src/your-objective.ts` holds the parts without a browser. Its test examines the file, and fails when the file has no values for a measure of the page.
 
-To make the file again, run `node scripts/vectors.ts --out ../site/data/vectors/joint-v2.json --date <date>` in `packages/joint`. It takes approximately 4 minutes on one core. The file holds no times, so the load of the computer does not change it. The larger set of `docs/OBJECTIVE.md` runs in CI.
+To make the file again, run `node scripts/vectors.ts --out ../site/data/vectors/joint-v2.json --date <date>` in `packages/joint`. It takes approximately 4 minutes on one core. The file holds no times, so the load of the computer does not change it. The larger set of `docs/OBJECTIVE.md` runs in CI. The build of the site takes its file (`docs/OBJECTIVE.md`, "The refresh of the site").
 
 ## The response explorer
 
