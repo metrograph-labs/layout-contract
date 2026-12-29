@@ -4,9 +4,9 @@ import { fileURLToPath } from "node:url";
 import { SWEEP_SPACES } from "@layout-contract/joint";
 import { chosenOptions, SETS } from "@layout-contract/joint/browser";
 import { describe, expect, it } from "vitest";
-import { dispatchLine, FIRST_RUNS, FIRST_TRIES, FIRST_WORKFLOWS, type FirstFacts, firstLines, firstOutput, firstPlan, type FirstRun, newerFirstRun } from "./first-runs.ts";
-import { type BenchRun, isFull } from "./release-run.ts";
-import { SHAPE_TITLE, type TitledRun } from "./shape-run.ts";
+import { checkPlan, dispatchLine, FIRST_RUNS, FIRST_TRIES, FIRST_WORKFLOWS, type FirstFacts, firstLines, firstOutput, firstPlan, type FirstRun, hasTurn, newerFirstRun } from "./first-runs.ts";
+import { type BenchRun, FULL_TITLE, isFull, type ReleasePlan, releasePlan } from "./release-run.ts";
+import { SHAPE_TITLE, type ShapePlan, type TitledRun } from "./shape-run.ts";
 
 const NOW = new Date("2026-03-10T06:00:00Z");
 const ago = (hours: number): string => new Date(NOW.getTime() - hours * 3_600_000).toISOString();
@@ -75,6 +75,69 @@ describe("firstPlan", () => {
 
   it("stops on a bad time, because a bad time can start a run each day", () => {
     expect(() => plan([run("1", "One", 1, { created: "soon", conclusion: "failure" })])).toThrow(RangeError);
+  });
+});
+
+describe("checkPlan", () => {
+  const release: ReleasePlan = { rows: [{ engine: "packing", version: "0.5.0", published: ago(30), state: "due", days: 1, late: false }], start: true, reason: "A run starts for packing 0.5.0." };
+  const quiet: ReleasePlan = { rows: [], start: false, reason: "No release waits for a run." };
+  const shape: ShapePlan = { pairs: ["a+b"], start: true, stuck: false, reason: "A shape run starts with 1 pairs." };
+  const still: ShapePlan = { ...shape, start: false, reason: "No packer waits." };
+  const starts = (plans: { release: ReleasePlan; shape: ShapePlan }, runs: readonly BenchRun[], of: readonly FirstRun[] = list): readonly unknown[] => {
+    const chosen = checkPlan(plans, { runs, now: NOW }, of);
+    return [chosen.release.start, chosen.shape.start, chosen.first.next?.id];
+  };
+
+  it("starts one run: the release run, then the shape run, then a first run", () => {
+    expect(starts({ release, shape }, [])).toEqual([true, false, undefined]);
+    expect(starts({ release: quiet, shape }, [])).toEqual([false, true, undefined]);
+    expect(starts({ release: quiet, shape: still }, [])).toEqual([false, false, "one"]);
+  });
+
+  it("gives a first run the turn after a full run or a shape run, and the release run the turn after a first run", () => {
+    for (const other of [run("7", FULL_TITLE, 25), run("7", FULL_TITLE, 25, { event: "schedule" }), run("7", SHAPE_TITLE, 25)]) expect(starts({ release, shape }, [other])).toEqual([false, false, "one"]);
+    const failed = run("8", "One", 24, { conclusion: "failure" });
+    expect(starts({ release, shape: still }, [run("7", FULL_TITLE, 49), failed])).toEqual([true, false, undefined]);
+  });
+
+  it("does not hold a release when no first run can start", () => {
+    const runs = [run("7", FULL_TITLE, 25), run("1", "One", 90), run("2", "Two", 60)];
+    expect(starts({ release, shape: still }, runs)).toEqual([true, false, undefined]);
+    expect(starts({ release, shape: still }, runs, [])).toEqual([true, false, undefined]);
+  });
+
+  it("says in the log which run waits", () => {
+    const chosen = checkPlan({ release, shape }, { runs: [run("7", FULL_TITLE, 25)], now: NOW }, list);
+    expect([chosen.release.reason, chosen.shape.reason]).toEqual(["A run waits for packing 0.5.0, because a first run has the turn of this check.", "The shape run waits, because a first run has the turn of this check."]);
+    expect(checkPlan({ release, shape }, { runs: [], now: NOW }, list).shape.reason).toBe("The shape run waits, because a release run starts.");
+  });
+
+  it("does not take a manual sweep or an analysis as the run before", () => {
+    expect(hasTurn([run("9", "Sweep, space packing", 2), run("8", "Joint bench, analysis of the run 3", 1)], list)).toBe(false);
+    expect(hasTurn([run("9", "Sweep, space packing", 1), run("8", "One", 3), run("7", FULL_TITLE, 30)], list)).toBe(false);
+  });
+
+  it("ends the queue when an engine has a release each day, and a release waits one check at most", () => {
+    const started: string[] = [];
+    const runs: BenchRun[] = [];
+    let held = 0;
+    let longest = 0;
+    for (let day = 0; day < 40 && started.length < FIRST_RUNS.length; day++) {
+      const now = new Date(NOW.getTime() + day * 24 * 3_600_000);
+      // A full run has 20 hours, so each run before this check has ended. The release of this day came one hour before the check.
+      const since = new Date(now.getTime() - 3_600_000).toISOString();
+      const facts = { releases: [{ engine: "packing", version: `0.${day}.0`, published: since }], pins: { packing: { version: `0.${day}.0`, since } }, files: [], runs, now };
+      const chosen = checkPlan({ release: releasePlan(facts), shape: still }, { runs, now });
+      expect(chosen.release.start && chosen.first.next !== undefined).toBe(false);
+      held = chosen.release.start ? 0 : held + 1;
+      longest = Math.max(longest, held);
+      if (chosen.first.next !== undefined) started.push(chosen.first.next.id);
+      const title = chosen.first.next?.title ?? FULL_TITLE;
+      if (chosen.release.start || chosen.first.next !== undefined) runs.push({ id: String(day), event: "workflow_dispatch", status: "completed", conclusion: "success", created: now.toISOString(), title });
+    }
+    expect(started).toEqual(FIRST_RUNS.map((entry) => entry.id));
+    expect(runs).toHaveLength(2 * FIRST_RUNS.length);
+    expect(longest).toBe(1);
   });
 });
 

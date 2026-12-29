@@ -1,4 +1,4 @@
-// This script puts the data of the newest finished weekly run of the joint benchmark in the site (docs/SITE.md, L162).
+// This script puts the data of the newest finished weekly run or release run of the joint benchmark in the site (docs/SITE.md, L162).
 //   pnpm --filter @layout-contract/site run data:weekly [-- --run <id> [--response <response.json>]]
 // The Pages workflow and the site check start it before the build. It needs the GitHub CLI and a token that can read the repository.
 // It writes data/joint/<run>.json and data/stamps.json. With no newer run, it changes nothing.
@@ -19,7 +19,7 @@ import { ENGINE_SCOPE } from "../src/kpi.ts";
 import { type ResponseFacts, responseFile } from "../src/response-data.ts";
 import { chosenShapeRun, SHAPE_CORPUS, type TitledRun } from "../src/shape-run.ts";
 import { readStamps, stampFaults } from "../src/stamps.ts";
-import { enginesOf, measuredRun, newerRun, sourceWarning, stampedRun, type WeeklyRun, withRun } from "../src/weekly-data.ts";
+import { enginesOf, type ListedRun, measuredRun, newerRuns, sourceWarning, stampedRun, type WeeklyRun, withRun } from "../src/weekly-data.ts";
 
 const REPO = process.env["GITHUB_REPOSITORY"] ?? "metrograph-labs/layout-contract";
 const STAMPS = "packages/site/data/stamps.json";
@@ -46,15 +46,15 @@ function option(name: string): string | undefined {
   return at === -1 ? undefined : (process.argv[at + 1] ?? "");
 }
 
-/** This function gives the run of the option `--run`, or the newest finished weekly run when it is newer than the stamps. */
-function chosenRun(stamps: ReturnType<typeof readStamps>): WeeklyRun | undefined {
+/** This function gives the run of the option `--run`, or the finished weekly runs and release runs that are newer than the stamps, the newest run first. */
+function chosenRuns(stamps: ReturnType<typeof readStamps>): readonly WeeklyRun[] {
   const id = option("run");
   if (id !== undefined) {
     if (!/^\d+$/.test(id)) throw new RangeError("Give the option --run the id of a CI run.");
-    return JSON.parse(run("gh", ["run", "view", id, "-R", REPO, "--json", FIELDS])) as WeeklyRun;
+    return [JSON.parse(run("gh", ["run", "view", id, "-R", REPO, "--json", FIELDS])) as WeeklyRun];
   }
-  const list = run("gh", ["run", "list", "-R", REPO, "--workflow", "joint-bench.yml", "--branch", "main", "--event", "schedule", "--status", "success", "--limit", "5", "--json", FIELDS]);
-  return newerRun(JSON.parse(list) as WeeklyRun[], stamps);
+  const list = run("gh", ["run", "list", "-R", REPO, "--workflow", "joint-bench.yml", "--branch", "main", "--status", "success", "--limit", "100", "--json", `${FIELDS},event,displayTitle`]);
+  return newerRuns(JSON.parse(list) as ListedRun[], stamps);
 }
 
 /**
@@ -101,6 +101,19 @@ function refresh(stamps: ReturnType<typeof readStamps>, weekly: WeeklyRun, dir: 
     throw error;
   }
   console.log(`weekly-data: the site shows run ${id} of ${weekly.createdAt} (${versions}).`);
+}
+
+/** This function refreshes the site from the newest run that has good data. A manual run with no good report thus does not hide the weekly run before it. */
+function refreshNewest(stamps: ReturnType<typeof readStamps>, runs: readonly WeeklyRun[], dir: string): void {
+  for (const [i, weekly] of runs.entries()) {
+    try {
+      return refresh(stamps, weekly, join(dir, `full-${weekly.databaseId}`));
+    } catch (error) {
+      if (i === runs.length - 1) throw error;
+      warn(`The run ${weekly.databaseId} gives no data, so the site reads the run before it. ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  console.log(`weekly-data: no finished weekly run is newer than run ${stampedRun(stamps).id} of the stamps.`);
 }
 
 /** This function gives the text of a file of the repository at a commit. */
@@ -158,9 +171,7 @@ const old = sourceWarning(stamps, new Date());
 if (old !== undefined) warn(old);
 const dir = mkdtempSync(join(tmpdir(), "weekly-data-"));
 try {
-  const weekly = chosenRun(stamps);
-  if (weekly === undefined) console.log(`weekly-data: no finished weekly run is newer than run ${stampedRun(stamps).id} of the stamps.`);
-  else refresh(stamps, weekly, dir);
+  refreshNewest(stamps, chosenRuns(stamps), dir);
 } catch (error) {
   warn(`The weekly run did not refresh the site, and the committed data stays. ${error instanceof Error ? error.message : String(error)}`);
 }

@@ -94,9 +94,11 @@ The measures `pairs-in-run`, `pairs-shown`, `packers-measured`, `routers-keyed`,
 
 The Pages workflow and the site check start `pnpm --filter @layout-contract/site run data:weekly` before each build. The daily build also starts it, so a finished weekly run is on the site within a day, with no commit (L162).
 
-1. The script reads the list of the successful scheduled runs of `joint-bench.yml` on `main`. It takes the newest run that started after the run of `data/stamps.json`.
+1. The script reads the list of the successful runs of `joint-bench.yml` on `main`. It takes the newest weekly run or release run that started after the run of `data/stamps.json` (`isWeekly` of `src/weekly-data.ts`). The first run `one timed run` is also a weekly run.
 2. It downloads the artifacts `joint-report` and `joint-carry-audit` of that run. The versions of the engines come from `carry.json`.
 3. It writes `data/joint/<run>.json` with `scripts/joint-data.ts`, and puts the run in the stamp of each page. It removes a run in flight that started earlier.
+
+A person can start a manual run with no carry, and such a run has no `joint-carry-audit`. The script then gives a warning and takes the run before it, at most 3 runs in one start. So a manual run does not hide the weekly run.
 
 A failed read or a bad result gives a warning in the log, and the committed data stays. The freshness gate then judges the age of the committed data, so a site that does not refresh turns red after 14 days.
 
@@ -115,6 +117,7 @@ The rule is in `src/release-run.ts`, and `scripts/release-run.ts` reads its fact
 - The newest release of an engine is in the lock file of main. A run measures the engines of the lock file.
 - No data file has the release, and no run ended with success after the release came into the lock file.
 - No full run is active, and no full run started in the last 24 hours. So 4 releases in 2 days give at most 2 runs.
+- No first run has the turn of this check. The section "The first runs" tells the rule.
 
 A run that failed also counts for the 24 hours. The next day gives the release a second try. The script prints the state of each engine, and it gives a warning for a release with no run after 3 days. A failed read of npm stops the script.
 
@@ -159,9 +162,11 @@ Some code of the bench is ready, and only its first run in CI is open. Such a ru
 
 A run starts when each of these facts is true:
 
-- No release run and no shape run starts in the same check.
+- No release run and no shape run is due, or the first runs have the turn.
 - No full run, no run of some pairs and no other first run is active.
 - No run with its title ended with success, and none started in the last 24 hours. After 3 failed runs, the script gives a warning, and the next run of the list can start.
+
+The first runs take turns with the other runs (`checkPlan` of `src/first-runs.ts`). They have the turn when the newest run before the check was a weekly run, a release run or a shape run. With a release each day and no turns, no first run starts. A test has such days, and there each first run starts and a release waits one check at most. A first run that failed also used its turn.
 
 The rule finds a run by its title. Two runs on one corpus have different titles, because the input `label` of `joint-bench.yml` goes into the title.
 

@@ -5,13 +5,18 @@
 
 import type { DataStamps } from "@mark1russell7/site-pages";
 import type { JointData } from "./data.ts";
+import { FIRST_RUNS } from "./first-runs.ts";
 import { ENGINE_SCOPE } from "./kpi.ts";
+import { FULL_TITLE } from "./release-run.ts";
 
 /** The engines whose versions the site shows with a run. */
 const ENGINES = ["highways", "packing"] as const;
 
 /** The age in days at which the committed run is near the end of its CI artifacts. GitHub keeps them for 90 days. */
 export const SOURCE_DAYS = 60;
+
+/** The most runs that one start of the script reads. A run with no good report leaves its place to the run before it. */
+export const WEEKLY_LOOK = 3;
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -25,6 +30,23 @@ export interface WeeklyRun {
   readonly url: string;
 }
 
+/** One run of the list of all runs, with the fields that tell its kind. */
+export interface ListedRun extends WeeklyRun {
+  readonly event: string;
+  readonly displayTitle: string;
+}
+
+/** The titles of the manual runs that measure as the weekly run does: the release run, and each first run with the input `weekly`. */
+const WEEKLY_TITLES: ReadonlySet<string> = new Set([FULL_TITLE, ...FIRST_RUNS.filter((run) => run.inputs["weekly"] === "true").map((run) => run.title)]);
+
+/**
+ * This function tells if a run has the report and the carry of a weekly run. The schedule starts such a run each week, and the daily check starts one after a release of an engine.
+ * A run of some pairs, an analysis, a confirmation and a run of a pull request are not such runs.
+ */
+export function isWeekly(run: Pick<ListedRun, "event" | "displayTitle">): boolean {
+  return run.event === "schedule" || (run.event === "workflow_dispatch" && WEEKLY_TITLES.has(run.displayTitle));
+}
+
 /** This function gives the newest run of the stamps: the run that the pages show, and the run that the next weekly run carries from. */
 export function stampedRun(stamps: DataStamps): DataStamps["pages"][number]["runs"][number] {
   const newest = stamps.pages.flatMap((p) => p.runs).sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
@@ -32,12 +54,13 @@ export function stampedRun(stamps: DataStamps): DataStamps["pages"][number]["run
   return newest;
 }
 
-/** This function gives the newest run that started after the run of the stamps, or `undefined` when the stamps have the newest run. */
-export function newerRun(runs: readonly WeeklyRun[], stamps: DataStamps): WeeklyRun | undefined {
+/** This function gives the weekly runs and the release runs that started after the run of the stamps, the newest run first, at most `WEEKLY_LOOK`. */
+export function newerRuns(runs: readonly ListedRun[], stamps: DataStamps): ListedRun[] {
   const shown = stampedRun(stamps);
-  return [...runs]
+  return runs
+    .filter((r) => isWeekly(r) && String(r.databaseId) !== shown.id && Date.parse(r.createdAt) > Date.parse(shown.date))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-    .find((r) => String(r.databaseId) !== shown.id && Date.parse(r.createdAt) > Date.parse(shown.date));
+    .slice(0, WEEKLY_LOOK);
 }
 
 /** This function gives the versions of the engines of a run, from the field `to` of its `carry.json`. */

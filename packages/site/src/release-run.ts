@@ -12,6 +12,9 @@ export const CURRENT_DAYS = 3;
 /** The shortest time between the starts of two runs, in hours. So 4 releases in 2 days give at most 2 runs. */
 export const RUN_GAP_HOURS = 24;
 
+/** The title of the weekly run and of the release run. The title of a full run with a label starts with it. */
+export const FULL_TITLE = "Joint bench";
+
 /** The start of the title of a run of some pairs. The field `run-name` of `joint-bench.yml` writes it, so the list of the runs shows the kind of a run. */
 export const SHORT_TITLE = "Joint bench, short run";
 
@@ -151,6 +154,13 @@ const STATE_WORDS: Readonly<Record<ReleaseState, string>> = {
 export function releaseLines(plan: ReleasePlan): string[] {
   const rows = plan.rows.map((row) => `${row.late ? "::warning::" : ""}${row.engine} ${row.version} ${STATE_WORDS[row.state]}, ${row.days} ${row.days === 1 ? "day" : "days"} after its release.`);
   return [...rows, plan.reason];
+}
+
+/** This function gives the plan of a check whose turn goes to a first run. The release waits for the next check, and the log says why. */
+export function heldPlan(plan: ReleasePlan): ReleasePlan {
+  if (!plan.start) return plan;
+  const names = plan.rows.filter((row) => row.state === "due").map((row) => `${row.engine} ${row.version}`).join(" and ");
+  return { ...plan, start: false, reason: `A run waits for ${names}, because a first run has the turn of this check.` };
 }
 
 /** This function reads the output of `gh run list --json databaseId,event,status,conclusion,createdAt,displayTitle`, or it gives a problem as text. */
