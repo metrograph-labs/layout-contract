@@ -167,7 +167,7 @@ The comments of the source name each doc as `docs/<NAME>.md`. The docs are in th
 | [`docs/GEOMETRY-3D.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/GEOMETRY-3D.md) | The 3D records: points, boxes, rotations and rigid transforms |
 | [`docs/PICTURE.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/PICTURE.md) | The picture record `layout-picture/1`: the placed boxes, the path of each route and the labels that a viewer draws |
 | [`docs/NESTED.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/NESTED.md) | The boxes in boxes of an input: the tree for a layout engine, and the flat input with ports for a router |
-| [`docs/TEXT.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/TEXT.md) | The text layout of the subpath `/text`: the rules, the units and the measures |
+| [`docs/TEXT.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/TEXT.md) | The deprecated subpath `/text`: the new address of each export, the tests and the measures |
 | [`docs/CORPUS.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/CORPUS.md) | The shared corpus registry, its dimensions and families |
 | [`docs/CORPUS-CHECKS.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/CORPUS-CHECKS.md) | The corpus checks and the split files |
 | [`docs/JOINT-CORPUS.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/JOINT-CORPUS.md) | The joint corpus |

@@ -18,7 +18,7 @@ The rules of the layout are in [`docs/LABEL.md`](https://github.com/metrograph-l
 
 `src/text-linebreak.test.ts` lays out each of the 19338 lines of `LineBreakTest.txt` of Unicode 17.0.0 with a line width smaller than each word. So each break place ends a line.
 
-- The lines must be the text between the break places of the file, with the white space of rule 2 collapsed.
+- The lines must be the text between the break places of the file, with each run of white space collapsed to one space. The white space is the space, the tab, the line feed, the form feed and the carriage return.
 - The test skips no line. A mandatory break (`BK`, `CR`, `LF`, `NL`) is a break place there too, because each break place ends a line at that width.
 - The file is in `test/fixtures` with gzip. The test checks its SHA-256 against the pin of the conformance gate of `@mark1russell7/typeset`.
 
