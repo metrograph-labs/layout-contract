@@ -16,6 +16,7 @@ export * from "./solved.ts";
 export * from "./families.ts";
 export * from "./size-spread.ts";
 export * from "./measure-registry.ts";
+export * from "./text-measures.ts";
 export * from "./measure-survey.ts";
 export * from "./objective.ts";
 export * from "./learned-weights.ts";
