@@ -25,13 +25,3 @@ git apply notes/sweep-space-engines-docs.patch
 ```
 
 The next scheduled night then starts a new epoch. The coverage surrogate has no record of the nights of this epoch, because the space has constraints. Without the change of `surrogate-pairs.yml`, that weekly workflow fails on such an epoch. With it, the job states the reason and makes no artifact.
-
-## The header of the workflow of the release run
-
-`release-run-header.patch` changes two comment lines of `.github/workflows/release-run.yml`. They then give the turns of the first runs ([SITE.md](../docs/SITE.md), "The first runs"). It changes no step, so no run is necessary after it.
-
-**Condition:** a person who can change the workflow files applies it:
-
-```sh
-git apply notes/release-run-header.patch
-```
