@@ -35,3 +35,15 @@ overrides:
   # GHSA-pvqx-4ghw-x6gp. linkedom uses only the class Parser, which does not call domutils.
   # End: a linkedom that accepts htmlparser2 12.
   "htmlparser2>domutils": "^4.1.0"
+
+# Each patch repairs a fault of a dependency that no release repairs. Look again at it on 2027-01-24, or earlier when its end comes.
+patchedDependencies:
+  # The search of a way through the free cells had an endless loop, and its list of points filled the heap (docs/SWEEP.md,
+  # "The memory of a shard"). The patch changes a cost only where the rounding gave a step under zero.
+  # A sample of 2,902 routes had no change, so the epoch of the sweep stays. The name of the epoch does not show the patch.
+  # End: a highways with the repair of notes/highways-free-space.patch. Then remove this entry and the file in patches/.
+  "@mark1russell7/highways@0.24.0": patches/@mark1russell7__highways@0.24.0.patch
+
+# The release train raises highways to a version that the patch does not name. Such an install must not fail.
+# The test of the router sections-tree in packages/joint/src/unit-run.test.ts then fails when the new version has the fault.
+allowUnusedPatches: true

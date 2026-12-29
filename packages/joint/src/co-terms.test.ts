@@ -1,5 +1,5 @@
 import { type LayoutBox, type LayoutInput, type Port, SIDES, stepRandom } from "@mark1russell7/layout-contract";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ALIGN_MOVE, ALIGN_TERM, CO_TERMS, DEMAND_LEAST, DEMAND_TERM, PORTS_TERM, WIRE_TERM } from "./co-terms.ts";
 import { type EnergyTerm, energyProblem, placesOf } from "./energy.ts";
@@ -104,9 +104,9 @@ describe("the terms of the routes", () => {
     ].map((t) => JSON.stringify(t)).sort());
   });
 
-  it("change by the same number in the part of the moved boxes and in the full read", () => {
+  it("change by the same number in the part of the moved boxes and in the full read", async () => {
     const at = fc.record({ x: fc.integer({ min: 0, max: 90 }), y: fc.integer({ min: 0, max: 90 }) });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(at, { minLength: 3, maxLength: 8 }), fc.array(fc.tuple(fc.nat(7), fc.nat(7)), { maxLength: 12 }), fc.array(fc.tuple(fc.nat(7), at), { minLength: 1, maxLength: 3 }), (corners, pairs, tries) => {
         const n = corners.length;
         const drawn = inputOf(corners.map((c, i) => box(`b${i}`, c.x, c.y, { w: 8 + i, ports: [{ id: "p", side: SIDES[i % 4]!, along: (i % 3) / 2 }] })), pairs.map(([a, b]) => [`b${a % n}`, `b${b % n}`] as const));

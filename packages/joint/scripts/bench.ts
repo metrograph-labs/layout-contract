@@ -139,7 +139,9 @@ import {
   SELECT_PACK,
   selectMemberOf,
   SET,
-  chosenOptions,
+  chosenCatalogOptions,
+  defaultsPairOf,
+  checkConfirmCorpus,
   coverOptions,
   fullCoverPairs,
   doneKey,
@@ -305,6 +307,7 @@ if (args["lanes"] !== undefined && args["lanes"] !== "on" && args["lanes"] !== "
 // `--confirm on` is the run of L40: the pairs of `CONFIRM_PAIRS` on the seeds of `CONFIRM_SEEDS`. It replaces `--lanes` and `--iterate`.
 if (args["confirm"] !== undefined && args["confirm"] !== "on" && args["confirm"] !== "off") throw new RangeError(`The option --confirm is on or off, not "${args["confirm"]}".`);
 const confirming = args["confirm"] === "on";
+if (confirming) checkConfirmCorpus(set);
 // `--part-minutes <n>` is the planned time over which the plan divides an input (`PART_LIMIT_MS`). Each command of one run needs the same value.
 const partLimit = args["part-minutes"] === undefined ? PART_LIMIT_MS : Number(args["part-minutes"]) * 60_000;
 const pairBudget = args["pair-budget"] === undefined ? undefined : parsePairBudget(args["pair-budget"]);
@@ -321,11 +324,12 @@ if (confirming && args["cover"] === "on") throw new RangeError("The option --con
 // `--cover-size <n>` lets the cover grow to the first n pairs of `fullCoverPairs`. Each command of one run needs the same size, as it needs the same `--cover`.
 if (args["cover-size"] !== undefined && args["cover"] !== "on") throw new RangeError("The option --cover-size needs the option --cover on.");
 // `--pairs <id,id>` runs only these pairs of the cover and the baseline pair (L98). It replaces `--cover`, `--lanes` and `--iterate`.
-// The list can also name lane pairs, skeleton pairs and optimizer pairs. Their base pairs then run too (`chosenOptions`).
+// The list can also name lane pairs, skeleton pairs and optimizer pairs. Their base pairs then run too.
+// A pair can also give options to its router, for example `rows+springs?iterations=10` (`chosenCatalogOptions`).
 if (args["pairs"] !== undefined && (confirming || args["cover"] !== undefined || args["lanes"] !== undefined || args["iterate"] !== undefined)) {
   throw new RangeError("The option --pairs replaces --cover, --lanes and --iterate, and --confirm replaces --pairs.");
 }
-const cover: Partial<ReturnType<typeof chosenOptions>> = args["pairs"] !== undefined ? chosenOptions(args["pairs"].split(",").map((id) => id.trim()).filter((id) => id !== "")) : args["cover"] === "on" ? coverOptions(args["cover-size"] === undefined ? undefined : Number(args["cover-size"])) : {};
+const cover: Partial<ReturnType<typeof chosenCatalogOptions>> = args["pairs"] !== undefined ? chosenCatalogOptions(args["pairs"].split(",").map((id) => id.trim()).filter((id) => id !== "")) : args["cover"] === "on" ? coverOptions(args["cover-size"] === undefined ? undefined : Number(args["cover-size"])) : {};
 const lanes = confirming ? confirmLanes() : args["lanes"] === "on" ? laneEntries() : (cover.lanes ?? []);
 const skeletons = cover.skeletons ?? [];
 const optimized = cover.optimized ?? [];
@@ -1031,7 +1035,12 @@ if (command === "check") {
     return rounds !== undefined && rounds > 1 && start !== undefined && hasPair(start) ? [...own, `${p}:${start}`] : own;
   });
   const graphCompare = GRAPH_COMPARE.filter(([a, b]) => hasPair(a) && hasPair(b)).map(([a, b]) => `${a}:${b}`);
-  const defaultCompare = [...(hasPair(BASELINE) ? [selectPortfolio, packPortfolio].filter(hasPair).map((p) => `${p}:${BASELINE}`) : []), ...graphCompare, ...laneCompare];
+  // Each pair with router options against the pair with the defaults of its router.
+  const optionCompare = [...new Set(records.map((r) => r.strategy))].sort().flatMap((p) => {
+    const defaults = defaultsPairOf(p);
+    return defaults !== undefined && hasPair(p) && hasPair(defaults) ? [`${p}:${defaults}`] : [];
+  });
+  const defaultCompare = [...(hasPair(BASELINE) ? [selectPortfolio, packPortfolio].filter(hasPair).map((p) => `${p}:${BASELINE}`) : []), ...graphCompare, ...laneCompare, ...optionCompare];
   const compare = (list(args["compare"]) ?? defaultCompare).map((c) => {
     const pair = c.split(":");
     if (pair.length !== 2) throw new RangeError(`A comparison is two pairs with a colon, for example ${selectPortfolio}:${BASELINE}, not "${c}".`);

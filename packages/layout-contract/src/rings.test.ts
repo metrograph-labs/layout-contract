@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { clipRing, pointInRing, pointRegionDistance, regionArea, ringCentroid, ringDistance, signedArea, type Ring } from "./index.ts";
 
@@ -69,8 +69,8 @@ describe("signedArea", () => {
     for (const ring of [[], [[2, 7]], [[2, 7], [5, 1]]] as const) expect(signedArea(ring)).toBeCloseTo(0, 12);
   });
 
-  it("has the size of the area of the region, and does not change with the first corner or with a move", () => {
-    fc.assert(
+  it("has the size of the area of the region, and does not change with the first corner or with a move", async () => {
+    await fc.assert(
       fc.property(rings, fc.nat(7), (ring, from) => {
         const area = signedArea(ring);
         expect(Math.abs(area)).toBe(areaOf(ring));
@@ -102,8 +102,8 @@ describe("ringDistance", () => {
     expect(ringDistance({ x: 3, y: 4 }, [])).toBe(Infinity);
   });
 
-  it("is the distance to the region for a point out of the ring", () => {
-    fc.assert(
+  it("is the distance to the region for a point out of the ring", async () => {
+    await fc.assert(
       fc.property(rings, fc.integer({ min: -80, max: 80 }), fc.integer({ min: -80, max: 80 }), (ring, x, y) => {
         const inside = pointInRing(x, y, ring);
         expect(pointRegionDistance({ x, y }, { kind: "polygon", points: ring })).toBe(inside ? 0 : ringDistance({ x, y }, ring));

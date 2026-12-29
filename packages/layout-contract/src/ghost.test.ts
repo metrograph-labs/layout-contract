@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type AttractRule, edgeGroups, ghostEdges, ghostLinks, withEdgeGroups } from "./ghost.ts";
 import { type LayoutBox, type LayoutInput, packLinks } from "./input.ts";
@@ -32,8 +32,8 @@ describe("ghostEdges", () => {
     for (const weight of [0, -1, Number.NaN, Infinity]) expect(() => ghostEdges(BOXES, [{ id: "x", same: "group", weight }])).toThrow(RangeError);
   });
 
-  it("gives each box of a set of 2 or more the pull of the weight of the rule", () => {
-    fc.assert(
+  it("gives each box of a set of 2 or more the pull of the weight of the rule", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.nat(3), { minLength: 1, maxLength: 12 }), (groups) => {
         const boxes = groups.map((g, i) => box(`b${i}`, { group: `g${g}` }));
         const edges = ghostEdges(boxes, [{ id: "group", same: "group", weight: 4 }]);

@@ -7,7 +7,7 @@ import { kindOf } from "./check.ts";
 import type { JointManifest } from "./corpus.ts";
 import type { SweepState } from "./night.ts";
 import { JOINT_GROUPS, saltelliDesign, type SensitivityGroup } from "./sensitivity.ts";
-import { JOINT_SPACE } from "./space.ts";
+import { spaceOfState } from "./sweep-space.ts";
 
 /** The name of the factor of the board kind in the cells and in the Sobol indices. */
 export const KIND_FACTOR = "kind";
@@ -42,7 +42,7 @@ export interface SurrogateOptions {
   readonly minFloor?: number;
   /** The count `N` of the rows of the Sobol design. The default is 4096. */
   readonly draws?: number;
-  /** The space of the configs. The default is `JOINT_SPACE`. */
+  /** The space of the configs. The default is the space of the epoch (`spaceOfState`). A space with constraints causes a `RangeError`. */
   readonly space?: StrategySpace;
   /** The groups of the cells and of the Sobol indices. Each group is one stage of the space. The default is `JOINT_GROUPS`. */
   readonly groups?: readonly SensitivityGroup[];
@@ -264,7 +264,9 @@ export function fitSurrogate(state: SweepState, options: SurrogateOptions = {}):
   const minFloor = options.minFloor ?? 0.01;
   if (!(floorRatio > 0) || !(minFloor > 0)) throw new RangeError(`fitSurrogate: floorRatio and minFloor are numbers above 0, not ${floorRatio} and ${minFloor}.`);
   const draws = options.draws ?? 4096;
-  const space = options.space ?? JOINT_SPACE;
+  const space = options.space ?? spaceOfState(state);
+  // The Sobol design puts a stage of one config into another config. The space of the engines has constraints, so a fit of its epoch gives no indices.
+  if ((space.constraints?.length ?? 0) > 0) throw new RangeError(`fitSurrogate: the space of the epoch ${state.epoch} has constraints, so it has no Sobol design. The surrogate reads only an epoch of the bench space.`);
   const groups = options.groups ?? JOINT_GROUPS;
   const kindOfInput = options.kindOf ?? kindOf;
   const featurePairs = options.featurePairs ?? false;

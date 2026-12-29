@@ -2,9 +2,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { PACK_NEEDS } from "./catalog.ts";
 import { type CellView, type JointData, type RankRow, skippedPacks } from "./data.ts";
 import { ANALYSIS_TITLE, type BenchRun, CONFIRM_TITLE } from "./release-run.ts";
-import { newerShapeRun, SHAPE_CORPUS, SHAPE_TITLE, SHAPE_TRIES, type ShapeFacts, shapeLine, shapePairs, shapePlan, shapeRunFault, type TitledRun } from "./shape-run.ts";
+import { chosenShapeRun, SHAPE_CORPUS, SHAPE_LOOK, SHAPE_ROUTERS, SHAPE_TITLE, SHAPE_TRIES, type ShapeFacts, shapeLine, shapePairs, shapePlan, shapeRunFault, type TitledRun } from "./shape-run.ts";
 
 const HOUR = 3_600_000;
 const NOW = new Date("2026-03-10T06:00:00Z");
@@ -49,6 +50,14 @@ describe("shapePairs", () => {
     expect(shapePairs([full, shapes({}, [...ran("holes"), skip("circles")])])).toEqual([]);
   });
 
+  it("gives each packer of the list for engines with no full run, and none that a shape run at these engines had", () => {
+    const next = { ...versions, packing: "0.6.0" };
+    const packs = Object.keys(PACK_NEEDS).sort();
+    expect(shapePairs([full], next)).toEqual(packs.flatMap((pack) => SHAPE_ROUTERS.map((router) => `${pack}+${router}`)));
+    expect(shapePairs([full, shapes({ versions: next }, packs.flatMap(ran))], next)).toEqual([]);
+    expect(shapePairs([full, shapes({ versions: next }, packs.slice(1).flatMap(ran))], next)).toEqual(SHAPE_ROUTERS.map((router) => `${packs[0]!}+${router}`));
+  });
+
   it("gives the packers that the stored runs of the site leave out", () => {
     const dir = new URL("../data/joint/", import.meta.url);
     const files = readdirSync(dir).map((name) => JSON.parse(readFileSync(new URL(name, dir), "utf8")) as JointData);
@@ -67,9 +76,13 @@ describe("shapePlan", () => {
     expect(shapePlan(facts({ files: [full, shapes()] }))).toMatchObject({ start: false, pairs: [] });
   });
 
-  it("waits for a full run when the lock file has other engines, because its result has no full run to join", () => {
+  it("does not wait for a full run when the lock file has other engines, and starts one run for these engines", () => {
     const pins = { ...facts().pins, packing: { version: "0.6.0", since: ago(50) } };
-    expect(shapePlan(facts({ pins }))).toMatchObject({ start: false, reason: "The shape run waits for a full run on the engines of the lock file." });
+    const pairs = Object.keys(PACK_NEEDS).length * SHAPE_ROUTERS.length;
+    expect(shapePlan(facts({ pins }))).toMatchObject({ start: true, reason: `A shape run starts with ${pairs} pairs.` });
+    // The result of the old engines does not stop it, and a success on the new engines does.
+    expect(shapePlan(facts({ pins, files: [full, shapes()] })).start).toBe(true);
+    expect(shapePlan(facts({ pins, runs: [bench("3", 49)] })).reason).toBe("The shape run 3 ended with success, and its data is not on the site.");
   });
 
   it("waits for each active run, and not for the slice of a pull request", () => {
@@ -101,12 +114,38 @@ describe("shapePlan", () => {
 describe("the shape run that the site takes", () => {
   const titled = (databaseId: number, createdAt: string, displayTitle = SHAPE_TITLE): TitledRun => ({ databaseId, createdAt, displayTitle, headSha: "a".repeat(40), url: `https://example.test/${databaseId}` });
   const runs = [titled(2, "2026-03-08T00:00:00Z"), titled(3, "2026-03-09T00:00:00Z"), titled(4, "2026-03-10T00:00:00Z", "Joint bench")];
+  const same = () => versions;
 
   it("is the newest run with the title, while a packer waits for a result", () => {
-    expect(newerShapeRun(runs, [full])?.databaseId).toBe(3);
-    expect(newerShapeRun(runs, [full, shapes()])).toBeUndefined();
-    expect(newerShapeRun([], [full])).toBeUndefined();
-    expect(newerShapeRun(runs, [full, shapes({ run: "3" }, ran("holes"))])).toBeUndefined();
+    expect(chosenShapeRun(runs, [full], same)).toMatchObject({ taken: { run: { databaseId: 3 }, engines: versions }, left: [] });
+    expect(chosenShapeRun(runs, [full, shapes()], same).taken).toBeUndefined();
+    expect(chosenShapeRun([], [full], same).taken).toBeUndefined();
+    expect(chosenShapeRun(runs, [full, shapes({ run: "3" }, ran("holes"))], same).taken).toBeUndefined();
+  });
+
+  it("is an older run with the engines of the newest full run, when the newest run has newer engines", () => {
+    const choice = chosenShapeRun(runs, [full], (run) => (run.databaseId === 3 ? { ...versions, packing: "0.6.0" } : versions));
+    expect(choice.taken?.run.databaseId).toBe(2);
+    expect(choice.left).toEqual(["the run 3 gives no data, because the shape run has packing 0.6.0 and highways 0.9.0, and the newest full run has packing 0.5.0 and highways 0.9.0"]);
+  });
+
+  it("is an older run when the read of the engines of the newest run fails", () => {
+    const choice = chosenShapeRun(runs, [full], (run) => {
+      if (run.databaseId === 3) throw new Error("HTTP 404");
+      return versions;
+    });
+    expect(choice.taken?.run.databaseId).toBe(2);
+    expect(choice.failed).toEqual(["the engines of the run 3 are not known: HTTP 404"]);
+    expect(choice.left).toEqual([]);
+  });
+
+  it("reads the engines of only some runs, and of no run when no packer waits", () => {
+    const read: number[] = [];
+    const other = (run: TitledRun) => (read.push(run.databaseId), { ...versions, packing: "0.6.0" });
+    const many = Array.from({ length: SHAPE_LOOK + 3 }, (_, i) => titled(20 - i, `2026-02-${20 - i}T00:00:00Z`));
+    expect(chosenShapeRun(many, [full], other).taken).toBeUndefined();
+    expect(read).toEqual([20, 19, 18, 17, 16]);
+    expect(chosenShapeRun(many, [full, shapes()], () => { throw new Error("a read"); })).toEqual({ left: [], failed: [] });
   });
 
   it("has the engines of the newest full run", () => {

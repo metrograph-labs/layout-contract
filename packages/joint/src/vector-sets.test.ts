@@ -1,5 +1,5 @@
 // The tests of the sets of vectors, of the parts of a run and of their merge.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { jointInput, jointSpecs, SET } from "./corpus.ts";
 import { PACK_ENTRIES, ROUTERS } from "./runner.ts";
@@ -31,8 +31,8 @@ describe("the parts of a run", () => {
     for (const bad of ["", "3", "0/8", "9/8", "1/0", "a/b", "1/2/3"]) expect(() => readPart(bad), bad).toThrow(/A part is a text/);
   });
 
-  it("hold each input one time, and share the large inputs", () => {
-    fc.assert(
+  it("hold each input one time, and share the large inputs", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.constantFrom(10, 100, 1000), { maxLength: 40 }), fc.integer({ min: 1, max: 9 }), (boxes, count) => {
         const rows = boxes.map((n, i) => ({ n, i }));
         const parts = Array.from({ length: count }, (_, p) => partOf(rows, (r) => r.n, { index: p + 1, count }));

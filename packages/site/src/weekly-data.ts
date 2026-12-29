@@ -25,9 +25,6 @@ export interface WeeklyRun {
   readonly url: string;
 }
 
-/** The stamp of one page with its hold. The gate of the Pages workflow knows the field, and the types of `site-pages` have it from 0.10.0. */
-type Held = DataStamps["pages"][number] & { readonly hold?: unknown };
-
 /** This function gives the newest run of the stamps: the run that the pages show, and the run that the next weekly run carries from. */
 export function stampedRun(stamps: DataStamps): DataStamps["pages"][number]["runs"][number] {
   const newest = stamps.pages.flatMap((p) => p.runs).sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
@@ -77,7 +74,7 @@ export function withRun(stamps: DataStamps, run: WeeklyRun, engines: Readonly<Re
   return {
     ...stamps,
     pages: stamps.pages.map((page) => {
-      const { inFlight, hold, ...rest } = page as Held;
+      const { inFlight, hold, ...rest } = page;
       const open = inFlight !== undefined && Date.parse(inFlight.date) > Date.parse(run.createdAt);
       return { ...rest, runs: [stamp], ...(open ? { inFlight, ...(hold === undefined ? {} : { hold }) } : {}) };
     }),

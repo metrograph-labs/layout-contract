@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   checkPicture,
@@ -100,7 +100,7 @@ describe("pictureOf", () => {
     expect(() => pictureOf(input, { labels: [{ ...label, box: "lost" }] })).toThrow(/label row-1:text: the box lost is not a box of the picture/);
   });
 
-  it("gives a good picture for each placed tree of boxes, with each child after its parent", () => {
+  it("gives a good picture for each placed tree of boxes, with each child after its parent", async () => {
     const row = fc.record({
       x: fc.integer({ min: -500, max: 500 }),
       y: fc.integer({ min: -500, max: 500 }),
@@ -109,7 +109,7 @@ describe("pictureOf", () => {
       up: fc.option(fc.nat(), { nil: undefined }),
       placed: fc.boolean(),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(row, { maxLength: 14 }), (rows) => {
         // Box i has a parent with a smaller index, so the parents make no loop. A box below a box with no place has no place.
         const boxes: LayoutBox[] = [];

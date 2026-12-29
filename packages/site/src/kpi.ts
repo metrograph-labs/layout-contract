@@ -71,6 +71,8 @@ export interface SiteKpi {
   readonly project: string;
   /** The time of the joint data: the date of the newest joint run. It is not the time of the build. The age of the data reads it. */
   readonly at: string;
+  /** The build stops for a measure with no target and no reason, and for a target list with no date to reach. */
+  readonly requireTargets: true;
   measures: SiteMeasure[];
 }
 
@@ -398,6 +400,7 @@ export function siteKpiInput(
   return {
     project: KPI_PROJECT,
     at: `${age.oldest}T00:00:00Z`,
+    requireTargets: true,
     measures: [
       { id: "pairs-in-run", value: cover.pairs, unit: "pairs", at: coverAt, noTarget: NO_TARGET.runSize },
       { id: "pairs-shown", value: age.pairs, unit: "pairs", at: `${age.median}T00:00:00Z`, noTarget: NO_TARGET.runSize },

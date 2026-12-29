@@ -292,7 +292,7 @@ export interface SweepJob {
   readonly input: string;
 }
 
-/** One unit of work: one call of `runInput` on one input with some configs. */
+/** One unit of work: one input with some configs. `unitRuns` divides it into batches. */
 export interface SweepUnit {
   /** The id: `<input id>#<count>`. */
   readonly id: string;
@@ -304,7 +304,7 @@ export interface SweepUnit {
 
 /**
  * This function joins the jobs of each input into units, in the order of the jobs. A unit gets configs while its planned cost stays at `maxCost` or less.
- * A config with a larger cost gets a unit of its own. The configs of one unit share their packs and their routes.
+ * A config with a larger cost gets a unit of its own. The configs of one batch of a unit share their packs and their routes (`unitBatches`).
  */
 export function unitsOf(jobs: readonly SweepJob[], cost: (job: SweepJob) => number, maxCost: number): SweepUnit[] {
   const byInput = new Map<string, SweepJob[]>();

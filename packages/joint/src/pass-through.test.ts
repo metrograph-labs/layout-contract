@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { inputGraph, measureRouteFaults, type Graph, type Result } from "@mark1russell7/highways";
 import { countLinksThroughShapes, type LayoutBox, type LayoutInput, type LayoutRecord } from "@mark1russell7/layout-contract";
@@ -56,9 +56,9 @@ describe("the area of the joint measures", () => {
     expect(jointMeasures(placementFacts([disc("a", 0, 0, 10)], []), [], 0)["joint.fill"]).toBeCloseTo(Math.PI / 4, 12);
   });
 
-  it("keeps the product w by h of each rectangle, to the bit", () => {
+  it("keeps the product w by h of each rectangle, to the bit", async () => {
     const side = fc.double({ min: 0.001, max: 1e6, noNaN: true });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.tuple(side, side, side, side), { minLength: 1, maxLength: 20 }), (list) => {
         const boxes = list.map(([x, y, w, h], i) => ({ id: `b${i}`, x, y, w, h }));
         expect(placementFacts(boxes, []).area).toBe(boxes.reduce((s, b) => s + b.w * b.h, 0));

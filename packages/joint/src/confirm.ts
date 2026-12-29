@@ -2,6 +2,7 @@
 import { JOINT_MEASURES, type LayoutRecord, type VerdictResult, type VerdictSignTest } from "@mark1russell7/layout-contract";
 import { verdict } from "@mark1russell7/layout-contract/verdict";
 import { holm, quantileSorted } from "@mark1russell7/rigor-statistics";
+import { SET_V2 } from "./corpus.ts";
 import { cellValues, hardOf, HEADLINE, indexRecords, scoreOf, type AnalysisInput, type CellValues } from "./analysis.ts";
 import { iterEntries, ITER_VARIANTS, laneEntries, LANE_VARIANTS, type IterEntry, type LaneEntry } from "./lanes.ts";
 import { familyOf } from "./memory-gate.ts";
@@ -148,7 +149,33 @@ export interface ConfirmReport {
   readonly confirmed: boolean;
   /** The conditions of `confirmed`, each with its value. */
   readonly conditions: Readonly<Record<string, boolean>>;
+  /** The result of each prediction of `CONFIRM_PREDICTIONS`. The predictions do not change the decision. */
+  readonly predictions: readonly ConfirmOutcome[];
 }
+
+/** The result of one prediction. `held` is `null` when a headline record or a guard value is not there, because a part of a run gives no verdict. The stress inputs have no part in a prediction. */
+export interface ConfirmOutcome {
+  readonly id: string;
+  readonly claim: string;
+  readonly held: boolean | null;
+}
+
+/** One prediction of the confirmation. The text and the rule are here before the run, so the run cannot change them. */
+export interface ConfirmPrediction {
+  readonly id: string;
+  readonly claim: string;
+  /** This function reads a report of a complete run. */
+  readonly holds: (report: Omit<ConfirmReport, "predictions">) => boolean;
+}
+
+/** The predictions of `docs/JOINT-BENCH.md`, "The prediction for the first joint default". A test compares the table of the document with this list. */
+export const CONFIRM_PREDICTIONS: readonly ConfirmPrediction[] = Object.freeze([
+  { id: "C1", claim: "The chosen cap beats both baselines.", holds: (r) => CONFIRM_BASELINES.every((a) => compareOf(r.headline, a, r.chosen).better) },
+  { id: "C2", claim: "The chosen cap beats `lanes-sides`.", holds: (r) => compareOf(r.headline, CONFIRM_INCUMBENT, r.chosen).better },
+  { id: "C3", claim: "The gain over `maxrects-cp+corners` stays unproven.", holds: (r) => !compareOf(r.headline, CONFIRM_BASE, r.chosen).better },
+  { id: "C4", claim: "The cap 3 does not beat the cap 2, so the run chooses the cap 2.", holds: (r) => r.chosen === CONFIRM_ITER2 },
+  { id: "C5", claim: "No guard is worse against `lanes-sides`.", holds: (r) => r.guardCount === 0 },
+]);
 
 /** This function gives the verdict of the score of pair `b` against pair `a` on the inputs. An input without a value of both pairs does not count. */
 function scoreVerdict(cell: CellValues, inputs: readonly AnalysisInput[], a: string, b: string): VerdictResult {
@@ -166,6 +193,43 @@ function scoreVerdict(cell: CellValues, inputs: readonly AnalysisInput[], a: str
 function comparePairs(): readonly (readonly [string, string])[] {
   const others = [CONFIRM_INCUMBENT, ...CONFIRM_PLAIN_PAIRS];
   return [...[CONFIRM_ITER3, CONFIRM_ITER2].flatMap((b) => others.map((a) => [a, b] as const)), [CONFIRM_ITER2, CONFIRM_ITER3]];
+}
+
+/** The plan of one confirmation run. */
+export interface ConfirmPlan {
+  readonly schema: "joint-confirm-plan/1";
+  /** The identifier of the input set. */
+  readonly corpus: string;
+  readonly seeds: readonly number[];
+  readonly pairs: readonly string[];
+  /** Each comparison as `[against, candidate]`. The Holm correction covers all of them. */
+  readonly comparisons: readonly (readonly [string, string])[];
+  /** The largest difference that counts as a tie. */
+  readonly tie: number;
+  /** The level of the corrected p-value. */
+  readonly level: number;
+  /** The identifiers of the guard measures. */
+  readonly guards: readonly string[];
+}
+
+/**
+ * The plan of the confirmation as data: the inputs, the pairs, the comparisons of each scope and the limits of the decision.
+ * The run and `confirmDefault` read the same constants. `checkConfirmCorpus` stops a run on another corpus, so the run cannot differ from the plan.
+ */
+export const CONFIRM_PLAN: ConfirmPlan = Object.freeze({
+  schema: "joint-confirm-plan/1",
+  corpus: SET_V2,
+  seeds: CONFIRM_SEEDS,
+  pairs: CONFIRM_PAIRS,
+  comparisons: Object.freeze(comparePairs()),
+  tie: SWEEP_TIE,
+  level: SWEEP_LEVEL,
+  guards: Object.freeze(CONFIRM_GUARDS.map((g) => g.id)),
+});
+
+/** This function stops a confirmation on a corpus that is not the corpus of the plan. The predictions are for that corpus only. */
+export function checkConfirmCorpus(corpus: string): void {
+  if (corpus !== CONFIRM_PLAN.corpus) throw new RangeError(`The confirmation runs on the corpus "${CONFIRM_PLAN.corpus}", not on "${corpus}".`);
 }
 
 /** This function gives the median of the times of the records. */
@@ -193,7 +257,7 @@ function scopeOf(scope: ConfirmScope["scope"], records: readonly LayoutRecord[],
   const ids = new Set(inputs.map((i) => i.id));
   const inScope = records.filter((r) => ids.has(r.input) && r.skipped === undefined);
   const cell = cellValues(indexRecords(inScope), inputs, HEADLINE.rule, HEADLINE.cap);
-  const compares = compareAll(cell, inputs, comparePairs());
+  const compares = compareAll(cell, inputs, CONFIRM_PLAN.comparisons);
   const pairs = CONFIRM_PAIRS.map((pair): ConfirmPair => {
     const mine = inScope.filter((r) => r.strategy === pair);
     const at = new Set(mine.map((r) => r.input));
@@ -273,7 +337,9 @@ export function confirmDefault(records: readonly LayoutRecord[], inputs: readonl
     "each guard read": unreadGuards.length === 0,
     "no new hard break": hardBreaks.length === 0,
   };
-  return { schema: "joint-confirm/1", seeds: CONFIRM_SEEDS, tie: SWEEP_TIE, level: SWEEP_LEVEL, headline, stress, chosen, worseGuards: guards, guardCount, unreadGuards, hardBreaks, confirmed: Object.values(conditions).every((c) => c), conditions };
+  const report: Omit<ConfirmReport, "predictions"> = { schema: "joint-confirm/1", seeds: CONFIRM_SEEDS, tie: SWEEP_TIE, level: SWEEP_LEVEL, headline, stress, chosen, worseGuards: guards, guardCount, unreadGuards, hardBreaks, confirmed: Object.values(conditions).every((c) => c), conditions };
+  const complete = headline.incomplete === 0 && unreadGuards.length === 0;
+  return { ...report, predictions: CONFIRM_PREDICTIONS.map(({ id, claim, holds }) => ({ id, claim, held: complete ? holds(report) : null })) };
 }
 
 /** This function gives a number with 3 decimals and a sign. */
@@ -305,6 +371,10 @@ export function confirmMarkdown(report: ConfirmReport): string {
     "| Condition | Holds |",
     "|---|---|",
     ...Object.entries(report.conditions).map(([name, value]) => `| ${name} | ${value ? "yes" : "no"} |`),
+    "",
+    "| Prediction | Claim | Result |",
+    "|---|---|---|",
+    ...report.predictions.map((p) => `| ${p.id} | ${p.claim} | ${p.held === null ? "no read" : p.held ? "held" : "missed"} |`),
     "",
     ...scopeMarkdown(report.headline),
     ...scopeMarkdown(report.stress),

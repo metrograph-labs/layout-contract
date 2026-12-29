@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FAMILY_BY, familyOf } from "./corpus.ts";
 import { edgeKeyStep, edgeStep } from "./edges.ts";
@@ -700,10 +700,10 @@ describe("the laws of a family for each list of dimensions", () => {
   });
   const lists = fc.array(plan, { minLength: 1, maxLength: 5 }).map(dimensionsOf);
 
-  it("resolves each cell of boundaryCells and of cells, and counts the cells, for each list that register accepts", () => {
+  it("resolves each cell of boundaryCells and of cells, and counts the cells, for each list that register accepts", async () => {
     let accepted = 0;
     let refused = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(lists, fc.nat(), (dimensions, seed) => {
         const never = dimensions.some((d) => d.when !== undefined && !d.when.in.some((v) => dimensionSupports(dimensions.find((q) => q.name === d.when!.param)!, v)));
         if (never) {

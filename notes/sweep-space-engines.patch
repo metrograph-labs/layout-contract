@@ -1,0 +1,59 @@
+diff --git a/.github/workflows/surrogate-pairs.yml b/.github/workflows/surrogate-pairs.yml
+index 6b1abdc..7895596 100644
+--- a/.github/workflows/surrogate-pairs.yml
++++ b/.github/workflows/surrogate-pairs.yml
+@@ -41,15 +41,23 @@ jobs:
+           mkdir -p "$RUNNER_TEMP/data"
+           git fetch --depth 1 origin sweep-data
+           git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data"
++      # An epoch of the engine spaces has no Sobol design (docs/SWEEP.md, "The switch to the engine spaces"), so the job then states the reason and makes no artifact.
+       - name: Fit the variant pairs
++        id: fit
+         working-directory: packages/joint
+         run: |
+           index="$RUNNER_TEMP/data/index.json"
+           epoch="$(node -p 'require(process.argv[1]).latest' "$index")"
+           corpus="$(node -p 'const i = require(process.argv[1]); i.epochs[i.latest].corpus' "$index")"
++          if [[ "$epoch" == *_space-engines-* ]]; then
++            echo "No fit: the space of the epoch \`$epoch\` has constraints, so it has no Sobol design." >> "$GITHUB_STEP_SUMMARY"
++            echo "skipped=true" >> "$GITHUB_OUTPUT"
++            exit 0
++          fi
+           node scripts/surrogate.ts "$RUNNER_TEMP/data/epochs/$epoch/state.json" "corpus/$corpus/corpus.json" pairs "$RUNNER_TEMP/surrogate"
+           { echo "# The coverage surrogate with pairs"; echo; echo "Epoch \`$epoch\`."; echo; cat "$RUNNER_TEMP/surrogate/surrogate.md"; } >> "$GITHUB_STEP_SUMMARY"
+-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++      - if: steps.fit.outputs.skipped != 'true'
++        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+         with:
+           name: surrogate-pairs
+           path: ${{ runner.temp }}/surrogate/
+diff --git a/packages/joint/src/sweep-space.test.ts b/packages/joint/src/sweep-space.test.ts
+index 81455a3..19f99e0 100644
+--- a/packages/joint/src/sweep-space.test.ts
++++ b/packages/joint/src/sweep-space.test.ts
+@@ -44,9 +44,9 @@ function recordsOf(plan: NightPlan): LayoutRecord[] {
+ }
+ 
+ describe("the spaces of a sweep", () => {
+-  it("has the bench space as its default, so no night starts a new epoch before the switch", () => {
+-    expect([SWEEP_SPACE, sweepSpace() === JOINT_SPACE, sweepSpaceVersion()]).toEqual(["bench", true, BENCH_SPACE_VERSION]);
+-    expect(epochNameOf("joint-v2", VERSIONS)).toBe("joint-v2_packing-0.21.1_highways-0.23.2_space-bench-3");
++  it("has the space of the engines as its default, so each night searches the two engine spaces", () => {
++    expect([SWEEP_SPACE, sweepSpace() === ENGINES, sweepSpaceVersion()]).toEqual(["engines", true, ENGINE_SPACE_VERSION]);
++    expect(epochNameOf("joint-v2", VERSIONS)).toBe("joint-v2_packing-0.21.1_highways-0.23.2_space-engines-1");
+   });
+ 
+   it("reads the name of a space, and refuses another name", () => {
+diff --git a/packages/joint/src/sweep-space.ts b/packages/joint/src/sweep-space.ts
+index 42b06a2..a4873f0 100644
+--- a/packages/joint/src/sweep-space.ts
++++ b/packages/joint/src/sweep-space.ts
+@@ -12,7 +12,7 @@ export const SWEEP_SPACES = ["bench", "engines"] as const;
+ export type SweepSpaceName = (typeof SWEEP_SPACES)[number];
+ 
+ /** The space of a sweep with no option `--space`. The switch of the nights changes this one value. */
+-export const SWEEP_SPACE: SweepSpaceName = "bench";
++export const SWEEP_SPACE: SweepSpaceName = "engines";
+ 
+ /** The start of each version of the engine space. An epoch with another version has the bench space. */
+ const ENGINE_VERSION_PREFIX = "engines-";
