@@ -15,8 +15,8 @@ The subpath `@mark1russell7/layout-contract/text` lays out the text of a label: 
 | `fontKey(font)` | The key of a font: the font string with its white space collapsed. |
 | `graphemesOf(text)` | The grapheme clusters of a text. |
 | `layoutText(text, options)` | The lines, the width of each line, the line count, the box and the `truncated` flag. |
-| `textMeasures(layout, stats)` | The values of the text measures. |
-| `TEXT_MEASURES` | The specs of the text measures. |
+| `textMeasures(layout, stats)` | The values of the text measures. The root gives it too. It reads a `MeasuredText`: the widths of the lines, the line count and the wrap width. |
+| `TEXT_MEASURES` | The specs of the text measures. The root gives them too. |
 
 ## The rules of `layoutText`
 
