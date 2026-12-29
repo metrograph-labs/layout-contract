@@ -6,8 +6,8 @@
 
 import { LANE_PACKS, LANE_ROUTERS, laneEntries, optimizeEntries, pairId, SET_V2, SET_V4, skeletonEntries } from "@layout-contract/joint/browser";
 import type { JointData } from "./data.ts";
-import { type BenchRun, CONFIRM_TITLE, isFull, RUN_GAP_HOURS, SHORT_TITLE } from "./release-run.ts";
-import { SHAPE_TITLE, type TitledRun } from "./shape-run.ts";
+import { type BenchRun, CONFIRM_TITLE, FULL_TITLE, heldPlan, isFull, type ReleasePlan, RUN_GAP_HOURS, SHORT_TITLE } from "./release-run.ts";
+import { SHAPE_TITLE, type ShapePlan, type TitledRun } from "./shape-run.ts";
 
 /** One first run: a workflow with its inputs, and the title of the run in the list of the runs. */
 export interface FirstRun {
@@ -125,6 +125,45 @@ export function firstPlan(facts: FirstFacts, list: readonly FirstRun[] = FIRST_R
 /** This function tells if a run is a full run or a run of some pairs of Joint bench. An analysis measures nothing, so it does not hold the queue. */
 function isBench(run: BenchRun): boolean {
   return isFull(run) || (run.event === "workflow_dispatch" && run.title.startsWith(SHORT_TITLE));
+}
+
+/** The plans of one check. At most one of the three runs starts. */
+export interface CheckPlan {
+  readonly release: ReleasePlan;
+  readonly shape: ShapePlan;
+  readonly first: FirstPlan;
+}
+
+/**
+ * This function tells if the first runs have the turn. They have it when the newest run that measured is a release run, a weekly run or a shape run.
+ * A first run that failed also used its turn, so a queue of runs that fail does not hold a release.
+ */
+export function hasTurn(runs: readonly BenchRun[], list: readonly FirstRun[] = FIRST_RUNS): boolean {
+  const titles = new Set(list.map((run) => run.title));
+  const isFirst = (run: BenchRun): boolean => run.event === "workflow_dispatch" && titles.has(run.title);
+  const isOther = (run: BenchRun): boolean => run.title === SHAPE_TITLE || (isFull(run) && run.title.startsWith(FULL_TITLE));
+  const newest = runs.filter((run) => isFirst(run) || isOther(run)).sort((a, b) => Date.parse(b.created) - Date.parse(a.created))[0];
+  return newest !== undefined && !isFirst(newest);
+}
+
+/**
+ * This function chooses the run of one check. The release run comes first, then the shape run, then a first run.
+ * When an engine has a release each day and no turns exist, no first run starts. So a waiting first run and the other runs take turns (`hasTurn`).
+ * A release thus waits at most one check for a first run.
+ *
+ * @param plans - The plans of the release run and of the shape run.
+ * @param facts - The runs of each workflow of `FIRST_WORKFLOWS`, and the time of the read.
+ * @param list - The first runs. The default is `FIRST_RUNS`.
+ */
+export function checkPlan(plans: Pick<CheckPlan, "release" | "shape">, facts: Omit<FirstFacts, "busy">, list: readonly FirstRun[] = FIRST_RUNS): CheckPlan {
+  const { release, shape } = plans;
+  const busy = release.start || shape.start;
+  const first = firstPlan({ ...facts, busy: busy && !hasTurn(facts.runs, list) }, list);
+  if (first.next !== undefined) {
+    return { release: heldPlan(release), shape: shape.start ? { ...shape, start: false, reason: "The shape run waits, because a first run has the turn of this check." } : shape, first };
+  }
+  if (release.start && shape.start) return { release, shape: { ...shape, start: false, reason: "The shape run waits, because a release run starts." }, first };
+  return { release, shape, first };
 }
 
 /** This function gives the lines of a plan for the log. A stuck run is a workflow warning, so it shows on the page of the check. */

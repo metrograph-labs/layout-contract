@@ -184,9 +184,6 @@ settings:
 overrides:
   htmlparser2>domutils: ^4.1.0
 
-patchedDependencies:
-  '@mark1russell7/highways@0.24.0': dfa0b3bacdb1840c03711d11e0562f3ac593c6b00859a8da02b856f0f1064ad9
-
 importers:
 
   .:
@@ -237,8 +234,8 @@ importers:
   packages/joint:
     dependencies:
       '@mark1russell7/highways':
-        specifier: ^0.24.0
-        version: 0.24.0(patch_hash=dfa0b3bacdb1840c03711d11e0562f3ac593c6b00859a8da02b856f0f1064ad9)
+        specifier: ^0.24.2
+        version: 0.24.2
       '@mark1russell7/layout-contract':
         specifier: workspace:*
         version: link:../layout-contract
@@ -353,8 +350,8 @@ importers:
         specifier: workspace:*
         version: link:../joint
       '@mark1russell7/highways':
-        specifier: ^0.24.0
-        version: 0.24.0(patch_hash=dfa0b3bacdb1840c03711d11e0562f3ac593c6b00859a8da02b856f0f1064ad9)
+        specifier: ^0.24.2
+        version: 0.24.2
       '@mark1russell7/layout-contract':
         specifier: workspace:*
         version: link:../layout-contract
@@ -761,8 +758,8 @@ packages:
     resolution: {integrity: sha512-i43ZLUa2jfIqz3FHm89S226usUWvgQ2dw7Vf58oGifLDNOWdOZAJ7H6ULKeYPpZItKJQkLn97RKxfC53QTZw9w==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/highways@0.24.0':
-    resolution: {integrity: sha512-vDSJhnxNI4xkq7fuLO0r6GoP+7U/zS+/iYwFU1CN4Ne5h1rC06ouoYeE+k72V90BFA8suraDx1BXvhsw6dRJFg==}
+  '@mark1russell7/highways@0.24.2':
+    resolution: {integrity: sha512-kOjCqdZMStef6TDE/F0Fsk6gbwh18bEfgTLoZEQBMRTvFTHiU2YJWJm69CWZEAzVzeXJWRcQttBR5hpyilckrg==}
 
   '@mark1russell7/integer@0.1.2':
     resolution: {integrity: sha512-8l+uassBEmDKYLUiYMx/IUyftrUTMi5zSOO7UlPNLSrVOOtDdBPNmo7mTA5OW783S8ujIyg0aabBjO1NfKSjIg==}
@@ -2417,7 +2414,7 @@ snapshots:
 
   '@mark1russell7/files@0.0.13': {}
 
-  '@mark1russell7/highways@0.24.0(patch_hash=dfa0b3bacdb1840c03711d11e0562f3ac593c6b00859a8da02b856f0f1064ad9)':
+  '@mark1russell7/highways@0.24.2':
     dependencies:
       '@mark1russell7/layout-contract': 0.13.4
       '@mark1russell7/predicates': 0.1.9

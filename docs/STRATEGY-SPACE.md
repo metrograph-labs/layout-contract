@@ -40,9 +40,9 @@ Two joint entries have an id that is the name of another config. The entries `as
 
 With `packing` 0.10.2, 13 of 855 cases differed: 11 of `side-anchors`, and 1 each of `near-rects` and `raster-nofit`.
 
-The cover has 181 routers, and 96 of them are named points of `routeSpace` of `highways` 0.24.0. The test `route-points.test.ts` checks each of these points with `checkConfig`.
+The cover has 181 routers, and 96 of them are named points of `routeSpace` of `highways` 0.24.2. The test `route-points.test.ts` checks each of these points with `checkConfig`.
 It also compares the hash of the routes of the router and of `routeConfig` on 8 inputs of `joint-v1`. These inputs give one input for each container kind and obstacle case, and each hash is equal.
-Since `highways` 0.15.0, the cover takes its routers from `KEYED_STRATEGIES`. In `highways` 0.24.0, this list has 107 router and highway names.
+Since `highways` 0.15.0, the cover takes its routers from `KEYED_STRATEGIES`. In `highways` 0.24.2, this list has 107 router and highway names.
 
 `routeSpace` does not name the other 85 routers. 74 of them are member forms of `MEMBER_FORMS`, for example `corners-side` and `w2a:shared-ways+stretch`. `configOfMember` of `highways` gives the point of each of these forms (L148 step 7). The test checks each of these points with `checkConfig`, and compares the hashes of their routes on the 8 inputs. Each hash is equal. Thus 170 of the 181 routers of the cover have a point.
 
@@ -55,10 +55,10 @@ Each name of `packSpace` and each name of `routeSpace` has an equal output hash.
 | `highways` | `one-trunk` | None | It is a control: a screen compares a router with it, and no chooser offers it. |
 | `highways` | `perimeter` | None | It is a control: a screen compares a router with it, and no chooser offers it. |
 | `highways` | `border-walk` | None | It is a control: a screen compares a router with it, and no chooser offers it. |
-| `highways` | `image` | None | It has no recorded screen. It gets a point after its screen. |
-| `highways` | `rip-up` | None | It has no recorded screen. It gets a point after its screen. |
-| `highways` | `angle-cross` | None | It has no recorded screen. It gets a point after its screen. |
-| `highways` | `stress` | None | It has no recorded screen. It gets a point after its screen. |
+| `highways` | `image` | None | It has a local screen of its quality and no time from CI. It gets a point after that time. |
+| `highways` | `rip-up` | None | It has a local screen of its quality and no time from CI. It gets a point after that time. |
+| `highways` | `angle-cross` | None | It has a local screen of its quality and no time from CI. It gets a point after that time. |
+| `highways` | `stress` | None | It has a local screen of its quality and no time from CI. It gets a point after that time. |
 | `highways` | `drainage` | None | It has no recorded screen. It gets a point after its screen. |
 | `highways` | `branched` | None | It has no recorded screen. It gets a point after its screen. |
 | `highways` | `vascular` | None | It has no recorded screen. It gets a point after its screen. |

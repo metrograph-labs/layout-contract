@@ -82,9 +82,10 @@ describe("carryFiles", () => {
     const pairLines = carried.files[1]!.text.trim().split("\n").map((l) => JSON.parse(l) as { stamp: string });
     expect(pairLines).toHaveLength(kept.length);
     expect(pairLines.every((p) => p.stamp === "S2")).toBe(true);
-    expect(carried.summaryJson).toMatchObject({ fromStamp: "S1", stamp: "S2", records: records.length, carried: records.length, audit: 30, kept: kept.length, changedShare: 0, codeChanged: [] });
+    expect(carried.summaryJson).toMatchObject({ run: "42", corpus: "joint-v2", cover: false, fromStamp: "S1", stamp: "S2", records: records.length, carried: records.length, audit: 30, kept: kept.length, changedShare: 0, codeChanged: [] });
     expect(carried.lines[0]).toBe(`Carry from stamp S1 to S2: ${records.length} records, ${records.length} carried (30 of them in the audit, so the run measures them again), ${kept.length} kept.`);
     expect(JSON.parse(carried.files[3]!.text)).toEqual(carried.summaryJson);
+    expect(carryFiles(folder(records), { ...facts, cover: true }).summaryJson).toMatchObject({ cover: true });
   });
 
   it("measures a pair again when its router changed, and the audit seed follows the option seed", () => {

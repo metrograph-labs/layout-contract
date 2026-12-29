@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@layout-contract/joint": "workspace:*",
-    "@mark1russell7/highways": "^0.24.0",
+    "@mark1russell7/highways": "^0.24.2",
     "@mark1russell7/layout-contract": "workspace:*",
     "@mark1russell7/optional": "^1.6.0",
     "@mark1russell7/packing": "^0.22.1",
