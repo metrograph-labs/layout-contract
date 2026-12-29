@@ -106,6 +106,6 @@
     "@mark1russell7/rigor-generators": "^0.2.0",
     "@mark1russell7/rigor-statistics": "^0.2.19",
     "@mark1russell7/strategy-space": "^0.1.1",
-    "@mark1russell7/typeset": "^0.8.1"
+    "@mark1russell7/typeset": "^0.8.6"
   }
 }

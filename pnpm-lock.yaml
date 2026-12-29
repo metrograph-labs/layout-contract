@@ -307,8 +307,8 @@ importers:
         specifier: ^0.1.1
         version: 0.1.4
       '@mark1russell7/typeset':
-        specifier: ^0.8.1
-        version: 0.8.2
+        specifier: ^0.8.6
+        version: 0.8.7
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^8.0.0
@@ -918,8 +918,8 @@ packages:
     resolution: {integrity: sha512-IwKQHx9U+k5AbEzZ8q4CxImQCuYXSFhvzMOSgy5UGYrZRIBO9RES7SYrXDrKqQFtMl5qD2QbibffevUPsrUW+A==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/typeset@0.8.2':
-    resolution: {integrity: sha512-OEvTyTuUtdTwAH0g45ezaBI6EsS/wPiv13XDg4ZymdePjJofGch7Sdm76mclpQqmPNKwWaSgIBRjtEEzDrWJIA==}
+  '@mark1russell7/typeset@0.8.7':
+    resolution: {integrity: sha512-1o23A+SX67RJ0WHHwvaJNuhqz9y+nMCWfVqcUI3tjU3ELIohuAnRLVM2hiSs3JPPti8ZpTcRpCXTA64OZJGOsA==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/vex-domains@0.20.5':
@@ -2433,7 +2433,7 @@ snapshots:
       '@mark1russell7/rigor-generators': 0.2.12
       '@mark1russell7/rigor-statistics': 0.2.48
       '@mark1russell7/strategy-space': 0.1.4
-      '@mark1russell7/typeset': 0.8.2
+      '@mark1russell7/typeset': 0.8.7
     transitivePeerDependencies:
       - zod
 
@@ -2540,7 +2540,7 @@ snapshots:
 
   '@mark1russell7/text@0.0.6': {}
 
-  '@mark1russell7/typeset@0.8.2':
+  '@mark1russell7/typeset@0.8.7':
     dependencies:
       '@mark1russell7/collections': 0.12.5
       '@mark1russell7/rigor-generators': 0.2.12
