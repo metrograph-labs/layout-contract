@@ -299,7 +299,7 @@ importers:
         version: 1.10.1
       '@mark1russell7/predicates':
         specifier: ^0.1.1
-        version: 0.1.8
+        version: 0.1.9
       '@mark1russell7/rigor-generators':
         specifier: ^0.2.0
         version: 0.2.12
@@ -784,8 +784,8 @@ packages:
     resolution: {integrity: sha512-wJ6KOkDozjKTqIYwUVUOOSw8zvlgEI+r/V1K66YAw07K6WijaPYzOxf/puagxF9xid4BZIWpBSZDf/8CZhvMqg==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/predicates@0.1.8':
-    resolution: {integrity: sha512-28JRJNTTBc0tce+nJG2t2+9V4sRmmoqez+pQkdL38ZE26LoCKJQZLT84W/8i6OlKIohJiMgN7VWPVvLLEECDYA==}
+  '@mark1russell7/predicates@0.1.9':
+    resolution: {integrity: sha512-73mp0Ok9ZazdI4H00LoBdDoZpSnuG0TS7EKi3CcarmD3sow7dmUmPwRBLecXDrXHYIM8VJKbC1EAhachO7aQWQ==}
     engines: {node: '>=22'}
 
   '@mark1russell7/quantity@0.4.8':
@@ -2420,7 +2420,7 @@ snapshots:
   '@mark1russell7/highways@0.24.0(patch_hash=dfa0b3bacdb1840c03711d11e0562f3ac593c6b00859a8da02b856f0f1064ad9)':
     dependencies:
       '@mark1russell7/layout-contract': 0.13.4
-      '@mark1russell7/predicates': 0.1.8
+      '@mark1russell7/predicates': 0.1.9
       '@mark1russell7/rigor-generators': 0.2.12
       '@mark1russell7/rigor-statistics': 0.2.48
     transitivePeerDependencies:
@@ -2432,7 +2432,7 @@ snapshots:
     dependencies:
       '@mark1russell7/collections': 0.12.5
       '@mark1russell7/optional': 1.10.1
-      '@mark1russell7/predicates': 0.1.8
+      '@mark1russell7/predicates': 0.1.9
       '@mark1russell7/rigor-generators': 0.2.12
       '@mark1russell7/rigor-statistics': 0.2.48
       '@mark1russell7/strategy-space': 0.1.3
@@ -2448,14 +2448,14 @@ snapshots:
     dependencies:
       '@mark1russell7/collections': 0.12.5
       '@mark1russell7/layout-contract': 0.13.4
-      '@mark1russell7/predicates': 0.1.8
+      '@mark1russell7/predicates': 0.1.9
       '@mark1russell7/rigor-generators': 0.2.12
       '@mark1russell7/rigor-statistics': 0.2.48
       '@mark1russell7/strategy-space': 0.1.3
     transitivePeerDependencies:
       - zod
 
-  '@mark1russell7/predicates@0.1.8': {}
+  '@mark1russell7/predicates@0.1.9': {}
 
   '@mark1russell7/quantity@0.4.8':
     dependencies:
