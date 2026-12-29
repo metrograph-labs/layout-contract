@@ -25,15 +25,3 @@ git apply notes/sweep-space-engines-docs.patch
 ```
 
 The next scheduled night then starts a new epoch. The coverage surrogate has no record of the nights of this epoch, because the space has constraints. Without the change of `surrogate-pairs.yml`, that weekly workflow fails on such an epoch. With it, the job states the reason and makes no artifact.
-
-## The paths that start the text bench
-
-The code of the text layout is in `@mark1russell7/typeset`. The workflow `text-bench.yml` names no file that changes when that package changes, so a slower release of typeset gets no measurement.
-
-- `text-bench-paths.patch` puts `packages/layout-contract/package.json` and `pnpm-lock.yaml` in the list of paths, and removes a deleted file from it.
-
-**Condition:** a maintainer permits the change of the workflow. Then apply the patch:
-
-```sh
-git apply notes/text-bench-paths.patch
-```
