@@ -136,6 +136,17 @@ More inputs and more pairs can make the prediction better. `VECTOR_SETS` in `pac
 
 The workflow `vectors.yml` runs the parts and uploads the joined file. The daily check of `release-run.yml` starts it one time, as one of the first runs.
 
+### The refresh of the site
+
+The build of the site starts `packages/site/scripts/vector-data.ts`. The script puts the joined file of the newest successful run in the site, so the file needs no commit.
+
+- A run must be of a later day than the shown file. The script reads at most 3 runs, the newest first.
+- The new file must have each pair, each input and each measure of the shown file. The page must also find an answer to each of the 10 named objectives.
+- With a bad file or a failed read, the build gives a warning and keeps the shown file.
+- GitHub deletes the file of a run after some time. The script warns when the run is more than 60 days old. Then commit the file to `packages/site/data/vectors/`.
+
+The page counts the named objectives where the prediction beats one pair for all inputs, and the script prints the same line. With the file of 2026-12-22, the count is 2 of 10: `Clear of boxes` and `Spacing`. The large set has no run yet, so its count is open.
+
 ## The compare page
 
 The compare page of the site ranks by the order of the benchmark or by one of the objectives in `OBJECTIVE_CHOICES`. The panel "Which layout is better?" asks for choices, and the objective yours uses their weights. The choices stay in the browser. `packages/site/src/objectives.ts` holds them as data. A change of the objective ranks the finished pairs again, with no new run. The lane pairs and the iteration pairs are in the same order as the pairs without lanes.
