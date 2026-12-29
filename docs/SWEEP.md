@@ -299,7 +299,7 @@ The nights of 2026-12-25 to 2026-12-28 had 16 shards that ended with a full heap
 - One config alone filled a heap of 2.5 GB in approximately 20 seconds. The heap was 73 MB at its start.
 - The fault came with the free cells of highways on 2026-12-23. The version 0.24.0 has it too.
 
-The repair is one line: a step costs no less than the state that it comes from. It is a patch of the dependency (`patches/`), until highways has a release with it. The patch changes a cost only where the rounding gave a step under zero. Such a step with no loop can change a route. A sample of 2,902 routes of inputs with 100 boxes or fewer had no change, so the epoch stays. No test repeats this comparison. The two failed units of 2026-12-28 then give all their 10 records, and their shards use 486 MB and 458 MB at most.
+The repair is one line: a step costs no less than the state that it comes from. It came first as a patch of the dependency. Since 2026-12-29 the lock file has `highways` 0.24.2, which has the same line, so the patch is gone. The repair changes a cost only where the rounding gave a step under zero. Such a step with no loop can change a route. A sample of 2,902 routes of inputs with 100 boxes or fewer had no change, so the epoch stays. No test repeats this comparison. The two failed units of 2026-12-28 then give all their 10 records, and their shards use 486 MB and 458 MB at most.
 
 **The limit of a unit.** `pairRuns` keeps the packs, the graphs and the routes of an input until it ends. One call for a whole unit thus kept 12 MB to 40 MB more for each config, and a unit has up to 48 configs. `unitRuns` divides a unit into batches. A batch has one pack and 4 lane or iteration configs at most. Its state is free when it ends. The iteration configs of one router stay in one batch when they fit, because they read one chain of rounds.
 
@@ -311,12 +311,15 @@ The repair is one line: a step costs no less than the state that it comes from. 
 **The gates.** They are in `packages/joint/src/unit-run.test.ts` and `packages/joint/src/sweep-commands.test.ts`:
 
 - The live heap after a collection does not grow when a unit has two times the configs. The test starts the command `run` of `sweep.ts`.
+- The live heap of a shard after 100 configs is at most 3 MB more than after 10 configs. Each 10 configs have an input of their own. The growth is 1.1 MB, and it is 8.4 MB when the command keeps its runs.
 - The router ends on a small input that had the loop, in a heap of 256 MB.
 - A shard whose process fills its heap keeps each finished record, and its shard file names the unit in progress.
 
 **The records of the four nights are not lost.** Each failed shard kept its finished records, and each night is on the branch `sweep-data`. The nights lost the rest of the unit in progress and the units after it.
 
-**What is open.** No night has the repair at this time. The repair has its proof when two nights in a row end with success in CI.
+**The nights since the repair.** The night of 2026-12-29 (run `52504240194`) is the first with the repair. It ended with success: 6 shards in round 1 and 9 in round 2, the longest with 45 minutes. The proof needs one more night in a row with success.
+
+**The weekly bench had the same fault.** The full run of 2026-12-28 (`52299665425`) started before the repair. By 2026-12-29 at 13:30 UTC, 8 of its 64 shards had failed with a full heap of 6 GB. In 6 of them, the pair before the stop used less than 900 MB. The other 2 stopped before their first pair ended on the input. The records of these shards are in the artifacts of the run. A new run has the repair.
 
 ## The score
 

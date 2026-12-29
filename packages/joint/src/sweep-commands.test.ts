@@ -71,29 +71,37 @@ function night(date: string, data: string, branch: string, extra: readonly strin
   return start("next-night.ts", [at("out"), branch]).trim();
 }
 
-describe("the commands of the sweep script", () => {
-  // The gate of the memory of a shard. Each number is the heap after a collection, so the load of the machine does not change it.
-  it("run does not keep more memory for a unit with two times the configs", { timeout: 180_000 }, () => {
-    const at = (name: string): string => join(dir, "memory", name);
-    // One pack and one router with 1000 boxes and 500 edges. Each config has its own margins, so it has its own packs, graphs and routes.
-    // The first configs have the widest margins, so a config that comes later does not need more memory than they do.
-    const input = "joint-v2/rect-grid.freeWidth.ellipse.none.nearIdentical.n1000.e-sparse.bundled.nested.fixed.sp-margin/s1";
-    const names = Array.from({ length: 2 * BATCH_CONFIGS }, (_, i) => `lanes-max-${i}`);
-    const runs = Object.fromEntries(
-      names.map((name, i): [string, ConfigRun] => {
-        const lane = { id: `${name}.rows.straight`, variant: { name, mode: "max" as const, passes: 1 }, pack: "rows", router: "straight", options: { clearance: 5, space: 12 - i, cap: 8 } };
-        return [name, { pack: "rows", router: "straight", lane, pair: pairId(lane.id, "straight"), passes: 1, rounds: 0 }];
-      }),
-    );
-    // The first unit fills the caches of the engines.
-    const units = [1, BATCH_CONFIGS, 2 * BATCH_CONFIGS].map((count) => ({ id: `unit-${count}`, input, cost: 1, configs: names.slice(0, count) }));
-    mkdirSync(at("night"), { recursive: true });
-    writeFileSync(at("night/plan.json"), JSON.stringify({ round: 1, corpus: SET_V2, runs, units, shards: [units.map((u) => u.id)], loads: [3] }));
-    // The probe reads the live heap at the start of each unit, where the command writes the shard file, and after each record.
-    const probe = at("probe.mjs");
-    writeFileSync(
-      probe,
-      `import fs from "node:fs";
+/** A unit of a plan of the memory gates: its input and its configs. */
+interface MemoryUnit {
+  readonly input: string;
+  readonly configs: readonly string[];
+}
+
+/** This function gives lane configs of one pack and one router. Each has its own margins, so it has its own packs, graphs and routes. The first has the widest margins. */
+function marginRuns(count: number, step: number): Record<string, ConfigRun> {
+  const names = Array.from({ length: count }, (_, i) => `lanes-max-${i}`);
+  return Object.fromEntries(
+    names.map((name, i): [string, ConfigRun] => {
+      const lane = { id: `${name}.rows.straight`, variant: { name, mode: "max" as const, passes: 1 }, pack: "rows", router: "straight", options: { clearance: 5, space: 12 - i * step, cap: 8 } };
+      return [name, { pack: "rows", router: "straight", lane, pair: pairId(lane.id, "straight"), passes: 1, rounds: 0 }];
+    }),
+  );
+}
+
+/**
+ * This function runs one shard with the command `run` and gives its live heap in MB, after a collection. The load of the machine does not change such a number.
+ * Each unit has one list: the heap at its start, then the heap after each of its records. The last list has the heap at the end of the shard.
+ */
+function heapOfShard(name: string, runs: Readonly<Record<string, ConfigRun>>, units: readonly MemoryUnit[]): number[][] {
+  const at = (file: string): string => join(dir, name, file);
+  const planned = units.map((unit, i) => ({ id: `unit-${i}`, cost: 1, ...unit }));
+  mkdirSync(at("night"), { recursive: true });
+  writeFileSync(at("night/plan.json"), JSON.stringify({ round: 1, corpus: SET_V2, runs, units: planned, shards: [planned.map((u) => u.id)], loads: [units.length] }));
+  // The command writes the shard file at the start of each unit and at the end of the shard.
+  const probe = at("probe.mjs");
+  writeFileSync(
+    probe,
+    `import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 const units = [];
 const live = () => (gc(), process.memoryUsage().heapUsed / 2 ** 20);
@@ -109,16 +117,37 @@ fs.appendFileSync = (file, ...rest) => {
 syncBuiltinESMExports();
 process.on("exit", () => writeFileSync(${JSON.stringify(at("heap.json"))}, JSON.stringify(units)));
 `,
-    );
-    execFileSync(process.execPath, ["--expose-gc", "--import", probe, join(root, "scripts", "sweep.ts"), "run", "--plan", at("night"), "--shard", "0", "--out", at("records")], { cwd: root, encoding: "utf8" });
-    const heap = JSON.parse(readFileSync(at("heap.json"), "utf8")) as number[][];
-    // The last write of the shard file is after the last unit.
-    expect(heap.map((unit) => unit.length - 1)).toEqual([...units.map((u) => u.configs.length), 0]);
+  );
+  execFileSync(process.execPath, ["--expose-gc", "--import", probe, join(root, "scripts", "sweep.ts"), "run", "--plan", at("night"), "--shard", "0", "--out", at("records")], { cwd: root, encoding: "utf8" });
+  const heap = JSON.parse(readFileSync(at("heap.json"), "utf8")) as number[][];
+  expect(heap.map((unit) => unit.length - 1)).toEqual([...units.map((u) => u.configs.length), 0]);
+  return heap;
+}
+
+describe("the commands of the sweep script", () => {
+  it("run does not keep more memory for a unit with two times the configs", { timeout: 180_000 }, () => {
+    // One pack and one router with 1000 boxes and 500 edges. A config that comes later does not need more memory than the first configs.
+    const input = "joint-v2/rect-grid.freeWidth.ellipse.none.nearIdentical.n1000.e-sparse.bundled.nested.fixed.sp-margin/s1";
+    const runs = marginRuns(2 * BATCH_CONFIGS, 1);
+    // The first unit fills the caches of the engines.
+    const heap = heapOfShard("memory", runs, [1, BATCH_CONFIGS, 2 * BATCH_CONFIGS].map((count) => ({ input, configs: Object.keys(runs).slice(0, count) })));
     const least = Math.min(...heap.map((unit) => unit[0]!));
     const [, one, two] = heap.map((unit) => Math.max(...unit) - least);
     // The state of 4 configs is more than 10 MB, so the probe sees the state that a unit keeps.
     expect(one).toBeGreaterThan(10);
     expect(two! / one!, `growth ${one!.toFixed(1)} MB and ${two!.toFixed(1)} MB`).toBeLessThan(1.15);
+  });
+
+  it("run holds the same memory after 100 configs of a shard as after 10", { timeout: 180_000 }, () => {
+    // Each unit has 10 new configs on an input of its own, so a cache with a key of a config or of an input also shows its growth.
+    // The growth is 1.1 MB. It is 8.4 MB when the command keeps the 90 later runs.
+    const runs = marginRuns(100, 0.1);
+    const inputs = jointCorpus(SET_V2).manifest.inputs.map((entry) => entry.id).filter((id) => id.includes(".n100.") && id.includes(".e-")).slice(0, 10);
+    expect(inputs).toHaveLength(10);
+    const heap = heapOfShard("shard-memory", runs, inputs.map((input, i) => ({ input, configs: Object.keys(runs).slice(10 * i, 10 * (i + 1)) })));
+    const [, ten, ...rest] = heap.map((unit) => unit[0]!);
+    const hundred = rest.at(-1)!;
+    expect(hundred - ten!, `${ten!.toFixed(1)} MB after 10 configs and ${hundred.toFixed(1)} MB after 100`).toBeLessThan(3);
   });
 
   it("keeps each record of a shard whose process fills its heap, and states the unit in progress", { timeout: 120_000 }, () => {

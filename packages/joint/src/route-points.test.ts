@@ -12,7 +12,7 @@ import { PACK_ENTRIES, packInputOf, PORTFOLIO_ROUTER, routeHash, routerEntryOf, 
 const SPACE = routeSpace as unknown as StrategySpace;
 
 /**
- * The router entries of `KEYED_STRATEGIES` that `routeSpace` of `highways` 0.24.0 does not name (L129, L163).
+ * The router entries of `KEYED_STRATEGIES` that `routeSpace` of `highways` 0.24.2 does not name (L129, L163).
  * The cover races them, but this test cannot compare a point with them. `ROUTE_SPACE_MISFITS` of `highways` gives the reason of each one.
  * Since `highways` 0.15.1, `BASELINE_STRATEGIES` has the routers `one-trunk` and `perimeter`. `routeSpace` does not name them.
  */
