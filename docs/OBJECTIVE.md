@@ -140,10 +140,10 @@ The workflow `vectors.yml` runs the parts and uploads the joined file. The daily
 
 The build of the site starts `packages/site/scripts/vector-data.ts`. The script puts the joined file of the newest successful run in the site, so the file needs no commit.
 
-- A run must be of a later day than the shown file. The script reads at most 3 runs, the newest first.
-- The new file must have each pair, each input and each measure of the shown file. The page must also find an answer to each of the 10 named objectives.
+- A run must be of a later day than the shown file. The script reads the runs from the oldest to the newest, and the last good one stays.
+- The new file must have each pair, each input and each measure of the file before it. So a later run of the set `first` does not take the place of the set `large`. The page must also find an answer to each of the 10 named objectives.
 - With a bad file or a failed read, the build gives a warning and keeps the shown file.
-- GitHub deletes the file of a run after some time. The script warns when the run is more than 60 days old. Then commit the file to `packages/site/data/vectors/`.
+- GitHub deletes the file of a run after 90 days, and then the page has the committed file again. The script warns from day 60, and it also warns after day 90. Before day 90, commit the file to `packages/site/data/vectors/`.
 
 The page counts the named objectives where the prediction beats one pair for all inputs, and the script prints the same line. With the file of 2026-12-22, the count is 2 of 10: `Clear of boxes` and `Spacing`. The large set has no run yet, so its count is open.
 

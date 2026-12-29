@@ -1,6 +1,6 @@
 // The refresh of the stored measure vectors: the choice of the run, the check of its file, and the script with a false `gh`.
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,9 +37,14 @@ const larger: VectorFile = {
 };
 
 describe("newerVectorRuns", () => {
-  it("gives the runs of a later day than the file, the newest first", () => {
-    const runs = [run(1, after(-1)), run(2, after(0.5)), run(3, after(1)), run(4, after(3))];
-    expect(newerVectorRuns(runs, shown).map((r) => r.databaseId)).toEqual([4, 3]);
+  it("gives the runs of a later day than the file, the oldest first, and the runs with a deleted file apart", () => {
+    const runs = [run(4, after(3)), run(1, after(-1)), run(2, after(0.5)), run(3, after(1))];
+    const at = (days: number): number[][] => {
+      const { kept, gone } = newerVectorRuns(runs, shown, new Date(after(days)));
+      return [kept.map((r) => r.databaseId), gone.map((r) => r.databaseId)];
+    };
+    expect(at(4)).toEqual([[3, 4], []]);
+    expect(at(92)).toEqual([[4], [3]]);
   });
 });
 
@@ -88,12 +93,12 @@ afterEach(() => {
 });
 
 /** This function makes a folder with the shown file, and a false GitHub with these runs and their files. */
-function falseGitHub(runs: readonly { readonly run: WeeklyRun; readonly file?: unknown }[] | undefined): { readonly start: () => string; readonly now: () => VectorFile; readonly calls: () => string } {
+function falseGitHub(runs: readonly { readonly run: WeeklyRun; readonly file?: unknown }[] | undefined, page: VectorFile = shown): { readonly start: () => string; readonly now: () => VectorFile; readonly calls: () => string } {
   const root = mkdtempSync(join(tmpdir(), "vector-data-test-"));
   made.push(root);
   const [bin, data, home] = ["bin", "data", "home"].map((d) => join(root, d)) as [string, string, string];
   for (const d of [bin, data, home]) mkdirSync(d);
-  copyFileSync(join(site, "data", "vectors", NAME), join(data, NAME));
+  writeFileSync(join(data, NAME), JSON.stringify(page));
   writeFileSync(join(bin, "package.json"), `{ "type": "commonjs" }`);
   writeFileSync(join(bin, "gh"), FALSE_GH);
   chmodSync(join(bin, "gh"), 0o755);
@@ -113,37 +118,45 @@ function falseGitHub(runs: readonly { readonly run: WeeklyRun; readonly file?: u
 }
 
 describe.skipIf(process.platform === "win32")("the script vector-data.ts", () => {
+  /** This function gives the time some days before now. The script reads the clock of the computer. */
+  const ago = (days: number): string => new Date(Date.now() - days * 86_400_000).toISOString();
+  const page = { ...shown, date: ago(100).slice(0, 10) };
+  const big = { ...larger, date: ago(5).slice(0, 10) };
+
   it("writes the file of the newest run with the count of the page, and does nothing at the second start", () => {
-    const { start, now, calls } = falseGitHub([{ run: run(7, after(2)), file: larger }]);
+    const { start, now, calls } = falseGitHub([{ run: run(7, ago(5)), file: big }], page);
     const out = start();
-    expect(out).toContain(`the page has the vectors of run 7 of ${after(2)}: ${larger.configs.length} pairs on ${larger.inputs.length} inputs.`);
-    expect(out).toContain(vectorCount(larger, registry));
-    expect(now()).toEqual(larger);
+    expect(out).toContain(`the page has the vectors of run 7 of ${ago(5).slice(0, 10)}`);
+    expect(out).toContain(`${big.configs.length} pairs on ${big.inputs.length} inputs.`);
+    expect(out).not.toContain("::warning::");
+    expect(out).toContain(vectorCount(big, registry));
+    expect(now()).toEqual(big);
     expect(calls()).toContain("--workflow vectors.yml --branch main --event workflow_dispatch --status success");
-    expect(start()).toContain(`the page keeps the vectors of ${larger.date}`);
+    expect(start()).toContain(`the page keeps the vectors of ${big.date}`);
   });
 
-  it("takes the run before a run whose file is poorer, with a warning", () => {
-    const { start, now } = falseGitHub([
-      { run: run(8, after(3)), file: cut(shown, (c) => c > 0) },
-      { run: run(7, after(2)), file: larger },
-    ]);
-    expect(start()).toMatch(/^::warning::The run 8 gives the page no vectors\. It does not have 1 of the \d+ pairs/m);
-    expect(now()).toEqual(larger);
+  it("keeps the larger set when a later run has the smaller set, with a warning", () => {
+    const small = { ...shown, date: ago(3).slice(0, 10) };
+    const { start, now } = falseGitHub([{ run: run(8, ago(3)), file: small }, { run: run(7, ago(5)), file: big }], page);
+    expect(start()).toMatch(/^::warning::The run 8 gives the page no vectors\. It does not have 1 of the 81 pairs of the shown file, for example extra\+corners\./m);
+    expect(now()).toEqual(big);
   });
 
   it("warns when the file of the run is near its end on GitHub", () => {
-    const old = JSON.stringify(shown).replace(shown.date, "2026-01-01");
-    const { start } = falseGitHub([{ run: run(7, after(0)), file: larger }]);
-    // The shown file has a day in the past, so the run is newer and also older than 60 days.
-    writeFileSync(join(made.at(-1)!, "data", NAME), old);
-    writeFileSync(join(made.at(-1)!, "home", "list.json"), JSON.stringify([run(7, "2026-02-01T00:00:00Z")]));
+    const { start } = falseGitHub([{ run: run(7, ago(70)), file: big }], page);
     expect(start()).toMatch(/^::warning::The run 7 of the vectors is more than 60 days old/m);
+  });
+
+  it("warns when GitHub deleted the file of a newer run, and does not ask for it", () => {
+    const { start, now, calls } = falseGitHub([{ run: run(7, ago(95)) }], page);
+    expect(start()).toMatch(/^::warning::The run 7 of the vectors is more than 90 days old, so GitHub deleted its file\./m);
+    expect(calls()).not.toContain("run download");
+    expect(now()).toEqual(page);
   });
 
   it.each([
     ["the list", undefined, /^::warning::The runs of the vectors are not known.*HTTP 403/m],
-    ["the file of a run", [{ run: run(7, after(2)) }], /^::warning::The run 7 gives the page no vectors\..*HTTP 403/m],
+    ["the file of a run", [{ run: run(7, new Date().toISOString()) }], /^::warning::The run 7 gives the page no vectors\..*HTTP 403/m],
   ])("keeps the shown file with a warning when it cannot read %s", (_, runs, message) => {
     const { start, now } = falseGitHub(runs);
     const out = start();
