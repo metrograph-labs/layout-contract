@@ -156,7 +156,7 @@ describe("the list of the first runs", () => {
 
   it("has pairs that the bench accepts, on a corpus that it has, with a pair budget", () => {
     const short = FIRST_RUNS.filter((entry) => entry.inputs["pairs"] !== undefined);
-    expect(short.map((entry) => entry.id)).toEqual(["optimizer", "skeletons", "recorded sizes"]);
+    expect(short.map((entry) => entry.id)).toEqual(["skeletons", "recorded sizes"]);
     for (const entry of short) {
       expect(() => chosenOptions(pairsOf(entry))).not.toThrow();
       expect(SETS).toContain(entry.inputs["corpus"]);
@@ -164,8 +164,7 @@ describe("the list of the first runs", () => {
     }
   });
 
-  it("gives the 6 optimizer pairs, and the pairs that the docs give for the skeletons", () => {
-    expect(chosenOptions(pairsOf(byId("optimizer"))).optimized).toHaveLength(6);
+  it("gives the pairs that the docs give for the skeletons", () => {
     const doc = /^lanes-skeleton\.\S+$/m.exec(read("docs/JOINT-BENCH.md"))![0].split(",");
     expect([...pairsOf(byId("skeletons"))].sort()).toEqual([...doc].sort());
     expect(chosenOptions(doc).skeletons).toHaveLength(6);

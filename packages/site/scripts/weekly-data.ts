@@ -7,11 +7,9 @@
 // It then writes the data file of the newest shape run, when a packer waits for a result (src/shape-run.ts).
 // It also writes the data file of a first run whose corpus the site has no result of (src/first-runs.ts).
 // A failed read or a bad result gives a warning, and the committed data stays. The freshness gate then judges the age of that data.
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { lockVersions } from "@layout-contract/joint";
 import type { JointData } from "../src/data.ts";
 import { newerFirstRun } from "../src/first-runs.ts";
@@ -20,25 +18,14 @@ import { type ResponseFacts, responseFile } from "../src/response-data.ts";
 import { chosenShapeRun, SHAPE_CORPUS, type TitledRun } from "../src/shape-run.ts";
 import { readStamps, stampFaults } from "../src/stamps.ts";
 import { enginesOf, type ListedRun, measuredRun, newerRuns, planFault, sourceWarning, stampedRun, type WeeklyRun, withRun } from "../src/weekly-data.ts";
+import { REPO, run, site, warn } from "./command.ts";
 
-const REPO = process.env["GITHUB_REPOSITORY"] ?? "metrograph-labs/layout-contract";
 const STAMPS = "packages/site/data/stamps.json";
 const FIELDS = "databaseId,createdAt,headSha,url";
-/** The time limit of one command, in milliseconds. The report of a run has some megabytes. */
-const LIMIT_MS = 120_000;
 
-const site = fileURLToPath(new URL("../", import.meta.url));
 const stampsFile = join(site, "data", "stamps.json");
 const dataFile = (run: string): string => join(site, "data", "joint", `${run}.json`);
 const explorerFile = (run: string): string => join(site, "data", "response", `${run}.json`);
-const warn = (message: string): void => console.log(`${process.env["GITHUB_ACTIONS"] === "true" ? "::warning::" : "Warning: "}${message.replaceAll("\n", " ")}`);
-
-/** This function starts a command with no shell and gives its output. A failed command throws its error text. */
-function run(command: string, args: readonly string[]): string {
-  const r = spawnSync(command, args, { cwd: site, encoding: "utf8", timeout: LIMIT_MS, maxBuffer: 1 << 26 });
-  if (r.status !== 0) throw new Error(`${command} ${args.slice(0, 3).join(" ")} failed: ${(r.error?.message ?? r.stderr).trim()}`);
-  return r.stdout;
-}
 
 /** This function gives the value of an option of the command line. */
 function option(name: string): string | undefined {

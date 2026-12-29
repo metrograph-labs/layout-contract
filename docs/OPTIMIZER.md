@@ -73,4 +73,26 @@ The default plan has no optimizer pair, so the default records stay. The option 
 lanes-optimize.rows.corners+corners,lanes-optimize.rows.portfolio+portfolio,lanes-optimize.maxrects-cp.corners+corners,lanes-optimize.maxrects-cp.portfolio+portfolio,lanes-optimize.select.corners+corners,lanes-optimize.select.portfolio+portfolio
 ```
 
+### The first run
+
+The first run of the 6 pairs is [run 51956584157](https://github.com/metrograph-labs/layout-contract/actions/runs/51956584157) of 2026-12-26. It has the corpus `joint-v2` and the engines `highways` 0.23.2 and `packing` 0.21.1. The joint benchmark of the site has its rows: choose the run in the list "Result".
+
+**No optimizer pair wins the ranking.** On the 222 headline inputs, the optimizer pairs have the ranks 7 to 12 of 12.
+
+| Pair | Misses | Mean score | Misses of the base pair | Mean score of the base pair |
+| --- | --- | --- | --- | --- |
+| `rows`, `corners` | 170 | 0.169 | 140 | 0.231 |
+| `select`, `corners` | 170 | 0.170 | 131 | 0.245 |
+| `maxrects-cp`, `corners` | 171 | 0.160 | 56 | 0.241 |
+| `rows`, `portfolio` | 187 | 0.116 | 167 | 0.166 |
+| `select`, `portfolio` | 187 | 0.116 | 161 | 0.173 |
+| `maxrects-cp`, `portfolio` | 189 | 0.111 | 142 | 0.171 |
+
+The table has the numbers of the data file of the site. The other numbers are from the report of the run, in its table of the lane pairs and in "The energy of the optimizer pairs".
+
+- A large part of the misses comes from inputs that the optimizer does not read. 126 of the 222 inputs have a container shape or obstacles, and each one counts as a miss.
+- On the other 96 inputs, the optimizer lowers its own energy. The mean energy falls from 22.4 to 12.5 with the start `maxrects-cp`, from 19.3 to 13.2 with `rows`, and from 19.4 to 13.3 with `select`.
+- On these inputs, the drawings are less dense. The mean of `joint.fill` falls from 0.690 to 0.646 with `rows`.
+- The two runs of each layout gave the same output.
+
 The compare page of the site has a chip for each of the 6 pairs. It runs them in the browser, and it ranks them next to the named strategies.
