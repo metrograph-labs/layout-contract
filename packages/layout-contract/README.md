@@ -21,7 +21,7 @@ A page that uses no bundler loads each file that an entry imports, also the file
 |---|---|---|
 | `@mark1russell7/layout-contract` | Each export of this package that the other rows do not name. It gives the types of the other entries too. | Only through `strategy-space` |
 | `/records` | The records and the geometry, for a page that draws a layout or checks it. The root has the same exports. | No |
-| `/text` | The text layout. | No |
+| `/text` | Deprecated: a door to the text layout of `@mark1russell7/typeset/label`. | No |
 | `/drawing-measures` | `balanceOf`, `medianGap`, `structureMeasures` and `highlightMeasures`. | Yes |
 | `/verdict` | `verdict` and its constants. | Yes |
 | `/preference` | `learnWeights`, `nextChoice` and `objectiveAgreement`. | Yes |
@@ -49,7 +49,7 @@ A page that uses no bundler loads each file that an entry imports, also the file
 | The picture `layout-picture/1` | `LayoutPicture`, `PictureBox`, `PictureRoute`, `PictureLabel`, `LabelAlign`, `LABEL_ALIGNS`, `PICTURE_SCHEMA`, `pictureOf`, `PictureParts`, `PictureRouteSource`, `checkPicture`, `parsePicture`, `pictureBounds` |
 | The boxes in boxes | `BoxNode`, `boxTree`, `topBoxes`, `siblingEdges`, `flattenInput`, `FlattenOptions`, `FLATTEN_SIDES`, `flatPortId` |
 | The text measures | `textMeasures`, `TEXT_MEASURES`, `TextMeasureId`, `MeasuredText` |
-| Text layout, in the subpath `/text` | `layoutText`, `TextLayout`, `TextLayoutOptions`, `TextBidi`, `TextLineOrder`, `TextDirection`, `TextSizing`, `createTextCharset`, `TextCharset`, `TextCharsetOptions`, `DIGITS`, `PRINTABLE_ASCII`, `createTextLayoutCache`, `TextLayoutCache`, `TextLayoutCacheOptions`, `TextLayoutCacheStats`, `createMeasurer`, `TextMeasurer`, `canvasAdvance`, `AdvanceFn`, `fontKey`, `graphemesOf`, `TEXT_UNITS`, and the text measures |
+| Text layout, in the deprecated subpath `/text` | A door to `@mark1russell7/typeset/label` for one MINOR version. `docs/TEXT.md` gives the new address of each export |
 | The edges step | `edgeStep`, `EdgeShape`, `EdgeStepParams`, `EDGE_DENSITY`, `EDGE_STEP_VERSION` |
 | The random numbers | `mulberry32`, `fnv1a32`, `stepRandom`, `randomInt` |
 | The hashes | `sha256Hex`, `canonicalJson`, `documentHash`, `outputHash`, `HashOptions` |

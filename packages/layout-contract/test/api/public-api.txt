@@ -635,24 +635,24 @@ writeStrategyCatalog: .#writeStrategyCatalog
 AdvanceFn: ./text#AdvanceFn
 CanvasTextContext: ./text#CanvasTextContext
 DIGITS: ./text#DIGITS
-type MeasuredText: .#MeasuredText
+MeasuredText: ./text#MeasuredText
 MeasurerOptions: ./text#MeasurerOptions
 MeasurerStats: ./text#MeasurerStats
 PRINTABLE_ASCII: ./text#PRINTABLE_ASCII
-TEXT_MEASURES: .#TEXT_MEASURES
+TEXT_MEASURES: ./text#TEXT_MEASURES
 TEXT_UNITS: ./text#TEXT_UNITS
-type TextBidi: ./text#TextBidi
+TextBidi: ./text#TextBidi
 TextCharset: ./text#TextCharset
 TextCharsetOptions: ./text#TextCharsetOptions
-type TextDirection: ./text#TextDirection
+TextDirection: ./text#TextDirection
 TextJustify: ./text#TextJustify
 TextLayout: ./text#TextLayout
 TextLayoutCache: ./text#TextLayoutCache
 TextLayoutCacheOptions: ./text#TextLayoutCacheOptions
 TextLayoutCacheStats: ./text#TextLayoutCacheStats
 TextLayoutOptions: ./text#TextLayoutOptions
-type TextLineOrder: ./text#TextLineOrder
-type TextMeasureId: .#TextMeasureId
+TextLineOrder: ./text#TextLineOrder
+TextMeasureId: ./text#TextMeasureId
 TextMeasurer: ./text#TextMeasurer
 TextSizing: ./text#TextSizing
 canvasAdvance: ./text#canvasAdvance
@@ -662,7 +662,7 @@ createTextLayoutCache: ./text#createTextLayoutCache
 fontKey: ./text#fontKey
 graphemesOf: ./text#graphemesOf
 layoutText: ./text#layoutText
-textMeasures: .#textMeasures
+textMeasures: ./text#textMeasures
 
 ## ./records (build/records.d.ts): names
 
@@ -3710,153 +3710,97 @@ export declare function nextChoice(candidates: readonly ObjectiveCandidate[], le
 export declare function objectiveAgreement(choices: readonly LayoutChoice[], objective: Objective, registry: readonly MeasureEntry[]): ObjectiveAgreement;
 
 ### ./text#AdvanceFn
-export type AdvanceFn = (text: string, font: string) => number;
+export type AdvanceFn = label.AdvanceFn;
 
 ### ./text#CanvasTextContext
-export interface CanvasTextContext {
-  font: string;
-  measureText(text: string): {
-    readonly width: number;
-  };
-}
+export type CanvasTextContext = label.CanvasTextContext;
 
 ### ./text#DIGITS
-export declare const DIGITS = "0123456789";
+export declare const DIGITS: typeof label.DIGITS;
+
+### ./text#MeasuredText
+export type MeasuredText = MeasuredText$1;
 
 ### ./text#MeasurerOptions
-export interface MeasurerOptions {
-  readonly maxEntries?: number;
-}
+export type MeasurerOptions = label.MeasurerOptions;
 
 ### ./text#MeasurerStats
-export interface MeasurerStats {
-  readonly requests: number;
-  readonly hits: number;
-  readonly calls: number;
-}
+export type MeasurerStats = label.MeasurerStats;
 
 ### ./text#PRINTABLE_ASCII
-export declare const PRINTABLE_ASCII = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+export declare const PRINTABLE_ASCII: typeof label.PRINTABLE_ASCII;
+
+### ./text#TEXT_MEASURES
+export declare const TEXT_MEASURES: typeof TEXT_MEASURES$1;
 
 ### ./text#TEXT_UNITS
-export declare const TEXT_UNITS = 64;
+export declare const TEXT_UNITS: typeof label.TEXT_UNITS;
 
 ### ./text#TextBidi
-interface TextBidi {
-  readonly direction: "ltr" | "rtl";
-  readonly lines: readonly TextLineOrder[];
-}
+export type TextBidi = label.TextBidi;
 
 ### ./text#TextCharset
-export interface TextCharset {
-  readonly characters: string;
-  covers(text: string): boolean;
-  unit(font: string, measurer: TextMeasurer): number | undefined;
-}
+export type TextCharset = label.TextCharset;
 
 ### ./text#TextCharsetOptions
-export interface TextCharsetOptions {
-  readonly pairMargin?: number;
-}
+export type TextCharsetOptions = label.TextCharsetOptions;
 
 ### ./text#TextDirection
-type TextDirection = "ltr" | "rtl" | "auto";
+export type TextDirection = label.TextDirection;
 
 ### ./text#TextJustify
-export interface TextJustify {
-  readonly stretch: number;
-  readonly shrink: number;
-}
+export type TextJustify = label.TextJustify;
 
 ### ./text#TextLayout
-export interface TextLayout {
-  readonly lines: readonly string[];
-  readonly widths: readonly number[];
-  readonly lineCount: number;
-  readonly width: number;
-  readonly height: number;
-  readonly wrapWidth?: number;
-  readonly truncated: boolean;
-  readonly bounded?: true;
-  readonly ratios?: readonly number[];
-  readonly bidi?: TextBidi;
-}
+export type TextLayout = label.TextLayout;
 
 ### ./text#TextLayoutCache
-export interface TextLayoutCache {
-  layout(text: string, options: TextLayoutOptions): TextLayout;
-  stats(): TextLayoutCacheStats;
-  reset(): void;
-}
+export type TextLayoutCache = label.TextLayoutCache;
 
 ### ./text#TextLayoutCacheOptions
-export interface TextLayoutCacheOptions {
-  readonly maxEntries?: number;
-}
+export type TextLayoutCacheOptions = label.TextLayoutCacheOptions;
 
 ### ./text#TextLayoutCacheStats
-export interface TextLayoutCacheStats extends MeasurerStats {
-  readonly size: number;
-}
+export type TextLayoutCacheStats = label.TextLayoutCacheStats;
 
 ### ./text#TextLayoutOptions
-export interface TextLayoutOptions {
-  readonly font: string;
-  readonly measurer: TextMeasurer;
-  readonly lineHeight: number;
-  readonly wrapWidth?: number;
-  readonly maxLines?: number;
-  readonly maxChars?: number;
-  readonly ellipsis?: string;
-  readonly padding?: number;
-  readonly minWidth?: number;
-  readonly maxWidth?: number;
-  readonly wordBreak?: "keep" | "anywhere";
-  readonly breaker?: "greedy" | "total-fit" | "balanced";
-  readonly sizing?: TextSizing;
-  readonly charset?: TextCharset;
-  readonly justify?: TextJustify;
-  readonly hyphenate?: (word: string) => readonly number[];
-  readonly direction?: TextDirection;
-}
+export type TextLayoutOptions = label.TextLayoutOptions;
 
 ### ./text#TextLineOrder
-interface TextLineOrder {
-  readonly levels: readonly number[];
-  readonly order: readonly number[];
-}
+export type TextLineOrder = label.TextLineOrder;
+
+### ./text#TextMeasureId
+export type TextMeasureId = TextMeasureId$1;
 
 ### ./text#TextMeasurer
-export interface TextMeasurer {
-  advance(segment: string, font: string): number;
-  stats(): MeasurerStats;
-  reset(): void;
-  generation?(): number;
-}
+export type TextMeasurer = label.TextMeasurer;
 
 ### ./text#TextSizing
-export type TextSizing = "exact" | "bound-first" | "bound";
+export type TextSizing = label.TextSizing;
 
 ### ./text#canvasAdvance
-export declare function canvasAdvance(context: CanvasTextContext): AdvanceFn;
+export declare const canvasAdvance: typeof label.canvasAdvance;
 
 ### ./text#createMeasurer
-export declare function createMeasurer(measure: AdvanceFn, options?: MeasurerOptions): TextMeasurer;
+export declare const createMeasurer: typeof label.createMeasurer;
 
 ### ./text#createTextCharset
-export declare function createTextCharset(characters: string, options?: TextCharsetOptions): TextCharset;
+export declare const createTextCharset: typeof label.createTextCharset;
 
 ### ./text#createTextLayoutCache
-export declare function createTextLayoutCache(options?: TextLayoutCacheOptions): TextLayoutCache;
+export declare const createTextLayoutCache: typeof label.createTextLayoutCache;
 
 ### ./text#fontKey
-export declare function fontKey(font: string): string;
+export declare const fontKey: typeof label.fontKey;
 
 ### ./text#graphemesOf
 export declare function graphemesOf(text: string): string[];
 
 ### ./text#layoutText
-export declare function layoutText(text: string, options: TextLayoutOptions): TextLayout;
+export declare const layoutText: typeof label.layoutText;
+
+### ./text#textMeasures
+export declare const textMeasures: typeof textMeasures$1;
 
 ### ./verdict#VERDICT_DRAWS
 export declare const VERDICT_DRAWS = 2e4;
