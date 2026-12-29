@@ -48,7 +48,10 @@ describe("newerVectorRuns", () => {
   });
 });
 
-describe("vectorCheck", () => {
+// A count of the page took 3 s in CI, and the test with two starts of the script took 11 s. The limit is the one of the other slow tests of this package.
+const SLOW = { timeout: 60_000 };
+
+describe("vectorCheck", SLOW, () => {
   it("takes a file with more pairs, and gives the count of the page", () => {
     const check = vectorCheck(shown, larger, registry);
     expect(check).toMatchObject({ file: larger });
@@ -117,7 +120,7 @@ function falseGitHub(runs: readonly { readonly run: WeeklyRun; readonly file?: u
   return { start, now: () => JSON.parse(readFileSync(join(data, NAME), "utf8")) as VectorFile, calls: () => readFileSync(join(home, "calls.txt"), "utf8") };
 }
 
-describe.skipIf(process.platform === "win32")("the script vector-data.ts", () => {
+describe.skipIf(process.platform === "win32")("the script vector-data.ts", SLOW, () => {
   /** This function gives the time some days before now. The script reads the clock of the computer. */
   const ago = (days: number): string => new Date(Date.now() - days * 86_400_000).toISOString();
   const page = { ...shown, date: ago(100).slice(0, 10) };
