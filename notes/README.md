@@ -25,9 +25,3 @@ git apply notes/sweep-space-engines-docs.patch
 ```
 
 The next scheduled night then starts a new epoch. The coverage surrogate has no record of the nights of this epoch, because the space has constraints. Without the change of `surrogate-pairs.yml`, that weekly workflow fails on such an epoch. With it, the job states the reason and makes no artifact.
-
-## The repair of the endless search in highways
-
-`highways-free-space.patch` is the repair of `packages/core/src/free-space.ts` for the repository of highways. `highways-free-space.md` is the draft of the text of its pull request. Nobody posted this text. Until a release has the repair, `patches/` has the same change for this repository ([SWEEP.md](../docs/SWEEP.md), "The memory of a shard").
-
-**Condition:** a version of highways on npm has the repair. Then remove the two files, the entry of `patchedDependencies` in `pnpm-workspace.yaml` and the file in `patches/`.

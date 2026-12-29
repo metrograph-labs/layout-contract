@@ -612,7 +612,7 @@
     },
     {
       "package": "@mark1russell7/highways",
-      "version": "0.24.0",
+      "version": "0.24.2",
       "measures": [
         {
           "id": "route.alignment",

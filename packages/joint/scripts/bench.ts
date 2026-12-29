@@ -763,7 +763,7 @@ if (command === "check") {
   mkdirSync(outDir, { recursive: true });
   const rows = corpusSlice();
   const hashes = new Map(rows.map(({ input, entry }) => [entry.id, input.hash ?? ""]));
-  const carried = carryFiles(readFiles(recordsDir), { stamp: (await stampOfRun()).stamp, hashes, wanted: new Set(expectedPairs), from, to, packs: packFacts(cover.packs ?? PACK_ENTRIES), run: runId, changed, ...(args["seed"] === undefined ? {} : { seed: args["seed"] }), ...(code === undefined ? {} : { code }) });
+  const carried = carryFiles(readFiles(recordsDir), { stamp: (await stampOfRun()).stamp, hashes, wanted: new Set(expectedPairs), from, to, packs: packFacts(cover.packs ?? PACK_ENTRIES), run: runId, cover: args["cover"] === "on", changed, ...(args["seed"] === undefined ? {} : { seed: args["seed"] }), ...(code === undefined ? {} : { code }) });
   for (const file of carried.files) writeFileSync(join(outDir, file.name), file.text);
   console.log(benchStampLine(await stampOfRun()));
   for (const line of carried.lines) console.log(line);
