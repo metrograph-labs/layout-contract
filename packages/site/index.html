@@ -10,18 +10,8 @@
   </head>
   <body>
     <a class="skip" href="#main">Skip to the content</a>
-    <header class="top">
-      <div class="wrap">
-        <div class="brand">
-          <h1 class="wordmark"><span class="logo" aria-hidden="true"></span>layout-contract</h1>
-          <div class="links">
-            <a href="https://github.com/metrograph-labs/layout-contract">GitHub</a>
-            <button type="button" class="theme" id="theme">Theme: auto</button>
-          </div>
-        </div>
-        <div class="lead" id="lead"></div>
-      </div>
-    </header>
+    <!-- The shared site bar of site-pages (site-bar in .github/site.json) has the links of the site. The build moves the theme button into the bar. -->
+    <header class="top"><button type="button" class="theme" id="theme" data-site-bar-tool>Theme: auto</button></header>
     <nav class="nav" aria-label="Sections">
       <div class="wrap">
         <a href="#bench">Joint benchmark</a>
@@ -31,14 +21,16 @@
         <a class="page-link" href="compare.html">Compare all pairs</a>
         <a class="page-link" href="playground.html">Playground</a>
         <a class="page-link" href="objective.html">Your objective</a>
-        <a class="page-link" href="releases/">Releases</a>
-        <a class="page-link" href="status/">Status</a>
         <!-- response-link -->
         <!-- engine-sites -->
       </div>
     </nav>
 
     <main id="main" class="wrap">
+      <div class="title">
+        <h1 class="wordmark"><span class="logo" aria-hidden="true"></span>layout-contract</h1>
+        <div class="lead" id="lead"></div>
+      </div>
       <div class="problems" id="problems" role="alert" hidden></div>
 
       <section id="bench" class="section" aria-labelledby="bench-title">

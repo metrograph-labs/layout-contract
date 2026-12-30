@@ -7,6 +7,9 @@
   --surface: #fcfcfb;
   --surface-2: #efeee9;
   --line: #dddcd5;
+  /* The shared site bar (site-bar in .github/site.json) has the colors of the page, in both themes */
+  --site-bar-bg: var(--bg);
+  --site-bar-rule: var(--line);
   --ink: #0b0b0b;
   --ink-2: #52514e;
   --ink-3: #6e6d68;
@@ -96,13 +99,14 @@ button { cursor: pointer; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The header and the navigation */
+/* The header holds only the theme button. The build moves the button into the shared site bar, so the empty header goes away. */
 .top { background: var(--surface); }
-.brand { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 18px; }
+.top:empty { display: none; }
+.title { padding-top: 24px; }
 .wordmark { margin: 0; font-size: 1.5rem; display: flex; align-items: center; gap: 10px; letter-spacing: -0.02em; }
 .logo { width: 22px; height: 22px; border-radius: 5px; background:
   linear-gradient(var(--accent), var(--accent)) 2px 3px / 9px 8px no-repeat,
   linear-gradient(#eb6834, #eb6834) 11px 11px / 9px 8px no-repeat, var(--surface-2); }
-.links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 0.92rem; }
 .theme { border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: 3px 12px; font-size: 0.85rem; }
 .lead { color: var(--ink-2); max-width: 70ch; }
 .lead p { margin: 8px 0 14px; }
@@ -223,7 +227,6 @@ button { cursor: pointer; }
 
 /* The joint pages: the compare and the playground */
 .page-title { font-size: 1.6rem; line-height: 1.2; margin: 0 0 0.75rem; letter-spacing: -0.01em; }
-.wordmark .home { color: inherit; text-decoration: none; display: flex; align-items: center; gap: 10px; }
 .nav a.page-link { margin-left: auto; }
 .nav a.page-link + a.page-link { margin-left: 0; }
 .nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
