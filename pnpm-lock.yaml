@@ -204,8 +204,8 @@ importers:
         specifier: ^0.74.20
         version: 0.74.20
       '@mark1russell7/cue':
-        specifier: ^8.0.0
-        version: 8.0.1
+        specifier: ^9.0.0
+        version: 9.0.0
       '@mark1russell7/ste-lint':
         specifier: ^0.12.0
         version: 0.12.2
@@ -268,8 +268,8 @@ importers:
         version: 0.28.2
     devDependencies:
       '@mark1russell7/cue':
-        specifier: ^8.0.0
-        version: 8.0.1
+        specifier: ^9.0.0
+        version: 9.0.0
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.12
@@ -311,8 +311,8 @@ importers:
         version: 0.8.7
     devDependencies:
       '@mark1russell7/cue':
-        specifier: ^8.0.0
-        version: 8.0.1
+        specifier: ^9.0.0
+        version: 9.0.0
       '@mark1russell7/rigor-bench':
         specifier: ^0.5.1
         version: 0.5.4(esbuild@0.28.2)
@@ -375,8 +375,8 @@ importers:
         version: 18.4.4
     devDependencies:
       '@mark1russell7/cue':
-        specifier: ^8.0.0
-        version: 8.0.1
+        specifier: ^9.0.0
+        version: 9.0.0
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.12
@@ -746,8 +746,8 @@ packages:
       zod:
         optional: true
 
-  '@mark1russell7/cue@8.0.1':
-    resolution: {integrity: sha512-0TxK7eyxDOn223+8uhSAoQAmCf9wRUlPqCzohgDtgp1L/AEYsw5CiSJ7UhdtFchfHRxfz5C4XEUATn4XWHRLfQ==}
+  '@mark1russell7/cue@9.0.0':
+    resolution: {integrity: sha512-9Bqys10J2t6fTEfjmcry8jdlQXQJfDTjLA1MqferLTo/4m7gb/od9GV05cIezusZ8jNBapo7BE3eEVZx0Mp/iA==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -2514,9 +2514,9 @@ snapshots:
       - pg
       - ws
 
-  '@mark1russell7/cue@8.0.1':
+  '@mark1russell7/cue@9.0.0':
     dependencies:
-      '@mark1russell7/text': 0.0.52
+      '@mark1russell7/text': 0.2.0
 
   '@mark1russell7/files@0.0.13': {}
 
