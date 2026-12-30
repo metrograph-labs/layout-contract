@@ -313,7 +313,7 @@ The repair is one line: a step costs no less than the state that it comes from. 
 
 - The live heap after a collection does not grow when a unit has two times the configs. The test starts the command `run` of `sweep.ts`.
 - The live heap of a shard after 100 configs is at most 3 MB more than after 10 configs. Each 10 configs have an input of their own. The growth is 1.1 MB, and it is 8.4 MB when the command keeps its runs.
-- The two routers end on a small input that had the loop, in a heap of 256 MB.
+- The two routers end on a small input that had the loop, in a heap of 256 MB. Without the one line, each of them fills that heap.
 - A shard whose process fills its heap keeps each finished record, and its shard file names the unit in progress.
 
 **The stopped shards.** Each row has the finished records and the planned records of a shard, and the units that ended.
@@ -325,7 +325,7 @@ The repair is one line: a step costs no less than the state that it comes from. 
 | 2026-12-27 | `52092445707` | Round 1: 0: 902 of 973 (300 of 303) |
 | 2026-12-28 | `52283089008` | Round 2: 1: 401 of 455 (95 of 101), 2: 429 of 485 (93 of 102) |
 
-**The replay of the stopped shards.** The 16 shards stopped on 6 inputs, each with 1000 boxes. All configs with one of the two routers that the stopped units had left ran again on 2026-12-30. The list also had the first config that each shard had left. With `highways` 0.24.2, 47 of the 51 pairs of a config and an input end in a heap of 1 GB. The process used 409 MB at most. The other 4 pairs did not end in the time of the replay, because their pack `anneal-skyline-k16` takes minutes on their inputs. In CI, one such pack took 13 minutes and its route 2 seconds.
+**The replay of the stopped shards.** The 16 shards stopped on 6 inputs, each with 1000 boxes. All configs with one of the two routers that the stopped units had left ran again on 2026-12-30. The list also had the first config that each shard had left. With `highways` 0.24.2, each of the 51 pairs of a config and an input ends in a heap of 1 GB. The process used 504 MB at most.
 
 **A shard of round 2.** This is the live heap of shard 2 of round 2 of 2026-12-28, with the plan of that night. From 20 to 60 configs, the compiled code of the engine is 3.6 MB of the growth.
 
