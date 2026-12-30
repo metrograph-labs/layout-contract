@@ -1,4 +1,5 @@
-// The router `sections-tree` on a small input that has cells of almost no width (`docs/SWEEP.md`, "The memory of a shard").
+// Usage: node scripts/route-loop.ts <router>
+// This script runs one router on a small input that has cells of almost no width (`docs/SWEEP.md`, "The memory of a shard").
 // The search of a way through the free cells of highways 0.24.0 did not end on this input. Its list of points then filled the heap.
 // A process of its own runs the script, because a test cannot stop a loop in its own process.
 import { asRouter, inputGraph, routerStrategies } from "@mark1russell7/highways";
@@ -52,5 +53,7 @@ const input: LayoutInput = {
   boxes: BOXES.map(([id, x, y, w, h]) => ({ id, x, y, w, h, margin: 10 })),
   edges: [{ id: "e830", source: "b714", target: "b929" }],
 };
-const { routes } = asRouter(routerStrategies["sections-tree"]!).route(inputGraph(input as unknown as Parameters<typeof inputGraph>[0]));
+const router = process.argv[2] ?? "";
+if (!Object.hasOwn(routerStrategies, router)) throw new RangeError(`The argument is the id of a router, not "${router}".`);
+const { routes } = asRouter(routerStrategies[router as keyof typeof routerStrategies]!).route(inputGraph(input as unknown as Parameters<typeof inputGraph>[0]));
 console.log(JSON.stringify({ routes: routes.length, points: routes.map((r) => r.points.length) }));
