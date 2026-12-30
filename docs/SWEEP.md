@@ -297,7 +297,7 @@ The nights of 2026-12-25 to 2026-12-28 had 16 shards that ended with a full heap
 
 - A heap snapshot at 450 MB had 5.2 million points in one list, 411 MB with their numbers. Only the stack of the search holds the list.
 - One config alone filled a heap of 2.5 GB in approximately 20 seconds. The heap was 73 MB at its start.
-- In 15 of the 16 shards, the unit in progress had a config with `sections-tree` left. Shard 12 of round 2 on 2026-12-25 had none: it stopped in `lanes-iter1.maxrects-blsf.sections`. That config ends with the repair, and it fills a heap of 1 GB without the one line.
+- In 15 of the 16 shards, the unit in progress had a config with `sections-tree` left. Shard 12 of round 2 on 2026-12-25 had none. Its last record is `lanes-iter3.maxrects-bssf.straight`, and the next config of the unit is `lanes-iter1.maxrects-blsf.sections`. That config ends with the repair, and it fills a heap of 1 GB without the one line.
 - The fault came with the free cells of highways on 2026-12-23. The version 0.24.0 has it too.
 
 The repair is one line: a step costs no less than the state that it comes from. It came first as a patch of the dependency. Since 2026-12-29 the lock file has `highways` 0.24.2, which has the same line, so the patch is gone. The repair changes a cost only where the rounding gave a step under zero. Such a step with no loop can change a route. A sample of 2,902 routes of inputs with 100 boxes or fewer had no change, so the epoch stays. No test repeats this comparison. The two failed units of 2026-12-28 then give all their 10 records, and their shards use 486 MB and 458 MB at most.
@@ -326,6 +326,8 @@ The repair is one line: a step costs no less than the state that it comes from. 
 | 2026-12-28 | `52283089008` | Round 2: 1: 401 of 455 (95 of 101), 2: 429 of 485 (93 of 102) |
 
 **The replay of the stopped shards.** The 16 shards stopped on 6 inputs, each with 1000 boxes. All configs with one of the two routers that the stopped units had left ran again on 2026-12-30. The list also had the first config that each shard had left. With `highways` 0.24.2, each of the 51 pairs of a config and an input ends in a heap of 1 GB. The process used 504 MB at most.
+
+To repeat it, download the artifacts `sweep-night-<round>` and `sweep-records-<round>-<shard>` of the run. The field `censored` of the shard file has the configs that were left. Write a plan with these configs, and give it to the command `run` with `--max-old-space-size=1000`. To see the fault, replace `Math.max(sum, cost[from])` with `sum` in `build/free-space.js` of `highways`.
 
 **A shard of round 2.** This is the live heap of shard 2 of round 2 of 2026-12-28, with the plan of that night. From 20 to 60 configs, the compiled code of the engine is 3.6 MB of the growth.
 

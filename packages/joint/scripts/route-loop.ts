@@ -1,6 +1,7 @@
 // Usage: node scripts/route-loop.ts <router>
 // This script runs one router on a small input that has cells of almost no width (`docs/SWEEP.md`, "The memory of a shard").
 // The search of a way through the free cells of highways 0.24.0 did not end on this input. Its list of points then filled the heap.
+// With highways 0.24.2 and no repair line, `sections` and `sections-tree` each fill the heap.
 // A process of its own runs the script, because a test cannot stop a loop in its own process.
 import { asRouter, inputGraph, routerStrategies } from "@mark1russell7/highways";
 import type { LayoutInput } from "@mark1russell7/layout-contract";
