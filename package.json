@@ -21,7 +21,9 @@
     "release-train:update": "pnpm --filter @layout-contract/site run data:spaces -- $(date -u +%F) && pnpm --filter @layout-contract/joint exec node scripts/measure-survey.ts $(date -u +%F)"
   },
   "sitePages": {
-    "bareErrors": "fail"
+    "bareErrors": "fail",
+    "labels": "fail",
+    "oneBar": "fail"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.5",

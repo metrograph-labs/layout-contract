@@ -24,7 +24,9 @@ The navigation of each page links to the sites of [highways](https://metrograph-
 - The step `site-pages` of the shared workflow adds the Releases page (`releases/`), the Status page (`status/`), `data/releases.json` and `data/status.json`. Its inputs are `packages: "@mark1russell7/layout-contract"` and `site-name: layout-contract`.
 - The repository has no `docs/ROADMAP.md`, so the input `roadmap` is empty. The Status page shows the open pull requests and the open issues.
 - After the deployment, the job `served` of `pages.yml` reads the 4 paths from the public site. A missing path fails the job.
-- The home page links to the Releases page and to the Status page. A local build does not have them.
+- The shared site bar has the links to the home page, the Releases page and the Status page. The Pages workflow adds the bar, because `.github/site.json` has `"site-bar": true`.
+- A local build does not have the bar, the Releases page or the Status page.
+- The build moves the theme button of each page into the bar (`data-site-bar-tool`). The bar is the only bar of a page: with `sitePages.oneBar` in `package.json`, a second one fails the site check.
 - The build reads only the files in `packages/site/data`. Before the build, the script `data:weekly` puts the newest weekly run of the joint benchmark in this folder. The section "The weekly run" tells how.
 - The sweep section is the one exception. The page reads the branch `sweep-data` when it opens. The section "The sweep maps" tells how.
 - The prose of the site is in `packages/site/content/*.md`. `pnpm lint:ste` examines it.
