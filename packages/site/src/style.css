@@ -7,6 +7,9 @@
   --surface: #fcfcfb;
   --surface-2: #efeee9;
   --line: #dddcd5;
+  /* The shared site bar (site-bar in .github/site.json) has the colors of the page, in both themes */
+  --site-bar-bg: var(--bg);
+  --site-bar-rule: var(--line);
   --ink: #0b0b0b;
   --ink-2: #52514e;
   --ink-3: #6e6d68;
@@ -96,7 +99,9 @@ button { cursor: pointer; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The header and the navigation */
+/* On some pages the header holds only the theme button. The build moves the button into the shared site bar, so the empty header goes away. */
 .top { background: var(--surface); }
+.top:empty { display: none; }
 .brand { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 18px; }
 .wordmark { margin: 0; font-size: 1.5rem; display: flex; align-items: center; gap: 10px; letter-spacing: -0.02em; }
 .logo { width: 22px; height: 22px; border-radius: 5px; background:
