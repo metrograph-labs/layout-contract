@@ -293,10 +293,11 @@ The result of the night of 2026-11-02 (run [41384329446](https://github.com/metr
 
 The nights of 2026-12-25 to 2026-12-28 had 16 shards that ended with a full heap of 6 GB. Six were in round 1 and 10 were in round 2.
 
-**The cause is one config, not the count of the configs.** The router `sections-tree` looks for a way through the free cells between the boxes. Some cells have almost no width. In such a cell, the rounding of a sum made a step cost less than nothing. Two cells then named each other as the cell before. The walk back from the end of the way did not stop, and each step added a point to a list.
+**The cause is one config, not the count of the configs.** The routers `sections` and `sections-tree` look for a way through the free cells between the boxes, with one shared search. Some cells have almost no width. In such a cell, the rounding of a sum made a step cost less than nothing. Two cells then named each other as the cell before. The walk back from the end of the way did not stop, and each step added a point to a list.
 
-- A heap snapshot at 450 MB had 5.2 million points in one list, 411 MB with their numbers.
+- A heap snapshot at 450 MB had 5.2 million points in one list, 411 MB with their numbers. Only the stack of the search holds the list.
 - One config alone filled a heap of 2.5 GB in approximately 20 seconds. The heap was 73 MB at its start.
+- In 15 of the 16 shards, the unit in progress had a config with `sections-tree` left. Shard 12 of round 2 on 2026-12-25 had none. Its last record is `lanes-iter3.maxrects-bssf.straight`, and the next config of the unit is `lanes-iter1.maxrects-blsf.sections`. That config ends with the repair, and it fills a heap of 1 GB without the one line.
 - The fault came with the free cells of highways on 2026-12-23. The version 0.24.0 has it too.
 
 The repair is one line: a step costs no less than the state that it comes from. It came first as a patch of the dependency. Since 2026-12-29 the lock file has `highways` 0.24.2, which has the same line, so the patch is gone. The repair changes a cost only where the rounding gave a step under zero. Such a step with no loop can change a route. A sample of 2,902 routes of inputs with 100 boxes or fewer had no change, so the epoch stays. No test repeats this comparison. The two failed units of 2026-12-28 then give all their 10 records, and their shards use 486 MB and 458 MB at most.
@@ -312,12 +313,31 @@ The repair is one line: a step costs no less than the state that it comes from. 
 
 - The live heap after a collection does not grow when a unit has two times the configs. The test starts the command `run` of `sweep.ts`.
 - The live heap of a shard after 100 configs is at most 3 MB more than after 10 configs. Each 10 configs have an input of their own. The growth is 1.1 MB, and it is 8.4 MB when the command keeps its runs.
-- The router ends on a small input that had the loop, in a heap of 256 MB.
+- The two routers end on a small input that had the loop, in a heap of 256 MB. Without the one line, each of them fills that heap.
 - A shard whose process fills its heap keeps each finished record, and its shard file names the unit in progress.
+
+**The stopped shards.** Each row has the finished records and the planned records of a shard, and the units that ended.
+
+| Night | Run | Stopped shards: finished records of planned records (units) |
+| --- | --- | --- |
+| 2026-12-25 | `51769364309` | Round 2: 0: 335 of 391 (7 of 10), 4: 273 of 298 (7 of 10), 7: 149 of 222 (4 of 8), 10: 335 of 446 (7 of 12), 11: 296 of 332 (7 of 11), 12: 404 of 450 (10 of 13) |
+| 2026-12-26 | `51930173416` | Round 1: 0: 264 of 313 (37 of 39), 1: 241 of 336 (34 of 39), 2: 234 of 309 (39 of 43), 4: 229 of 236 (41 of 42), 7: 209 of 312 (35 of 40). Round 2: 2: 295 of 331 (20 of 23), 13: 307 of 348 (22 of 24) |
+| 2026-12-27 | `52092445707` | Round 1: 0: 902 of 973 (300 of 303) |
+| 2026-12-28 | `52283089008` | Round 2: 1: 401 of 455 (95 of 101), 2: 429 of 485 (93 of 102) |
+
+**The replay of the stopped shards.** The 16 shards stopped on 6 inputs, each with 1000 boxes. All configs with one of the two routers that the stopped units had left ran again on 2026-12-30. The list also had the first config that each shard had left. With `highways` 0.24.2, each of the 51 pairs of a config and an input ends in a heap of 1 GB. The process used 504 MB at most.
+
+To repeat it, download the artifacts `sweep-night-<round>` and `sweep-records-<round>-<shard>` of the run. The field `censored` of the shard file has the configs that were left. Write a plan with these configs, and give it to the command `run` with `--max-old-space-size=1000`. To see the fault, replace `Math.max(sum, cost[from])` with `sum` in `build/free-space.js` of `highways`.
+
+**A shard of round 2.** This is the live heap of shard 2 of round 2 of 2026-12-28, with the plan of that night. From 20 to 60 configs, the compiled code of the engine is 3.6 MB of the growth.
+
+| Configs | 20 | 60 | 100 | 200 |
+| --- | --- | --- | --- | --- |
+| Live heap | 81.3 MB | 85.2 MB | 83.9 MB | 86.0 MB |
 
 **The records of the four nights are not lost.** Each failed shard kept its finished records, and each night is on the branch `sweep-data`. The nights lost the rest of the unit in progress and the units after it.
 
-**The nights since the repair.** The night of 2026-12-29 (run `52504240194`) is the first with the repair. It ended with success: 6 shards in round 1 and 9 in round 2, the longest with 45 minutes. The proof needs one more night in a row with success.
+**The nights since the repair.** The night of 2026-12-29 (run `52504240194`) is the first with the repair. It ended with success: 6 shards in round 1 and 9 in round 2, the longest with 45 minutes. The 6 inputs that stopped the shards had 24 pairs with the two routers in that night. Each pair has its record. The proof needs one more night in a row with success.
 
 **The weekly bench had the same fault.** The full run of 2026-12-28 (`52299665425`) started before the repair. By 2026-12-29 at 13:30 UTC, 8 of its 64 shards had failed with a full heap of 6 GB. In 6 of them, the pair before the stop used less than 900 MB. The other 2 stopped before their first pair ended on the input. The records of these shards are in the artifacts of the run. A new run has the repair.
 

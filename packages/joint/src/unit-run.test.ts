@@ -104,10 +104,11 @@ describe("the run of a unit", () => {
   });
 });
 
-describe("the router sections-tree", () => {
+// The two routers use one search of the free cells. Each of them stopped shards of the sweep.
+describe.each(["sections", "sections-tree"])("the router %s", (router) => {
   it("ends on an input with cells of almost no width, in a heap of 256 MB", { timeout: 60_000 }, () => {
     // A process of its own has the heap limit, so a loop that fills the heap ends that process and not the test.
-    const out = spawnSync(process.execPath, ["--max-old-space-size=256", join(scripts, "route-loop.ts")], { encoding: "utf8" });
+    const out = spawnSync(process.execPath, ["--max-old-space-size=256", join(scripts, "route-loop.ts"), router], { encoding: "utf8" });
     expect({ status: out.status, fatal: out.stderr.match(/FATAL ERROR.*/)?.[0] }).toEqual({ status: 0, fatal: undefined });
     expect(JSON.parse(out.stdout)).toEqual({ routes: 1, points: [expect.any(Number)] });
   });
