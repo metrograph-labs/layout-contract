@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package",
   "name": "@mark1russell7/layout-contract",
-  "version": "0.14.1",
+  "version": "0.14.2",
   "description": "The shared contract of the packing and highways layout engines: the input and record formats, the turn rule, margins, tolerances and hard rules.",
   "keywords": [
     "layout",
@@ -89,6 +89,7 @@
   "devDependencies": {
     "@mark1russell7/cue": "^8.0.0",
     "@mark1russell7/rigor-bench": "^0.5.1",
+    "@mark1russell7/rigor-testkit": "^0.3.14",
     "@types/node": "^26.6.4",
     "@vitest/coverage-v8": "^5.0.3",
     "esbuild": "^0.28.2",
@@ -106,6 +107,6 @@
     "@mark1russell7/rigor-generators": "^0.2.0",
     "@mark1russell7/rigor-statistics": "^0.2.19",
     "@mark1russell7/strategy-space": "^0.1.1",
-    "@mark1russell7/typeset": "^0.8.1"
+    "@mark1russell7/typeset": "^0.8.6"
   }
 }

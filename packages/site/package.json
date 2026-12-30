@@ -31,7 +31,7 @@
     "@mark1russell7/layout-contract": "workspace:*",
     "@mark1russell7/optional": "^1.6.0",
     "@mark1russell7/packing": "^0.22.1",
-    "@mark1russell7/site-pages": "^0.12.0",
+    "@mark1russell7/site-pages": "^0.14.2",
     "@mark1russell7/text": "^0.0.52",
     "marked": "^18.1.2"
   },

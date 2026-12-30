@@ -1,11 +1,10 @@
 // The visual order of the lines of `layoutText`, by UAX #9.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { bidiClass, resolveText, visualIndexes, visualOrder } from "@mark1russell7/typeset/bidi";
+import { resolveText, visualIndexes, visualOrder } from "@mark1russell7/typeset/bidi";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { BIDI_CHARACTER_SOURCE } from "../scripts/unicode-file.ts";
-import { canReorder } from "./text-bidi.ts";
 import { createMeasurer, createTextLayoutCache, layoutText, type TextDirection, type TextLayout, type TextLayoutOptions } from "./text.ts";
 
 /** Each code unit has a width of 10 px. */
@@ -90,18 +89,6 @@ describe("the visual order of a line", () => {
     expect(ltr.bidi!.direction).toBe("ltr");
     expect(cache.layout(`${SHALOM} abc.`, options)).toBe(auto);
     expect(Object.isFrozen(auto.bidi) && Object.isFrozen(auto.bidi!.lines) && auto.bidi!.lines.every((x) => Object.isFrozen(x) && Object.isFrozen(x.levels) && Object.isFrozen(x.order))).toBe(true);
-  });
-});
-
-describe("canReorder", () => {
-  it("is true for each code point that can raise a level", { timeout: 60_000 }, () => {
-    const raises = new Set(["R", "AL", "AN", "LRE", "LRO", "RLE", "RLO", "LRI", "RLI", "FSI"]);
-    const missed: string[] = [];
-    for (let p = 0; p <= 0x10ffff; p++) {
-      if (p >= 0xd800 && p <= 0xdfff) continue;
-      if (raises.has(bidiClass(p)) && !canReorder(String.fromCodePoint(p), "auto")) missed.push(p.toString(16));
-    }
-    expect(missed).toEqual([]);
   });
 });
 

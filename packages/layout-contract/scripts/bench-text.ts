@@ -26,6 +26,7 @@
 // The flip: two more cases read the limit in the same process. In the fault case, the base build lays out each text 2 times, and that case must be beyond the limit.
 // In the clean case, the candidate is the base build, and that case must not be beyond it. The script exits with 1 when the limit does not read the two cases so.
 // The script writes a Markdown report with the CPU model to stdout. Start it only in CI (`.github/workflows/text-bench.yml`). A shared computer gives times that are not stable.
+import { registerHooks } from "node:module";
 import { cpus } from "node:os";
 import { pathToFileURL } from "node:url";
 import { type CaseInterval, type LimitVerdict, type PairedTime, type ProcessArm, caseIntervals, limitVerdict, timeArmRounds } from "@mark1russell7/rigor-bench";
@@ -80,9 +81,22 @@ interface Build {
   readonly segmenters: number;
 }
 
+// The built `text.js` can be a door to another package. The import of that package has no `copy` query, so the copies share one module and its memos.
+// This hook gives the query of a file to each file that it imports, so a copy has its own modules at each depth.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const found = nextResolve(specifier, context);
+    const copy = context.parentURL?.startsWith("file:") ? new URL(context.parentURL).searchParams.get("copy") : null;
+    if (copy === null || !found.url.startsWith("file:")) return found;
+    const url = new URL(found.url);
+    url.searchParams.set("copy", copy);
+    return { ...found, url: url.href };
+  },
+});
+
 /**
  * This function imports a built `text.js`, and makes one pass over the labels. A file that does not exist stops the bench.
- * A `copy` name gives a separate module of the same file: the query of the URL makes a new entry in the module map.
+ * A `copy` name gives a separate module of the same file, and of each file that it imports: the query of the URL makes a new entry in the module map.
  */
 async function load(path: string, copy?: string): Promise<Build> {
   const before = made;
@@ -97,6 +111,8 @@ async function load(path: string, copy?: string): Promise<Build> {
 const base = await load(basePath);
 const head = await load(headPath);
 const baseCopy = await load(basePath, "aa");
+// One shared module gives an A/A ratio with no noise of a second load, and the limit reads that noise.
+if (baseCopy.text.layoutText === base.text.layoutText) throw new Error("bench-text: the second load of the base shares its module with the first load.");
 
 /** This function gives an arm that lays out the texts in turn, one text for each call. Each call gives the line count, so the work stays. */
 function cycle(id: string, texts: readonly string[], layout: (text: string) => TextModule.TextLayout): ProcessArm {
