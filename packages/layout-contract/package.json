@@ -93,7 +93,7 @@
   },
   "devDependencies": {
     "@mark1russell7/cue": "^9.0.0",
-    "@mark1russell7/rigor-bench": "^0.5.1",
+    "@mark1russell7/rigor-bench": "^0.5.12",
     "@mark1russell7/rigor-testkit": "^0.3.14",
     "@mark1russell7/structures": "^0.2.0",
     "@types/node": "^26.6.4",

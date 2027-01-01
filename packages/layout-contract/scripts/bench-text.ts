@@ -29,25 +29,29 @@
 import { registerHooks } from "node:module";
 import { cpus } from "node:os";
 import { pathToFileURL } from "node:url";
-import { type CaseInterval, type LimitVerdict, type PairedTime, type ProcessArm, caseIntervals, limitVerdict, timeArmRounds } from "@mark1russell7/rigor-bench";
+import { type CaseInterval, type LimitVerdict, type PairedTime, type ProcessArm, benchOptions, caseIntervals, limitVerdict, timeArmRounds } from "@mark1russell7/rigor-bench";
 import { median } from "@mark1russell7/rigor-statistics";
 import type * as TextModule from "../src/text.ts";
 import { DIGIT_LABELS, helveticaAdvance, LETTER_LABELS as labels } from "./text-labels.ts";
 
 type Text = typeof TextModule;
 
-const args: Record<string, string | undefined> = {};
-for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i]!.replace(/^--/, "")] = process.argv[i + 1];
-const basePath = args["base"];
-const headPath = args["head"];
-if (!basePath || !headPath) throw new Error("bench-text: give --base <file> and --head <file>.");
-const rounds = Number(args["rounds"] ?? 16);
-const targetMs = Number(args["target-ms"] ?? 50);
-const limit = Number(args["limit"] ?? 1.25);
+const read = benchOptions(process.argv.slice(2), {
+  command: "node scripts/bench-text.ts",
+  options: {
+    base: { type: "text", required: true, placeholder: "file", text: "The built text.js of the base." },
+    head: { type: "text", required: true, placeholder: "file", text: "The built text.js of the head." },
+    rounds: { type: "integer", default: 16, min: 6, text: "The rounds of each case. The count is even." },
+    "target-ms": { type: "number", default: 50, min: 0, text: "The time of a batch, in milliseconds." },
+    limit: { type: "number", default: 1.25, min: 1, text: "The limit of the ratio head / base." },
+  },
+});
+if (read.tag === "err") throw read.error;
+const { base: basePath, head: headPath, rounds, "target-ms": targetMs, limit } = read.value.values;
 // `caseIntervals` needs 6 rounds or more for its level 0.95. An even count gives each pair each order equally often.
-if (!Number.isSafeInteger(rounds) || rounds < 6 || rounds % 2 !== 0) throw new Error(`bench-text: --rounds is an even whole number of 6 or more, not ${args["rounds"]}.`);
-if (!(limit > 1)) throw new Error(`bench-text: --limit is a ratio above 1, not ${args["limit"]}.`);
-if (!(targetMs > 0)) throw new Error(`bench-text: --target-ms is a number above 0, not ${args["target-ms"]}.`);
+if (rounds % 2 !== 0) throw new Error(`bench-text: --rounds is an even whole number, not ${rounds}.`);
+if (!(limit > 1)) throw new Error(`bench-text: --limit is a ratio above 1, not ${limit}.`);
+if (!(targetMs > 0)) throw new Error(`bench-text: --target-ms is a number above 0, not ${targetMs}.`);
 
 // The count of the segmenters that each build makes.
 const Original = Intl.Segmenter;
