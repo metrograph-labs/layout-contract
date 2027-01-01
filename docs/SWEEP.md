@@ -219,7 +219,7 @@ Each night prints the way of each stage to its floor in `night.md` (`floorReach`
 - A stage that does not reach its floor reads families of options. The night gives the size of a family that has the floor at the end of the epoch.
 - When two such families do not fit in the stage, the stage reads no comparison in this epoch.
 
-The pin of `src/option-floor.test.ts` reads a routeSpace sample of 216 picks with the seed 20261105 and the walk draw, on `highways` 0.23.2:
+The pin of `src/option-floor.test.ts` reads a `routeDrawSpace` sample of 216 picks with the seed 20261105 and the walk draw, on `highways` 0.23.2:
 
 | Stage | Floor | Smallest count, no stratum | Smallest count, stratum 0.25 |
 | --- | --- | --- | --- |

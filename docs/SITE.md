@@ -215,7 +215,7 @@ The script `scripts/joint-data.ts` keeps the headline cell (the rule `all` with 
 
 Each engine of `ENGINE_SPACES` has a file `packages/site/data/spaces/<engine>.json` with the schema `site-space/1`. Run `pnpm --filter @layout-contract/site run data:spaces -- <YYYY-MM-DD>` to write these files from the installed engines. A test fails if a file is missing, or if its space is not the space that the engine publishes. Thus a new engine version with a new space needs this script.
 
-The release train starts the root script `release-train:update` after the install of each update. That script writes these files and `docs/measure-survey.json` with the date of the update. Thus the pull request of the train that updates an engine holds its new space file.
+The release train starts the root script `release-train:update` after the install of each update. That script writes these files and `docs/measure-survey.json` with the date of the update. It also writes the strategy catalog of the joint bench. Thus the pull request of the train that updates an engine holds its new space file.
 
 ```json
 { "schema": "site-space/1", "source": "packing 0.3.0", "date": "2026-11-02", "space": { "schema": "strategy-space/1", "engine": "pack", "version": "1", "stages": [] } }
@@ -318,7 +318,7 @@ The button **Each stage** of the playground opens a second form of a side. `src/
 - The worker makes the entry with `configEntry` or `routeConfigEntry`, the functions of the benchmark. The entry has the id `cfg-` and the config id.
 - The address holds the config in `packStages` and `routeStages`.
 
-The two forms stay side by side, because `routeSpace` of `highways` 0.24.2 has no point for 11 of the 181 routers of the page. The router `stress` is one of them.
+Since `highways` 0.26.0, `routeSpace` has a point for each of the 188 routers of the page. Up to 0.24.2, 11 routers had no point.
 
 The joint space is `jointSpace(pack, route)` of `@layout-contract/joint`, the function that also makes `JOINT_SPACE`. Thus the site and the benchmark have one joint space. Its named pairs are each pack entry of the site with each router of `ROUTERS`, then the joint pairs. The playground gives the current counts.
 

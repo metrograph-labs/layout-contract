@@ -98,7 +98,7 @@ A rule tells which boxes belong together, for example "the boxes of one collecti
 
 ## The study
 
-The claims come from 2026-10-29, before the code. The claims B1 to B3 come from 2026-12-25, also before their code. `node packages/joint/scripts/objective-study.ts` gives the values, and they are of 2026-12-25, on `highways` 0.23.2 and `packing` 0.21.1. The newer engines changed the results of N1, N2, C1, I1 and O1. The study is small: 21 regions (7 edge shapes and 3 densities) with 18 boxes, 5 pack entries and 14 routers. It is not the corpus of the joint bench.
+The claims come from 2026-10-29, before the code. The claims B1 to B3 come from 2026-12-25, also before their code. `node packages/joint/scripts/objective-study.ts` gives the values, and they are of 2026-12-25, on `highways` 0.23.2 and `packing` 0.21.1. The newer engines changed the results of N1, N2, C1, I1 and O1. `highways` 0.26.0 and `packing` 0.22.3 give the same values on 2027-01-01. The study is small: 21 regions (7 edge shapes and 3 densities) with 18 boxes, 5 pack entries and 14 routers. It is not the corpus of the joint bench.
 
 | Claim | Confidence | Result |
 | --- | --- | --- |

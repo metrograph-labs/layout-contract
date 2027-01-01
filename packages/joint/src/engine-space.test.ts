@@ -1,6 +1,6 @@
 // The joint space of the published spaces of the two engines: its names, its adapter and its records.
 import { checkConfig, checkSpace, enumerateSpace, type LayoutInput, type LayoutRecord, type StrategySpace } from "@mark1russell7/layout-contract";
-import { routeSpace } from "@mark1russell7/highways";
+import { ROUTE_SPACE_NOT_DRAWN, routeSpace } from "@mark1russell7/highways";
 import { packSpace } from "@mark1russell7/packing";
 import { describe, expect, it } from "vitest";
 import { jointInput, jointSpecs, SET } from "./corpus.ts";
@@ -35,6 +35,15 @@ describe("the joint space of the two engine spaces", () => {
     expect(checkSpace(SPACE)).toEqual([]);
     const parts = [packSpace as unknown as StrategySpace, ROUTE_SPACE].flatMap((part) => part.stages.map((stage) => `${part.engine}.${stage.name}`));
     expect(SPACE.stages.map((stage) => stage.name)).toEqual([...parts, LANE_STAGE]);
+  });
+
+  it("leaves out each router that highways does not draw, and keeps each other router", () => {
+    const optionsOf = (space: StrategySpace, name: string): readonly string[] => space.stages.find((stage) => stage.name === name)!.options.map((option) => option.id);
+    const routing = optionsOf(SPACE, "highways.routing");
+    const notDrawn = Object.keys(ROUTE_SPACE_NOT_DRAWN);
+    expect(notDrawn.length).toBeGreaterThan(0);
+    expect(notDrawn.filter((id) => routing.includes(id))).toEqual([]);
+    expect(optionsOf(ROUTE_SPACE, "routing").filter((id) => !routing.includes(id)).sort()).toEqual([...notDrawn].sort());
   });
 
   it("names each config of the bench, also the configs with the router portfolio", () => {
