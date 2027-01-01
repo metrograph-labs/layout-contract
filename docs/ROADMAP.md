@@ -127,7 +127,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L69 | done 12-22 | P1 | Learned preferences from pairwise choices (`docs/OBJECTIVE.md`, "Weights from choices"): the weights with intervals, the next question and the panel of the compare page |
 | L74 | done 12-25 | P2 | Forces you compose from queries (`docs/OBJECTIVE-FAMILIES.md`): rules as data, ghost edges for the packer and the optimizer, a group on each edge for the bundling routers of `highways`, and the ablation of each one. No rule pays as a default, so each one is a choice of the reader |
 | L75 | done 12-22 | P2 | Objectives under an interaction (`docs/OBJECTIVE.md`): the state `highlight`, and the rank of each neat leader in it on the compare page |
-| L76 | in progress | P2 | The orbit of a node (`docs/OBJECTIVE-FAMILIES.md`): the box field `orbit`, its two measures and its cost in an objective are in the contract. Next: `packing` and `highways` read the field |
+| L76 | done 01-01 | P2 | The orbit of a node (`docs/OBJECTIVE-FAMILIES.md`): the box field `orbit`, its two measures and its cost in an objective are in the contract. `maxrects` of `packing` and the router `around` of `highways` read the field. An orbit of half the gap costs no area and clears the lines |
 | L80 | done 12-22 | P3 | Site forms for packSpace of packing and routeSpace of highways, then drop PACK_EXTRAS |
 | L87 | done | P3 | Move the boxes and the bend points in one pass |
 | L88 | done 12-22 | P3 | Compact the layout after the route |

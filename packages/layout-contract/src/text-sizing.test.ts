@@ -450,6 +450,14 @@ describe("the default stays exact", () => {
     );
   });
 
+  it("gives letters and spaces the words of 0.2.21, so the next test leaves out no such text", async () => {
+    const letters = fc.string({ unit: fc.constantFrom(..."abcxyzW     "), maxLength: 200 });
+    await fc.assert(fc.property(letters, (text) => {
+      expect(breakWords(text)).toBe(JSON.stringify(text.split(" ").filter((word) => word !== "")));
+      expect(oldWords(text)).toBe(breakWords(text));
+    }), FAST_CHECK);
+  });
+
   it("gives the result and the counts of the npm build of 0.2.21 for each text with the same words", async () => {
     await fc.assert(
       fc.property(asciiText, fc.constantFrom(...OPTIONS.filter((o) => o.breaker === undefined)), (text, options) => {
