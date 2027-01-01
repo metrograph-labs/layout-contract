@@ -194,6 +194,14 @@ describe("the section", () => {
     expect(sweepHtml(state)).toContain("no trend record yet");
   });
 
+  it("tells that an epoch of the engine spaces gets no trend record, and promises no next night", async () => {
+    const epoch = "joint-v2_packing-0.22.3_highways-0.26.0_space-engines-1";
+    const index = JSON.parse(JSON.stringify(INDEX).replaceAll(EPOCH, epoch)) as unknown;
+    const html = sweepHtml(await loadSweep(fake({ [`${SWEEP_RAW}/index.json`]: JSON.stringify(index), [trendPath.replace(EPOCH, epoch)]: "" })));
+    expect(html).toContain("this epoch gets no trend record");
+    expect(html).not.toContain("next night");
+  });
+
   it("gives each read its own time limit", async () => {
     const step = { from: "old", pairs: 1, dropped: {}, metrics: {} };
     const index = { ...INDEX, epochs: { ...INDEX.epochs, [EPOCH]: { ...INDEX.epochs[EPOCH]!, step }, old: INDEX.epochs[EPOCH]! } };

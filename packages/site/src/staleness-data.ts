@@ -39,7 +39,7 @@ export function verdictRuns(artifacts: readonly ListedArtifact[]): string[] {
 
 /**
  * This function chooses the newest verdict of the run of the stamps.
- * A verdict of another full run tells nothing about the data of the page. A bad file or a failed download does not hide the older verdicts.
+ * A verdict of another full run tells nothing about the data of the page. A read with no verdict (`no read`) tells nothing too, so it does not replace a verdict. A bad file or a failed download does not hide the older verdicts.
  * A verdict that is not newer than the file of the site ends the search, so a build with no new read changes no file.
  *
  * @param runs - The runs with a verdict, the newest first (`verdictRuns`).
@@ -60,6 +60,7 @@ export function chosenVerdict(runs: readonly string[], stamped: string, current:
     }
     if (Array.isArray(file)) failed.push(`the verdict of the run ${id} is not good: ${file.join(" ")}`);
     else if (file.run !== stamped) left.push(`the verdict of the run ${id} is of the full run ${file.run}, and the page shows the run ${stamped}`);
+    else if (file.outcome === "no read") left.push(`the read of the run ${id} gave no verdict`);
     else if (current !== undefined && current.run === stamped && Date.parse(current.at) >= Date.parse(file.at)) break;
     else return { taken: file, left, failed };
   }

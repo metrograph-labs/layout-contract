@@ -38,6 +38,13 @@ describe("chosenVerdict", () => {
     expect(chosenVerdict(["a", "b", "c"], "7", undefined, read)).toEqual({ taken: files["b"], left: ["the verdict of the run a is of the full run 8, and the page shows the run 7"], failed: [] });
   });
 
+  it("does not take a read with no verdict, and keeps or finds the verdict before it", () => {
+    const withBlank = (id: string): unknown => (id === "blank" ? { ...verdict("7", "2026-12-05T00:00:00Z"), outcome: "no read", compared: 0, moved: 0, measuresOnly: 0 } : read(id));
+    const left = ["the read of the run blank gave no verdict"];
+    expect(chosenVerdict(["blank", "b"], "7", undefined, withBlank)).toEqual({ taken: files["b"], left, failed: [] });
+    expect(chosenVerdict(["blank", "b"], "7", files["b"] as StalenessVerdictFile, withBlank)).toEqual({ left, failed: [] });
+  });
+
   it("takes nothing when the site has this verdict or a newer one, and replaces a verdict of an older full run", () => {
     expect(chosenVerdict(["b", "c"], "7", files["b"] as StalenessVerdictFile, read)).toEqual({ left: [], failed: [] });
     expect(chosenVerdict(["c"], "7", files["b"] as StalenessVerdictFile, read).taken).toBeUndefined();

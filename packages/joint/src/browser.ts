@@ -20,6 +20,7 @@ export * from "./night-check.ts";
 export * from "./record-count.ts";
 export * from "./same-twice.ts";
 export * from "./space.ts";
+export * from "./space-name.ts";
 export * from "./efficacy-file.ts";
 export * from "./atlas-file.ts";
 export * from "./engine-space.ts";
