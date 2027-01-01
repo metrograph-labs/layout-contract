@@ -211,7 +211,7 @@ A packer of the engine space can refuse an input. The runner then writes a skip,
 - The coverage need of each other config is multiplied by its share. Thus a config that packs more inputs comes earlier.
 - Each round prints the mean share of its new configs.
 
-The probe was compared with the 14,645 pairs of that round:
+The probe was compared with the 14,645 pairs of that round (run `52772926929`). The check reads each config of the `state.json` of the night with `acceptedShare`, one input at a time. A record with no `skipped` is a pack:
 
 | Night | Probe packs | Probe refuses |
 | --- | --- | --- |
@@ -220,7 +220,7 @@ The probe was compared with the 14,645 pairs of that round:
 
 Thus the probe lost no config that gives a value. The night had `packing` 0.22.1. With 0.22.3, 140 of the 149 pairs pack the whole input. The other 9 are packers with a limit on the count of the items, and a probe of 2 boxes cannot see such a limit.
 
-These plans of round 1 of a new epoch have 9 shards of 30 minutes and at most 400 configs, on `packing` 0.22.3 and `highways` 0.26.0. The shares come from the probe:
+These plans of round 1 of a new epoch have 9 shards of 30 minutes and at most 400 configs, on `packing` 0.22.3 and `highways` 0.26.0. `planRound1` gave them two times, with and without `accepts`, and a target of 30 minutes with no scale. The shares come from the probe:
 
 | Date of the seed | Draw | New configs | Mean share | Configs that pack no input | Configs that pack each input | Strata |
 | --- | --- | --- | --- | --- | --- | --- |

@@ -59,14 +59,15 @@ export const REFUSED_DRAWS: readonly number[] = [10, 200];
 
 /**
  * This function gives the options that the draw refuses, as `stage=option`: an option whose drawn configs all have the share 0.
- * The count of an option does not matter, because a night with an earlier draw can hold configs of a refused option.
+ * A night with an earlier draw can hold configs of a refused option, so the count of an option tells nothing. A config that packs an input tells that its options are not refused.
  * For example, a packer for circles refuses each input of a screen that has only rectangles. An option that the sample cannot fix is not in the result.
  *
  * @param rows - The counts of the options, from `optionCounts`.
  * @param space - The space of the configs.
  * @param accepts - The share of the inputs that a config packs, from `acceptedShare`.
+ * @param configs - The configs of the epoch. The default is no config.
  */
-export function refusedOptions(rows: readonly OptionCount[], space: StrategySpace, accepts: (config: StrategyConfig) => number): Set<string> {
+export function refusedOptions(rows: readonly OptionCount[], space: StrategySpace, accepts: (config: StrategyConfig) => number, configs: readonly StrategyConfig[] = []): Set<string> {
   const draw = drawOf(space);
   /** This function tells if a sample of `n` configs of an option has configs, and no config that packs an input. */
   const packsNothing = ({ stage, option }: OptionCount, n: number): boolean => {
@@ -79,7 +80,8 @@ export function refusedOptions(rows: readonly OptionCount[], space: StrategySpac
     }
     return drawn.length > 0 && drawn.every((config) => accepts(config) === 0);
   };
-  return new Set(rows.filter((row) => REFUSED_DRAWS.every((n) => packsNothing(row, n))).map((r) => `${r.stage}=${r.option}`));
+  const hasPack = ({ stage, option }: OptionCount): boolean => configs.some((config) => config.stages[stage]?.option === option && accepts(config) > 0);
+  return new Set(rows.filter((row) => REFUSED_DRAWS.every((n) => packsNothing(row, n)) && !hasPack(row)).map((r) => `${r.stage}=${r.option}`));
 }
 
 /** This function gives the log line of a plan: the count of its new configs, and the mean share of the screen that they pack. */

@@ -751,7 +751,7 @@ function optionFloorText(state: State, index: IndexFile, corpus: Pick<ReturnType
   const space = spaceOfState(state);
   const counts = optionCounts(configs, space);
   // The draw takes no config of an option that refuses each input, so such an option never gets to its floor.
-  const refused = refusedOptions(counts, space, probesOf(corpus, space));
+  const refused = refusedOptions(counts, space, probesOf(corpus, space), configs);
   const lines = floorLines(floorReach(counts, state.nights.length, expected, refused), state.nights.length, expected, space);
   const values = Object.values(state.configs).flatMap((c) => (c.status === "baseline" || c.mean === undefined ? [] : [{ config: c.config, value: c.mean }]));
   return [...lines, "", spreadLine(spreadRead(values, space), space)].join("\n");

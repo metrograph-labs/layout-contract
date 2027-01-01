@@ -1,5 +1,5 @@
 // The draw of a night reads which inputs a config packs, so most of the new configs give a score and not a skip.
-import { configId, type LayoutInput, type StrategyConfig } from "@mark1russell7/layout-contract";
+import { configId, enumerateSpace, type LayoutInput, type StrategyConfig } from "@mark1russell7/layout-contract";
 import { mean } from "@mark1russell7/rigor-statistics";
 import { beforeAll, describe, expect, it } from "vitest";
 import { jointCorpus, SET_V2 } from "./corpus.ts";
@@ -76,6 +76,12 @@ describe("the probe of a config", () => {
     expect(rows.length).toBe(3);
     expect(refusedOptions(rows.map((r) => ({ ...r, count: 1 })), ENGINES, accepts)).toEqual(refused);
     expect(refusedOptions(rows, ENGINES, () => 1).size).toBe(0);
+    // A config of the epoch that packs an input shows that a rare option is not refused, and a config that packs nothing does not.
+    const [rare, other] = enumerateSpace(ENGINES, { mode: "sample", n: 2, seed: 2, fixed: { "packing.placement": "circle-threshold" }, draw: "walk" });
+    const id = configId(ENGINES, rare!);
+    const onlyRare = (config: StrategyConfig): number => (configId(ENGINES, config) === id ? 0.01 : accepts(config));
+    expect([...refusedOptions(rows, ENGINES, onlyRare, [other!, rare!])]).toEqual(["packing.placement=circle-quasi-physical"]);
+    expect(refusedOptions(rows, ENGINES, onlyRare, [other!])).toEqual(refused);
   });
 
   it("gives the line of the log", () => {
