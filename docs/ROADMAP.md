@@ -118,7 +118,7 @@ Of 21 items of size M that shipped, the median took less than 1 day from start t
 | L16 | done 12-22 | P1 | A learned selector over the pair (`docs/SELECTOR.md`): 0.028 over the best single config on held-out specs, 0.208 over the sequential baseline. The sweep reads it again each night |
 | L25 | done 12-22 | P3 | A cooperative time budget for portfolio() members |
 | L38 | done 12-22 | P2 | A select rule learned on the joint records |
-| L48 | done | P2 | Route-first skeleton. Run 52119624943 has the 14 pairs. No skeleton pair has a gain over its base pair, so the pairs stay out of the default plan (`docs/JOINT-BENCH.md`, "The result of the skeleton pairs") |
+| L48 | done | P2 | Route-first skeleton |
 | L50 | code done 12-22, waits for the pairs of the bench on a new epoch | P1 | Force-directed refinement after pack |
 | L53 | done 12-22 | P1 | Mark solved regions in the atlas (`docs/ATLAS.md`): a proof by a bound of the score, or by 4 weeks of one leader. No region is solved yet |
 | L67 | in progress | P2 | Any objective, answered post hoc by the atlas (`docs/OBJECTIVE.md`, "The answer from stored vectors"): the stored vectors, the best pair for each region and the page `objective.html`. The page counts from the file in how many of the 10 named objectives the prediction beats one pair for all inputs. The set `large` of `scripts/vectors.ts` has 180 pairs and the inputs with 1,000 boxes. With the first file, the count is 2 of 10. The build of the site takes the file of a newer run and prints its count. Next: the queue of the first runs starts the workflow `vectors.yml` (`docs/SITE.md`), and the count of the set `large` follows |
