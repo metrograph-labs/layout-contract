@@ -25,10 +25,12 @@
 // Each unit prints `<input id>#<k>: <records> records, <skipped> skipped, <wall ms> ms, <pairs> pairs, <passes> lane passes`. `fit-cost.ts` reads these lines.
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { LayoutInput, LayoutRecord } from "@mark1russell7/layout-contract";
+import type { LayoutInput, LayoutRecord, StrategyConfig, StrategySpace } from "@mark1russell7/layout-contract";
 import { caseProgress, startSupervisedProcess, superviseCases } from "@mark1russell7/rigor-bench/supervise";
 import { median } from "@mark1russell7/rigor-statistics";
 import {
+  acceptedShare,
+  acceptLine,
   applyRecords,
   BASELINE_ARM,
   GATE_LANES,
@@ -66,6 +68,9 @@ import {
   secondRunRule,
   casesOfUnits,
   oneRunPlan,
+  packProbes,
+  refusedOptions,
+  screenInputs,
   readOneRunPlan,
   readSweepSpace,
   jobCost,
@@ -328,6 +333,24 @@ function planOptions(date: string, state: Pick<State, "nights">): RoundOptions {
   return { date, target: (target * 60000) / scale, maxShards, maxConfigs: numberArg("max-configs", 400), scale, budget };
 }
 
+/** This function gives the share of the inputs of the screen that a config packs, by a probe of each input. */
+function probesOf({ rows, sweep }: Pick<ReturnType<typeof corpusOf>, "rows" | "sweep">, space: StrategySpace): (config: StrategyConfig) => number {
+  const screen = new Set(screenInputs(sweep).map((i) => i.id));
+  return acceptedShare(packProbes(rows.filter((row) => screen.has(row.entry.id)).map((row) => row.input)), space);
+}
+
+/**
+ * This function plans a round whose new configs pack the inputs of the screen, and prints their mean share.
+ * A skip gives the score 0, so the draw of each round reads a probe of each input.
+ */
+function planWithProbes(planRound: typeof planRound1, state: State, corpus: Pick<ReturnType<typeof corpusOf>, "rows" | "sweep">, options: RoundOptions): NightPlan {
+  const accepts = probesOf(corpus, spaceOfState(state));
+  const earlier = new Set(Object.keys(state.configs));
+  const plan = planRound(state, corpus.sweep, { ...options, accepts });
+  console.log(acceptLine(Object.entries(state.configs).filter(([id]) => !earlier.has(id)).map(([, c]) => accepts(c.config))));
+  return plan;
+}
+
 /** This function gives the planned real milliseconds of a config on an input. */
 function plannedMsOf(set: string, runs: Readonly<Record<string, ConfigRun>>, scale: number): (config: string, input: string) => number {
   const byId = new Map(corpusOf(set).sweep.map((input) => [input.id, input]));
@@ -445,7 +468,8 @@ const COST_CLAIM = { p: 0.6, within: 0.25 };
 if (command === "plan") {
   const set = args["corpus"] ?? SET_V2;
   const date = planDate(args["date"], today());
-  const { sweep } = corpusOf(set);
+  const corpus = corpusOf(set);
+  const { sweep } = corpus;
   const spaceName = readSweepSpace(args["space"]);
   checkSweepSpace(spaceName);
   const epoch = epochName(set, spaceName);
@@ -466,7 +490,7 @@ if (command === "plan") {
     if (args["design"] !== undefined) writePlan(out, state, planDesign(state, sweep, { ...options, n: numberArg("design", 0) }), options);
     else {
       const old = startCarry(state, args["data"] ?? "data", date);
-      writePlan(out, state, planRound1(state, sweep, options), options);
+      writePlan(out, state, planWithProbes(planRound1, state, corpus, options), options);
       // The race has no data branch, so the old epoch goes with the night in its artifact.
       if (old !== undefined) writeJson(join(out, CARRY_STATE), old, 0);
     }
@@ -625,7 +649,8 @@ if (command === "plan") {
   const dir = args["night"] ?? "night";
   const state = readJson(join(dir, "state.json")) as State;
   const plan = readJson(join(dir, "plan.json")) as PlanFile;
-  const { sweep } = corpusOf(state.corpus);
+  const corpus = corpusOf(state.corpus);
+  const { sweep } = corpus;
   const kept = applyRound(state, sweep, args["records"] ?? "records", plan);
   if (state.carry?.open !== undefined) {
     // The race comes after the carry, so it reads the configs of the old epoch too.
@@ -647,7 +672,7 @@ if (command === "plan") {
   for (const o of outcomes) labels[o.label] = (labels[o.label] ?? 0) + 1;
   console.log(`race of ${plan.date}: ${JSON.stringify(state.nights.at(-1)!.race)}, labels ${JSON.stringify(labels)}`);
   const options = planOptions(plan.date, state);
-  writePlan(args["out"] ?? "night2", state, planRound2(state, sweep, options), options);
+  writePlan(args["out"] ?? "night2", state, planWithProbes(planRound2, state, corpus, options), options);
 } else if (command === "gate-estimate") {
   // Each file under --runs is one gate, as `gh run view --json jobs` writes it. The first word of the output is the estimate in minutes, and the rest is the reason for the summary.
   // The gate is weekly, so a night of another day holds no time for it. The day is --date (YYYY-MM-DD), or today in UTC.
@@ -709,7 +734,7 @@ if (command === "plan") {
   index.latest = state.epoch;
   index.epochs[state.epoch] = { corpus: state.corpus, nights: rest.nights.length, last: plan.date, missing: night.missing, ...(night.sameTwice === undefined ? {} : { differ: night.sameTwice.differ }), configs: Object.keys(state.configs).length, counts, ...(step === undefined ? {} : { step }), cost: costIndexFacts(night, facts) };
   writeJson(indexFile, index);
-  writeFileSync(join(out, "night.md"), nightMarkdown(state, night, counts, facts, `${efficacy.line}\n\n${atlas.line}\n\n${selector.line}\n\n${optionFloorText(state, index)}`));
+  writeFileSync(join(out, "night.md"), nightMarkdown(state, night, counts, facts, `${efficacy.line}\n\n${atlas.line}\n\n${selector.line}\n\n${optionFloorText(state, index, { rows, sweep })}`));
   console.log(readFileSync(join(out, "night.md"), "utf8"));
 } else {
   throw new RangeError(`The command is plan, run, promote-plan, promote, race, gate-estimate or summarize, not "${command}".`);
@@ -719,12 +744,15 @@ if (command === "plan") {
  * This function gives the way of each stage to its floor, for the page of a night (`docs/SWEEP.md`, "The floor per option and the stratum").
  * It counts the configs of the sample with a record. The configs of the baseline arm are not in the sample. The epochs before this one give the expected length.
  */
-function optionFloorText(state: State, index: IndexFile): string {
+function optionFloorText(state: State, index: IndexFile, corpus: Pick<ReturnType<typeof corpusOf>, "rows" | "sweep">): string {
   const configs = Object.values(state.configs).filter((c) => c.status !== "baseline" && c.ran !== undefined).map((c) => c.config);
   const lengths = Object.entries(index.epochs).filter(([epoch]) => epoch !== state.epoch).map(([, facts]) => facts.nights);
   const expected = lengths.length === 0 ? undefined : median(lengths);
   const space = spaceOfState(state);
-  const lines = floorLines(floorReach(optionCounts(configs, space), state.nights.length, expected), state.nights.length, expected, space);
+  const counts = optionCounts(configs, space);
+  // The draw takes no config of an option that refuses each input, so such an option never gets to its floor.
+  const refused = refusedOptions(counts, space, probesOf(corpus, space), configs);
+  const lines = floorLines(floorReach(counts, state.nights.length, expected, refused), state.nights.length, expected, space);
   const values = Object.values(state.configs).flatMap((c) => (c.status === "baseline" || c.mean === undefined ? [] : [{ config: c.config, value: c.mean }]));
   return [...lines, "", spreadLine(spreadRead(values, space), space)].join("\n");
 }

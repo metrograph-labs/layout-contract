@@ -202,6 +202,8 @@ export interface StageReach {
    * - `none`: two such families do not fit in the stage, so the stage reads nothing in this epoch.
    */
   readonly reads: "options" | "none" | number;
+  /** The options that the draw refuses. The other fields do not count them. With no such option, the field is absent. */
+  readonly refused?: readonly string[];
 }
 
 /**
@@ -211,21 +213,27 @@ export interface StageReach {
  * @param rows - The counts of the options, from `optionCounts`.
  * @param nights - The count of the nights of the epoch so far, 1 or more.
  * @param epochNights - The expected count of the nights of an epoch. With `undefined`, the length is not known, and only the count so far tells what a stage reads.
+ * @param refused - The options that the draw refuses, as `stage=option` (`refusedOptions` of `pack-accept.ts`). A stage reads only its other options.
  */
-export function floorReach(rows: readonly OptionCount[], nights: number, epochNights?: number): StageReach[] {
+export function floorReach(rows: readonly OptionCount[], nights: number, epochNights?: number, refused: ReadonlySet<string> = new Set()): StageReach[] {
   if (!(Number.isInteger(nights) && nights >= 1)) throw new RangeError(`The count of the nights is an integer above 0, not ${nights}.`);
   // An epoch that is longer than the expected length already has at least its nights so far.
   const end = Math.max(nights, epochNights ?? nights);
+  const isRefused = (r: OptionCount): boolean => refused.has(`${r.stage}=${r.option}`);
   return [...new Set(rows.map((r) => r.stage))].map((stage) => {
-    const own = rows.filter((r) => r.stage === stage);
+    const own = rows.filter((r) => r.stage === stage && !isRefused(r));
+    const out = rows.filter((r) => r.stage === stage && isRefused(r)).map((r) => r.option);
+    // A stage with only refused options reads nothing. It keeps its row, so the page names its options.
+    if (own.length === 0) return { stage, options: 0, floor: rows.find((r) => r.stage === stage)!.floor, low: { option: out[0]!, count: 0 }, under: 0, nights: Infinity, reads: "none", refused: out };
     const floor = own[0]!.floor;
     const low = own.reduce((a, b) => (b.count < a.count ? b : a));
     // The option with the smallest count needs the most nights, because each option has the same floor.
     const left = low.count >= floor ? 0 : low.count === 0 ? Infinity : Math.ceil(((floor - low.count) * nights) / low.count);
-    const atEnd = (own[0]!.uniform * end) / nights;
+    const uniform = own.reduce((s, r) => s + r.count, 0) / own.length;
+    const atEnd = (uniform * end) / nights;
     const family = atEnd === 0 ? Infinity : Math.max(2, Math.ceil(floor / atEnd));
     const reads = nights + left <= end ? "options" : 2 * family <= own.length ? family : "none";
-    return { stage, options: own.length, floor, low: { option: low.option, count: low.count }, under: own.filter((r) => r.count < floor).length, nights: left, reads };
+    return { stage, options: own.length, floor, low: { option: low.option, count: low.count }, under: own.filter((r) => r.count < floor).length, nights: left, reads, ...(out.length === 0 ? {} : { refused: out }) };
   });
 }
 
@@ -233,11 +241,13 @@ export function floorReach(rows: readonly OptionCount[], nights: number, epochNi
 export function floorLines(reach: readonly StageReach[], nights: number, epochNights?: number, space: StrategySpace = JOINT_SPACE): string[] {
   const reads = (r: StageReach): string => (r.reads === "options" ? (r.nights === 0 ? "each option" : "each option, when its count is at the floor") : r.reads === "none" ? "no comparison in this epoch" : `families of ${r.reads} options`);
   const length = epochNights === undefined ? "No earlier epoch gives a length, so the table counts only the nights so far." : `The expected length of an epoch is ${epochNights} nights, the median of the epochs before it.`;
+  const refused = reach.flatMap((r) => (r.refused ?? []).map((option) => `\`${r.stage}=${option}\``));
   return [
     `Floor of each option, after ${nights} ${nights === 1 ? "night" : "nights"} of this epoch. ${length} An option under its floor gives no comparison.`,
     "",
     "| Stage | Floor | Options under the floor | Smallest count | Nights to the floor | The stage reads | Condition |",
     "|---|---|---|---|---|---|---|",
     ...reach.map((r) => `| ${r.stage} | ${r.floor} | ${r.under} of ${r.options} | ${r.low.count} (\`${r.low.option}\`) | ${Number.isFinite(r.nights) ? r.nights : "not known, an option has no config"} | ${reads(r)} | ${conditionText(space, stageConditions(space, r.stage))} |`),
+    ...(refused.length === 0 ? [] : ["", `The table does not count these options, because no config in a sample of each packs an input of the screen: ${refused.join(", ")}.`]),
   ];
 }

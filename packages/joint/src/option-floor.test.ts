@@ -73,6 +73,17 @@ describe("the way of a stage to its floor", () => {
     expect(() => floorReach([], 0)).toThrow(RangeError);
   });
 
+  it("leaves out an option that the draw refuses, and names it below the table", () => {
+    const rows = [...stage("a", 14, [0, 7, 14]), ...stage("b", 14, [0, 0])];
+    const reach = floorReach(rows, 1, 3, new Set(["a=o0", "b=o0", "b=o1"]));
+    expect(reach[0]).toEqual({ stage: "a", options: 2, floor: 14, low: { option: "o1", count: 7 }, under: 1, nights: 1, reads: "options", refused: ["o0"] });
+    // A stage with only refused options keeps its row, and reads nothing.
+    expect(reach[1]).toMatchObject({ stage: "b", options: 0, reads: "none", refused: ["o0", "o1"] });
+    expect(floorLines(reach, 1, 3, SMALL).at(-1)).toBe("The table does not count these options, because no config in a sample of each packs an input of the screen: `a=o0`, `b=o0`, `b=o1`.");
+    // Flip: with no refused option, the count 0 gives no end.
+    expect(floorReach(rows, 1, 3)[0]).toMatchObject({ options: 3, nights: Infinity });
+  });
+
   it("gives one table row for each stage, with what the stage reads", () => {
     const rows = [...stage("a", 14, Array.from({ length: 12 }, () => 2)), ...stage("b", 10, [0, 3])];
     const text = floorLines(floorReach(rows, 1, 3), 1, 3, SMALL).join("\n");
