@@ -12,7 +12,7 @@ node scripts/co-arms.ts --seeds 1 --out data/co-arms.json
 ```
 
 - The two bases are `rows+portfolio`, the default pair of the bench, and `maxrects-cp+corners`, the best named pair of its first run.
-- The inputs are the inputs of `joint-v2` with edges, with 100 boxes or fewer and without an input rule that the optimizer refuses. The stress inputs do not count.
+- The inputs are the inputs of `joint-v2` with edges, with 100 boxes or fewer, in a plain container. An input with a container shape, obstacles, `pairGaps`, anchors or parents does not count (`plainMiss`). The stress inputs do not count.
 - An arm wins on an input when its layout is better by the levels of the pick rule. The levels are the hard breaks, the overflow, the fill, the spill and the crossings.
 - A family of inputs is the unit of the statistics. The p value is a sign test over the families, with the correction of Holm over all bases and arms.
 - A ratio is the geometric mean over the families of the arm divided by its base, with a 95 % interval. Below 1 is shorter or fewer. For the fill, above 1 is better.

@@ -5,7 +5,8 @@ import { applyPack, EPS, type LayoutBox, type LayoutInput, marginSides, packHard
 import { packWith } from "@mark1russell7/packing";
 import { mean } from "@mark1russell7/rigor-statistics";
 import { type EnergyProblem, energyProblem, graphDistances, moveTerm, OVERLAP_TERM } from "./energy.ts";
-import { LOCAL_MOVES, optimizePack, optimizerMiss } from "./optimizer.ts";
+import { LOCAL_MOVES, optimizePack } from "./optimizer.ts";
+import { plainMiss } from "./plain-input.ts";
 import { type PackEntry, packEntry, packInputOf, readsLinks } from "./runner.ts";
 import { changePair } from "./stability.ts";
 
@@ -495,12 +496,12 @@ function settle(input: LayoutInput, boxes: readonly LayoutBox[], size: EnergyPro
  * - The method gives the targets, and the fit puts them into the frame of the start. A free side of the frame has `room` times its length.
  * - The strategy `force` of `packing` then removes the overlaps. A frame without room for that gets the step `moves` from the packed start.
  * - The output has the boxes, the turns and the overflow of the start. A locked box stays at its place, and the count of the hard breaks does not grow.
- * - The start comes back when `optimizerMiss` refuses the input.
+ * - The start comes back when `plainMiss` refuses the input.
  */
 export function physicsLayout(input: LayoutInput, start: PackOutput, method: PhysicsMethod, options: PhysicsOptions = {}): PhysicsResult {
   const { from = "spectral", room = 1, steps } = options;
   if (!(Number.isFinite(room) && room >= 1)) throw new RangeError(`The room of physicsLayout is a number of 1 or more, not ${room}.`);
-  const miss = optimizerMiss(input);
+  const miss = plainMiss(input);
   if (miss !== undefined) return { output: start, skipped: miss };
   const applied = applyPack(input, start);
   const placedIds = new Set(start.placements.map((p) => p.id));

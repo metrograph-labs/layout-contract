@@ -55,10 +55,10 @@ describe("ablateTerm", () => {
     expect(Object.values(result.change).every((c) => c === 0)).toBe(true);
   });
 
-  it("does not count an input that the optimizer cannot read, and refuses an unknown objective", () => {
+  it("counts an input with a parent, and refuses an unknown objective", () => {
     const odd: LayoutInput = { ...inputs[0]!, boxes: inputs[0]!.boxes.map((b, i) => (i === 0 ? { ...b, parent: "b1" } : b)) };
     const options = { pack: ROWS, router: "straight", registry, steps: 50 };
-    expect(ablateTerm([odd], ruleTerms([GROUP])[0]!, options)).toMatchObject({ inputs: 0, pays: false, change: {} });
+    expect(ablateTerm([odd], ruleTerms([GROUP])[0]!, options)).toMatchObject({ inputs: 1, pays: false });
     expect(() => ablateTerm([], ruleTerms([GROUP])[0]!, { ...options, decide: "x" })).toThrow(RangeError);
   });
 
