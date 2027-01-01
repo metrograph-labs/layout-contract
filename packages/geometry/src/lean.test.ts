@@ -44,6 +44,14 @@ describe("the package stays lean", () => {
     expect(code.length).toBeLessThan(5000);
   });
 
+  // With no bundler, a page loads each file that an entry imports. A page that draws in the plane does not need the 3D boxes.
+  it("keeps the 3D boxes and the curves out of the files of the entry `/plane`", { timeout: 30_000 }, async () => {
+    const entry = fileURLToPath(new URL("./plane-entry.ts", import.meta.url));
+    const out = await build({ entryPoints: [entry], bundle: true, treeShaking: false, ignoreAnnotations: true, format: "esm", platform: "neutral", mainFields: ["module", "main"], write: false, metafile: true, logLevel: "silent" });
+    const files = Object.keys(out.metafile.inputs).filter((file) => !file.includes("node_modules")).map((file) => file.split("/").at(-1));
+    expect(files.sort()).toEqual(["geometry.ts", "path.ts", "plane-entry.ts", "plane.ts"]);
+  });
+
   it("gives a bundle of a few bytes for one constant", { timeout: 30_000 }, async () => {
     const { code } = await bundleOf(["CURVE_MAX_SIDE"]);
     expect(code.length).toBeLessThan(200);

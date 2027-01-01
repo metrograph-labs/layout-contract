@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { SweepState } from "./night.ts";
 import { stageGroup } from "./sensitivity.ts";
 import type { JointEntry } from "./corpus.ts";
+import { epochNameOf } from "./sweep-space.ts";
 import {
   fitSurrogate,
   INPUT_FACTOR,
@@ -12,6 +13,7 @@ import {
   SURROGATE_TREND_SCHEMA,
   surrogateFold,
   surrogateMarkdown,
+  surrogateRefusal,
   surrogateTrendOptions,
   surrogateTrendRecord,
   type SurrogateOptions,
@@ -112,6 +114,22 @@ describe("fitSurrogate", () => {
   it("refuses a floorRatio or a minFloor of 0", () => {
     expect(() => fitSurrogate(state(additive), { ...OPTIONS, floorRatio: 0 })).toThrow(RangeError);
     expect(() => fitSurrogate(state(additive), { ...OPTIONS, minFloor: 0 })).toThrow(RangeError);
+  });
+
+  it("refuses a minRows that is not a count, and a lambda that is not finite", () => {
+    for (const minRows of [Number.NaN, 0, 2.5]) expect(() => fitSurrogate(state(additive), { ...OPTIONS, minRows })).toThrow(/minRows is an integer/);
+    expect(() => fitSurrogate(state(additive), { ...OPTIONS, lambdas: [1, Infinity] })).toThrow(/lambdas is a list of finite numbers/);
+  });
+
+  it("refuses the features of the manifest of another corpus", () => {
+    const manifest = { inputs: [{ id: "other/alpha.x/s1", hash: "h", cell: { size: "small" } as unknown as JointEntry["cell"] }] };
+    expect(() => fitSurrogate(state(additive), { ...OPTIONS, ...surrogateTrendOptions("blocks", manifest) })).toThrow(/has no input toy\/alpha\.x\/s1/);
+  });
+
+  it("prints a dash for a measure with no cells", () => {
+    const text = surrogateMarkdown(fitSurrogate(state(additive), { ...OPTIONS, minRows: 20 }));
+    expect(text).not.toContain("NaN");
+    expect(text).toContain("The median ratio of RMSE to floor is -.");
   });
 
   it("counts the cells with no rows, and does not cover them", () => {
@@ -309,6 +327,16 @@ describe("fitSurrogate", () => {
       expect(Math.abs(by[name]!.first)).toBeLessThan(0.05);
       expect(by[name]!.total).toBeLessThan(0.05);
     }
+  });
+});
+
+describe("surrogateRefusal", () => {
+  it("reads an epoch of the bench space, and gives the reason for an epoch of the engine spaces", () => {
+    const epochOf = (space: "bench" | "engines"): string => epochNameOf("joint-v2", { packing: "1.0.0", highways: "1.0.0" }, space);
+    expect(surrogateRefusal({ epoch: epochOf("bench") })).toBeUndefined();
+    expect(surrogateRefusal({ epoch: epochOf("engines") })).toMatch(/has constraints, so it has no Sobol design/);
+    // The fit itself refuses the same epoch with the same reason.
+    expect(() => fitSurrogate({ ...state(() => 0), epoch: epochOf("engines") })).toThrow(`fitSurrogate: ${surrogateRefusal({ epoch: epochOf("engines") })!}`);
   });
 });
 

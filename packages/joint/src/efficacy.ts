@@ -11,6 +11,7 @@ import type { SweepState } from "./night.ts";
 import { configLabel, namedId } from "./space.ts";
 import { readsOfEpoch, type StabilityRead } from "./stability-file.ts";
 import { INCUMBENT, baselineIds, type SummaryRow } from "./sweep.ts";
+import { spaceOfState } from "./sweep-space.ts";
 import { KIND_FACTOR, manifestFeatures } from "./surrogate.ts";
 
 /** The feature and the value of the region of all inputs. */
@@ -245,7 +246,8 @@ export function efficacyMap(source: EfficacySource, options: EfficacyOptions = {
   const ratios = options.ratios ?? [1, 1.01, 1.02, 1.05, 1.1, 1.25, 1.5, 2];
   const frontShare = options.frontShare ?? 0.05;
   const maxReport = options.maxReport ?? 12;
-  const incumbent = options.incumbent ?? namedId(INCUMBENT);
+  const space = spaceOfState(state);
+  const incumbent = options.incumbent ?? namedId(INCUMBENT, space);
   if (!(Number.isInteger(folds) && folds >= 2)) throw new RangeError(`efficacyMap: folds is an integer of 2 or more, not ${folds}.`);
 
   // The scope: the headline inputs of the state, by spec.
@@ -346,7 +348,9 @@ export function efficacyMap(source: EfficacySource, options: EfficacyOptions = {
   const stability = new Map(contest.flatMap((id) => {
     const values = stabilityOf(id);
     if (values === undefined) return [];
-    return [[id, specs.map((s) => { const v = s.inputs.flatMap((i) => values.get(state.inputs[i]!) ?? []); return v.length === 0 ? undefined : mean(v); })] as const];
+    const bySpecs = specs.map((s) => { const v = s.inputs.flatMap((i) => values.get(state.inputs[i]!) ?? []); return v.length === 0 ? undefined : mean(v); });
+    // A read with values only on other inputs, for example the stress inputs, has no stability here. The config is then not in the front of three objectives.
+    return bySpecs.every((v) => v === undefined) ? [] : [[id, bySpecs] as const];
   }));
 
   const front = (kind: string, ids: readonly string[], objectives: readonly EfficacyMeasure[]): EfficacyFront | undefined => {
@@ -377,7 +381,7 @@ export function efficacyMap(source: EfficacySource, options: EfficacyOptions = {
   ];
 
   // The configs of the report, in the order of their use: the two references, the front, the choices of the regions and the baseline arm.
-  const report = [...new Set([best, incumbent, ...(fronts[0]?.points.filter((p) => p.front).map((p) => p.config) ?? []), ...regions.flatMap((r) => r.config ?? []), ...baselineIds().filter((id) => contest.includes(id))])].slice(0, maxReport);
+  const report = [...new Set([best, incumbent, ...(fronts[0]?.points.filter((p) => p.front).map((p) => p.config) ?? []), ...regions.flatMap((r) => r.config ?? []), ...baselineIds(space).filter((id) => contest.includes(id))])].slice(0, maxReport);
   const scope: FitScope = { specs, foldOf, folds, features, lambdas, draws, seed };
   const fits: EfficacyFit[] = [];
   const noFits: EfficacyNoRead[] = [];
@@ -416,7 +420,7 @@ export function efficacyMap(source: EfficacySource, options: EfficacyOptions = {
     incomplete: withValues.length - contest.length,
     best,
     incumbent,
-    labels: Object.fromEntries([...named].sort().map((id) => [id, configLabel(state.configs[id]!.config)])),
+    labels: Object.fromEntries([...named].sort().map((id) => [id, configLabel(state.configs[id]!.config, space)])),
     folds,
     minSpecs,
     level,
@@ -470,7 +474,7 @@ export function efficacyMarkdown(map: EfficacyMap): string {
     "",
     "## Win regions",
     "",
-    `The family has ${map.tests} tests. Each interval has the level ${(1 - map.level / map.tests).toFixed(5)}, and Holm corrects each p.`,
+    map.tests === 0 ? "The family has no tests, because each region has too few specs." : `The family has ${map.tests} tests. Each interval has the level ${(1 - map.level / map.tests).toFixed(5)}, and Holm corrects each p.`,
     "",
     ...table(["Region", "Specs", "Config", "Folds", "Against", "Gain and interval", "Held-out gain", "Corrected p", "Verdict"], read.flatMap((r) => r.versus.map((v) => [`${r.feature} = ${r.value}`, String(r.specs), name(r.config), `${r.folds} of ${map.folds}`, v.reference, ci(v), d4(v.heldOut), v.adjusted.toPrecision(2), v.verdict]))),
     "",

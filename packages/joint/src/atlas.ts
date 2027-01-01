@@ -11,8 +11,9 @@ import type { EfficacyInterval } from "./efficacy-file.ts";
 import { familyOf } from "./memory-gate.ts";
 import type { SweepState } from "./night.ts";
 import { packInputOf } from "./runner.ts";
-import { firstOrder } from "./sensitivity.ts";
+import { firstOrder, jointGroupsOf } from "./sensitivity.ts";
 import { configLabel } from "./space.ts";
+import { spaceOfState } from "./sweep-space.ts";
 import { KIND_FACTOR, manifestFeatures } from "./surrogate.ts";
 import { SWEEP_SCORE, SWEEP_TIE } from "./sweep.ts";
 
@@ -45,6 +46,16 @@ export interface AtlasOptions {
   /** The smallest count of specs of a region with a leader. The default is 12, the limit of the efficacy maps. */
   readonly minSpecs?: number;
 }
+
+/** The part of the theory for each stage with strategies. The first two stages are of the bench space, and the others are of the spaces of the engines. */
+const THEORY_PART: Readonly<Record<string, TheoryRow["part"]>> = Object.freeze({
+  "packing.entry": "pack",
+  "highways.router": "route",
+  "packing.placement": "pack",
+  "packing.combine": "pack",
+  "highways.routing": "route",
+  "highways.combine": "route",
+});
 
 const r6 = (x: number): number => Number(x.toFixed(6)) + 0;
 
@@ -232,7 +243,6 @@ export function jointAtlas(source: AtlasSource, options: AtlasOptions = {}): Joi
   );
 
   const stages = [...new Set(configs.flatMap((c) => Object.keys(c.stages)))].sort();
-  const theoryPart: Readonly<Record<string, TheoryRow["part"]>> = { "packing.entry": "pack", "highways.router": "route" };
   const means = scores.map((row) => meanAt(row, all));
   const strategies = stages.flatMap((stage) =>
     [...Map.groupBy([...configs.keys()], (i) => configs[i]!.stages[stage]?.option ?? "none")]
@@ -240,7 +250,7 @@ export function jointAtlas(source: AtlasSource, options: AtlasOptions = {}): Joi
         const best = members[topOf(members.map((i) => means[i]!))]!;
         const response: Record<string, Record<string, number>> = {};
         for (const r of regions) if (r.feature !== ALL_REGION) (response[r.feature] ??= {})[r.value] = r6(meanAt(scores[best]!, r.members));
-        const row = source.theory.find((t) => t.part === theoryPart[stage] && t.id === option);
+        const row = source.theory.find((t) => t.part === THEORY_PART[stage] && t.id === option);
         const { part: _part, id: _id, ...theory } = row ?? { part: "pack", id: "", method: "", cost: { text: "", basis: "none" }, guarantee: { text: "", basis: "none" } };
         return { stage, option, configs: members.length, best: nameOf(ids[best]!), mean: r6(means[best]!), response, ...(row === undefined ? {} : { theory }) };
       })
@@ -283,7 +293,7 @@ export function jointAtlas(source: AtlasSource, options: AtlasOptions = {}): Joi
   });
 
   const covered = new Set(regions.flatMap((r, i) => (atlas[i]!.solved === undefined ? [] : r.members)));
-  const sensitivity = firstOrder(state, undefined, { seed, draws }).groups.map((g): AtlasSensitivity => ({ stage: g.name, estimate: r6(g.eps2), low: r6(g.low), high: r6(g.high) }));
+  const sensitivity = firstOrder(state, jointGroupsOf(spaceOfState(state)), { seed, draws }).groups.map((g): AtlasSensitivity => ({ stage: g.name, estimate: r6(g.eps2), low: r6(g.low), high: r6(g.high) }));
   return {
     schema: ATLAS_SCHEMA,
     epoch: state.epoch,
@@ -293,7 +303,7 @@ export function jointAtlas(source: AtlasSource, options: AtlasOptions = {}): Joi
     specs: specs.length,
     configs: ids.length,
     rule: ATLAS_RULE,
-    labels: Object.fromEntries([...used].sort().flatMap((id) => (state.configs[id] === undefined ? [] : [[id, configLabel(state.configs[id].config)]]))),
+    labels: Object.fromEntries([...used].sort().flatMap((id) => (state.configs[id] === undefined ? [] : [[id, configLabel(state.configs[id].config, spaceOfState(state))]]))),
     strategies,
     steps: stepsOf(contest, configs, samplesOf(all, "steps")),
     sensitivity,

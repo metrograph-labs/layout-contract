@@ -1,5 +1,6 @@
 // The routers of the joint runner as points of `routeSpace` (roadmap item L34). Each point has the routes of its router on a small set of inputs of `joint-v1`.
-import { configOfMember, inputGraph, MEMBER_FORMS, MEMBER_MISFITS, type Result, routeConfig, routeSpace } from "@mark1russell7/highways";
+import { readFileSync } from "node:fs";
+import { configOfMember, inputGraph, MEMBER_FORMS, MEMBER_MISFITS, OPT_IN_STRATEGIES, type Result, ROUTE_SPACE_MISFITS, ROUTE_SPACE_NOT_DRAWN, routeConfig, routeSpace } from "@mark1russell7/highways";
 import { applyPack, checkConfig, type LayoutInput, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
 import { packWith, UnsupportedCell } from "@mark1russell7/packing";
 import { describe, expect, it } from "vitest";
@@ -9,13 +10,6 @@ import { PACK_ENTRIES, packInputOf, PORTFOLIO_ROUTER, routeHash, routerEntryOf, 
 
 /** The strategy space of `highways`, with the type of `layout-contract`. */
 const SPACE = routeSpace as unknown as StrategySpace;
-
-/**
- * The router entries of `KEYED_STRATEGIES` that `routeSpace` of `highways` 0.17.1 does not name (L129, L163).
- * The cover races them, but this test cannot compare a point with them. The fix belongs to `highways`.
- * Since `highways` 0.15.1, `BASELINE_STRATEGIES` has the routers `one-trunk` and `perimeter`. `routeSpace` does not name them.
- */
-const UNNAMED_ROUTERS: readonly string[] = ["adam", "annealing", "attraction", "canals", "nudge", "repel", "reroute", "springs", "tight", "seams", "shared-ways-all", "one-trunk", "perimeter"];
 
 /** The largest count of boxes of an input of the set. */
 const MAX_BOXES = 30;
@@ -74,13 +68,30 @@ describe("the routers of the cover as points of routeSpace", () => {
   const members = all.filter((id) => SPACE.named?.[id] === undefined && pointOfRouter(id) !== undefined);
   const inputs = testInputs();
 
-  it("has a point for each router, apart from the portfolio, the misfits of highways and the closed list of routers with no point", () => {
-    // `configOfMember` of `highways` gives the point of a member form. `docs/STRATEGY-SPACE.md` gives the gap of the other routers.
-    const others = all.filter((id) => pointOfRouter(id) === undefined);
-    // Each router with no point is the portfolio, a row of `MEMBER_MISFITS` or a router of the closed list. When `highways` names one, remove it from the list.
-    expect(others.filter((id) => id !== PORTFOLIO_ROUTER && MEMBER_MISFITS[id] === undefined).sort()).toEqual([...UNNAMED_ROUTERS].sort());
-    expect(others.filter((id) => MEMBER_MISFITS[id] !== undefined).sort()).toEqual([PORTFOLIO_ROUTER, "w3a:diffusion-l3"]);
-    expect([routers.length, members.length, others.length]).toEqual([76, 73, 15]);
+  it("has a point for each router of the cover", () => {
+    // `configOfMember` of `highways` gives the point of a member form. Since `highways` 0.25.0, each other router is a named point.
+    expect(all.filter((id) => pointOfRouter(id) === undefined)).toEqual([]);
+    expect(ROUTE_SPACE_MISFITS).toEqual({});
+    expect(routers).toContain(PORTFOLIO_ROUTER);
+    // The cover has each name of the space, so each named router gets a comparison of its routes.
+    expect(Object.keys(SPACE.named ?? {}).filter((id) => !routers.includes(id))).toEqual([]);
+    expect(MEMBER_MISFITS).toEqual({});
+    expect([routers.length, members.length]).toEqual([114, 74]);
+  });
+
+  it("has a point of configOfMember for each opt-in router, and the cover races each one", () => {
+    // The list comes from the export of `highways`, so a new opt-in router with no point fails here.
+    const optIn = OPT_IN_STRATEGIES.map((s) => s.name).filter((name) => name !== PORTFOLIO_ROUTER);
+    expect(optIn.length).toBeGreaterThan(10);
+    expect(optIn.filter((name) => !configOfMember(name).ok)).toEqual([]);
+    expect(optIn.filter((name) => !routers.includes(name))).toEqual([]);
+  });
+
+  it("has a row in the table of the docs, with the reason of the engine, for each point that a night does not draw", () => {
+    const rows = readFileSync(new URL("../../../docs/STRATEGY-SPACE.md", import.meta.url), "utf8").split("\n").filter((line) => line.startsWith("|"));
+    for (const [id, reason] of Object.entries(ROUTE_SPACE_NOT_DRAWN)) {
+      expect(rows.filter((row) => row.includes(`\`${id}\``) && row.includes(reason.split(".")[0]!)), id).toHaveLength(1);
+    }
   });
 
   it("gives points that pass the checks of routeSpace", () => {

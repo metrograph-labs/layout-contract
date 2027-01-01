@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FAMILY_BY, familyOf } from "./corpus.ts";
 import { edgeKeyStep, edgeStep } from "./edges.ts";
@@ -293,6 +293,9 @@ const RUNTIME_DEPENDENCIES = ["@mark1russell7/collections", "@mark1russell7/layo
  */
 const TRANSITIVE_DEPENDENCIES = ["@mark1russell7/algebra", "@mark1russell7/predicates"];
 
+/** The source file of each entry of the package, from the field `exports`. */
+const ENTRY_FILES = Object.values((JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { exports: Record<string, string> }).exports).flatMap((file) => (file.startsWith("./src/") ? [file.replace("./src/", "./")] : []));
+
 /** This function gives the local files of the import closure of a module, and the external imports. */
 function closure(entry: URL): { files: string[]; external: string[] } {
   const files: string[] = [];
@@ -303,10 +306,11 @@ function closure(entry: URL): { files: string[]; external: string[] } {
     if (files.includes(url.href)) continue;
     files.push(url.href);
     const text = readFileSync(url, "utf8");
-    for (const m of text.matchAll(/(?:^|\n)\s*(?:import|export)\s[^;]*?from\s+"([^"]+)"/g)) {
-      const spec = m[1]!;
+    for (const m of text.matchAll(/(?:^|\n)\s*(?:import|export)\s(type\s)?[^;]*?from\s+"([^"]+)"/g)) {
+      const spec = m[2]!;
       if (spec.startsWith(".")) todo.push(new URL(spec, url));
-      else external.add(spec);
+      // The compiler removes an import of types only, so a page does not load that package.
+      else if (m[1] === undefined) external.add(spec);
     }
   }
   return { files, external: [...external] };
@@ -346,10 +350,12 @@ function examineBuild(dep: string, from: NodeRequire, seen: Set<string>): void {
 }
 
 describe("browser safety", () => {
-  it("has no API of Node in the import closure of families.ts and of the package root", () => {
-    for (const entry of ["./families.ts", "./index.ts"]) {
+  it("has no API of Node in the import closure of families.ts and of each entry of the package", () => {
+    expect(ENTRY_FILES).toContain("./index.ts");
+    for (const entry of ["./families.ts", ...ENTRY_FILES]) {
       const { files, external } = closure(new URL(entry, import.meta.url));
-      expect(files.length).toBeGreaterThan(3);
+      // A walk that finds no import at all reads the file incorrectly. An entry can have only imports of other packages.
+      expect(files.length + external.length, entry).toBeGreaterThan(1);
       expect(external.filter((s) => NODE_IMPORT.test(s)), entry).toEqual([]);
       expect(external.filter((s) => !RUNTIME_DEPENDENCIES.includes(packageOf(s))), entry).toEqual([]);
       for (const f of files) {
@@ -365,7 +371,7 @@ describe("browser safety", () => {
     const require = createRequire(import.meta.url);
     const seen = new Set<string>();
     // The package imports some entries of a dependency by their subpath, for example `@mark1russell7/optional/read`.
-    const { external } = closure(new URL("./index.ts", import.meta.url));
+    const external = ENTRY_FILES.flatMap((entry) => closure(new URL(entry, import.meta.url)).external);
     for (const dep of new Set([...RUNTIME_DEPENDENCIES, ...external])) examineBuild(dep, require, seen);
     expect(seen.size).toBeGreaterThanOrEqual(RUNTIME_DEPENDENCIES.length);
   });
@@ -697,10 +703,10 @@ describe("the laws of a family for each list of dimensions", () => {
   });
   const lists = fc.array(plan, { minLength: 1, maxLength: 5 }).map(dimensionsOf);
 
-  it("resolves each cell of boundaryCells and of cells, and counts the cells, for each list that register accepts", () => {
+  it("resolves each cell of boundaryCells and of cells, and counts the cells, for each list that register accepts", async () => {
     let accepted = 0;
     let refused = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(lists, fc.nat(), (dimensions, seed) => {
         const never = dimensions.some((d) => d.when !== undefined && !d.when.in.some((v) => dimensionSupports(dimensions.find((q) => q.name === d.when!.param)!, v)));
         if (never) {

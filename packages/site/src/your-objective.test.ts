@@ -7,7 +7,7 @@ import { buildCatalog } from "./build-catalog.ts";
 import { weightsOf } from "./choices.ts";
 import { parsePicked } from "./inputs.ts";
 import { DEFAULT_SPACING, registryOf } from "./objectives.ts";
-import { ANSWER_CHOICES, answerNew, answerObjectiveOf, answerParams, featureChoices, leaderCard, leaderText, MIX, MIX_PARTS, newAnswerHtml, playHref, readAnswerState, regionTable, skillText } from "./your-objective.ts";
+import { ANSWER_CHOICES, answerNew, answerObjectiveOf, answerParams, type ChoiceSkill, choiceSkills, countText, factsText, featureChoices, leaderCard, leaderText, MIX, MIX_PARTS, newAnswerHtml, playHref, readAnswerState, regionTable, skillText } from "./your-objective.ts";
 
 const files = import.meta.glob<unknown>("../data/vectors/*.json", { eager: true, import: "default" });
 const file = Object.values(files)[0] as VectorFile;
@@ -113,5 +113,31 @@ describe("the words of the page", () => {
     expect(skillText({ model: 0.7, single: 0.705, inputs: 9 }, 80)).toContain("equally good");
     expect(skillText({ model: 0, single: 0, inputs: 0 }, 80)).toContain("not known");
     expect(vectorSkill(file, fitVectors(file), objective, registry).inputs).toBe(file.inputs.length);
+  });
+
+  it("tell what the file holds, from the file", () => {
+    const most = Math.max(...file.inputs.map((i) => Number(i.features["count"])));
+    expect(factsText(file)).toContain(`${file.configs.length} pairs on ${file.inputs.length} inputs of ${file.corpus}, each with ${most} boxes or fewer.`);
+    const larger = { ...file, inputs: file.inputs.map((i, k) => (k === 0 ? { ...i, features: { ...i.features, count: "1000" } } : i)) };
+    expect(factsText(larger)).toContain("each with 1000 boxes or fewer.");
+    expect(factsText({ ...file, inputs: [] })).not.toContain("boxes or fewer");
+  });
+});
+
+describe("the count of the objectives", () => {
+  const skill = (id: string, verdict: ChoiceSkill["verdict"]): ChoiceSkill => ({ id, label: id.toUpperCase(), verdict });
+
+  it("reads each named objective of the stored file, and agrees with the text of each one", () => {
+    const fit = fitVectors(file);
+    const skills = [...choiceSkills(file, fit, DEFAULT_SPACING, learned, registry)];
+    expect(skills.map((s) => s.id)).toEqual(ANSWER_CHOICES.map((c) => c.id));
+    const better = ANSWER_CHOICES.filter((c) => skillText(vectorSkill(file, fit, answerObjectiveOf({ ...first, choice: c.id }, DEFAULT_SPACING, learned)!, registry), file.configs.length).includes("the prediction is the better choice"));
+    expect(skills.filter((s) => s.verdict === "prediction").map((s) => s.id)).toEqual(better.map((c) => c.id));
+    expect(countText(skills)).toContain(`in ${better.length} of 10 named objectives.`);
+  });
+
+  it("counts only a clear win of the prediction, and names it", () => {
+    expect(countText([skill("a", "prediction"), skill("b", "single"), skill("c", "equal"), skill("d", undefined), skill("e", "prediction")])).toBe("The prediction beats one pair for all inputs in 2 of 5 named objectives. They are: A, E.");
+    expect(countText([skill("b", "single")])).toBe("The prediction beats one pair for all inputs in 0 of 1 named objectives.");
   });
 });

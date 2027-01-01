@@ -29,6 +29,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./plane": "./src/plane-entry.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -45,6 +46,10 @@
         "types": "./build/index.d.ts",
         "default": "./build/index.js"
       },
+      "./plane": {
+        "types": "./build/plane-entry.d.ts",
+        "default": "./build/plane-entry.js"
+      },
       "./package.json": "./package.json"
     }
   },
@@ -58,12 +63,12 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
   },
   "devDependencies": {
-    "@mark1russell7/cue": "^2.1.1",
+    "@mark1russell7/cue": "^9.0.0",
     "@mark1russell7/rigor-generators": "^0.2.0",
     "@types/node": "^26.6.4",
     "@vitest/coverage-v8": "^5.0.3",
     "esbuild": "^0.28.2",
-    "fast-check": "^4.10.2",
+    "fast-check": "^5.0.0",
     "tsdown": "^0.23.1",
     "typescript": "^7.0.2",
     "vitest": "^5.0.3"

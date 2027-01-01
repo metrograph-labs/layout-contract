@@ -2,36 +2,58 @@
 
 The shared contract of two layout engines: [`packing`](https://github.com/metrograph-labs/packing) places boxes, and [`highways`](https://github.com/metrograph-labs/highways) routes the edges between them. Neither engine depends on the other. Both use this contract, so a placement and a routing compose.
 
-The package has six runtime dependencies. A host gets each one:
+The package has seven runtime dependencies. A host gets each one:
 
 | Dependency | Area |
 |---|---|
 | `@mark1russell7/rigor-generators` | Seeded random numbers (`mulberry32`), seeds from names, SHA-256 and canonical JSON. |
-| `@mark1russell7/rigor-statistics` | The bootstraps and the sign tests of the verdicts. |
+| `@mark1russell7/rigor-statistics` | The bootstraps and the sign tests of the verdicts, the fit of the weights, and the mean, the median and the quantile of the drawing measures. |
 | `@mark1russell7/layout-geometry` | The geometry: points, rects, segments, polylines, rings, paths, 3D boxes and curves. A project that needs only geometry installs this package alone. |
+| `@mark1russell7/optional` | The typed reads of unknown values. |
 | `@mark1russell7/collections` | The priority queue of the grid walk. |
 | `@mark1russell7/strategy-space` | The option declarations and the strategy spaces. |
 | `@mark1russell7/typeset` | Text segmentation, line breaking and hyphenation. |
+
+## The entries
+
+A page that uses no bundler loads each file that an entry imports, also the files of other packages. So each function that needs a large package has an entry of its own.
+
+| Entry | Contents | Statistics |
+|---|---|---|
+| `@mark1russell7/layout-contract` | Each export of this package that the other rows do not name. It gives the types of the other entries too, but not those of `/structure`. | Only through `strategy-space` |
+| `/records` | The records and the geometry, for a page that draws a layout or checks it. The root has the same exports. | No |
+| `/text` | Deprecated: a door to the text layout of `@mark1russell7/typeset/label`. | No |
+| `/drawing-measures` | `balanceOf`, `medianGap`, `structureMeasures` and `highlightMeasures`. | Yes |
+| `/verdict` | `verdict` and its constants. | Yes |
+| `/preference` | `learnWeights`, `nextChoice` and `objectiveAgreement`. | Yes |
+| `/grid-walk` | The grid walk inside a polygon. | Through `collections` |
+| `/structure` | The points, the vectors, the boxes and the transforms as structures with laws. | No |
+
+- A page takes `/records`, and not the root. The bundle of `/records` is approximately a third of the bundle of the root.
+- The test `src/entries.test.ts` holds the packages and the size of each entry. A new entry needs a row in it.
 
 ## The contents
 
 | Part | Exports |
 |---|---|
 | Geometry | `Point`, `Rect`, `Region`, `Side`, `Sides`, `Margin`, `marginSides`, `grow`, `boundsOf`, `regionArea`, `regionPerimeter`, `translate`, `overlapOf`, `segmentsCross`, `crossingPoint`, `pointSegmentDistance`, `nearestShare`, `nearestOnSegment`, `pointPolylineDistance`, `PolylinePlace`, `locateOnPolyline`, `pointAlongPolyline`, `chainPolylines`, `Ring`, `pointInRing`, `pointInRings`, `signedArea`, `ringDistance`, `pointRegionDistance`, `convexCorners`, `convexOverlap`, `cornersInConvex`, `rectCenter`, `boxCenterDistance`, `signedRegionDistance` |
-| Geometry in 3D | `Point3`, `Box3`, `Rotation3`, `Transform3`, `ORIGIN3`, `NO_ROTATION3`, `NO_TRANSFORM3`, `addPoints3`, `subtractPoints3`, `scalePoint3`, `dot3`, `cross3`, `length3`, `distance3`, `rotationAbout`, `rotatePoint3`, `composeRotations3`, `inverseRotation3`, `normalizeRotation3`, `transformPoint3`, `composeTransforms3`, `inverseTransform3`, `transformMatrix4`, `box3Center`, `box3Volume`, `box3Corners`, `boundsOf3`, `transformedBounds3`, `overlapOf3` |
+| Geometry in 3D | `Point3`, `Box3`, `Rotation3`, `Transform3`, `ORIGIN3`, `NO_ROTATION3`, `NO_TRANSFORM3`, `addPoints3`, `subtractPoints3`, `scalePoint3`, `dot3`, `cross3`, `length3`, `distance3`, `rotationAbout`, `rotatePoint3`, `composeRotations3`, `inverseRotation3`, `normalizeRotation3`, `transformPoint3`, `composeTransforms3`, `inverseTransform3`, `transformMatrix4`, `box3Center`, `box3Volume`, `box3Corners`, `boundsOf3`, `transformedBounds3`, `overlapOf3`, `moveBox3`, `unionBoxes3`, `intersectBoxes3` |
+| Transforms and boxes of the plane | `Rotation2`, `Transform2`, `ORIGIN2`, `NO_ROTATION2`, `NO_TRANSFORM2`, `addPoints2`, `subtractPoints2`, `scalePoint2`, `rotationBy`, `rotatePoint2`, `composeRotations2`, `inverseRotation2`, `normalizeRotation2`, `transformPoint2`, `composeTransforms2`, `inverseTransform2`, `moveRect`, `unionRects`, `intersectRects` |
+| The geometry types, in the entry `/structure` | `TYPES`, `PLANE`, `SPACE`, `Geometry`, `Vector2`, `Vector3`, `INTEGER_PRODUCT`, `GRID_STEP`, `GRID_LIMIT`, `SAMPLE_LIMIT`, `ROTATION_EPS` |
 | The shape kinds | `ShapeKind`, `SHAPE_KINDS`, `SHAPE_KIND_IDS`, `ShapeKindSpec`, `ShapeGeometry`, `DEFAULT_SHAPES`, `ShapeSupport`, `ShapeBound`, `RuleLevel`, `ShapeLevel`, `ShapeCheck`, `isShapeKind`, `shapeKindOf`, `shapeKindsOf`, `itemShapeOf`, `shapeKindProblem`, `shapesOf`, `ruleLevel`, `shapeLevel`, `shapeSupportProblems`, `boxArea`, `checkShapes` |
 | The input `layout-input/1` | `LayoutInput`, `LayoutBox` (`Item` for the packer), `Port`, `portPoint`, `LayoutEdge`, `LayoutContainer`, `Obstacle`, `LayoutCell`, `LayoutGenerator`, `PairGap`, `canonicalInput` |
 | The packer | `PackInput`, `PackLink`, `toPackInput`, `packLinks`, `Placement`, `PackOutput`, `StageTrace`, `applyPack` |
 | The record `layout-record/1` | `LayoutRecord`, `Stage`, `Supports`, `RunFacts`, `RunEnv`, `toLayoutRecord`, `checkLayoutRecord`, `parseLayoutRecord` |
 | The strategies | `StrategyInfo` |
 | The measures | `MeasureSpec`, `Direction`, `JointMeasureId`, `JOINT_MEASURES`, `JOINT_MOVED_MIN`, `Verdict`, `compareMeasure`, `minEffectOf` |
-| The balance and stability measures | `balanceOf`, `Balance`, `nearestGaps`, `procrustesOf`, `ProcrustesOptions`, `perChange`, `balanceMeasures`, `balanceMeasureSpecs`, `BALANCE_MEASURE_SUFFIXES`, `BalanceMeasureSuffix`, `BALANCE_SIDE_DEPTH`, `PlacedBox` |
+| The balance and stability measures | `balanceOf` (in `/drawing-measures`), `Balance`, `nearestGaps`, `procrustesOf`, `ProcrustesOptions`, `perChange`, `balanceMeasures`, `balanceMeasureSpecs`, `BALANCE_MEASURE_SUFFIXES`, `BalanceMeasureSuffix`, `BALANCE_SIDE_DEPTH`, `PlacedBox` |
 | The cell measures | `cellsOf`, `Cells`, `CellItem`, `cellMeasures`, `cellMeasureSpecs`, `cellMeasureEntries`, `CELL_MEASURE_SUFFIXES`, `CellMeasureSuffix`, `CELL_SOURCE`, `SQUARE_COMPACTNESS` |
 | The paths | `PathSegment`, `PathMove`, `PathLine`, `PathCubic`, `PathArc`, `PathTangent`, `PATH_KINDS`, `pathOf`, `samplePath`, `pathBounds`, `pathStart`, `pathEnd`, `toSvgPath`, `cubicAt`, `checkPath` |
-| The grid walk inside a polygon | `CellGrid`, `GridPoint`, `PolygonGridOptions`, `polygonGrid`, `cellCenter`, `cellNear`, `GridSearch`, `searchGrid`, `walkCells`, `inSight`, `straightenWalk`, `polylineLength` |
+| The grid walk inside a polygon, in the entry `/grid-walk` | `CellGrid`, `GridPoint`, `PolygonGridOptions`, `polygonGrid`, `cellCenter`, `cellNear`, `GridSearch`, `searchGrid`, `walkCells`, `inSight`, `straightenWalk`, `polylineLength` |
 | The picture `layout-picture/1` | `LayoutPicture`, `PictureBox`, `PictureRoute`, `PictureLabel`, `LabelAlign`, `LABEL_ALIGNS`, `PICTURE_SCHEMA`, `pictureOf`, `PictureParts`, `PictureRouteSource`, `checkPicture`, `parsePicture`, `pictureBounds` |
 | The boxes in boxes | `BoxNode`, `boxTree`, `topBoxes`, `siblingEdges`, `flattenInput`, `FlattenOptions`, `FLATTEN_SIDES`, `flatPortId` |
-| Text layout, in the subpath `/text` | `layoutText`, `TextLayout`, `TextLayoutOptions`, `TextBidi`, `TextLineOrder`, `TextDirection`, `TextSizing`, `createTextCharset`, `TextCharset`, `TextCharsetOptions`, `DIGITS`, `PRINTABLE_ASCII`, `createTextLayoutCache`, `TextLayoutCache`, `TextLayoutCacheOptions`, `TextLayoutCacheStats`, `createMeasurer`, `TextMeasurer`, `canvasAdvance`, `AdvanceFn`, `fontKey`, `graphemesOf`, `textMeasures`, `TEXT_MEASURES`, `TEXT_UNITS` |
+| The text measures | `textMeasures`, `TEXT_MEASURES`, `TextMeasureId`, `MeasuredText` |
+| Text layout, in the deprecated subpath `/text` | A door to `@mark1russell7/typeset/label` for one MINOR version. `docs/TEXT.md` gives the new address of each export |
 | The edges step | `edgeStep`, `EdgeShape`, `EdgeStepParams`, `EDGE_DENSITY`, `EDGE_STEP_VERSION` |
 | The random numbers | `mulberry32`, `fnv1a32`, `stepRandom`, `randomInt` |
 | The hashes | `sha256Hex`, `canonicalJson`, `documentHash`, `outputHash`, `HashOptions` |
@@ -40,7 +62,7 @@ The package has six runtime dependencies. A host gets each one:
 | The pick rule | `selectBest`, `SelectCandidate`, `SelectLevel`, `Selection`, `PickSpec` |
 | The corpus checks | `ClaimBreak`, `checkDeclared`, `declaredCounts`, `declaredClaimOf`, `DeclaredClaim`, `Declares`, `corpusHashOf`, `CorpusEntry` |
 | The families | `familyOf`, `FamilyBy`, `FamilyCell`, `FAMILY_ANY_KIND` |
-| The verdict | `verdict`, `VerdictOptions`, `VerdictResult`, `VerdictRecord`, `VerdictSide`, `VerdictInterval`, `FamilyVerdict`, `VerdictPermutation`, `VerdictSignTest`, `VerdictLabel`, `VerdictScope`, `VerdictBreadth`, `VERDICT_EXACT_MAX`, `VERDICT_EXACT_CAP`, `VERDICT_RUNS`, `VERDICT_DRAWS`, `VERDICT_SEED` |
+| The verdict, in the entry `/verdict` | `verdict`, `VerdictOptions`, `VerdictResult`, `VerdictRecord`, `VerdictSide`, `VerdictInterval`, `FamilyVerdict`, `VerdictPermutation`, `VerdictSignTest`, `VerdictLabel`, `VerdictScope`, `VerdictBreadth`, `VERDICT_EXACT_MAX`, `VERDICT_EXACT_CAP`, `VERDICT_RUNS`, `VERDICT_DRAWS`, `VERDICT_SEED` |
 | The split files | `checkSplit`, `splitFolds`, `leaveOneSeedOut`, `splitFileName`, `SPLIT_SCHEMA`, `CorpusSplit`, `SplitFold`, `SplitCorpus` |
 | The strategy space | `StrategySpace`, `SpaceStage`, `StageOption`, `OptionSupports`, `ShapeFilter`, `SpaceParam`, `ParamWhen`, `MemberRule`, `SpaceConstraint`, `OptionRef`, `StrategyConfig`, `StageChoice`, `ParamKind`, `ParamValue`, `STRATEGY_SPACE_SCHEMA` |
 | The space functions | `checkSpace`, `checkConfig`, `canonicalConfig`, `configId`, `spaceSize`, `spaceShapeKinds`, `paramLevels`, `enumerateSpace`, `productSpace`, `joinConfigs`, `splitConfig`, `SpaceSize`, `SpaceSizeOptions`, `EnumerateOptions`, `GridOptions`, `SampleOptions` |
@@ -147,9 +169,10 @@ The comments of the source name each doc as `docs/<NAME>.md`. The docs are in th
 | [`docs/CURVES.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/CURVES.md) | The Hilbert, Moore and Morton curves through a grid, as data |
 | [`docs/FRAMES.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/FRAMES.md) | The frame record `layout-frame/1`, the frames between two layouts and their laws |
 | [`docs/GEOMETRY-3D.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/GEOMETRY-3D.md) | The 3D records: points, boxes, rotations and rigid transforms |
+| [`docs/GEOMETRY-TYPES.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/GEOMETRY-TYPES.md) | The points, the vectors, the boxes and the transforms as structures with laws |
 | [`docs/PICTURE.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/PICTURE.md) | The picture record `layout-picture/1`: the placed boxes, the path of each route and the labels that a viewer draws |
 | [`docs/NESTED.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/NESTED.md) | The boxes in boxes of an input: the tree for a layout engine, and the flat input with ports for a router |
-| [`docs/TEXT.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/TEXT.md) | The text layout of the subpath `/text`: the rules, the units and the measures |
+| [`docs/TEXT.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/TEXT.md) | The deprecated subpath `/text`: the new address of each export, the tests and the measures |
 | [`docs/CORPUS.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/CORPUS.md) | The shared corpus registry, its dimensions and families |
 | [`docs/CORPUS-CHECKS.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/CORPUS-CHECKS.md) | The corpus checks and the split files |
 | [`docs/JOINT-CORPUS.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/JOINT-CORPUS.md) | The joint corpus |

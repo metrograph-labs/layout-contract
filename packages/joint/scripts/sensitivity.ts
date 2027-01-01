@@ -8,7 +8,7 @@
 // <state.json> is the state of one epoch of the sweep (`epochs/<epoch>/state.json` of the branch `sweep-data`).
 // The script writes the Markdown table to the output, and the result as JSON to <file> when --json is given.
 import { readFileSync, writeFileSync } from "node:fs";
-import { firstOrder, firstOrderMarkdown, JOINT_GROUPS, parseCliOptions, totalOrder, totalOrderMarkdown, type SweepState } from "../src/index.ts";
+import { firstOrder, firstOrderMarkdown, jointGroupsOf, parseCliOptions, spaceOfState, totalOrder, totalOrderMarkdown, type SweepState } from "../src/index.ts";
 
 const rest = process.argv.slice(2);
 const args = parseCliOptions({ state: {}, within: {}, draws: { type: "integer", min: 1 }, seed: { type: "number" }, json: {}, total: { optionalValue: true } }, rest);
@@ -28,7 +28,7 @@ if (args["total"] !== undefined) {
   process.exit(0);
 }
 const [group, level] = (args["within"] ?? "").split("=");
-const result = firstOrder(state, JOINT_GROUPS, {
+const result = firstOrder(state, jointGroupsOf(spaceOfState(state)), {
   ...draws,
   ...(args["within"] === undefined ? {} : { within: { group: group!, level: level! } }),
 });

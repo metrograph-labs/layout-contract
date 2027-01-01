@@ -4,7 +4,7 @@ import { type BudgetFacts, budgetLine, COST_INTERVAL, costBand, costClaimScore, 
 import { NO_GATE_TODAY } from "./memory-gate.ts";
 
 const M = "model-a";
-const shard = (round: number, planned: number, real: number, extra: { stopped?: boolean; plannedDone?: number } = {}) => ({ round, planned, real, costModel: M, ...extra });
+const shard = (round: number, planned: number, real: number, extra: { stopped?: boolean; plannedDone?: number; elapsedMinutes?: number } = {}) => ({ round, planned, real, costModel: M, ...extra });
 const band = { lo: 1, hi: 2, width: 2, n: 4 };
 
 describe("costBand", () => {
@@ -49,6 +49,18 @@ describe("costHistory", () => {
     const h = costHistory(nights, M, "2026-02-01");
     expect(h.round).toEqual({ lo: 2, hi: 2, width: 1, n: 3 });
     expect(h.wall).toEqual({ lo: 2, hi: 2, width: 1, n: 3 });
+  });
+
+  it("reads the round of a hard stop with the minutes that the job held, as the score of the night does", () => {
+    // The unit in progress is not in `real`. The job held 120 minutes, so the ratio of the round is 1.2 and not 0.1.
+    const stopped = shard(1, 100, 10, { stopped: true, plannedDone: 10, elapsedMinutes: 120 });
+    const nights: CostNight[] = [1, 2, 3].map((d) => ({ date: `2026-01-0${d}`, shards: [stopped] }));
+    const h = costHistory(nights, M, "2026-02-01");
+    expect(h.round).toEqual({ lo: 1.2, hi: 1.2, width: 1, n: 3 });
+    // The ratio of the shard stays over the units that ended.
+    expect(h.shard).toEqual({ lo: 1, hi: 1, width: 1, n: 3 });
+    const night = costClaimScore({ date: "2026-02-01", history: h, cost: { "1": { plannedMinutes: 100 } }, shards: [stopped] });
+    expect(night.jobMinutes).toMatchObject({ real: 120, side: "hit" });
   });
 
   it("gives no wall band when no record has a wall", () => {
@@ -113,6 +125,17 @@ describe("costClaimScore", () => {
     const high = costClaimScore({ date: "d", history, cost, shards: [shard(1, 100, 900)], wall: { rounds: { "1": 900 } } });
     expect(high.jobMinutes!.side).toBe("high");
     expect(high.wall!.side).toBe("high");
+  });
+
+  it("does not score the job minutes of a night with a shard that left no file", () => {
+    const night = { date: "d", history, cost, shards: [shard(1, 100, 150)], wall: { rounds: { "1": 50, "2": 25 } }, round1: { shards: 1 }, round2: { shards: 1 } };
+    const s = costClaimScore(night);
+    // The plan has 200 minutes and the one file has 150 of them, so a sum of the files reads as a night under its plan.
+    expect(s).toMatchObject({ jobMinutes: null, jobMinutesStatus: "not read", wallStatus: "scored" });
+    const whole = costClaimScore({ ...night, shards: [shard(1, 100, 150), shard(2, 100, 150)] });
+    expect(whole).toMatchObject({ jobMinutes: { real: 300, side: "hit" }, jobMinutesStatus: "scored" });
+    // With no history, the missing history is the reason.
+    expect(costClaimScore({ ...night, history: null }).jobMinutesStatus).toBe("no history");
   });
 
   it("counts the shards by side, and a stopped shard is a high miss", () => {

@@ -1,13 +1,13 @@
 // The two joint stability measures on change pairs (`docs/JOINT-MEASURES.md`).
 // A change pair is a base input and its variant with one box more. The config packs and routes the two inputs, and the measures read the moves of all that stays.
-import { JOINT_MOVED_MIN, type LayoutInput, type StrategyConfig } from "@mark1russell7/layout-contract";
+import { JOINT_MOVED_MIN, type LayoutInput, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
 import { deriveSeed, random } from "@mark1russell7/rigor-generators";
 import { mean } from "@mark1russell7/rigor-statistics";
 import { hashOf } from "./corpus.ts";
 import { placementFacts, type JointRoute } from "./joint-measures.ts";
 import { stabilityMoves } from "./pair-stability.ts";
 import { pairRuns, type PairRun, type RunOptions } from "./runner.ts";
-import { configRun } from "./space.ts";
+import { configRun, entriesOfRuns, JOINT_SPACE } from "./space.ts";
 
 /** A layout of the joint bench: the packed input and its routes. */
 export interface JointLayout {
@@ -71,14 +71,14 @@ function layoutOf(run: PairRun | undefined): JointLayout | undefined {
   return { input: run.packed.input, routes: run.result.routes };
 }
 
-/** This function runs configs on one input. It gives the layout of each config that has one, by the place of the config in the list. */
-export function configLayouts(input: LayoutInput, configs: readonly StrategyConfig[], options: RunOptions): (JointLayout | undefined)[] {
-  const runs = configs.map((c) => configRun(c));
+/** This function runs configs of a space on one input. It gives the layout of each config that has one, by the place of the config in the list. */
+export function configLayouts(input: LayoutInput, configs: readonly StrategyConfig[], options: RunOptions, space: StrategySpace = JOINT_SPACE): (JointLayout | undefined)[] {
+  const runs = configs.map((c) => configRun(c, space));
   const byPair = new Map<string, JointLayout>();
   const pairs = runs.filter((r) => r.lane === undefined && r.iter === undefined).map((r) => r.pair);
   const lanes = runs.flatMap((r) => r.lane ?? []);
   const iterate = runs.flatMap((r) => r.iter ?? []);
-  for (const run of pairRuns(input, input.cell === undefined ? undefined : { ...input.cell }, { ...options, repeat: 1, pairs, lanes, iterate })) {
+  for (const run of pairRuns(input, input.cell === undefined ? undefined : { ...input.cell }, { ...options, ...entriesOfRuns(runs), repeat: 1, pairs, lanes, iterate })) {
     const layout = layoutOf(run);
     if (layout !== undefined) byPair.set(run.record.strategy, layout);
   }
@@ -86,11 +86,11 @@ export function configLayouts(input: LayoutInput, configs: readonly StrategyConf
 }
 
 /** This function gives the stability of each config on the change pair of an input. A config with no layout on one of the two inputs gives `undefined`. */
-export function stabilityOfInput(input: LayoutInput, configs: readonly StrategyConfig[], options: RunOptions & { readonly seed?: number }): (JointStability | undefined)[] {
-  const { seed, ...runOptions } = options;
+export function stabilityOfInput(input: LayoutInput, configs: readonly StrategyConfig[], options: RunOptions & { readonly seed?: number; readonly space?: StrategySpace }): (JointStability | undefined)[] {
+  const { seed, space, ...runOptions } = options;
   const pair = changePair(input, seed);
   if (pair === undefined) return configs.map(() => undefined);
-  const base = configLayouts(pair.base, configs, runOptions);
-  const variant = configLayouts(pair.variant, configs, runOptions);
+  const base = configLayouts(pair.base, configs, runOptions, space);
+  const variant = configLayouts(pair.variant, configs, runOptions, space);
   return configs.map((_, i) => (base[i] === undefined || variant[i] === undefined ? undefined : jointStability(base[i], variant[i])));
 }

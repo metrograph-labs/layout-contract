@@ -1,7 +1,8 @@
 // The section "Joint benchmark": the headline cell of a result, the misses by router and by packer,
 // the ranked pairs, the baselines, the cells and the predictions.
 import { partsOfPair } from "@layout-contract/joint/pair-id";
-import { lastMeasured, latestFull, shownAge, type CellView, type JointData } from "./data.ts";
+import { countOf } from "@mark1russell7/text";
+import { lastMeasured, latestFull, runKind, shownAge, type CellView, type JointData } from "./data.ts";
 import type { CountSource, CountSources } from "./kpi.ts";
 import { barChart, esc, f3, interval, pct } from "./ui.ts";
 
@@ -56,7 +57,7 @@ function charts(v: CellView, s: State): string {
   <p class="hint">A shorter bar is better. Each bar is the fewest misses of the pairs with that router or packer, on ${v.inputs} inputs. Select a bar to filter the ranking.</p>`;
 }
 
-function ranking(v: CellView, s: State): string {
+function ranking(d: JointData, v: CellView, s: State): string {
   const rows = s.pick ? v.ranking.filter((r) => r.members.some((m) => sideOf(m, s.pick!.side) === s.pick!.id)) : v.ranking;
   const shown = s.all || s.pick ? rows : rows.slice(0, TOP);
   const best = v.cell.best.pair;
@@ -73,7 +74,7 @@ function ranking(v: CellView, s: State): string {
         rows.length > TOP ? `<button type="button" data-all>${s.all ? `Show the first ${TOP}` : `Show all ${rows.length}`}</button>` : ""
       }</p>`;
   return `<h3>The ranked pairs</h3>
-    <p class="hint">The rank uses the misses first, and then the mean score. The pairs with the same output on each input are one group.</p>
+    <p class="hint">The rank uses the misses first, and then the mean score. The pairs with the same output on each input are one group. Each row is of the ${runKind(d)} run ${esc(d.run)}.</p>
     ${filter}
     <div class="scroll scroll-cue" tabindex="0" aria-label="The ranked pairs"><table class="table"><thead><tr><th class="num">Rank</th><th>Pair (packer+router)</th><th class="num">Misses</th><th class="num">Score</th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
@@ -146,7 +147,7 @@ export function countSourcesHtml(sources: CountSources | undefined): string {
       .map((part) => {
         const first = part[0]!;
         const names = part.map((source) => `<code>${esc(source.name)}</code>`).join(", ");
-        return `<li><strong>${part.length} ${kind}</strong> from run ${esc(first.run)}, corpus <code>${esc(first.corpus)}</code>, of ${esc(first.date)}: ${names}</li>`;
+        return `<li><strong>${part.length} ${kind}</strong> from the ${first.kind} run ${esc(first.run)}, corpus <code>${esc(first.corpus)}</code>, of ${esc(first.date)}: ${names}</li>`;
       });
   };
   const corpora = new Set([...sources.packers, ...sources.routers].map((source) => source.corpus));
@@ -168,6 +169,18 @@ export function carryNote(d: JointData): string {
   return `<p class="note">${kept} The measure code changed from ${commit(c.code.from)} to ${commit(c.code.to)}. A code audit of ${c.code.audit.toLocaleString("en")} pairs gave no difference, so the 95 % upper bound of the rate of a difference is ${upper}. This carry is a bridge only: the next full run measures each kept record again.</p>`;
 }
 
+/**
+ * This function tells how many times the run timed each layout, and what the check "same twice" found.
+ * A layout with one timed run makes no claim, so the line counts it apart. An older file has no counts, and the line says so.
+ */
+export function methodNote(d: JointData): string {
+  const s = d.sameTwice;
+  if (s === undefined) return `<p class="hint">The file of this run does not hold the counts of the check "same twice". The report of the CI run has them.</p>`;
+  const claim = `${countOf(s.twice + s.differ, "layout has", "layouts have")} two timed runs, and ${s.differ === 0 ? "the two runs gave the same output each time" : `${s.differ.toLocaleString("en")} of them gave a different output in the second run`}.`;
+  const once = s.oneRun === 0 ? "" : ` ${countOf(s.oneRun, "slow layout has", "slow layouts have")} one timed run. Such a layout makes no claim about a second run, and its time holds the first start of the engine.`;
+  return `<p class="${s.differ === 0 ? "hint" : "note"}">${claim}${once}</p>`;
+}
+
 export function renderJoint(root: HTMLElement, files: readonly JointData[], sources?: CountSources): void {
   const latest = latestFull(files);
   const age = shownAge(files);
@@ -187,14 +200,15 @@ export function renderJoint(root: HTMLElement, files: readonly JointData[], sour
       files.length > 1
         ? `<label class="runs">Result <select data-run>${[...files]
             .sort((a, b) => b.date.localeCompare(a.date) || b.run.localeCompare(a.run))
-            .map((f) => `<option value="${esc(f.run)}"${f.run === d.run ? " selected" : ""}>${esc(f.date)} · ${esc(f.item)}${f.cover === true ? " · cover" : ""}${f.short === true ? " · short" : ""}${f.carry === undefined ? "" : f.carry.code === undefined ? " · carry" : " · code bridge"} · run ${esc(f.run)}</option>`)
+            .map((f) => `<option value="${esc(f.run)}"${f.run === d.run ? " selected" : ""}>${esc(f.date)} · ${esc(f.item)}${f.cover === true ? " · cover" : ""} · ${runKind(f)} run${f.carry === undefined ? "" : f.carry.code === undefined ? " · carry" : " · code bridge"} · run ${esc(f.run)}</option>`)
             .join("")}</select></label>`
         : "";
     root.innerHTML = `
-      <p class="dataline"><span class="badge">${esc(d.item)}</span>${d.cover === true ? ` <span class="badge warn">cover run</span>` : ""}${d.short === true ? ` <span class="badge warn">short run</span>` : ""}${d.carry === undefined ? "" : ` <span class="badge warn">${d.carry.code === undefined ? "carry" : "code bridge"}</span>`} Data of <a href="${REPO}/actions/runs/${esc(d.run)}">run ${esc(d.run)}</a>, ${esc(d.date)}${d.carry === undefined ? "" : ` (measured ${esc(d.carry.date)}, <a href="${REPO}/actions/runs/${esc(d.carry.run)}">run ${esc(d.carry.run)}</a>)`} · ${versions} · corpus <code>${esc(d.corpus)}</code> · ${d.records.toLocaleString("en")} records, ${d.pairs} pairs</p>
+      <p class="dataline"><span class="badge">${esc(d.item)}</span>${d.cover === true ? ` <span class="badge warn">cover run</span>` : ""}${d.short === true ? ` <span class="badge warn">short run</span>` : ` <span class="badge">full run</span>`}${d.carry === undefined ? "" : ` <span class="badge warn">${d.carry.code === undefined ? "carry" : "code bridge"}</span>`} Data of <a href="${REPO}/actions/runs/${esc(d.run)}">run ${esc(d.run)}</a>, ${esc(d.date)}${d.carry === undefined ? "" : ` (measured ${esc(d.carry.date)}, <a href="${REPO}/actions/runs/${esc(d.carry.run)}">run ${esc(d.carry.run)}</a>)`} · ${versions} · corpus <code>${esc(d.corpus)}</code> · ${d.records.toLocaleString("en")} records, ${d.pairs} pairs</p>
       ${d.cover === true ? `<p class="note">This cover run has each strategy and each open router, so it has more pairs. Its floors do not compare with the floors of a default run.</p>` : ""}
       ${d.short === true ? `<p class="note">This short run has only ${d.pairs} chosen pairs, on the corpus <code>${esc(d.corpus)}</code>. Its rows do not compare with the rows of a full run. The page opens on the newest full run.</p>` : ""}
       ${carryNote(d)}
+      ${methodNote(d)}
       ${age === undefined ? "" : `<p class="hint">Age of the data: the oldest of the ${age.pairs} shown pairs is of ${esc(age.oldest)}, and the median pair is of ${esc(age.median)}. A short run refreshes only its own pairs.${measured === undefined ? " No run on this page measured each of its records." : ` The newest run that measured each of its records is <a href="${REPO}/actions/runs/${esc(measured.run)}">run ${esc(measured.run)}</a> of ${esc(measured.date)}, with ${measured.pairs} pairs.`}</p>`}
       ${runs}
       <div class="seg" role="radiogroup" aria-label="Inputs">
@@ -203,7 +217,7 @@ export function renderJoint(root: HTMLElement, files: readonly JointData[], sour
       </div>
       ${tiles(d, v)}
       ${charts(v, state)}
-      ${ranking(v, state)}
+      ${ranking(d, v, state)}
       ${baselines(v)}
       ${cells(d)}
       ${predictions(d)}

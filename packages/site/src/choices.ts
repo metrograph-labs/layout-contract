@@ -4,15 +4,13 @@ import {
   type LayoutChoice,
   type LayoutRecord,
   type LearnedWeights,
-  learnWeights,
   type MeasureEntry,
-  nextChoice,
   type ObjectiveAgreement,
-  objectiveAgreement,
   type ObjectiveCandidate,
   randomInt,
   stepRandom,
 } from "@mark1russell7/layout-contract";
+import { learnWeights, nextChoice, objectiveAgreement } from "@mark1russell7/layout-contract/preference";
 import { CHOICE_TERMS, OBJECTIVE_CHOICES, type ObjectiveChoice, objectiveOf } from "./objectives.ts";
 import type { RankView } from "./protocol.ts";
 

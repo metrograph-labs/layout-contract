@@ -2,7 +2,7 @@
 // No list of the site is a source.
 import { PACK_NEEDS, type PackSkip } from "./catalog.ts";
 import type { CompareCounts, EngineCount } from "./compare-counts.ts";
-import type { JointData } from "./data.ts";
+import { type JointData, skippedPacks } from "./data.ts";
 import { coverageRun, type CountSources } from "./kpi.ts";
 
 /** The names of the registry of each pinned engine, and the version of each engine. */
@@ -13,9 +13,11 @@ export interface PinnedEngines {
 
 /**
  * This function tells why a strategy of the pinned registry has no result.
+ * A packer that the run skipped on each input has rows, so its reason is the skip and the inputs that it needs.
  * A run of another engine version says so, because the strategy can be newer than the run.
  */
-function reasonOf(engine: string, used: string, pinned: string): string {
+function reasonOf(engine: string, name: string, skipped: boolean, used: string, pinned: string): string {
+  if (skipped) return `The run skipped each of its inputs. ${PACK_NEEDS[name] ?? "It does not support an input of this run."}`;
   return used === pinned ? `The run has the same version of ${engine}, and it has no row of this strategy.` : `The run used ${engine} ${used}, and this site uses ${pinned}. The run has no row of this strategy.`;
 }
 
@@ -33,7 +35,8 @@ export function compareCounts(files: readonly JointData[], sources: CountSources
     const measured = new Set(found.map((source) => source.name));
     const names = [...new Set(pinned.names[engine])];
     const [used, version] = [run.versions[engine] ?? "?", pinned.versions[engine] ?? "?"];
-    const excluded = names.filter((name) => !measured.has(name)).map((name) => ({ name, reason: reasonOf(engine, used, version) }));
+    const skipped = new Set(engine === "packing" ? skippedPacks(run) : []);
+    const excluded = names.filter((name) => !measured.has(name)).map((name) => ({ name, reason: reasonOf(engine, name, skipped.has(name), used, version) }));
     return { engine, noun, measured: names.length - excluded.length, of: names.length, pinned: version, used, excluded };
   };
   return { run: run.run, date: run.date, pairs: run.pairs, engines: [count("packing", "packers", sources.packers), count("highways", "routers", sources.routers)] };

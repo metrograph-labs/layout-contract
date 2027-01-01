@@ -2,12 +2,10 @@
 // The sweep writes the file `atlas.json` each night on the branch `sweep-data`, so the page reads it at runtime.
 import { type AtlasRegion, type AtlasStrategy, type JointAtlas, readAtlas, type TheoryClaim } from "@layout-contract/joint/browser";
 import { details, type IntervalRow, intervalChart, MAP_EPOCHS, td, th } from "./efficacy.ts";
-import { type Fetch, SWEEP_RAW } from "./sweep.ts";
+import { type Fetch, readInit, SWEEP_RAW } from "./sweep.ts";
 import { esc, f3, longSelect, onLongSelect, pct } from "./ui.ts";
 
 const BRANCH = "https://github.com/metrograph-labs/layout-contract/blob/sweep-data";
-/** The time limit of each read, in milliseconds. */
-const READ_LIMIT_MS = 15_000;
 /** The largest count of rows in the chart of the changes. The table has each change. */
 const CHART_STEPS = 16;
 /** The width of the charts before the page measures the part, in pixels. */
@@ -30,7 +28,7 @@ export async function loadAtlas(get: Fetch, chain: readonly string[]): Promise<A
   const latest = chain[0] ?? "";
   try {
     for (const epoch of chain.slice(0, MAP_EPOCHS)) {
-      const res = await get(`${SWEEP_RAW}/${path(epoch)}`, typeof AbortSignal.timeout === "function" ? { signal: AbortSignal.timeout(READ_LIMIT_MS) } : {});
+      const res = await get(`${SWEEP_RAW}/${path(epoch)}`, readInit());
       if (res.status === 404) continue;
       if (!res.ok) return { kind: "failed", message: `atlas.json gave HTTP ${res.status}` };
       const atlas = readAtlas(JSON.parse(await res.text()));
@@ -154,7 +152,7 @@ export function atlasHtml(state: AtlasState, width: number = START_WIDTH): strin
   if (state.kind === "failed") return `<div class="note trend-failed" role="status"><strong>The page did not get the atlas.</strong> ${esc(state.message)}.</div>`;
   if (state.kind === "none") return `<p class="week-note" role="status"><span class="badge warn">No atlas yet</span> The epoch <code>${esc(state.latest)}</code> has no atlas. The sweep makes one on each night where two configs or more have a score on each input.</p>`;
   const { atlas, latest } = state;
-  const old = atlas.epoch === latest ? "" : `<p class="week-note flat" role="status"><span class="badge warn">Older engines</span> The newest epoch <code>${esc(latest)}</code> has no atlas yet. This atlas is of the epoch before it.</p>`;
+  const old = atlas.epoch === latest ? "" : `<p class="week-note flat" role="status"><span class="badge warn">Older engines</span> The newest epoch <code>${esc(latest)}</code> has no atlas yet. This atlas is of the older epoch <code>${esc(atlas.epoch)}</code>.</p>`;
   const first = atlas.strategies[0];
   const strategyNames = atlas.strategies.map((s) => `${s.stage}: ${s.option}`);
   const steps = atlas.steps.map((s) => `<tr>${td(esc(s.name))}${td(esc(s.from))}${td(esc(s.to))}${td(String(s.pairs), true)}${td(`${signed(s.change.estimate)} <span class="ci">[${signed(s.change.low)}, ${signed(s.change.high)}]</span>`, true)}</tr>`).join("");

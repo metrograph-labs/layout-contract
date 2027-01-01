@@ -1,10 +1,10 @@
-import { INTERACTION_STATES, type InteractionState, measureEntry, type EntryFacts, type MeasureEntry } from "./measure-registry.ts";
+import { type CostOrder, INTERACTION_STATES, type InteractionState, isCostOrder, measureEntry, type EntryFacts, type MeasureEntry, type MeasureNormalize, NOISE_KINDS, type NoiseKind } from "./measure-registry.ts";
 import type { Direction } from "./measures.ts";
 
 /** The schema of a measure survey. */
 export const MEASURE_SURVEY_SCHEMA = "measure-survey/1";
 
-/** One measure of a source, as the source declares it. A source without a range has no `min` and no `max`. */
+/** One measure of a source, with the unit in the words of the registry. A measure without a range has no `min` and no `max`. A measure with no limit on the two sides has `max: null` and no `min`. */
 export interface SurveyMeasure {
   readonly id: string;
   readonly unit: string;
@@ -15,6 +15,14 @@ export interface SurveyMeasure {
   readonly max?: number | null;
   /** The interaction states where the measure has another value. */
   readonly states?: readonly InteractionState[];
+  /** The unit text of the source, when the survey holds another word for the same unit. */
+  readonly declaredUnit?: string;
+  /** The noise of the measure. Without it, an entry of the survey is `exact`. */
+  readonly noise?: NoiseKind;
+  /** The cost of one read of the measure. Without it, the cost is not known. */
+  readonly cost?: CostOrder;
+  /** The normalization of the measure. Without it, the range gives the default rule. */
+  readonly normalize?: MeasureNormalize;
 }
 
 /** The measures of one package at one version. */
@@ -57,6 +65,8 @@ export interface SurveyFindings {
   readonly noRange: readonly string[];
   /** The distinct units, with the count of the measures of each. */
   readonly units: Readonly<Record<string, number>>;
+  /** The ids without a cost. */
+  readonly noCost: readonly string[];
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -102,7 +112,10 @@ export function checkSurvey(v: unknown): string[] {
       if (states !== undefined && !(Array.isArray(states) && states.length > 0 && states.every((s) => INTERACTION_STATES.includes(s as InteractionState)))) out.push(`${mat}.states is not a list of ${INTERACTION_STATES.join(", ")}`);
       const min = m["min"];
       const max = m["max"];
-      if ((min === undefined) !== (max === undefined)) out.push(`${mat} has min or max, not both`);
+      if (min === undefined ? max !== undefined && max !== null : max === undefined) out.push(`${mat} has min or max, not both`);
+      if (m["declaredUnit"] !== undefined && (typeof m["declaredUnit"] !== "string" || m["declaredUnit"].length === 0 || m["declaredUnit"] === m["unit"])) out.push(`${mat}.declaredUnit is not another word than the unit`);
+      if (m["noise"] !== undefined && !NOISE_KINDS.includes(m["noise"] as NoiseKind)) out.push(`${mat}.noise is not one of ${NOISE_KINDS.join(", ")}`);
+      if (m["cost"] !== undefined && !isCostOrder(m["cost"])) out.push(`${mat}.cost is not an order of growth`);
       if (min !== undefined && (typeof min !== "number" || !Number.isFinite(min))) out.push(`${mat}.min is not a finite number`);
       if (max !== undefined && max !== null && (typeof max !== "number" || !Number.isFinite(max) || !(typeof min === "number" && max > min))) out.push(`${mat}.max is not a number above min, or null`);
     }
@@ -122,6 +135,7 @@ export function surveyFindings(survey: MeasureSurvey): SurveyFindings {
   const byId = new Map<string, { source: string; m: SurveyMeasure }[]>();
   const units: Record<string, number> = {};
   const noRange = new Set<string>();
+  const noCost = new Set<string>();
   for (const s of survey.sources) {
     bySource[s.package] = s.measures.length;
     for (const m of s.measures) {
@@ -130,6 +144,7 @@ export function surveyFindings(survey: MeasureSurvey): SurveyFindings {
       byId.set(m.id, list);
       units[m.unit] = (units[m.unit] ?? 0) + 1;
       if (m.min === undefined) noRange.add(m.id);
+      if (m.cost === undefined) noCost.add(m.id);
     }
   }
   const conflicts: { id: string; field: "unit" | "direction"; sources: string[] }[] = [];
@@ -150,12 +165,13 @@ export function surveyFindings(survey: MeasureSurvey): SurveyFindings {
     for (const field of ["unit", "direction"] as const)
       if (new Set(group.map((e) => e.m[field])).size > 1) twins.push({ name, field, values: group.map((e) => ({ id: e.id, source: e.source, value: e.m[field] })) });
   }
-  return { ids: byId.size, bySource, conflicts, twins, noRange: [...noRange].sort(), units };
+  return { ids: byId.size, bySource, conflicts, twins, noRange: [...noRange].sort(), units, noCost: [...noCost].sort() };
 }
 
 /**
  * This function gives the registry entry of each measure of a survey, so an objective can use the measures of each engine.
- * A measure with no range gets the range `-Infinity` to `Infinity` and the rule `none`. The caller gives the added facts of a measure by its id.
+ * A measure with no range gets the range `-Infinity` to `Infinity` and the rule `none`. The noise, the cost and the normalization come from the survey.
+ * The caller gives the added facts of a measure by its id, and these facts win over the survey.
  * When two sources declare one id, the first source wins.
  */
 export function surveyEntries(survey: MeasureSurvey, facts: Readonly<Record<string, Omit<EntryFacts, "source">>> = {}): MeasureEntry[] {
@@ -164,7 +180,13 @@ export function surveyEntries(survey: MeasureSurvey, facts: Readonly<Record<stri
     for (const m of source.measures) {
       if (out.has(m.id)) continue;
       const spec = { id: m.id, unit: m.unit, direction: m.direction, min: m.min ?? -Infinity, max: m.max ?? Infinity, ...(m.family === undefined ? {} : { family: m.family }) };
-      out.set(m.id, measureEntry(spec, { ...(m.states === undefined ? {} : { states: m.states }), ...(Object.hasOwn(facts, m.id) ? facts[m.id] : {}), source: source.package }));
+      const own = {
+        ...(m.states === undefined ? {} : { states: m.states }),
+        ...(m.noise === undefined ? {} : { noise: m.noise }),
+        ...(m.cost === undefined ? {} : { cost: m.cost }),
+        ...(m.normalize === undefined ? {} : { normalize: m.normalize }),
+      };
+      out.set(m.id, measureEntry(spec, { ...own, ...(Object.hasOwn(facts, m.id) ? facts[m.id] : {}), source: source.package }));
     }
   return [...out.values()];
 }

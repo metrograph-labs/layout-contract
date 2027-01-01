@@ -25,33 +25,64 @@ The output of a named config is equal to the output of the old named strategy. T
 
 ### The joint pack entries in `packSpace`
 
-The joint cover has 48 pack entries, and each one is a point of `packSpace` of `packing` 0.17.3. `configOfStrategy` gives the point of each entry.
-The 3 entries `shelf-split-fit`, `shelf-floor-ceiling` and `shelf-knapsack` are new in `packing` 0.17.2 (L163).
+`packSpace` of `packing` 0.22.3 has 143 named strategies. The joint bench has 79 pack entries, and 76 of them are named strategies. `configOfStrategy` gives the point of each entry.
+A table of `pack-points.test.ts` holds the other 67 names, each as a strategy with its options. The test fails when a name of `packSpace` has no row, or when a row gives another config than its name.
 Up to `packing` 0.7.0, the 8 standalone strategies were outside `packSpace`. Since 0.8.0 they are points too (roadmap item L129). The closed list of the strategies outside the space is thus empty.
 
-The test `pack-points.test.ts` checks each point with `checkConfig`, and compares the `outputHash` of `packConfig` with the hash of the entry on 17 inputs of `joint-v1`. It also compares them on one circle input for each container of `CIRCLE_CONTAINERS`, from `joint-v3`. Without them, `hole-degree` and `circle-quasi-physical` get no comparison.
+The test `pack-points.test.ts` checks each point with `checkConfig`, and compares the `outputHash` of `packConfig` with the hash of the entry on 18 inputs of `joint-v1`. It also compares them on one circle input for each container of `CIRCLE_CONTAINERS`, from `joint-v3`. Without them, `hole-degree` and `circle-quasi-physical` get no comparison.
 
-- 528 of the 912 cases have equal hashes.
-- In 384 cases, the strategy does not support the input. The point and the entry then both throw `UnsupportedCell`.
+- The counts are for `packing` 0.22.3, with 146 entries and 20 inputs. 1,440 of the 2,920 cases have equal hashes.
+- In 1,480 cases, the strategy does not support the input. The point and the entry then both throw `UnsupportedCell`.
 - No case differs. `packing` 0.10.4 fixed the point of `side-anchors`, and 0.10.5 fixed the points of `near-rects` and `raster-nofit`. Thus the closed list of the entries that differ is empty.
-- `masonry` and `treemap` support none of the inputs, so the test compares no hash of them. A closed list holds the two.
+- Each named strategy packs one or more of the inputs, so each one has a comparison. The treemaps take only a rectangle container of free size, so the set has one such input.
+
+Two joint entries have an id that is the name of another config. The entries `aspect-fit` and `compact` pack `maxrects` with the rule `bl`. In `packSpace`, their configs have the names `aspect-fit-maxrects-bl` and `compact-maxrects-bl`. The names `aspect-fit` and `compact` of `packSpace` pack `maxrects` with the rule `bssf`. Thus compare a record of these two entries by its config, not by its name. A closed list of the test holds the two entries.
 
 With `packing` 0.10.2, 13 of 855 cases differed: 11 of `side-anchors`, and 1 each of `near-rects` and `raster-nofit`.
 
-The cover has 164 routers, and 76 of them are named points of `routeSpace` of `highways` 0.17.1. The test `route-points.test.ts` checks each of these points with `checkConfig`.
+The cover has 188 routers, and 114 of them are named points of `routeSpace` of `highways` 0.26.0. The test `route-points.test.ts` checks each of these points with `checkConfig`.
 It also compares the hash of the routes of the router and of `routeConfig` on 8 inputs of `joint-v1`. These inputs give one input for each container kind and obstacle case, and each hash is equal.
-Since `highways` 0.15.0, the cover takes its routers from `KEYED_STRATEGIES`. In `highways` 0.17.1, this list has 90 router and highway names, and `STRATEGIES` holds 75 of them (L163).
+Since `highways` 0.15.0, the cover takes its routers from `KEYED_STRATEGIES`. In `highways` 0.26.0, this list has 114 router and highway names.
 
-`routeSpace` does not name the other 88 routers. 74 of them are member forms of `MEMBER_FORMS`, for example `corners-side` and `w2a:shared-ways+stretch`. `configOfMember` of `highways` gives the point of 73 of these forms (L148 step 7). The test checks each of these points with `checkConfig`, and compares the hashes of their routes on the 8 inputs. Each hash is equal. Thus 149 of the 164 routers of the cover have a point.
+`routeSpace` does not name the other 74 routers. They are member forms of `MEMBER_FORMS`, for example `corners-side` and `w2a:shared-ways+stretch`. `configOfMember` of `highways` gives the point of each of these forms (L148 step 7). The test checks each of these points with `checkConfig`, and compares the hashes of their routes on the 8 inputs. Each hash is equal. Thus each router of the cover has a point.
 
-**Gap:** 15 routers have no point:
+### The points that a night does not draw
 
-- `portfolio` is a selector over the routers, not a router. It becomes a term of the grammar of `@mark1russell7/strategy-space`, over the configs of its members.
-- The form `w3a:diffusion-l3` has the option `lambda` 3, and the schema of `diffusion` stops at 2. `MEMBER_MISFITS` of `highways` gives this reason.
-- 13 router entries of `KEYED_STRATEGIES` are not member forms, for example `nudge` and `springs`. `configOfMember` refuses them. A closed list of the test holds them. The fix belongs to `highways`.
-- 2 of these 13 entries are the baseline routers `one-trunk` and `perimeter` of `BASELINE_STRATEGIES`. They are in `highways` since 0.15.1.
+Each name of `packSpace` and each name of `routeSpace` has an equal output hash. Up to `highways` 0.24.2, 11 routers had no point. Since 0.25.0, `ROUTE_SPACE_MISFITS` is empty.
 
-So a joint space of `productSpace(packSpace, routeSpace)` reaches 149 routers of the cover. `engineJointSpace()` of the joint bench gives this space (`docs/SWEEP.md`). The packing engine has `configOfStrategy` for the same job.
+`highways` also publishes `routeDrawSpace`. It is `routeSpace` without the routers of this table, and a config has the same id in the two spaces. `engineJointSpace()` draws from it. Thus a night draws the same routers as with 0.24.2, and no control of a screen. `ROUTE_SPACE_NOT_DRAWN` of `highways` gives each reason, and `route-points.test.ts` compares this table with it.
+
+| Engine | Strategy | Reason |
+|---|---|---|
+| `highways` | `one-trunk` | It is a control: a screen compares a router with it, and no chooser offers it. |
+| `highways` | `perimeter` | It is a control: a screen compares a router with it, and no chooser offers it. |
+| `highways` | `border-walk` | It is a control: a screen compares a router with it, and no chooser offers it. |
+| `highways` | `image` | It has a local screen of its quality and no time from CI. |
+| `highways` | `rip-up` | It has a local screen of its quality and no time from CI. |
+| `highways` | `angle-cross` | It has a local screen of its quality and no time from CI. |
+| `highways` | `stress` | It has a local screen of its quality and no time from CI. |
+| `highways` | `drainage` | It has no recorded screen. |
+| `highways` | `branched` | It has no recorded screen. |
+| `highways` | `vascular` | It has no recorded screen. |
+| `highways` | `colonies` | It has no recorded screen. |
+| `highways` | `multilevel` | It has a local screen of its quality and no time from CI. |
+| `highways` | `skeleton` | It has a local screen of its quality and no time from CI. |
+| `highways` | `energy` | It has a local screen of its quality and no time from CI. |
+| `highways` | `xpbd` | It has a local screen of its quality and no time from CI. |
+| `highways` | `best-response` | It has a local screen of its quality and no time from CI. |
+| `highways` | `elbow` | It has no recorded screen. |
+| `highways` | `around` | It has no recorded screen. |
+
+The bench continues to race each router of the table.
+
+`configOfMember` gives a point for each opt-in router, and `route-points.test.ts` reads the list from the engine.
+The catalog of the joint bench lists each opt-in router with its typed options (`packages/joint/strategy-catalog.json`).
+The tests of the site compare the same list with the rows of the newest full run. They leave out a router that the engine of that run did not have.
+On 2026-12-28 this is `rules`: it came in `highways` 0.21.0, and the newest full run used 0.20.0. So `rules` has no row, and the next full run gives its first one.
+
+Two gaps of `highways` 0.20.0 are closed in 0.23.2. The router `portfolio` is a point of the stage `combine`, and the form `w3a:diffusion-l3` fits its schema.
+
+So a joint space of `productSpace(packSpace, routeSpace)` reaches each router of the cover. `engineJointSpace()` of the joint bench gives this space without the routers of the table above (`docs/SWEEP.md`). The packing engine has `configOfStrategy` for the same job.
 
 ## The prediction for the engine spaces (L34 part 2)
 

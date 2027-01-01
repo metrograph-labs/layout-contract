@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type Rect, snapRect } from "./geometry.ts";
 
@@ -19,8 +19,8 @@ describe("snapRect", () => {
     expect([tiny.x, tiny.y, tiny.w, tiny.h].map((value) => Object.is(value, -0))).toEqual([false, false, false, false]);
   });
 
-  it("keeps two rectangles that touch in touch, and moves no edge by more than half a pixel", () => {
-    fc.assert(
+  it("keeps two rectangles that touch in touch, and moves no edge by more than half a pixel", async () => {
+    await fc.assert(
       fc.property(coordinate, coordinate, size, size, size, (x, y, w, h, next) => {
         const left: Rect = { x, y, w, h };
         const right: Rect = { x: x + w, y, w: next, h };

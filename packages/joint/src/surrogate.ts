@@ -2,12 +2,12 @@
 // A ridge regression over the configs and the board kinds predicts the score. Its held-out error in each cell tells which part of the space the sweep measures.
 import type { StrategyConfig, StrategySpace } from "@mark1russell7/layout-contract";
 import { deriveSeed, random } from "@mark1russell7/rigor-generators";
-import { mean, median, quantile, ridgeSolve, sd } from "@mark1russell7/rigor-statistics";
+import { mean, median, quantile, ridgeSolve, saltelliIndices, sd } from "@mark1russell7/rigor-statistics";
 import { kindOf } from "./check.ts";
 import type { JointManifest } from "./corpus.ts";
 import type { SweepState } from "./night.ts";
-import { JOINT_GROUPS, saltelliDesign, saltelliIndices, type SensitivityGroup } from "./sensitivity.ts";
-import { JOINT_SPACE } from "./space.ts";
+import { JOINT_GROUPS, saltelliDesign, type SensitivityGroup } from "./sensitivity.ts";
+import { spaceOfState } from "./sweep-space.ts";
 
 /** The name of the factor of the board kind in the cells and in the Sobol indices. */
 export const KIND_FACTOR = "kind";
@@ -42,7 +42,7 @@ export interface SurrogateOptions {
   readonly minFloor?: number;
   /** The count `N` of the rows of the Sobol design. The default is 4096. */
   readonly draws?: number;
-  /** The space of the configs. The default is `JOINT_SPACE`. */
+  /** The space of the configs. The default is the space of the epoch (`spaceOfState`). A space with constraints causes a `RangeError`. */
   readonly space?: StrategySpace;
   /** The groups of the cells and of the Sobol indices. Each group is one stage of the space. The default is `JOINT_GROUPS`. */
   readonly groups?: readonly SensitivityGroup[];
@@ -50,6 +50,7 @@ export interface SurrogateOptions {
   readonly kindOf?: (inputId: string) => string;
   /**
    * This function gives the features of an input id: the dimensions of its cell, by name. The default gives no features.
+   * The value `undefined` tells that the input is not known. The fit then throws a `RangeError`.
    * The fit adds a block for each dimension with 2 values or more. The cells of the coverage stay the groups and the kind.
    */
   readonly features?: (inputId: string) => Readonly<Record<string, string>> | undefined;
@@ -263,7 +264,9 @@ export function fitSurrogate(state: SweepState, options: SurrogateOptions = {}):
   const minFloor = options.minFloor ?? 0.01;
   if (!(floorRatio > 0) || !(minFloor > 0)) throw new RangeError(`fitSurrogate: floorRatio and minFloor are numbers above 0, not ${floorRatio} and ${minFloor}.`);
   const draws = options.draws ?? 4096;
-  const space = options.space ?? JOINT_SPACE;
+  const space = options.space ?? spaceOfState(state);
+  const refusal = surrogateRefusal(state, space);
+  if (refusal !== undefined) throw new RangeError(`fitSurrogate: ${refusal}`);
   const groups = options.groups ?? JOINT_GROUPS;
   const kindOfInput = options.kindOf ?? kindOf;
   const featurePairs = options.featurePairs ?? false;
@@ -273,12 +276,18 @@ export function fitSurrogate(state: SweepState, options: SurrogateOptions = {}):
     throw new RangeError(`fitSurrogate: productPenalties is a list of finite numbers above 0, not [${productPenalties.join(", ")}].`);
   }
   if (!(Number.isInteger(folds) && folds >= 2)) throw new RangeError(`fitSurrogate: folds is an integer of 2 or more, not ${folds}.`);
-  if (lambdas.length === 0 || !lambdas.every((l) => l > 0)) throw new RangeError(`fitSurrogate: lambdas is a list of numbers above 0, not [${lambdas.join(", ")}].`);
+  if (lambdas.length === 0 || !lambdas.every((l) => l > 0 && Number.isFinite(l))) throw new RangeError(`fitSurrogate: lambdas is a list of finite numbers above 0, not [${lambdas.join(", ")}].`);
+  if (!(Number.isInteger(minRows) && minRows >= 1)) throw new RangeError(`fitSurrogate: minRows is an integer of 1 or more, not ${minRows}.`);
   if (!(Number.isInteger(draws) && draws >= 2)) throw new RangeError(`fitSurrogate: draws is an integer of 2 or more, not ${draws}.`);
 
   // The measured values: one row for each config and input with a score.
   const kinds = state.inputs.map(kindOfInput);
-  const featureRows = state.inputs.map((id) => options.features?.(id) ?? {});
+  // An input with no features comes from the manifest of another corpus. A fit without its features is a wrong fit, so the function stops.
+  const featureRows = state.inputs.map((id) => {
+    const row = options.features === undefined ? {} : options.features(id);
+    if (row === undefined) throw new RangeError(`fitSurrogate: the option features has no input ${id}. Use the manifest of the corpus of the state.`);
+    return row;
+  });
   const measured: { config: string; levels: string[]; kind: string; input: number; y: number }[] = [];
   for (const [id, values] of Object.entries(state.values)) {
     const entry = state.configs[id];
@@ -558,7 +567,7 @@ export function fitSurrogate(state: SweepState, options: SurrogateOptions = {}):
 
 /** This function gives the Markdown report of a result of `fitSurrogate`, with the `worst` cells of the largest RMSE. */
 export function surrogateMarkdown(result: Surrogate, worst = 10): string {
-  const f = (v: number): string => v.toFixed(3);
+  const f = (v: number): string => (Number.isFinite(v) ? v.toFixed(3) : "-");
   const c = result.cells;
   return [
     `The surrogate: ${result.rows} rows of ${result.configs} configs, ${result.features} features, ${result.folds} folds by ${result.foldBy}, seed ${result.seed}.`,
@@ -592,6 +601,15 @@ export function surrogateMarkdown(result: Surrogate, worst = 10): string {
     ...result.cellErrors.slice(0, worst).map((e) => `| ${Object.values(e.levels).join(" · ")} | ${e.rows} | ${f(e.rmse)} | ${f(e.floor)} | ${f(e.ratio)} | ${f(e.skill)} |`),
     "",
   ].join("\n");
+}
+
+/**
+ * This function gives the reason that the surrogate does not read an epoch, or `undefined` when it reads it.
+ * The Sobol design puts a stage of one config into another config. The space of the engines has constraints, so a fit of its epoch gives no indices.
+ */
+export function surrogateRefusal(state: Pick<SweepState, "epoch">, space: StrategySpace = spaceOfState(state)): string | undefined {
+  if ((space.constraints?.length ?? 0) === 0) return undefined;
+  return `the space of the epoch ${state.epoch} has constraints, so it has no Sobol design. The surrogate reads only an epoch of the bench space.`;
 }
 
 /** This function gives the option `features` of `fitSurrogate` from a manifest: the cell of each input, with each value as a string. */

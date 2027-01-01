@@ -3,7 +3,7 @@ import { freshRun, pairOrder, type BenchEnv, type StartChild } from "@mark1russe
 import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it, vi } from "vitest";
 import { BASELINE } from "./analysis.ts";
-import { JOINT_TIME, jointTimeVerdict, TIME_DEFAULT, timeCases, timeFreshOptions, timeMarkdown, timeRecords, timeRunOptions, type TimeJob, type TimeRecord } from "./time-arms.ts";
+import { JOINT_TIME, jointTimeVerdict, TIME_DEFAULT, timeCases, timeFreshOptions, timeJobsProblem, timeMarkdown, timeRecords, timeRunOptions, type TimeJob, type TimeRecord } from "./time-arms.ts";
 
 // The mock keeps the code of pooledVerdict, and records its calls. Thus a test sees the input of the joint verdict.
 vi.mock("@mark1russell7/rigor-bench", async (importOriginal) => {
@@ -45,6 +45,23 @@ function bench(seed: string, ratio: number, cases = 20, rounds = 5, jobs = 5, si
 
 /** This function changes the records of each job with `f`. */
 const mapRecords = (jobs: readonly TimeJob[], f: (r: TimeRecord) => TimeRecord): TimeJob[] => jobs.map((j) => ({ ...j, records: j.records.map(f) }));
+
+describe("the settings of the jobs of a time verdict", () => {
+  const meta = (job: string, over: Record<string, unknown> = {}) => ({ job, candidate: CANDIDATE, baseline: TIME_DEFAULT, rounds: 5, cases: ["a", "b"], settings: JOINT_TIME, maxBoxes: 300, corpus: "joint-v2", commit: "c1", ...over });
+
+  it("accepts jobs with equal settings, and does not compare the facts of one job", () => {
+    expect(timeJobsProblem([meta("0", { env: { cpu: "x" }, seconds: 5 }), meta("1", { env: { cpu: "y" }, seconds: 9, skipped: [{ case: "a" }] })])).toBeNull();
+  });
+
+  it("names each setting that is not equal, with the jobs", () => {
+    for (const [field, value] of Object.entries({ rounds: 3, cases: ["a", "c"], corpus: "joint-v1", commit: "c2", maxBoxes: 100, candidate: "rows+portfolio", baseline: "rows+straight", settings: { ...JOINT_TIME, rounds: 9 } }))
+      expect(timeJobsProblem([meta("0"), meta("1", { [field]: value })]), field).toMatch(new RegExp(`jobs 0 and 1 .*${field}`));
+  });
+
+  it("refuses two jobs with one label", () => {
+    expect(timeJobsProblem([meta("0"), meta("1"), meta("1")])).toMatch(/label 1/);
+  });
+});
 
 describe("the time verdict of the joint bench (L84)", () => {
   it("gives same or cannot decide on equal arms, never faster or slower", () => {

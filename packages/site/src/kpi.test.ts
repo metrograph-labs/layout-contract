@@ -1,8 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { spaceSize, STRATEGY_SPACE_SCHEMA, type StrategySpace } from "@mark1russell7/layout-contract";
+import { siteKpi } from "@mark1russell7/site-pages/vite";
 import { describe, expect, it } from "vitest";
 import { latestFull, shownAge, shownRuns, type JointData } from "./data.ts";
-import { COUNT_SOURCES_SCHEMA, countOverRuns, countSources, coverageRun, coverageRuns, enginesCurrent, enginesOnNpm, failedReadStops, type KpiCatalog, type NpmRead, packersMeasured, routersOnCompare, siteKpiInput, SPACE_LEVELS, type SpaceFile, spaceConfigMeasures, START_MEASURE_FROM, startRead, TARGET_DATES } from "./kpi.ts";
+import { report } from "../test/response-report.ts";
+import { responseFile } from "./response-data.ts";
+import { COUNT_SOURCES_SCHEMA, countOverRuns, countSources, coverageRun, coverageRuns, enginesCurrent, enginesOnNpm, explorerMeasure, failedReadStops, type KpiCatalog, type NpmRead, packersMeasured, routersOnCompare, siteKpiInput, SPACE_LEVELS, type SpaceFile, spaceConfigMeasures, START_MEASURE_FROM, startRead, TARGET_DATES } from "./kpi.ts";
 
 /** A run of the fixture. Its id comes from its date, and its rankings have one group for each pair of a packer and a router. */
 const run = (date: string, pairs: number, versions: Record<string, string>, packers: readonly string[] = ["shelf", "rows"], routers: readonly string[] = ["corners", "trunks"]): JointData => {
@@ -252,10 +255,25 @@ describe("the targets of the measures", () => {
   const input = (names: readonly string[]) => siteKpiInput([run("2026-11-22", 130, {})], catalog, { ...npm, start }, entries, commitAt, names, { shown: true, night: "2026-11-21" })!;
 
   it("gives each measure a target or the reason for none, and not the two", () => {
-    const measures = [...input(keyed).measures, ...spaceConfigMeasures([space("pack"), space("route")])];
-    expect(measures).toHaveLength(16);
+    const measures = [...input(keyed).measures, explorerMeasure(undefined, commitAt), ...spaceConfigMeasures([space("pack"), space("route")])];
+    expect(measures).toHaveLength(17);
     expect(measures.filter((m) => (m.targets === undefined) === (m.noTarget === undefined)).map((m) => m.id)).toEqual([]);
     expect(measures.filter((m) => m.targets?.length === 0 || m.noTarget?.trim() === "").map((m) => m.id)).toEqual([]);
+  });
+
+  it("stops the build for a measure with no target and no reason", () => {
+    const file = input(keyed);
+    const all = [...file.measures, explorerMeasure(undefined, commitAt), ...spaceConfigMeasures([space("pack"), space("route")])];
+    /** This function runs the plugin of the build on the measures, and gives the names of the files that it writes. */
+    const build = (measures: typeof all): string[] => {
+      const files: string[] = [];
+      const context = { emitFile: ({ fileName }: { readonly fileName: string }) => void files.push(fileName) };
+      siteKpi({ ...file, measures }, { GITHUB_SHA: "0".repeat(40) }).generateBundle.call(context as never);
+      return files;
+    };
+    expect(build(all)).toEqual(["kpi.json"]);
+    const { targets: _targets, ...bare } = all.find((m) => m.id === "pairs-covered")!;
+    expect(() => build(all.map((m) => (m.id === bare.id ? bare : m)))).toThrow(/\(pairs-covered\) has no target/);
   });
 
   it("puts the target of a share of the registry at the count of the registry", () => {
@@ -269,6 +287,15 @@ describe("the targets of the measures", () => {
       { value: 1000, by: TARGET_DATES.pairsFirst },
       { value: 1200, by: TARGET_DATES.pairsAll },
     ]);
+  });
+});
+
+describe("explorerMeasure", () => {
+  it("is 0 at the time of the build before the first file, and 1 at the date of the run after it", () => {
+    expect(explorerMeasure(undefined, commitAt)).toEqual({ id: "explorer-live", value: 0, at: commitAt, targets: [{ value: 1, by: TARGET_DATES.explorer }] });
+    const file = responseFile(report(), { run: "12", date: "2026-12-28", versions: { highways: "1.0.0", packing: "2.0.0" } });
+    expect(explorerMeasure(file, commitAt)).toMatchObject({ value: 1, at: "2026-12-28T00:00:00Z" });
+    expect(explorerMeasure({ ...file, record: {} }, commitAt).value).toBe(0);
   });
 });
 
@@ -308,6 +335,9 @@ describe("coverageRuns and countOverRuns", () => {
       ["rows", "2026-11-03"],
       ["shelf", "2026-11-05"],
     ]);
+    // Two runs of one date: the larger run id is the newer run, in each order of the files, as `latestJoint` has it.
+    const [a, b] = [{ ...run("2026-11-05", 1, now, ["shelf"]), run: "9" }, { ...run("2026-11-05", 1, now, ["shelf"]), run: "10" }];
+    for (const order of [[a, b], [b, a]]) expect(countOverRuns(order, names, "x").sources.map((s) => s.run)).toEqual(["10"]);
     expect(countOverRuns([], names, "2026-11-07T00:00:00Z")).toEqual({ value: 0, at: "2026-11-07T00:00:00Z", sources: [] });
   });
 });
@@ -329,10 +359,10 @@ describe("the sources of the coverage counts (L140)", () => {
 
   it("names the run and the corpus of each name, so a join of two corpora shows", () => {
     const sources = countSources([cover, pairs], catalog, entries, keyed);
-    expect(sources.packers.map((s) => [s.name, s.run, s.corpus])).toEqual([
-      ["anneal", "20261108", "joint-v3"],
-      ["rows", "20261107", "joint-v2"],
-      ["shelf", "20261107", "joint-v2"],
+    expect(sources.packers.map((s) => [s.name, s.run, s.corpus, s.kind])).toEqual([
+      ["anneal", "20261108", "joint-v3", "short"],
+      ["rows", "20261107", "joint-v2", "full"],
+      ["shelf", "20261107", "joint-v2", "full"],
     ]);
     expect(sources.routers.map((s) => [s.name, s.corpus])).toEqual([
       ["corners", "joint-v2"],

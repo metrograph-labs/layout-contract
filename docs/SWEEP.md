@@ -69,20 +69,48 @@ The counts of version `bench-3`:
 
 ### The switch to the engine spaces
 
-The parts are local copies of the bench options. Both engines publish their spaces at this time, but the sweep does not read them. Later, the joint space becomes the product of `packSpace`, `routeSpace` and the lane part.
+The bench parts are local copies of the bench options. Both engines publish their spaces, and a night can search them by name. Since the switch, each night searches the product of `packSpace`, `routeSpace` and the lane part.
 
 1. Done: `engineJointSpace()` of `engine-space.ts` gives the joint space of the two engine spaces.
 2. Done: `engineAdapter()` gives the pack entry and the router of a config of this space.
-3. Set `JOINT_SPACE` to this space, and set the default adapter of `configRun` to `engineAdapter()`.
-4. Change `BENCH_SPACE_VERSION` and the pinned fingerprint. The new version starts a new epoch of the data.
+3. Done: `sweep-space.ts` gives a sweep its space by name. `bench` is `JOINT_SPACE`, and `engines` is the space of step 1 with the adapter of step 2.
+4. Done: one night on the engines in CI, with the input `space` of `sweep.yml`. Such a run does not push to the branch `sweep-data`.
+5. Done: `SWEEP_SPACE` is `engines`. This one value is the switch, and the next night starts a new epoch.
 
-The epoch of the switch gives no value for the gain of the space, because the space changed. The steps 3 and 4 need a run in CI.
+**The trial night.** The night of step 4 is run `52772926929` of 2026-12-30, on `packing` 0.22.1 and `highways` 0.24.2. It ended with success. The values of the scheduled night of the same date (`52732199531`) are beside it:
 
-- The space has 7,641 pack points, 1,016,275,071,962 route points and 166 lane options, with 3 levels for each number. The product is approximately 1.3e18.
-- 298 of the 336 named configs of `JOINT_SPACE` have a point. A test gives each of them the same pair id, lane options and rounds in the two spaces. Thus the old records stay valid for them.
-- The other 38 configs have the router `portfolio`. It is a selector, and it is not a point of `routeSpace`. `configsWithNoPoint()` gives their names.
+| Value | Engine spaces | Bench space |
+| --- | --- | --- |
+| Configs of round 1 and round 2 | 148 and 401 | 49 and 12 |
+| Shards of round 1 and round 2 | 9 and 11 | 6 and 8 |
+| Wall minutes of the two rounds | 181 | 112 |
+| Pairs with a value | 53,906 | 4,141 |
+| Skipped records in these values | 45,590 | 0 |
+| Planned pairs with no record | 2,250 | 0 |
+
+- 85% of the values are skips. In the probe below, most packers refuse a container of free area. A skip gives the score 0.
+- 4 shards stopped at their time limit. The 2,250 pairs with no record are all from round 2.
+- The race dropped 144 of 145 configs.
+
+The epoch of the switch gives no value for the gain of the space, because the space changed.
+
+How a night knows its space:
+
+- The name of the epoch ends with the version of its space: `BENCH_SPACE_VERSION` or `ENGINE_SPACE_VERSION`. `spaceOfState` reads it, so each later command and each page use the space of the epoch.
+- An epoch of the engines takes no value from an epoch of the bench. The carry refuses it, because the two states have different fingerprints.
+- `plan` refuses a space with no config for a name of the baseline arm. The arm has 2 pairs with the router `portfolio`. That router has a point in `routeSpace` from `highways` 0.23.2.
+- A space with constraints uses the draw `walk` (`drawOf`), and it refuses a Saltelli design. A design mixes the stages of two configs, and a constraint does not permit each mix.
+- The atlas, `scripts/sensitivity.ts` and `scripts/fit-config-cost.ts` read the space from the name of the epoch. On an epoch of the engines, the group of the packer is the stage `packing.combine` or `packing.placement`. The group of the router is the stage `highways.combine` or `highways.routing`.
+- The coverage surrogate needs a Saltelli design, so it refuses an epoch of the engines. The page of the night and the coverage section of the site then give the reason, and the trend has no record of the night. `scripts/surrogate.ts` writes this reason to `surrogate.md` and an empty `surrogate.json`, and it ends with success. Thus the weekly workflow `surrogate-pairs.yml` does not fail on such an epoch.
+
+The facts of the space:
+
+- With `packing` 0.20.0 and `highways` 0.20.0, the space had 7,641 pack points, 1,016,275,071,962 route points and 166 lane options, with 3 levels for each number. The product is approximately 1.3e18.
+- Each of the 336 named configs of `JOINT_SPACE` has a point. A test gives each of them the same pair id, lane options and rounds in the two spaces. Thus the old records stay valid for them.
+- Before `highways` 0.23.2, the 38 configs with the router `portfolio` had no point. Since 0.23.2, the router is a point of the stage `combine`, with the routes and the node limit of the bench. `configsWithNoPoint()` gives an empty list.
+- Most packers of `packSpace` refuse a container of free area. In a probe of 36 drawn configs, no config packed such an input.
 - A config with no name in the bench gets the id `cfg-<config id>`. Its run holds its entries (`packEntry`, `routerEntry`), and `entriesOfRuns` gives them to the runner.
-- The sampled wrappers of `packSpace` enter with the switch. `docs/WRAPPERS.md` has their cost, their limits and the plan.
+- The sampled wrappers of `packSpace` can enter after the switch. The sampler does not draw them, because the step that adds them is open (`docs/WRAPPERS.md`, step 5).
 - Draw a sample of the space with `draw: "walk"`. The default draw refuses the space, because its constraints remove most of the points.
 
 The runner has the pack side of step 2 (L148 step 7):
@@ -178,19 +206,42 @@ Thus the sample goes first to the options, the pairs and the param bins with the
 A walk sample balances only the largest stage. Thus an option of a small stage can get too few configs for a comparison. The joint package gives a floor for each stage, a count for each option and a stratum of the sample. `src/option-floor.ts` has the functions.
 
 - `stageFloors` gives the floor of each stage: the smallest count of configs for each option. The count comes from `optionFloor` of `rigor-statistics`, by the Student t law, with power 0.8 and a family level of 0.05. The family of a stage has one test for each option of the stage.
-- The spread is 0.0243 and the smallest difference is 0.0389. The paired read of 2026-11-05 gave both values, on the 216 configs of the epoch `packing-0.4.1`. Read them again on the first 3 nights of a new epoch.
-- The floors of the joint space are 14 for `packing.entry`, 14 for `highways.router` and 10 for `lanes.mode`.
+- The spread is 0.026 and the smallest difference is 0.0339. The read of 2026-12-25 gave both values, on the 1,159 configs of the 21 nights of the epoch `packing-0.20.0_highways-0.20.0`.
+- `spreadRead` of `src/option-spread.ts` gives both values. The spread is the residual standard deviation of the additive fit of the options. The difference is half of the range between the quarters of the router effects.
+- The floors of the joint space are 20 for `packing.entry`, 19 for `highways.router` and 14 for `lanes.mode`.
 - `optionCounts` gives the count of each option beside the uniform count and the floor of its stage. The uniform count is the count of each option if the configs that set the stage have each option equally often.
 - With the option `stratum`, the first `round(share * n)` picks of `sampleConfigs` go to the options under their floor. The share of the strategist is 0.25 (`STRATUM_SHARE`).
 - The stratum takes the stage nearest to full first: the stage with the smallest sum of `floor - count`. In that stage, the option with the smallest count is the target.
 - When the pool has no config with the target option, the stratum draws new configs with the sample option `fixed` of the contract. It skips an option that the contract refuses, for example a meta option.
 
-The pin of `src/option-floor.test.ts` reads a routeSpace sample of 216 picks with the seed 20261105 and the walk draw, on `highways` 0.20.0:
+The same function on the stored epochs gives this table:
+
+| Epoch | Nights | Configs | Spread | Difference | Floors: entry, router, lanes |
+| --- | --- | --- | --- | --- | --- |
+| `packing-0.4.1_highways-0.10.0` | 3 | 216 | 0.0243 | 0.0389 | 14, 14, 10 |
+| `packing-0.20.0_highways-0.20.0`, first 3 nights | 3 | 109 | 0.0244 | 0.0395 | 14, 13, 10 |
+| `packing-0.20.0_highways-0.20.0`, all nights | 21 | 1,159 | 0.0260 | 0.0339 | 20, 19, 14 |
+
+A short epoch has few configs for each option. The noise of the effects then makes their range wider, and the floor too low. Thus the values in use come from the long epoch. Each night prints its own read below the table of the floors (`spreadLine`).
+
+Each row of the floor table states its condition: the options of the other stages that its configs can have (`stageConditions`). The function reads the constraints of the space. In `routeSpace`, `levels` occurs only behind the router `sections`, and `plugs` only behind `corners`. The bench space has no constraint, so its rows have the condition "none".
+
+Each night prints the way of each stage to its floor in `night.md` (`floorReach`). The count has the configs of the sample with a record in this epoch.
+
+- The nights to the floor come from the rate of the option with the fewest configs. An option with no config gives no number.
+- The expected length of an epoch is the median of the nights of the epochs before it in `index.json`. The configs of an epoch do not count in the next epoch.
+- A stage that reaches its floor before that length reads each option. Until then, an option under its floor gives no comparison.
+- A stage that does not reach its floor reads families of options. The night gives the size of a family that has the floor at the end of the epoch.
+- When two such families do not fit in the stage, the stage reads no comparison in this epoch.
+
+The pin of `src/option-floor.test.ts` reads a `routeDrawSpace` sample of 216 picks with the seed 20261105 and the walk draw, on `highways` 0.23.2:
 
 | Stage | Floor | Smallest count, no stratum | Smallest count, stratum 0.25 |
 | --- | --- | --- | --- |
-| levels | 10 | 4 | 10 |
-| grouping | 11 | 3 | 8 |
+| levels | 14 | 3 | 8 |
+| grouping | 17 | 1 | 2 |
+
+Thus 216 picks do not take `levels` to its floor. With 324 picks, the stratum gives each of its options 14 configs or more.
 
 A night does not use the stratum on the joint space. A replay of the epoch `packing-0.4.1` gave this result on 2026-11-06.
 
@@ -200,7 +251,7 @@ A night does not use the stratum on the joint space. A replay of the epoch `pack
 - With no stratum, the replay gave the 216 configs of the 3 nights. The coverage need kept each option near its uniform count. An entry had 11 to 13 configs and a router 12 to 15, with a floor of 14.
 - With the stratum, the same budget took 183 configs, and the count of each option fell (7 to 13 for an entry). Only 2 of the 10 best alive configs stayed in the sample of their night.
 
-Thus the stratum costs the race on the joint space and gives no gain. It stays for a walk sample, for example `routeSpace`. There, it lifts the smallest count of `levels` from 4 to 10.
+Thus the stratum costs the race on the joint space and gives no gain. It stays for a walk sample, for example `routeSpace`. There, it lifts the smallest count of `levels` from 3 to 8.
 
 | Arm | Configs | Same as the night | Smallest count, entry | Smallest count, router | Best 10 alive kept |
 | --- | --- | --- | --- | --- | --- |
@@ -252,6 +303,60 @@ The result of the night of 2026-11-02 (run [41384329446](https://github.com/metr
 - B3: the gate and the limit run had one concurrency group. The key of the group has the event at this time.
 - B4: one scale for all shards does not see which spec is slow. The next cost model gets a scale for each family of specs, from the 32 shards of this night. The next night scores it.
 - B4, after the analysis: a scale for each spec did not help. The cost factor of each config helps, so the sweep uses it. "The cost factors of the configs" tells the data.
+
+### The memory of a shard
+
+The nights of 2026-12-25 to 2026-12-28 had 16 shards that ended with a full heap of 6 GB. Six were in round 1 and 10 were in round 2.
+
+**The cause is one config, not the count of the configs.** The routers `sections` and `sections-tree` look for a way through the free cells between the boxes, with one shared search. Some cells have almost no width. In such a cell, the rounding of a sum made a step cost less than nothing. Two cells then named each other as the cell before. The walk back from the end of the way did not stop, and each step added a point to a list.
+
+- A heap snapshot at 450 MB had 5.2 million points in one list, 411 MB with their numbers. Only the stack of the search holds the list.
+- One config alone filled a heap of 2.5 GB in approximately 20 seconds. The heap was 73 MB at its start.
+- In 15 of the 16 shards, the unit in progress had a config with `sections-tree` left. Shard 12 of round 2 on 2026-12-25 had none. Its last record is `lanes-iter3.maxrects-bssf.straight`, and the next config of the unit is `lanes-iter1.maxrects-blsf.sections`. That config ends with the repair, and it fills a heap of 1 GB without the one line.
+- The fault came with the free cells of highways on 2026-12-23. The version 0.24.0 has it too.
+
+The repair is one line: a step costs no less than the state that it comes from. It came first as a patch of the dependency. Since 2026-12-29 the lock file has `highways` 0.24.2, which has the same line, so the patch is gone. The repair changes a cost only where the rounding gave a step under zero. Such a step with no loop can change a route. A sample of 2,902 routes of inputs with 100 boxes or fewer had no change, so the epoch stays. No test repeats this comparison. The two failed units of 2026-12-28 then give all their 10 records, and their shards use 486 MB and 458 MB at most.
+
+**The limit of a unit.** `pairRuns` keeps the packs, the graphs and the routes of an input until it ends. One call for a whole unit thus kept 12 MB to 40 MB more for each config, and a unit has up to 48 configs. `unitRuns` divides a unit into batches. A batch has one pack and 4 lane or iteration configs at most. Its state is free when it ends. The iteration configs of one router stay in one batch when they fit, because they read one chain of rounds.
+
+| Configs of the unit | Growth of the live heap, one call | Growth of the live heap, batches |
+| --- | --- | --- |
+| 4 | 57.3 MB | 57.3 MB |
+| 8 | 103.2 MB | 57.4 MB |
+
+**The gates.** They are in `packages/joint/src/unit-run.test.ts` and `packages/joint/src/sweep-commands.test.ts`:
+
+- The live heap after a collection does not grow when a unit has two times the configs. The test starts the command `run` of `sweep.ts`.
+- The live heap of a shard after 100 configs is at most 3 MB more than after 10 configs. Each 10 configs have an input of their own. The growth is 1.1 MB, and it is 8.4 MB when the command keeps its runs.
+- The two routers end on a small input that had the loop, in a heap of 256 MB. Without the one line, each of them fills that heap.
+- A shard whose process fills its heap keeps each finished record, and its shard file names the unit in progress.
+
+**The stopped shards.** Each row has the finished records and the planned records of a shard, and the units that ended.
+
+| Night | Run | Stopped shards: finished records of planned records (units) |
+| --- | --- | --- |
+| 2026-12-25 | `51769364309` | Round 2: 0: 335 of 391 (7 of 10), 4: 273 of 298 (7 of 10), 7: 149 of 222 (4 of 8), 10: 335 of 446 (7 of 12), 11: 296 of 332 (7 of 11), 12: 404 of 450 (10 of 13) |
+| 2026-12-26 | `51930173416` | Round 1: 0: 264 of 313 (37 of 39), 1: 241 of 336 (34 of 39), 2: 234 of 309 (39 of 43), 4: 229 of 236 (41 of 42), 7: 209 of 312 (35 of 40). Round 2: 2: 295 of 331 (20 of 23), 13: 307 of 348 (22 of 24) |
+| 2026-12-27 | `52092445707` | Round 1: 0: 902 of 973 (300 of 303) |
+| 2026-12-28 | `52283089008` | Round 2: 1: 401 of 455 (95 of 101), 2: 429 of 485 (93 of 102) |
+
+**The replay of the stopped shards.** The 16 shards stopped on 6 inputs, each with 1000 boxes. All configs with one of the two routers that the stopped units had left ran again on 2026-12-30. The list also had the first config that each shard had left. With `highways` 0.24.2, each of the 51 pairs of a config and an input ends in a heap of 1 GB. The process used 504 MB at most.
+
+To repeat it, download the artifacts `sweep-night-<round>` and `sweep-records-<round>-<shard>` of the run. The field `censored` of the shard file has the configs that were left. Write a plan with these configs, and give it to the command `run` with `--max-old-space-size=1000`. To see the fault, replace `Math.max(sum, cost[from])` with `sum` in `build/free-space.js` of `highways`.
+
+**A shard of round 2.** This is the live heap of shard 2 of round 2 of 2026-12-28, with the plan of that night. From 20 to 60 configs, the compiled code of the engine is 3.6 MB of the growth.
+
+| Configs | 20 | 60 | 100 | 200 |
+| --- | --- | --- | --- | --- |
+| Live heap | 81.3 MB | 85.2 MB | 83.9 MB | 86.0 MB |
+
+**The records of the four nights are not lost.** Each failed shard kept its finished records, and each night is on the branch `sweep-data`. The nights lost the rest of the unit in progress and the units after it.
+
+**The nights since the repair.** The night of 2026-12-29 (run `52504240194`) is the first with the repair. It ended with success: 6 shards in round 1 and 9 in round 2, the longest with 45 minutes. The 6 inputs that stopped the shards had 24 pairs with the two routers in that night. Each pair has its record. The nights of 2026-12-30 (`52732199531`) and 2026-12-31 (`52949664304`) also ended with success. Their longest shards had 37 and 101 minutes. Three scheduled nights in a row are thus green, and no shard filled its heap.
+
+**A green night can have a stopped shard.** In the night of 2026-12-31, shard 2 of round 1 stopped at the hard deadline of 100 minutes. The cause is the time of one input with 1000 boxes, not the memory. The shard kept the records of 49 of its 54 units. The night has 3 censored rows, and 70 of its 3,740 planned pairs have no record. The two nights before it have no stopped shard and no lost pair.
+
+**The weekly bench had the same fault.** The full run of 2026-12-28 (`52299665425`) started before the repair. By 2026-12-29 at 13:30 UTC, 8 of its 64 shards had failed with a full heap of 6 GB. In 6 of them, the pair before the stop used less than 900 MB. The other 2 stopped before their first pair ended on the input. The records of these shards are in the artifacts of the run. A new run has the repair.
 
 ## The score
 
@@ -330,6 +435,7 @@ The limits of the bound:
 - The workflow `sweep-summarize.yml` summarizes the night of an earlier run again, and pushes it to the branch `sweep-data`. Use it when the job `summarize` failed after the rounds ended.
 - `sweep-summarize.yml` refuses a night that is not the next night of the branch. Thus it does not write over the data of a later night.
 - Each job that pushes to `sweep-data` starts `scripts/next-night.ts` before the push. The job stops when the branch got another night after the run read it.
+- The check reads each epoch of the branch. Two runs with different engines write two epochs, and a push of one tree removes a night that only the branch has.
 - The concurrency group of `sweep.yml` has the event in its key. Thus a dispatched sweep does not cancel a pending scheduled night. `sweep-summarize.yml` has a group of its own.
 - The test `src/sweep-commands.test.ts` starts each command of `sweep.ts` with the flags of `sweep.yml`, each in its own process (L85). Thus a crash in a command fails the pull request, not the night.
 - The test runs two nights on the 3 inputs of each round that have the most configs. The second night starts from the tree of the first. Then the test starts `next-night.ts` and `sensitivity.ts`.
@@ -371,6 +477,7 @@ A new engine version starts a new epoch, and the trend of each epoch starts agai
 - The step needs no extra run. Round 1 of each night runs the baseline arm on each input.
 - The bench adds no noise to the step. With the same engines, each raw value of the 909 pairs was equal in the nights 2026-11-02 and 2026-11-03. Thus each ratio that is not 1 comes from the engines.
 - The step compares raw values: the fill, the hard constraints and the crossings of the baseline pick. A `sweep.score` does not pair across epochs, because it depends on the reference of its epoch.
+- A pair with an old value of 0 gives no ratio. The field `zeros` counts these pairs for each metric, and the pairs of them with a new value above 0. Read it beside the ratio of the hard constraints, because a board with no fault can get one.
 - A pair counts only when the input id, the input hash, the config id and `BENCH_SPACE_VERSION` are equal. Each other pair drops, and the step states the count.
 - The field `inputHashes` of a state has the hash of each input. An older state has no such field, so `LEGACY_INPUT_LISTS` has the hash of its list, from the manifest at its last night.
 - The step is a measure of the engines. It does not extend the skill line, and the charts stop that line at the step.
@@ -452,6 +559,7 @@ A skipped gate is green only after a pass on the same commit. When the last nigh
 - The groups of `JOINT_GROUPS` are the router, the lane mode (`none` without lanes) and the pack entry.
 - The response of a config is its mean score over the inputs where each config has a value. The race drops a config before it has each input, so only the shared inputs count. Thus the race gives no bias.
 - The index is the bias-corrected correlation ratio (`eps2`). A group with many levels gets a part of the noise in `eta2`, and `eps2` removes that part.
+- `correlationRatio` and `saltelliIndices` of `@mark1russell7/rigor-statistics` give the indices. They stop with an error when a score is not a finite number.
 - A bootstrap over the shared inputs gives the intervals, and the interval of the difference of each pair of groups. It is `bootstrap` of `@mark1russell7/rigor-statistics`, with its linear quantile rule.
 - The configs are a sample of the space, not a full design. A group that the sample confounds with another group shares its index. The total indices need the design of Saltelli.
 
@@ -472,10 +580,14 @@ The first night (L52) gives these values. The sample has 124 configs on 101 shar
 
 The first-order table cannot show the share of an interaction. A design night gives the total indices.
 
-- Start the workflow with the input `design` set to a count of rows `n`. Round 1 then runs a Saltelli design (`planDesign`) instead of a new sample.
+- Start the workflow with two inputs: `design` is a count of rows `n`, and `space` is `bench`.
+- The engine spaces refuse a design.
+- A run with the input `space` does not push. Its state is in the artifact `sweep-data` of the run, at `epochs/<epoch>/state.json`.
+- Round 1 then runs a Saltelli design (`planDesign`) instead of a new sample.
 - `saltelliDesign` takes `2n` configs of the space. The matrix `A` is the first half, and `B` is the second half. `AB_i` is the row of `A` with the choice of stage `i` from `B`.
 - `totalOrder` gives the first index of Saltelli (2010) and the total index of Jansen (1999) for each stage. A bootstrap over the rows gives the intervals.
 - A total index above the first index shows an interaction of that stage. Night 1 showed such an interaction of the lanes with the router.
+- A design can have a config that the race dropped or halved before. That config starts again, with no values, no censored rows and no rows in the summary.
 - The state keeps each design in `designs`. The race keeps the values of the configs of a design, so the rows stay full.
 - `node scripts/sensitivity.ts --state <state.json> --total [<date>]` gives the table of the design of that date, or of the last design.
 
@@ -703,7 +815,7 @@ The maps read the headline inputs. The stress inputs stay apart, as in the verdi
 The config with the best mean in a region is always a little lucky, because the same inputs choose it and measure it. So the rule corrects for the choice of the config, and also for the count of the regions:
 
 1. The config of a region is the config with the best mean on its specs. The two references are the best single config of all inputs and the incumbent.
-2. `bestOfMany` (`src/best-of-many.ts`) gives the p. Each draw flips the sign of all differences of a spec together, and it reads the largest standardized mean over all configs. Thus the p is also correct for a config that the same specs choose.
+2. `bestOfMany` (`src/best-of-many.ts`) gives the p. Each draw flips the sign of all differences of a spec together, and it reads the largest standardized mean over all configs. The p is the share of the draws where this value is at or above the standardized mean of the config of the region. Thus the p is also correct for a config that the same specs choose.
 3. `holm` corrects the p over the whole family of the read regions and the 2 references.
 4. The bootstrap over the specs gives the interval at the level `1 - 0.05 / m`, for the `m` tests of the family. Its width comes from the largest standardized distance over all configs. Thus the interval holds for each config at the same time.
 5. The specs also go into 5 folds. For each fold, the other 4 folds choose a config again. This gives the held-out gain, which is what a selector gets on new inputs.
@@ -838,10 +950,12 @@ The claim is an interval at p 0.8. The real value is between the q10 and the q90
 The rules of the claim:
 
 - The history is the last 5 earlier nights of the same cost model (`costModel`), from all epochs. The plan of round 1 reads it once, and the night record keeps it. So a later fact does not move the band.
+- The ratio of a round reads the minutes that each job held, also for a stopped shard. The score of a night reads the same minutes.
 - A band has at least 3 ratios. With fewer, the claim reads "no history" and has no score.
 - Each miss states its side, high or low, for each night. A miss on one side is a bias that a change can repair.
 - The wall of a round is the first start to the last end of its jobs. The wall of a night is the sum of its rounds, so it does not count the jobs between two rounds. If the read of the jobs fails, the wall reads "not read" and has no score.
 - A night with no wall in its record gives no ratio for the wall band.
+- A shard that left no file has no real minutes. The job minutes of such a night read "not read" and have no score.
 - The planned value of round 2 comes after the race. So the night claim is known in full only after the plan of round 2.
 - The night record keeps the facts of its budget (`budget`): the gate minutes, the gates that it read, a failed read and the fallback. The page shows a thin budget with a warning.
 
@@ -876,5 +990,5 @@ The workflow needs no change of a setting in the default state of a public repos
 
 1. A surrogate model: a random forest from the config params to the score, fit on `summary.json`. It picks the new configs with the largest expected gain, and the coverage need breaks ties.
 2. The Sobol indices and the response curves of the atlas (L44) from `summary.json`.
-3. The switch of the joint space to the spaces of the engines (refer to "The switch to the engine spaces").
+3. Fewer skips on the engine spaces: a draw that reads which packers accept a container of free area.
 4. A limit on the size of `state.json`, when the alive configs grow.

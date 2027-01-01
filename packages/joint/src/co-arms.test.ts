@@ -10,6 +10,9 @@ import { energyOfPack } from "./turn-pass.ts";
 /** The smallest inputs of the corpus that the read takes, one for each family. */
 const INPUTS: readonly LayoutInput[] = jointCorpus("joint-v2", { seeds: [1] }).inputs.filter((i) => coMiss(i, 12) === undefined).slice(0, 4);
 
+/** The arm `search` routes each try two times, which takes 5.3 s on a CI runner. The default limit of a test is 5 s. */
+const SEARCH_LIMIT_MS = 20_000;
+
 describe("the co-optimization arms", () => {
   it("give the base the values of the record of its pair", () => {
     expect(INPUTS.length).toBe(4);
@@ -25,7 +28,7 @@ describe("the co-optimization arms", () => {
   it("give one row for each arm, in the order of the arms", () => {
     const rows = coRows(INPUTS[0]!, CO_BASES[0]!, CO_ARMS, 10);
     expect(rows.map((r) => r.arm)).toEqual([BASE_ARM, ...CO_ARMS.map((a) => a.id)]);
-  });
+  }, SEARCH_LIMIT_MS);
 
   // One case for each arm: the two runs of all the arms in one case pass the time limit of a test on a slow runner.
   it.each(CO_ARMS.map((a) => [a.id, a] as const))("give the same rows two times for the arm %s", (id, arm) => {
@@ -33,7 +36,7 @@ describe("the co-optimization arms", () => {
     const rows = run();
     expect(rows.map((r) => r.arm)).toEqual([BASE_ARM, id]);
     expect(run()).toEqual(rows);
-  });
+  }, SEARCH_LIMIT_MS);
 
   it("make the routes shorter on a layout with room for it", () => {
     const rows = INPUTS.flatMap((i) => coRows(i, CO_BASES[0]!, CO_ARMS.filter((a) => a.id === "wire"), 1000));

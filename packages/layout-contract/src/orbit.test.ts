@@ -1,10 +1,11 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkInput } from "./input-check.ts";
 import type { LayoutInput } from "./input.ts";
 import { objectiveProblems, OBJECTIVE_SCHEMA, type Objective, rankByObjective } from "./objective.ts";
-import { type OrbitBox, medianGap, orbitIntrusion, withOrbitCost, withOrbits } from "./orbit.ts";
-import { drawingOf, STRUCTURE_MEASURES, structureMeasures } from "./structure.ts";
+import { type OrbitBox, orbitIntrusion, withOrbitCost, withOrbits } from "./orbit.ts";
+import { drawingOf, STRUCTURE_MEASURES } from "./structure.ts";
+import { medianGap, structureMeasures } from "./drawing-measures.ts";
 import { turnBox } from "./turn.ts";
 
 const SEED = 760;
@@ -36,9 +37,9 @@ describe("orbitIntrusion", () => {
     expect(structureMeasures({ boxes: [box("a", 0, 0)], edges: [] })).toEqual({});
   });
 
-  it("does not fall when the orbit of each box grows to the same line, and agrees with a count of points", () => {
+  it("does not fall when the orbit of each box grows to the same line, and agrees with a count of points", async () => {
     const place = fc.tuple(fc.integer({ min: 0, max: 4 }), fc.integer({ min: 0, max: 4 }));
-    fc.assert(
+    await fc.assert(
       fc.property(fc.uniqueArray(place, { minLength: 2, maxLength: 6, selector: ([x, y]) => `${x}:${y}` }), fc.integer({ min: 1, max: 15 }), fc.integer({ min: 1, max: 99 }), (cells, orbit, y) => {
         const boxes = cells.map(([cx, cy], i) => box(`b${i}`, cx * 20, cy * 20, orbit));
         const drawn = line("b0", "b1", [-20, y + 0.5], [130, y + 0.5]);

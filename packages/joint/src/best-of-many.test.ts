@@ -17,6 +17,22 @@ describe("bestOfMany", () => {
     expect(bestOfMany([[1, 2, 3, -1]], { runs: 100 }).p).toBe(3 / 16);
   });
 
+  it("gives the p of the chosen config, and not of a config with a smaller mean and less spread", () => {
+    // The first config has the largest mean and much noise. The second config has a small gain on each spec.
+    const noisy = Array.from({ length: 12 }, (_, s) => 0.02 + (s % 2 === 0 ? 0.3 : -0.3));
+    const steady = Array.from({ length: 12 }, () => 0.01);
+    const read = bestOfMany([noisy, steady], { runs: 4096 });
+    expect(read).toMatchObject({ index: 0, estimate: expect.closeTo(0.02) });
+    expect(read.low).toBeLessThan(0);
+    expect(read.p).toBeGreaterThan(0.3);
+    // The steady config alone has the smallest p of 12 specs.
+    expect(bestOfMany([steady], { runs: 4096 }).p).toBe(2 ** -12);
+    // A chosen config with no difference is no gain, when each other config is worse.
+    const zero = bestOfMany([steady.map(() => 0), steady.map((v) => -v)], { runs: 4096 });
+    expect(zero).toMatchObject({ index: 0, estimate: 0, low: 0, high: 0 });
+    expect(zero.p).toBeGreaterThan(0.4);
+  });
+
   it("gives a larger p when the same gain is the best of more configs", () => {
     const one = draws(5, 1, 24, () => 0.08);
     const many = [...one, ...draws(6, 80, 24).map((d) => d.map((v) => v - 0.001))];

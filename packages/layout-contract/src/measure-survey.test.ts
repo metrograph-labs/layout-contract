@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkSurvey, MEASURE_SURVEY_SCHEMA, nameAfterStage, surveyFindings, type MeasureSurvey } from "./index.ts";
+import { checkRegistry, checkSurvey, MEASURE_SURVEY_SCHEMA, nameAfterStage, surveyEntries, surveyFindings, type MeasureSurvey, type SurveyMeasure } from "./index.ts";
 
 const survey: MeasureSurvey = {
   schema: MEASURE_SURVEY_SCHEMA,
@@ -44,7 +44,34 @@ describe("checkSurvey", () => {
     expect(one({ max: undefined })).toEqual(["sources[0].measures[0] has min or max, not both"]);
     expect(one({ min: Number.NaN })).toContain("sources[0].measures[0].min is not a finite number");
     expect(one({ max: 0 })).toEqual(["sources[0].measures[0].max is not a number above min, or null"]);
+    expect(one({ declaredUnit: "share" })).toEqual(["sources[0].measures[0].declaredUnit is not another word than the unit"]);
+    expect(one({ noise: "loud" })).toEqual(["sources[0].measures[0].noise is not one of exact, sampled, timed"]);
+    expect(one({ cost: "a lot" })).toEqual(["sources[0].measures[0].cost is not an order of growth"]);
     expect(checkSurvey({ ...survey, sources: [{ ...survey.sources[0]!, measures: [m, m] }] })).toEqual(["sources[0].measures[1].id pack.fill is not unique in its source"]);
+  });
+});
+
+describe("a measure with no limit on the two sides", () => {
+  it("has max null and no min, and it is good", () => {
+    const m: SurveyMeasure = { id: "a.gap", unit: "ratio", direction: "higher", max: null };
+    const open: MeasureSurvey = { ...survey, sources: [{ package: "a", version: "1", measures: [m] }] };
+    expect(checkSurvey(open)).toEqual([]);
+    expect(surveyEntries(open)[0]).toMatchObject({ min: -Infinity, max: Infinity, normalize: { kind: "none" } });
+  });
+});
+
+describe("surveyEntries", () => {
+  const m: SurveyMeasure = { id: "a.time", unit: "milliseconds", direction: "lower", min: 0, max: null, noise: "timed", cost: "1", normalize: { kind: "scale", half: 2, reason: "Two milliseconds have the loss 0.5." } };
+  const one: MeasureSurvey = { ...survey, sources: [{ package: "a", version: "1", measures: [m] }] };
+
+  it("keeps the noise, the cost and the normalization of the survey", () => {
+    const [e] = surveyEntries(one);
+    expect(e).toMatchObject({ source: "a", noise: "timed", cost: "1", normalize: { kind: "scale", half: 2 } });
+    expect(checkRegistry([e!])).toEqual([]);
+  });
+
+  it("lets the facts of the caller win", () => {
+    expect(surveyEntries(one, { "a.time": { noise: "exact" } })[0]).toMatchObject({ noise: "exact", cost: "1" });
   });
 });
 
@@ -60,6 +87,7 @@ describe("surveyFindings", () => {
       { name: "x", field: "direction", values: [{ id: "shared.x", source: "a", value: "lower" }, { id: "shared.x", source: "b", value: "higher" }] },
     ]);
     expect(f.noRange).toEqual(["shared.x"]);
+    expect(f.noCost).toEqual(["joint.fill", "joint.mean", "pack.fill", "pack.mean", "shared.x"]);
     expect(f.units).toEqual({ share: 1, W: 2, count: 2, "0 to 1": 1 });
   });
 

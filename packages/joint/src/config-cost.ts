@@ -2,6 +2,7 @@
 // The cost model of `plan.ts` gives each pair the same time. On the night of 2026-11-02, the router `search` took 8 times the median record of its input.
 import { readFileSync } from "node:fs";
 import { median } from "@mark1russell7/rigor-statistics";
+import type { ConfigRun } from "./space.ts";
 
 /**
  * The cost factors of the configs, from the file `data/config-cost.json`. The script `scripts/fit-config-cost.ts` writes the file from the records of one night.
@@ -56,10 +57,43 @@ export interface CostRecord {
   readonly ms: number;
 }
 
+/** The fields of a layout record that the fit reads. */
+export interface TimedRecord {
+  readonly strategy: string;
+  readonly input: string;
+  readonly ms: number;
+  readonly skipped?: unknown;
+}
+
+/**
+ * This function gives the records for the fit. A skipped record has the time 0 and no layout, so it says nothing about the cost of its config, and it is left out.
+ * `runOf` gives the run of a config id.
+ */
+export function costRecordsOf(records: readonly TimedRecord[], runOf: (id: string) => Pick<ConfigRun, "pack" | "router">): CostRecord[] {
+  return records.flatMap((r) => {
+    if (r.skipped !== undefined) return [];
+    const { pack, router } = runOf(r.strategy);
+    return [{ input: r.input, pack, router, ms: r.ms }];
+  });
+}
+
+/**
+ * This function gives the run of a config id. The runs of the plans come first, because the state has no config of a carry audit whose epoch did not carry.
+ * An id that no plan has reads `other`. An id that nothing has is an error.
+ */
+export function runsOfPlans(plans: readonly Pick<FitPlan, "runs">[], other: (id: string) => ConfigRun | undefined): (id: string) => ConfigRun {
+  return (id) => {
+    const plan = plans.find((p) => p.runs !== undefined && Object.hasOwn(p.runs, id));
+    const run = plan?.runs?.[id] ?? other(id);
+    if (run === undefined) throw new RangeError(`No plan and no state has the config ${id}.`);
+    return run;
+  };
+}
+
 /**
  * This function fits the factors of `log(ms) = input + pack + router` by medians, in turns of the 3 terms (a robust fit of an additive model).
  * The median of the pack terms and the median of the router terms are 0, so the input term holds the level.
- * A time below 0.01 ms counts as 0.01 ms, so the log is finite.
+ * A time below 0.01 ms counts as 0.01 ms, so the log is finite. A skipped record has no time, so `costRecordsOf` leaves it out before this fit.
  */
 export function fitConfigFactors(records: readonly CostRecord[], turns = 20): { pack: Record<string, number>; router: Record<string, number> } {
   if (records.length === 0) throw new RangeError("fitConfigFactors: there are no records.");
@@ -100,6 +134,8 @@ export interface FitPlan {
   readonly round: number;
   readonly shards: readonly (readonly string[])[];
   readonly units: readonly FitUnit[];
+  /** The run of each config of the plan. It has the configs of a carry audit too. */
+  readonly runs?: Readonly<Record<string, ConfigRun>>;
 }
 
 /** One shard file of a round: its real minutes, and the count of the units that ran when it stopped. */
@@ -126,6 +162,7 @@ export interface FitInputs {
  * - The factors come from `fitConfigFactors` over the records.
  * - `level` keeps the planned milliseconds of the jobs of the plans.
  * - `scale` is the median of real over planned minutes of the shards, with the factors. A stopped shard counts with the units that it ran, as in `costScale`.
+ *   A shard that ended no unit gives no ratio.
  */
 export function fitConfigCost(inputs: FitInputs): ConfigCost {
   const { pack, router } = fitConfigFactors(inputs.records);
@@ -145,13 +182,14 @@ export function fitConfigCost(inputs: FitInputs): ConfigCost {
   const level = round3(totals.reduce((s, x) => s + x.before, 0) / totals.reduce((s, x) => s + x.after, 0));
   const leveled = { ...unit, level };
   const plans = new Map(inputs.plans.map((p) => [p.round, p]));
-  const ratios = inputs.shards.map((s) => {
+  const ratios = inputs.shards.flatMap((s) => {
     const p = plans.get(s.round);
     if (p === undefined) throw new RangeError(`fitConfigCost: the shard ${s.shard} is of round ${s.round}, and no plan has this round.`);
     const byId = new Map(p.units.map((u) => [u.id, u]));
     const ran = (p.shards[s.shard] ?? []).slice(0, s.stopped === true ? s.done : undefined);
-    return s.real / (ran.reduce((sum, id) => sum + price(byId.get(id)!, leveled).after, 0) / 60000);
+    const planned = ran.reduce((sum, id) => sum + price(byId.get(id)!, leveled).after, 0) / 60000;
+    return planned > 0 && s.real > 0 ? [s.real / planned] : [];
   });
-  if (ratios.length === 0) throw new RangeError("fitConfigCost: there are no shards.");
+  if (ratios.length === 0) throw new RangeError("fitConfigCost: there are no shards with a unit that ended.");
   return { ...leveled, scale: round3(median(ratios)) };
 }

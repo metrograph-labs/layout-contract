@@ -1,6 +1,8 @@
 // The data file of the response explorer (`data/response/<run>.json`): its form, its check and its words.
 // The build and the page read this file. The script scripts/joint-data.ts makes the data file from the `response.json` of a joint report.
+import { isRecord } from "@mark1russell7/optional/read";
 import { openRecord } from "@mark1russell7/site-pages/explorer";
+import { isCount } from "./values.ts";
 
 /** The schema of a data file of the explorer. */
 export const RESPONSE_SCHEMA = "site-response/1";
@@ -10,6 +12,9 @@ export const REPORT_SCHEMA = "joint-response/1";
 
 /** The most characters of a data file. The page loads the whole file, and a sample of 3636 records has approximately 4 million. */
 export const RESPONSE_MAX_LENGTH = 6_000_000;
+
+/** This function gives the problem of a file that is too long. */
+const tooLong = (length: number): string => `the file has ${length} characters, and the limit is ${RESPONSE_MAX_LENGTH}`;
 
 /** The facts of the sample of the records. */
 export interface ResponseSample {
@@ -34,12 +39,9 @@ export interface ResponseFile {
   readonly record: unknown;
 }
 
-const isObj = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
-const isCount = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
-
 /** This function gives the problems of the sample of a file. The count of the points is the count of the record, so the words of the page stay true. */
 function sampleProblems(sample: unknown, points: number | undefined): string[] {
-  if (!isObj(sample)) return ["sample is not an object"];
+  if (!isRecord(sample)) return ["sample is not an object"];
   const bad = ["seed", "points", "of", "specs"].filter((key) => !isCount(sample[key])).map((key) => `sample.${key} is not a whole number from 0`);
   const isNames = (value: unknown): boolean => Array.isArray(value) && value.length > 0 && value.every((name) => typeof name === "string");
   bad.push(...["packs", "routers"].filter((key) => !isNames(sample[key])).map((key) => `sample.${key} is not a list of names`));
@@ -52,14 +54,14 @@ function sampleProblems(sample: unknown, points: number | undefined): string[] {
 
 /** This function gives the problems of a data file of the explorer. An empty list tells that the page can show it. */
 export function checkResponse(value: unknown): string[] {
-  if (!isObj(value)) return ["the file is not an object"];
+  if (!isRecord(value)) return ["the file is not an object"];
   const out: string[] = [];
   if (value["schema"] !== RESPONSE_SCHEMA) out.push(`the schema is not ${RESPONSE_SCHEMA}`);
   if (typeof value["run"] !== "string" || !/^\d+$/.test(value["run"])) out.push("run is not the id of a CI run");
   if (typeof value["date"] !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value["date"])) out.push("date is not YYYY-MM-DD");
   if (typeof value["corpus"] !== "string" || value["corpus"] === "") out.push("corpus is not a name");
   const versions = value["versions"];
-  if (!isObj(versions) || Object.keys(versions).length === 0 || Object.values(versions).some((v) => typeof v !== "string")) out.push("versions does not name the engines");
+  if (!isRecord(versions) || Object.keys(versions).length === 0 || Object.values(versions).some((v) => typeof v !== "string")) out.push("versions does not name the engines");
   const parsed = openRecord(value["record"]);
   if (!parsed.ok) out.push(...parsed.faults.map((fault) => `record${fault.path === "" ? "" : `.${fault.path}`}: ${fault.message}`));
   out.push(...sampleProblems(value["sample"], parsed.ok ? parsed.record.points.length : undefined));
@@ -68,14 +70,14 @@ export function checkResponse(value: unknown): string[] {
 
 /** This function gives the problems of the text of a data file with this name. The name is `<run>.json`. */
 export function checkResponseFile(name: string, text: string): string[] {
-  if (text.length > RESPONSE_MAX_LENGTH) return [`the file has ${text.length} characters, and the limit is ${RESPONSE_MAX_LENGTH}`];
+  if (text.length > RESPONSE_MAX_LENGTH) return [tooLong(text.length)];
   let value: unknown;
   try {
     value = JSON.parse(text);
   } catch (error) {
     return [`the file is not valid JSON: ${(error as Error).message}`];
   }
-  const run = isObj(value) ? String(value["run"]) : "";
+  const run = isRecord(value) ? String(value["run"]) : "";
   return [...checkResponse(value), ...(`${run}.json` === name ? [] : [`the file name is not <run>.json for the run ${run}`])];
 }
 
@@ -88,9 +90,10 @@ export interface ResponseFacts {
 
 /** This function makes the data file from the `response.json` of a report. It throws an `Error` with each problem of the result. */
 export function responseFile(report: unknown, facts: ResponseFacts): ResponseFile {
-  if (!isObj(report) || report["schema"] !== REPORT_SCHEMA) throw new Error(`The file does not have the schema ${REPORT_SCHEMA}.`);
+  if (!isRecord(report) || report["schema"] !== REPORT_SCHEMA) throw new Error(`The file does not have the schema ${REPORT_SCHEMA}.`);
   const file = { schema: RESPONSE_SCHEMA, run: facts.run, date: facts.date, corpus: report["corpus"], versions: { ...facts.versions }, sample: report["sample"], record: report["record"] };
-  const problems = checkResponse(file);
+  const { length } = JSON.stringify(file);
+  const problems = [...checkResponse(file), ...(length > RESPONSE_MAX_LENGTH ? [tooLong(length)] : [])];
   if (problems.length > 0) throw new Error(`The response file is not good: ${problems.join("; ")}`);
   return file as ResponseFile;
 }
@@ -126,6 +129,18 @@ export function firstView(record: unknown): FirstView | undefined {
   if (point === undefined) return undefined;
   const hold = Object.entries(point.values).filter((pair): pair is [string, string | number] => pair[1] !== null);
   return { measure: FIRST_MEASURE, x: FIRST_AXIS, hold: Object.fromEntries(hold) };
+}
+
+/**
+ * This function tells if the explorer shows points, a fit and its held-out error for the first view of a file.
+ * A file without a first view, or a record without a fit of the first measure, gives `false`.
+ */
+export function explorerShown(file: Pick<ResponseFile, "record"> | undefined): boolean {
+  const view = firstView(file?.record);
+  const parsed = openRecord(file?.record);
+  if (view === undefined || !parsed.ok) return false;
+  const { models, folds } = parsed.record;
+  return models.some((model) => model.measure === view.measure) && folds.some((fold) => (fold.errors[view.measure]?.n ?? 0) > 0);
 }
 
 const count = new Intl.NumberFormat("en-US");

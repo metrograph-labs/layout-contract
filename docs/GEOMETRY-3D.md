@@ -96,10 +96,15 @@ WebGL, the glTF format and three.js read a matrix column by column. The position
 | `boundsOf3(points)` | The smallest box that holds each point, or `undefined` for no points |
 | `transformedBounds3(box, transform)` | The smallest box along the axes that holds the box after the transform |
 | `overlapOf3(a, b)` | The overlap of the insides of two boxes on each axis |
+| `moveBox3(box, by)` | The box after a move by a vector |
+| `unionBoxes3(a, b)` | The smallest box that holds two boxes |
+| `intersectBoxes3(a, b)` | The box of the points that two boxes share, or `undefined` for none |
 
 The corner at the index `i` of `box3Corners` has the largest x when bit 0 of `i` is 1. Bit 1 gives the largest y, and bit 2 gives the largest z.
 
 `overlapOf3` has the rule of `overlapOf`: a value of 0 or less on an axis is no overlap. Two boxes overlap when the value is above 0 on each of the three axes.
+
+In `unionBoxes3` and `intersectBoxes3`, `undefined` is the empty box. Two boxes that touch share a box with a size of 0, and not the empty box.
 
 ## The laws
 
@@ -113,3 +118,5 @@ The tests of `geometry3.test.ts` hold these laws on random values:
 - The matrix of a transform moves each point as the transform does.
 - The bounds of the corners of a box are the box.
 - The bounds of a box after a transform hold each corner of the box.
+
+[GEOMETRY-TYPES.md](GEOMETRY-TYPES.md) gives these types as structures with laws, in the plane and in space.

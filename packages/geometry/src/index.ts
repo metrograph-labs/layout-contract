@@ -5,7 +5,6 @@
  *
  * @packageDocumentation
  */
+export * from "./plane-entry.ts";
 export * from "./curves.ts";
-export * from "./geometry.ts";
 export * from "./geometry3.ts";
-export * from "./path.ts";

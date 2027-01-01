@@ -3,7 +3,7 @@
   "name": "layout-contract-monorepo",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": ">=22"
   },
@@ -18,23 +18,22 @@
     "check:boundaries": "depcruise --config .dependency-cruiser.ts packages",
     "check:api": "api-report check",
     "check:conventions": "conventions check",
-    "release-train:update": "pnpm --filter @layout-contract/site run data:spaces -- $(date -u +%F) && pnpm --filter @layout-contract/joint exec node scripts/measure-survey.ts $(date -u +%F)"
+    "release-train:update": "pnpm --filter @layout-contract/site run data:spaces -- $(date -u +%F) && pnpm --filter @layout-contract/joint exec node scripts/measure-survey.ts $(date -u +%F) && pnpm --filter @layout-contract/joint run catalog"
   },
   "sitePages": {
-    "bareErrors": "fail"
+    "bareErrors": "fail",
+    "labels": "fail",
+    "oneBar": "fail"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.5",
     "@changesets/cli": "^3.1.0",
-    "@mark1russell7/api-report": "^0.5.5",
+    "@mark1russell7/api-report": "^0.7.3",
     "@mark1russell7/boundaries": "^0.4.0",
-    "@mark1russell7/conventions": "^0.70.1",
-    "@mark1russell7/cue": "^2.1.1",
-    "@mark1russell7/rigor-mutation": "^0.2.34",
+    "@mark1russell7/conventions": "^0.74.20",
+    "@mark1russell7/cue": "^9.0.0",
     "@mark1russell7/ste-lint": "^0.12.0",
     "@mark1russell7/template-cli": "^0.1.0",
-    "@stryker-mutator/core": "^10.2.0",
-    "@stryker-mutator/vitest-runner": "^10.2.0",
     "@swc/core": "^1.15.0",
     "@types/node": "^26.6.5",
     "dependency-cruiser": "^18.7.0",
@@ -49,13 +48,6 @@
           "packages/site/src/check-probe.ts"
         ],
         "reason": "This file is the probe of the site check, not a page. It reads the address to check the page, and it writes the address to check that the page follows it."
-      },
-      "typed-scripts": {
-        "ignore": [
-          "packages/joint/scripts/bench.mjs",
-          "packages/joint/scripts/sweep.mjs"
-        ],
-        "reason": "Each file is one import of its TypeScript script, because the workflows name these paths. notes/all-workflow-changes.workflow.patch moves the workflows, and then the two files go."
       }
     }
   }

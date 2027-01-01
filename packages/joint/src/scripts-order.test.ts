@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 // A script runs its command at the top level. A top-level `const` below that code is not initialized when a command uses it.
 // The sweep of 2026-11-02 failed in `summarize` for this reason (`COST_CLAIM` of `sweep.ts`).
 const dir = new URL("../scripts/", import.meta.url);
+const workflows = new URL("../../../.github/workflows/", import.meta.url);
 
 /** This function gives the top-level `const` and `let` lines of a script that come after its first command branch. */
 function lateDeclarations(text: string): string[] {
@@ -21,14 +22,16 @@ describe("the scripts of packages/joint", () => {
     expect(late).toEqual([]);
   });
 
-  it("are TypeScript, and each file .mjs only starts its script", () => {
-    // The workflows name these two paths. `notes/all-workflow-changes.workflow.patch` moves them, and then the two files go.
-    const launchers = readdirSync(dir).filter((n) => n.endsWith(".mjs"));
-    expect(launchers).toEqual(["bench.mjs", "sweep.mjs"]);
-    for (const name of launchers) {
-      const code = readFileSync(new URL(name, dir), "utf8").split("\n").filter((l) => l !== "" && !l.startsWith("//"));
-      expect(code).toEqual([`import "./${name.replace(".mjs", ".ts")}";`]);
-    }
+  it("are TypeScript, and each workflow names a script that exists", () => {
+    const scripts = readdirSync(dir);
+    expect(scripts.filter((n) => !n.endsWith(".ts"))).toEqual([]);
+    // A step of a workflow starts a script from the folder of its package. The path before `scripts/` tells another package.
+    const named = readdirSync(workflows).flatMap((n) => [...readFileSync(new URL(n, workflows), "utf8").matchAll(/node (?:\$flags )?scripts\/([\w-]+\.\w+)/g)].map((m) => m[1]!));
+    expect(named).toContain("bench.ts");
+    expect(named).toContain("sweep.ts");
+    const site = readdirSync(new URL("../../site/scripts/", import.meta.url));
+    const contract = readdirSync(new URL("../../layout-contract/scripts/", import.meta.url));
+    expect([...new Set(named)].filter((n) => ![...scripts, ...site, ...contract].includes(n))).toEqual([]);
   });
 
   it("finds a late declaration", () => {

@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import type { LayoutRecord } from "@mark1russell7/layout-contract";
 import type { PackOutput } from "@mark1russell7/packing";
+import { stalenessSample } from "@mark1russell7/rigor-bench";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BUDGET_SKIPS } from "./carry.ts";
 import { jointCorpus, SET_V2 } from "./corpus.ts";
 import { PACK_ENTRIES, ROUTERS } from "./runner.ts";
-import { runStalenessCase, STALENESS_CASE_MS, stalenessBase, stalenessDue, stalenessKey, stalenessReads, stalenessResult, type StalenessCase, type StalenessInput, type StalenessSampleFile } from "./staleness.ts";
+import { runStalenessCase, STALENESS_CASE_MS, stalenessAnswer, stalenessBase, stalenessDue, stalenessKey, stalenessReads, stalenessResult, type StalenessCase, type StalenessInput, type StalenessSampleFile } from "./staleness.ts";
 
 /** The engine copy of the flip: `move` changes the pack output of one strategy. Without it, the engine is the installed one. */
 const copy = vi.hoisted(() => ({ move: undefined as ((strategy: string, output: unknown) => unknown) | undefined }));
@@ -44,6 +45,13 @@ describe("the sample of the staleness read", () => {
     }
   });
 
+  it("is the draw of rigor-bench from its seed, so nobody chose a case", () => {
+    const families: Record<string, string[]> = {};
+    for (const id of byId.keys()) (families[id.slice(0, id.lastIndexOf("/s"))] ??= []).push(id);
+    const [rows, columns] = [[...new Set(sample.cases.map((c) => c.row))], [...new Set(sample.cases.map((c) => c.column))]];
+    expect(stalenessSample({ rows, columns, families, seed: sample.seed })).toEqual(sample.cases);
+  });
+
   it("goes across the families of the corpus", () => {
     expect(new Set(sample.cases.map((c) => c.family)).size).toBeGreaterThanOrEqual(90);
   });
@@ -68,6 +76,12 @@ describe("runStalenessCase", () => {
     const { reads, measuresOnly } = stalenessReads(part, base, [moved, run()]);
     expect(reads.map((r) => [r.runs![0] === r.runs![1], r.base === r.runs![0]])).toEqual([[true, false], [true, true]]);
     expect(measuresOnly).toEqual([]);
+    // The verdict names the pack entry of the changed placement. The same engine two times gives the outcome "same".
+    expect(stalenessAnswer(part, { reads })).toMatchObject({ outcome: "changed", compared: 2, moved: [{ case: small[0]!.case }], movedRows: { rows: 1 } });
+    copy.move = undefined;
+    expect(stalenessAnswer(part, stalenessReads(part, base, [run(), run()])).outcome).toBe("same");
+    // One process of the engine copy and one process of the installed engine do not agree, so there is no read.
+    expect(stalenessAnswer(part, stalenessReads(part, base, [moved, base])).outcome).toBe("no read");
   });
 });
 

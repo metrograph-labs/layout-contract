@@ -1,9 +1,11 @@
 import type { StrategyConfig } from "@mark1russell7/layout-contract";
-import { bootstrap } from "@mark1russell7/rigor-statistics";
+import { bootstrap, correlationRatio } from "@mark1russell7/rigor-statistics";
 import { describe, expect, it } from "vitest";
 import type { SweepState } from "./night.ts";
-import { correlationRatio, firstOrder, firstOrderMarkdown, JOINT_GROUPS, saltelliDesign, totalOrder, totalOrderMarkdown } from "./sensitivity.ts";
+import { firstOrder, firstOrderMarkdown, JOINT_GROUPS, jointGroupsOf, saltelliDesign, totalOrder, totalOrderMarkdown } from "./sensitivity.ts";
 import { JOINT_SPACE } from "./space.ts";
+import { sweepSpace } from "./sweep-space.ts";
+import { sampleConfigs } from "./sweep.ts";
 
 const config = (router: string, pack: string, lanes?: string): StrategyConfig => ({
   space: "joint",
@@ -29,15 +31,6 @@ function state(): SweepState {
   values["c0"]![0] = null;
   return { schema: "sweep-state/1", epoch: "e", corpus: "joint-v2", inputs, configs, values, reference: inputs.map(() => null), summary: [], nights: [] };
 }
-
-describe("correlationRatio", () => {
-  it("gives 1 when the levels set the values, and 0 when they do not", () => {
-    expect(correlationRatio([1, 1, 2, 2], ["x", "x", "y", "y"]).eta2).toBe(1);
-    expect(correlationRatio([1, 2, 1, 2], ["x", "x", "y", "y"]).eta2).toBe(0);
-    expect(correlationRatio([1, 2, 1, 2], ["x", "x", "y", "y"]).eps2).toBeLessThan(0);
-    expect(correlationRatio([3, 3, 3], ["x", "y", "y"])).toEqual({ eta2: 0, eps2: 0 });
-  });
-});
 
 describe("firstOrder", () => {
   it("finds the group that sets the score, on the inputs that each config shares", () => {
@@ -78,6 +71,35 @@ describe("firstOrder", () => {
     expect(r.groups[0]!.eta2).toBe(0);
     expect(firstOrderMarkdown(r)).toContain("the configs with router = b");
     expect(() => firstOrder(state(), JOINT_GROUPS, { within: { group: "nope", level: "x" } })).toThrow(RangeError);
+  });
+});
+
+describe("the groups of a joint space", () => {
+  it("gives more than one level of the router and of the packer for each space", () => {
+    for (const name of ["bench", "engines"] as const) {
+      const space = sweepSpace(name);
+      const configs = sampleConfigs({ n: 40, seed: 11, known: new Set() }, space);
+      const levels = Object.fromEntries(jointGroupsOf(space).map((g) => [g.name, new Set(configs.map((config) => g.of(config))).size]));
+      expect(Object.keys(levels), name).toEqual(["router", "lanes", "pack"]);
+      expect(Math.min(levels["router"]!, levels["pack"]!), name).toBeGreaterThan(5);
+    }
+  });
+
+  it("reads the option of a meta strategy, and the groups of the bench give no level for the engines", () => {
+    const space = sweepSpace("engines");
+    const meta = Object.values(space.named!).find((config) => config.stages["packing.combine"]?.option === "anneal")!;
+    expect(jointGroupsOf(space).find((g) => g.name === "pack")!.of(meta)).toBe("anneal");
+    expect(JOINT_GROUPS.filter((g) => g.name !== "lanes").map((g) => g.of(meta))).toEqual(["none", "none"]);
+  });
+});
+
+describe("a score that is not finite", () => {
+  it("stops the two analyses with an error, not with an index that is not a number", () => {
+    const s = state();
+    s.values["c1"]![3] = Number.POSITIVE_INFINITY;
+    expect(() => firstOrder(s, JOINT_GROUPS, { draws: 20 })).toThrow(/correlationRatio: each value is a finite number/);
+    const rows = [0, 1, 2].map((i) => ({ a: `c${i}`, b: `c${i + 3}`, ab: { "highways.router": `c${i + 6}` } }));
+    expect(() => totalOrder(s, { date: "d", n: 3, seed: 1, stages: ["highways.router"], rows }, { draws: 20 })).toThrow(/saltelliIndices: each output is a finite number/);
   });
 });
 

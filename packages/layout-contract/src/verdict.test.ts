@@ -1,6 +1,7 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { mulberry32, stepRandom, verdict, VERDICT_EXACT_MAX, type VerdictOptions, type VerdictRecord } from "./index.ts";
+import { mulberry32, stepRandom, type VerdictOptions, type VerdictRecord } from "./index.ts";
+import { verdict, VERDICT_EXACT_MAX } from "./verdict.ts";
 
 // The verdict over families (VERDICT, SCREEN-WEIGHT step 1). All data is made up.
 
@@ -354,8 +355,8 @@ describe("verdict: the laws for each screen", () => {
   const small = options({ runs: 60, draws: 60, exactMax: 6 });
   const mirror = { better: "worse", worse: "better", "depends on the mix": "depends on the mix", "no verdict": "no verdict" } as const;
 
-  it("gives the negative of each mean and the mirror of the label after a swap of the sides", () => {
-    fc.assert(
+  it("gives the negative of each mean and the mirror of the label after a swap of the sides", async () => {
+    await fc.assert(
       fc.property(screens, (screen) => {
         const records = recordsAt(screen, 1000);
         const v = verdict(records, small);
@@ -375,12 +376,12 @@ describe("verdict: the laws for each screen", () => {
     );
   });
 
-  it("gives the same result for each order of the records", () => {
+  it("gives the same result for each order of the records", async () => {
     const shuffled = screens.chain((screen) => {
       const records = recordsAt(screen, 1000);
       return fc.record({ records: fc.constant(records), order: fc.shuffledSubarray(records, { minLength: records.length, maxLength: records.length }) });
     });
-    fc.assert(
+    await fc.assert(
       fc.property(shuffled, ({ records, order }) => {
         expect(verdict(order, small)).toEqual(verdict(records, small));
       }),
@@ -388,8 +389,8 @@ describe("verdict: the laws for each screen", () => {
   });
 
   // The family signs are not in this law: `compareMeasure` puts each family mean on the grid of `RECORD_EPS`, so a part of a step can be a tie in units only.
-  it("gives the same label for whole grid steps and for the same values in units", () => {
-    fc.assert(
+  it("gives the same label for whole grid steps and for the same values in units", async () => {
+    await fc.assert(
       fc.property(screens, (screen) => {
         const steps = verdict(recordsAt(screen, 1), { ...small, tie: 1 });
         const units = verdict(recordsAt(screen, 1000), { ...small, tie: 0.001 });

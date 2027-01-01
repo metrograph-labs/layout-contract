@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkRegistry } from "./measure-registry.ts";
 import { type MeasureSurvey, surveyEntries } from "./measure-survey.ts";
 import { objectiveProblems, rankByObjective } from "./objective.ts";
-import { bundlePurity, CLARITY_OBJECTIVE, HIGHLIGHT_OBJECTIVE, highlightMeasures, type Drawing, type DrawnBox, drawingOf, type DrawnEdge, groupSilhouette, neighborsKept, nodeReadings, STRUCTURE_MEASURES, structureMeasures } from "./structure.ts";
+import { bundlePurity, CLARITY_OBJECTIVE, HIGHLIGHT_OBJECTIVE, type Drawing, type DrawnBox, drawingOf, type DrawnEdge, groupSilhouette, neighborsKept, nodeReadings, STRUCTURE_MEASURES } from "./structure.ts";
+import { highlightMeasures, structureMeasures } from "./drawing-measures.ts";
 
 const SEED = 730;
 /** This function gives a box of size 2 with its center at the point. */
@@ -137,11 +138,11 @@ describe("nodeReadings", () => {
   });
 
   // A brute-force count on unit steps of a grid is the second definition of the ink, the shared share and the purity.
-  it("agrees with a count of the unit steps for lines on a grid", () => {
+  it("agrees with a count of the unit steps for lines on a grid", async () => {
     const point = fc.tuple(fc.integer({ min: 0, max: 6 }), fc.integer({ min: 0, max: 6 }));
     const edge = fc.record({ s: fc.integer({ min: 0, max: 4 }), t: fc.integer({ min: 0, max: 4 }), from: point, to: point });
     const groups = fc.array(fc.option(fc.constantFrom("g", "h"), { nil: undefined }), { minLength: 5, maxLength: 5 });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(edge, { minLength: 1, maxLength: 7 }), groups, (list, names) => {
         const boxes = names.map((g, i) => box(`b${i}`, i * 3, 0, g));
         const edges = list.map((e, i) => line(`e${i}`, `b${e.s}`, `b${e.t}`, e.from, [e.to[0], e.from[1]], e.to)).filter((e) => e.points[0]!.x !== e.points[2]!.x || e.points[0]!.y !== e.points[2]!.y);
@@ -216,8 +217,8 @@ describe("structureMeasures", () => {
     expect(Object.keys(structureMeasures({ boxes: [box("a", 0, 0), box("b", 9, 0)], edges: [line("e", "a", "b", [1, 0], [8, 0])] }))).not.toContain("structure.groups.silhouette");
   });
 
-  it("does not change with a move of the drawing or the order of its parts", () => {
-    fc.assert(
+  it("does not change with a move of the drawing or the order of its parts", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.tuple(fc.integer({ min: 0, max: 40 }), fc.integer({ min: 0, max: 40 }), fc.constantFrom("g", "h", "i")), { minLength: 3, maxLength: 9 }), fc.integer({ min: -100, max: 100 }), (list, d) => {
         const boxes = list.map(([x, y, g], i) => box(`b${i}`, x * 7, y * 5 + i, g));
         const edges = boxes.slice(1).map((b, i) => ({ id: `e${i}`, source: boxes[i]!.id, target: b.id }));

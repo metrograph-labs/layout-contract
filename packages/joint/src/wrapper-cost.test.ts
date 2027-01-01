@@ -6,11 +6,13 @@ import { jointCorpus } from "./corpus.ts";
 import { configEntry } from "./runner.ts";
 import { jobCost } from "./sweep.ts";
 import { capWrapper, enteringWrappers, limitWrapper, sampleWrapper, wrapperIds, wrapperInputs, wrapperMiss, wrapperOf, wrapperRead, type WrapperRow, wrapperRows } from "./wrapper-cost.ts";
-import { PACK_LOOPS, WRAPPER_PACKS, WRAPPER_STAGE, WRAPPER_STEPS, wrapperFactor } from "./wrapper-factor.ts";
+import { PACK_LOOPS, WALK_LOOPS, WRAPPER_PACKS, WRAPPER_STAGE, WRAPPER_STEPS, wrapperFactor } from "./wrapper-factor.ts";
 
 const SPACE = packSpace as unknown as StrategySpace;
 const INPUTS = wrapperInputs(jointCorpus("joint-v2", { seeds: [1] }).inputs);
 const SMALL = INPUTS.reduce((a, b) => (b.boxes.length < a.boxes.length ? b : a));
+/** A small input with a fixed width. Most packers refuse the free area of `SMALL`. */
+const STRIP = INPUTS.find((i) => i.container?.fixed === "width" && i.boxes.length <= 30)!;
 const id = (c: StrategyConfig): string => configId(SPACE, c);
 const iterations = (c: StrategyConfig): unknown => c.stages[WRAPPER_STAGE]?.params?.["iterations"];
 
@@ -34,6 +36,15 @@ describe("the sample of a wrapper", () => {
   });
 });
 
+describe("the wrappers with a pack loop", () => {
+  it("are each wrapper with the param iterations, apart from the two that move boxes, so each loop gets the cap", () => {
+    const options = SPACE.stages.find((s) => s.name === WRAPPER_STAGE)!.options;
+    const counted = options.filter((o) => o.params?.some((p) => p.name === "iterations")).map((o) => o.id);
+    expect(counted.filter((o) => !PACK_LOOPS.includes(o)).sort()).toEqual(["force", "overlap-min"]);
+    expect(PACK_LOOPS.filter((o) => !counted.includes(o))).toEqual([]);
+  });
+});
+
 describe("the wrappers that enter a night", () => {
   it("get the cap of the packs, and a config under the cap or with no loop stays", () => {
     const capped = PACK_LOOPS.flatMap((w) => sampleWrapper(w, 6, 3)).map((c) => [iterations(c) as number, iterations(capWrapper(c)) as number] as const);
@@ -54,7 +65,8 @@ describe("the wrappers that enter a night", () => {
     expect(limited.map((c) => id(limitWrapper(c)))).toEqual(limited.map(id));
   });
 
-  it("all pack the probe, although the sample has configs that refuse it", () => {
+  // It packs up to eight configs of each wrapper: 2.4 to 5.1 seconds in eight CI runs, so the default limit of 5 seconds is too near.
+  it("all pack the probe, although the sample has configs that refuse it", { timeout: 30_000 }, () => {
     const raw = wrapperIds().flatMap((w) => sampleWrapper(w, 4, 5));
     expect(raw.some((c) => wrapperMiss(c, SMALL) !== undefined)).toBe(true);
     const entering = enteringWrappers({ perWrapper: 1, seed: 5, probe: SMALL });
@@ -107,12 +119,15 @@ describe("the read", () => {
     let step = 9;
     // Each pair of reads of this clock is shorter than the pair before it, to a limit of 1.
     const now = (): number => (t += step = Math.max(1, step - 0.5));
-    const rows = wrapperRows([SMALL], { perWrapper: 2, seed: 1, limit: (c) => capWrapper(c, 4), now, repeats: 2 });
+    const rows = wrapperRows([STRIP], { perWrapper: 4, seed: 1, limit: (c) => capWrapper(c, 4), now, repeats: 2 });
     expect(new Set(rows.map((r) => r.wrapper))).toEqual(new Set(wrapperIds()));
     for (const r of rows) expect(r.refused === undefined).toBe(r.ms !== undefined);
     const loops = rows.filter((r) => r.packs !== undefined);
     expect(loops.length).toBeGreaterThan(0);
     expect(loops.every((r) => PACK_LOOPS.includes(r.wrapper))).toBe(true);
+    // Each loop that runs has its count of packs, also a loop of the strategy `walk`.
+    expect(rows.filter((r) => PACK_LOOPS.includes(r.wrapper) && r.refused === undefined && r.packs === undefined)).toEqual([]);
+    expect(loops.some((r) => WALK_LOOPS.includes(r.wrapper))).toBe(true);
     expect(rows.at(-1)!.ms ?? [1, 1]).toEqual(expect.arrayContaining([1]));
   });
 });

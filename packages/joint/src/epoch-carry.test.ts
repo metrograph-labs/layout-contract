@@ -69,6 +69,21 @@ describe("the carry of an epoch", () => {
     expect(lostPairs(state, units, recordsOf(plan))).toEqual([]);
   });
 
+  it("plans a pair of the audit one time, when the state has its config already", () => {
+    const old = oldEpoch();
+    const state = emptyState("new_space-1", "test", INPUTS);
+    // The first night of the epoch opened no carry, and its sample drew a config of the old epoch that has no record yet.
+    const [id, entry] = Object.entries(old.configs).find(([c]) => !baseline.has(c))!;
+    state.configs[id] = { config: entry.config, status: "screened", first: "2026-12-01" };
+    state.values[id] = INPUTS.map(() => null);
+    expect(openEpochCarry(state, old, "2026-12-02")).toBeUndefined();
+    state.carry = { ...state.carry!, open: { ...state.carry!.open!, audit: INPUTS.filter((i) => i.seed === 1).map((i) => ({ config: id, input: i.id, score: 0.5 })) } };
+    const units = planRound1(state, INPUTS, { ...OPTIONS, date: "2026-12-02" }).plan.units;
+    const pairs = units.flatMap((u) => u.configs.map((c) => `${c}|${u.input}`));
+    expect(pairs.filter((p) => p.startsWith(`${id}|`)).length).toBe(8);
+    expect(new Set(pairs).size).toBe(pairs.length);
+  });
+
   it("carries each config, value and row of the summary when no value moved", () => {
     const old = oldEpoch();
     const before = structuredClone(old);

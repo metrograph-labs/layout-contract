@@ -11,8 +11,10 @@ import { pairSvg } from "./draw.ts";
 import { BENCHMARK, choiceOf, DEFAULT_SPACING, neatLeaders, OBJECTIVE_CHOICES, objectiveOf, type ObjectiveChoice, rankViews, registryOf, SPACING_RANGE, spacingOf } from "./objectives.ts";
 import type { LayoutRecord } from "@mark1russell7/layout-contract";
 import { boxesOf, parsePicked, pickedText, pickerHtml, PRESETS, readPicker, refOf, shortId, type Picked } from "./inputs.ts";
+import { JobWorker, jointWorker } from "./job-worker.ts";
 import { catalog } from "./joint-catalog.ts";
-import { crossingsText, throughText, type PairView, type RankView, type RunJob, type WorkerMessage } from "./protocol.ts";
+import { crossingsText, throughText, type PairView, type RankView, type WorkerMessage } from "./protocol.ts";
+import { readStored } from "./stored.ts";
 import "./style.css";
 import { byId, esc, f3, pct } from "./ui.ts";
 
@@ -25,7 +27,7 @@ const packs: readonly PackChoice[] = [...catalog.benchPacks, ...catalog.extraPac
 const routers: readonly RouterChoice[] = catalog.routers.map((r) => ({ id: r, router: r, options: {} }));
 const onPacks = new Set(packs.map((p) => p.id));
 const onRouters = new Set(routers.map((r) => r.id));
-/** The lane pairs of L13 and the iteration pairs of L11. Each one has a fixed pack entry and router, so a chip turns on one pair. */
+/** The lane pairs of L13, the iteration pairs of L11 and the optimizer pairs. Each one has a fixed pack entry and router, so a chip turns on one pair. */
 const joints: readonly JointPair[] = catalog.jointPairs;
 const jointOf = new Map(joints.map((j) => [j.pair, j]));
 const onJoints = new Set(joints.map((j) => j.pair));
@@ -36,7 +38,7 @@ let choice: ObjectiveChoice = choiceOf(BENCHMARK);
 let spacing = DEFAULT_SPACING;
 /** The measures of the objectives, and the choices of the reader from the store of the browser. */
 const registry = registryOf(catalog.measures);
-let choices: readonly StoredChoice[] = parseChoices(localStorage.getItem(CHOICES_KEY));
+let choices: readonly StoredChoice[] = parseChoices(readStored(CHOICES_KEY));
 let learned = weightsOf(choices, registry);
 /** The question on the page, or `undefined` when the panel asks nothing. */
 let question: Question | undefined;
@@ -106,14 +108,15 @@ function routerChips(): string {
     .join("");
 }
 
-/** This function gives the name of the variant of a lane pair or of an iteration pair, for example `lanes-sides2`. */
+/** This function gives the name of the variant of a joint pair, for example `lanes-sides2`. */
 function variantOf(j: JointPair): string {
-  return j.lane?.variant.name ?? j.iter?.variant.name ?? "";
+  return j.lane?.variant.name ?? j.iter?.variant.name ?? j.optimize?.id.split(".")[0] ?? "";
 }
 
-/** This function gives the pack entry and the router of a lane pair or of an iteration pair. */
+/** This function gives the pack entry and the router of the base pair of a joint pair. */
 function baseOf(j: JointPair): { readonly pack: string; readonly router: string } {
-  return { pack: j.lane?.pack ?? j.iter?.pack ?? "", router: j.lane?.router ?? j.iter?.router ?? "" };
+  const e = j.lane ?? j.iter ?? j.optimize;
+  return { pack: e?.pack ?? "", router: e?.router ?? "" };
 }
 
 /** This function gives the chips of the joint pairs: one group for each variant. */
@@ -150,7 +153,7 @@ function renderChoose(): void {
   };
   const ask =
     question === undefined
-      ? `<p class="hint">${worker === undefined || running ? "The questions start after the compare." : "No two layouts of this input tell more about your weights. Try another input."}</p>`
+      ? `<p class="hint">${!jobs.alive || jobs.running ? "The questions start after the compare." : "No two layouts of this input tell more about your weights. Try another input."}</p>`
       : `<div class="choose-pair">${side(question.left, "left")}${side(question.right, "right")}</div>
         <div class="filter choose-buttons"><button type="button" data-pick-side="a">The left one</button><button type="button" data-pick-side="tie">They are equal</button><button type="button" data-pick-side="b">The right one</button></div>`;
   const rows = [...learned.weights]
@@ -183,13 +186,13 @@ function setChoices(next: readonly StoredChoice[]): void {
 
 /** This function makes the next question from the finished pairs, and draws the panel. */
 function ask(): void {
-  question = running ? undefined : questionOf({ input: pickedText(asked), ranks: benchmarkRanks, records, registry }, choices);
+  question = jobs.running ? undefined : questionOf({ input: pickedText(asked), ranks: benchmarkRanks, records, registry }, choices);
   renderChoose();
 }
 
 /** This function draws the leader of each definition of neat, with the measures that the definitions read. */
 function renderNeat(): void {
-  const leaders = running ? [] : neatLeaders(benchmarkRanks, records, registry);
+  const leaders = jobs.running ? [] : neatLeaders(benchmarkRanks, records, registry);
   const pairs = new Set(leaders.map((l) => l.pair)).size;
   byId("neat-count").textContent = leaders.length === 0 ? "" : pairs === 1 ? "(one layout leads each definition)" : `(${pairs} different leaders)`;
   const cell = (pair: string, id: string, digits: number): string => `<td class="num">${records.get(pair)?.measures[id]?.toFixed(digits) ?? "–"}</td>`;
@@ -211,6 +214,12 @@ function estimate(pairs: number, boxes: number): string {
   return ms < 1500 ? "approximately 1 second" : `approximately ${Math.round(ms / 1000)} seconds`;
 }
 
+/** This function sets the two buttons of the compare. A run and a setup with no pair disable the start. */
+function renderGo(): void {
+  byId<HTMLButtonElement>("start").disabled = jobs.running || onPacks.size * onRouters.size + onJoints.size === 0;
+  byId<HTMLButtonElement>("stop").disabled = !jobs.running;
+}
+
 /** This function draws the setup panel: the input, the packers, the routers and the start button. */
 function renderSetup(): void {
   const plain = onPacks.size * onRouters.size;
@@ -221,7 +230,7 @@ function renderSetup(): void {
   byId("setup-routers").innerHTML = routerChips();
   byId("setup-joints").innerHTML = jointChips();
   byId("setup-count").innerHTML = `<strong>${onPacks.size}</strong> packers × <strong>${onRouters.size}</strong> routers + <strong>${onJoints.size}</strong> joint pairs = <strong>${pairs}</strong> pairs on ${boxes} boxes, ${estimate(plain + JOINT_COST * onJoints.size, boxes)}.`;
-  byId<HTMLButtonElement>("start").disabled = pairs === 0;
+  renderGo();
 }
 
 root.innerHTML = `
@@ -238,7 +247,7 @@ root.innerHTML = `
     <div class="filter"><button type="button" data-all="routers">All</button><button type="button" data-none="routers">None</button></div>
     <div id="setup-routers" class="chips"></div>
     ${compareCountsHtml(runCounts)}
-    <h2 class="panel-title">4. The joint pairs <span class="count-note">(${joints.length}: ${joints.filter((j) => j.kind === "lanes").length} lane pairs, ${joints.filter((j) => j.kind === "iter").length} iteration pairs)</span></h2>
+    <h2 class="panel-title">4. The joint pairs <span class="count-note">(${joints.length}: ${joints.filter((j) => j.kind === "lanes").length} lane pairs, ${joints.filter((j) => j.kind === "iter").length} iteration pairs, ${joints.filter((j) => j.kind === "optimize").length} optimizer pairs)</span></h2>
     <p class="hint">A joint pair packs, routes, then packs again with more space where the routes are crowded. Each chip is one pack entry and one router.</p>
     <div class="filter"><button type="button" data-all="joint">All</button><button type="button" data-none="joint">None</button></div>
     <div id="setup-joints" class="strategy-rows"></div>
@@ -270,8 +279,7 @@ root.innerHTML = `
   </div>
   <ol id="cards" class="pair-cards"></ol>`;
 
-let worker: Worker | undefined;
-let job = 0;
+const jobs = new JobWorker<Picked>(jointWorker, onMessage);
 let views = new Map<string, PairView>();
 /** The ranks of the benchmark, as the worker gives them, and the ranks of the chosen objective. */
 let benchmarkRanks: readonly RankView[] = [];
@@ -279,18 +287,9 @@ let ranks: readonly RankView[] = [];
 let records = new Map<string, LayoutRecord>();
 let cards = new Map<string, HTMLLIElement>();
 let started = 0;
-/** The value is `true` between the start and the end of a compare. */
-let running = false;
 /** The input of the pairs on the page. The setup can show another input before the next start. */
 let asked: Picked = picked;
 let frame = 0;
-
-/** This function gives the worker, and makes a new one after a stop. */
-function workerOf(): Worker {
-  worker ??= new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
-  worker.onmessage = (e: MessageEvent<WorkerMessage>) => onMessage(e.data);
-  return worker;
-}
 
 /** This function gives the verdict of a pair: it reaches the floor, it misses it, or it skipped. */
 function verdictOf(rank: RankView | undefined, view: PairView): "floor" | "miss" | "skip" {
@@ -306,8 +305,10 @@ function cardHtml(view: PairView): string {
   const m = view.measures;
   const pass = view.breaks["route.no-pass-through"] ?? 0;
   const others = Object.entries(view.breaks).filter(([k]) => k !== "route.no-pass-through");
-  const href = `playground.html#${new URLSearchParams({ input: pickedText(picked), pair: view.pair }).toString()}`;
   const j = jointOf.get(view.pair);
+  // The joint space has no config of an optimizer pair, so its card opens the base pair.
+  const opens = j?.optimize === undefined ? view.pair : `${view.pack}+${view.router}`;
+  const href = `playground.html#${new URLSearchParams({ input: pickedText(asked), pair: opens }).toString()}`;
   const variant = j === undefined ? "" : ` <span class="tag">${esc(variantOf(j))}</span>`;
   const head = `<div class="pc-head"><span class="pc-rank">–</span><span class="pc-name"><code>${esc(view.pack)}</code> + <code>${esc(view.router)}</code>${variant}</span><span class="badge pc-verdict"></span></div>`;
   if (view.skipped !== undefined) return `${head}<p class="pc-skip">${esc(view.skipped)}</p>`;
@@ -322,7 +323,7 @@ function cardHtml(view: PairView): string {
       <dt>time</dt><dd>${Math.round(view.ms)} ms</dd>
     </dl>
     ${others.length === 0 ? "" : `<p class="pc-breaks">Other hard breaks: ${others.map(([k, v]) => `<code>${esc(k)}</code> ${v}`).join(", ")}</p>`}
-    <a class="pc-open" href="${esc(href)}">Open in the playground</a>`;
+    <a class="pc-open" href="${esc(href)}">${j?.optimize === undefined ? "Open in the playground" : "Open the base pair in the playground"}</a>`;
 }
 
 /** This function sets the rank, the verdict, the score and the hard count of a card. It writes text only. */
@@ -385,7 +386,6 @@ function renderSummary(): void {
 }
 
 function onMessage(m: WorkerMessage): void {
-  if (m.job !== job) return;
   const status = byId("status");
   if (m.type === "input") {
     status.dataset["input"] = `${shortId(m.input.id)}: ${m.input.boxes} boxes, ${m.input.edges} edges, edge key ${m.input.edgeKey}`;
@@ -416,10 +416,8 @@ function onMessage(m: WorkerMessage): void {
 
 /** This function sets the buttons after the end of a job. */
 function finish(): void {
-  byId<HTMLButtonElement>("start").disabled = false;
-  byId<HTMLButtonElement>("stop").disabled = true;
+  renderGo();
   if (frame !== 0) cancelAnimationFrame(frame);
-  running = false;
   reorder();
   renderNeat();
   ask();
@@ -431,7 +429,6 @@ function start(): void {
   const input = refOf(catalog, picked);
   if (input === undefined) return;
   writeHash();
-  job++;
   views = new Map();
   records = new Map();
   benchmarkRanks = [];
@@ -440,25 +437,21 @@ function start(): void {
   byId("cards").innerHTML = "";
   byId("show").hidden = false;
   started = performance.now();
-  running = true;
   asked = picked;
-  renderNeat();
-  ask();
-  byId<HTMLButtonElement>("start").disabled = true;
-  byId<HTMLButtonElement>("stop").disabled = false;
   byId("status").innerHTML = `<p class="dataline">Making the input…</p>`;
   const chosen = joints.filter((j) => onJoints.has(j.pair));
   const lanes = chosen.flatMap((j) => (j.lane === undefined ? [] : [j.lane]));
   const iterate = chosen.flatMap((j) => (j.iter === undefined ? [] : [j.iter]));
-  const message: RunJob = { type: "run", job, input, packs: packs.filter((p) => onPacks.has(p.id)), routers: routers.filter((r) => onRouters.has(r.id)), lanes, iterate };
-  workerOf().postMessage(message);
+  const optimized = chosen.flatMap((j) => (j.optimize === undefined ? [] : [j.optimize]));
+  jobs.start(picked, { input, packs: packs.filter((p) => onPacks.has(p.id)), routers: routers.filter((r) => onRouters.has(r.id)), lanes, iterate, optimized });
+  renderGo();
+  renderNeat();
+  ask();
 }
 
 /** This function stops the job: it ends the worker. The next start makes a new worker. */
 function stop(): void {
-  worker?.terminate();
-  worker = undefined;
-  job++;
+  jobs.stop();
   finish();
   byId("status").innerHTML = `<p class="dataline"><span class="badge warn">Stopped</span> ${cards.size} pairs done.</p>`;
 }
@@ -536,7 +529,7 @@ root.addEventListener("change", (e) => {
 
 // The page starts the compare of its address at once, so the first view shows results. A link to another compare in the same tab starts that compare.
 followAddress((params) => {
-  if (worker !== undefined) stop();
+  if (jobs.running) stop();
   readState(params);
   renderSetup();
   renderObjective();

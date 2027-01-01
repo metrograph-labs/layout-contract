@@ -6,8 +6,11 @@ import { CONFIG_COST, type ConfigCost } from "./config-cost.ts";
 /** The stage of the wrappers in `packSpace`. */
 export const WRAPPER_STAGE = "combine";
 
+/** The local searches over the item order of `packing` 0.21. The strategy `walk` runs each of them, so their trace has its name. */
+export const WALK_LOOPS: readonly string[] = Object.freeze(["climb", "threshold", "record", "late", "grasp", "reactive-grasp", "ils", "vns"]);
+
 /** The wrappers that pack their member many times. Their param `iterations` is the largest count of the packs. */
-export const PACK_LOOPS: readonly string[] = Object.freeze(["restarts", "ruin-recreate", "anneal", "genetic", "tabu"]);
+export const PACK_LOOPS: readonly string[] = Object.freeze(["restarts", "ruin-recreate", "anneal", "genetic", "tabu", ...WALK_LOOPS]);
 
 /** The largest count of the packs of a wrapper that enters the sweep. It is the count of the named configs of the bench, for example `tabu-maxrects-bl-k16`. */
 export const WRAPPER_PACKS = 16;

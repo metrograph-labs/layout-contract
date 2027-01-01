@@ -1,7 +1,9 @@
 // The section "The exact reference on small inputs" of the joint benchmark: the ratio of each pair to the best layout on a grid.
 import type { ExactReference, ReferencePair } from "@layout-contract/joint/browser";
+import { isRecord } from "@mark1russell7/optional/read";
 import { partsOfPair } from "@layout-contract/joint/pair-id";
 import { esc, f3 } from "./ui.ts";
+import { isCount, isRatio } from "./values.ts";
 
 /** The data of the section: the reference, and the versions of the engines of its run. */
 export interface ExactReferenceData extends ExactReference {
@@ -14,27 +16,23 @@ export const EXACT_REFERENCE_SCHEMA = "joint-exact/1";
 /** The count of the pairs that the section shows before its list is open. */
 const TOP = 8;
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
-const isRatio = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0;
-
 /** This function gives the faults of a file of the exact reference. An empty list tells that the file is good. */
 export function checkExactReference(v: unknown): string[] {
-  if (!isObj(v)) return ["the file is not an object"];
+  if (!isRecord(v)) return ["the file is not an object"];
   const out: string[] = [];
   if (v["schema"] !== EXACT_REFERENCE_SCHEMA) out.push(`the schema is not ${EXACT_REFERENCE_SCHEMA}`);
   const versions = v["versions"];
-  if (!isObj(versions) || !Object.values(versions).every((x) => typeof x === "string")) out.push("versions is not a record of texts");
+  if (!isRecord(versions) || !Object.values(versions).every((x) => typeof x === "string")) out.push("versions is not a record of texts");
   const { inputs, pairs, none, best } = v;
-  if (best !== undefined && !(isObj(best) && [best["least"], best["median"], best["most"]].every(isRatio))) out.push("best is not a median with its range");
+  if (best !== undefined && !(isRecord(best) && [best["least"], best["median"], best["most"]].every(isRatio))) out.push("best is not a median with its range");
   if (!Array.isArray(none) || !none.every((x) => typeof x === "string")) out.push("none is not a list of pairs");
   if (!Array.isArray(inputs) || inputs.length === 0) return [...out, "inputs is not a list with inputs"];
   if (!Array.isArray(pairs) || pairs.length === 0) return [...out, "pairs is not a list with pairs"];
   inputs.forEach((i: unknown, k) => {
-    if (!isObj(i) || typeof i["id"] !== "string" || !isCount(i["boxes"]) || !isCount(i["edges"]) || !isRatio(i["cost"]) || !(i["best"] === undefined || isRatio(i["best"]))) out.push(`inputs[${k}] is not an input of the reference`);
+    if (!isRecord(i) || typeof i["id"] !== "string" || !isCount(i["boxes"]) || !isCount(i["edges"]) || !isRatio(i["cost"]) || !(i["best"] === undefined || isRatio(i["best"]))) out.push(`inputs[${k}] is not an input of the reference`);
   });
   pairs.forEach((p: unknown, k) => {
-    if (!isObj(p) || typeof p["pair"] !== "string" || !isCount(p["inputs"]) || !isCount(p["misses"]) || !isCount(p["below"]) || ![p["least"], p["median"], p["most"]].every(isRatio)) out.push(`pairs[${k}] is not a pair of the reference`);
+    if (!isRecord(p) || typeof p["pair"] !== "string" || !isCount(p["inputs"]) || !isCount(p["misses"]) || !isCount(p["below"]) || ![p["least"], p["median"], p["most"]].every(isRatio)) out.push(`pairs[${k}] is not a pair of the reference`);
     else if (p["inputs"] + p["misses"] !== inputs.length) out.push(`pairs[${k}] does not count each input one time`);
   });
   return out;

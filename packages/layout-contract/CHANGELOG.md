@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.14.3
+
+### Patch Changes
+
+- 23a4c55: The new entry `/structure` gives the points, the vectors, the boxes and the rigid transforms as a type library. It has them in the plane and in space. Each structure is plain data with its operations and its laws, in the form of `@mark1russell7/structures`.
+  
+  The root has new functions. The entry `/records` has those of the plane too:
+  
+  - **Rigid transforms of the plane.** `Transform2`, `Rotation2`, `rotationBy`, `transformPoint2`, `composeTransforms2`, `inverseTransform2` and the functions of their parts.
+  - **Boxes of the plane.** `unionRects`, `intersectRects` and `moveRect`.
+  - **Boxes of space.** `unionBoxes3`, `intersectBoxes3` and `moveBox3`. Only the root has them.
+  
+  The empty box is `undefined`, and it is the identity of the union.
+
+## 0.14.2
+
+### Patch Changes
+
+- 3240ba6: The entry `/text` is deprecated. It is a door for one MINOR version, with the same exports and the same results. Import `layoutText` and the other functions of a text layout from `@mark1russell7/typeset/label`. Import `graphemes` from `@mark1russell7/typeset/segmentation`, and the text measures from the root of this package.
+
+## 0.14.1
+
+### Patch Changes
+
+- 4356878: PATCH before 1.0.0: new exports of the root. The root gives `textMeasures`, `TEXT_MEASURES`, `TextMeasureId` and the new type `MeasuredText`. The entry `/text` still gives them. A program that needs only the measures imports them from the root, and it does not load the text layout.
+
+## 0.14.0
+
+### Minor Changes
+
+- d3f2291: The functions that need the statistics package have entries of their own, so a page that reads the records does not load it. MINOR: before 1.0.0, a removed export of the root is a breaking change.
+  
+  - New entry `/records`: the records and the geometry, for a page. Its bundle is approximately 25 kB gzip, and the bundle of the root is 75 kB. Before, the root was 87 kB.
+  - `/drawing-measures` has `balanceOf`, `medianGap`, `structureMeasures` and `highlightMeasures`. The root does not have them.
+  - `/verdict` has `verdict` and the constants `VERDICT_*`. The root gives only their types.
+  - `/preference` has `learnWeights`, `nextChoice` and `objectiveAgreement`. The root keeps `learnedTier` and the types.
+  - `/grid-walk` has the grid walk inside a polygon, because it takes the priority queue of `@mark1russell7/collections`. The root gives only its types.
+  
+  To move a caller, change the entry in the import. The functions and their results do not change.
+
+### Patch Changes
+
+- d3f2291: `edgeGroups` and `withEdgeGroups` give each edge its group under an attract rule, in the field `data.collection` that a bundling router reads. Before 1.0.0, a new export is a PATCH. The release is MINOR because of the new entries.
+
+## 0.13.4
+
+### Patch Changes
+
+- 62de344: A measure survey can hold the noise, the cost and the normalization of each measure, and `surveyEntries` puts them in the registry entries. The new function `readUnit` gives the unit word of the registry for a unit text of an engine. `checkSurvey` accepts a measure with no limit on the two sides, and `surveyFindings` lists the ids without a cost.
+
 ## 0.13.3
 
 ### Patch Changes

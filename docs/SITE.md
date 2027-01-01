@@ -24,7 +24,9 @@ The navigation of each page links to the sites of [highways](https://metrograph-
 - The step `site-pages` of the shared workflow adds the Releases page (`releases/`), the Status page (`status/`), `data/releases.json` and `data/status.json`. Its inputs are `packages: "@mark1russell7/layout-contract"` and `site-name: layout-contract`.
 - The repository has no `docs/ROADMAP.md`, so the input `roadmap` is empty. The Status page shows the open pull requests and the open issues.
 - After the deployment, the job `served` of `pages.yml` reads the 4 paths from the public site. A missing path fails the job.
-- The home page links to the Releases page and to the Status page. A local build does not have them.
+- The shared site bar has the links to the home page, the Releases page and the Status page. The Pages workflow adds the bar, because `.github/site.json` has `"site-bar": true`.
+- A local build does not have the bar, the Releases page or the Status page.
+- The build moves the theme button of each page into the bar (`data-site-bar-tool`). The bar is the only bar of a page: with `sitePages.oneBar` in `package.json`, a second one fails the site check.
 - The build reads only the files in `packages/site/data`. Before the build, the script `data:weekly` puts the newest weekly run of the joint benchmark in this folder. The section "The weekly run" tells how.
 - The sweep section is the one exception. The page reads the branch `sweep-data` when it opens. The section "The sweep maps" tells how.
 - The prose of the site is in `packages/site/content/*.md`. `pnpm lint:ste` examines it.
@@ -40,15 +42,16 @@ The data folder has these files:
 | `data/news.json` | `site-news/1` | The news, from the newest item to the oldest. |
 | `data/joint-exact.json` | `joint-exact/1` | The exact reference on small inputs, from `packages/joint/scripts/exact-reference.ts`. |
 | `data/joint-compact.json` | `joint-compact/1` | The compaction after the route over the corpus, from `packages/joint/scripts/compact.ts --report`. |
+| `data/staleness.json` | `staleness-verdict/1` | The verdict of the newest staleness read (`docs/JOINT-BENCH.md`). The script `data:weekly` writes it from the artifact of the read. |
 | `data/stamps.json` | `data-stamp/1` | The runs of each measured page, with their dates and engine versions, and a run in flight. |
 
 The time `at` of `kpi.json` is the date of the oldest pair that the page shows, and the age of the data reads it (L132). The page shows the newest full run, and each short run of its date or later. The date of a pair is the date of the newest shown run that has it. So a short run refreshes only its own pairs, and old pairs do not read as new. The measure `pairs-shown` counts the shown pairs, with the date of the median pair. The measure `pairs-in-run` counts the newest cover run, with the date of that run. When no run is a cover run, it counts the newest full run. The measures `packers-measured` and `routers-on-compare` count each run with the versions of `packing` and `highways` of that run. Thus a run of some pairs of the cover adds its strategies. The date of such a count is the oldest of the newest dates of its names. So a default run after a cover run does not lower the coverage, and a new date does not make old coverage look new.
 
 A run can have rows of a packer and no result of it, because the run skipped each of its inputs. Such a packer does not count in `packers-measured`. The function `skippedPacks` of `src/data.ts` finds it: all its pairs are in one output group of different routers, with the score 0 on each input. The compare page gives it the tag "no input in the newest run". A list below the packers gives the reason and the last result.
 
-The packers `hole-degree`, `circle-quasi-physical` and `exact-strip` have no input in `joint-v2`, and the weekly run uses `joint-v2`. The shape run gives them a result on `joint-v3`. Then the tag changes to "result on joint-v3", and the count includes the three packers.
+The packers `hole-degree`, `circle-quasi-physical`, `circle-threshold`, `front-chain` and `exact-strip` have no input in `joint-v2`, and the weekly run uses `joint-v2`. The shape run gives them a result on `joint-v3`. Then the tag changes to "result on joint-v3", and the count includes them. The list is `PACK_NEEDS` of `src/catalog.ts`. A test packs the inputs of the two corpora with each packer, so the list follows the pinned `packing`.
 
-The measure `packers-without-result` counts the strategies of the pinned `packing` with no result in the runs of `packers-measured`. Its target is 0. The number goes up when the weekly run uses a new release of an engine, because the short run is then of older code. Start the short run again after each such release. The compare page lists each of these strategies by name, with its reason.
+The measure `packers-without-result` counts the strategies of the pinned `packing` with no result in the runs of `packers-measured`. Its target is 0. The number goes up when the lock file has a new release of `packing`, because the newest full run is then of older code. The next weekly run and its shape run bring it down again. The compare page lists each of these strategies by name, with its reason.
 
 The measure `coverage-shown` of `kpi.json` is 1 when the page shows a week view with its engine steps, and 0 when it does not. The build reads `sweep-data` at its start, as the page does, and the daily build reads it again. Its time is the latest night of the trend. A failed read gives a warning and no measure.
 
@@ -64,7 +67,7 @@ The measure `pairs-covered` counts the pairs of a packing strategy and a keyed r
 
 The measure `space-configs-<engine>` of `kpi.json` counts the configs of the stored space of an engine in `data/spaces/` (L148). It is the count `base` of `spaceSize` with 3 levels of each numeric param, so it has no meta option. The measure `space-configs-product` counts the pairs of the two spaces. Its time is the date of the older file. A new release of an engine changes the count only after `scripts/engine-spaces.ts` writes the new space.
 
-A run changes `data/stamps.json`. Set `inFlight` when a run starts on newer engines. Move the run to `runs` in the pull request of its data file. While a run is in flight, a test refuses another version of `packing` or `highways` in the joint benchmark (`inFlightFaults`). So a raise of an engine lands between two runs. The `runs` of a page name only the newest joint run, because the figures of the page come from it. An older result shows its own date in the list of results. The build stops when the stamp does not agree with the newest joint run. The Pages workflow runs the freshness gate on this file at each build and each morning. The age limit is the field `limit` (14 days), or a newer run in flight. The engine limit is 1 minor version behind npm at the start of the run. A run in flight for more than 14 days fails the gate, also when it is complete. So move it to `runs`, remove it, or put a resume run in its place in `inFlight`. The text `reason` of the limit states its arithmetic: 7 days between two starts, 2 days for the run, and 5 days for a repeat.
+A run changes `data/stamps.json`. Set `inFlight` when a run starts on newer engines. Move the run to `runs` in the pull request of its data file. While a run is in flight, a test refuses another version of `packing` or `highways` in the joint benchmark (`inFlightFaults`). So a raise of an engine lands between two runs. The `runs` of a page name only the newest joint run, because the figures of the page come from it. An older result shows its own date in the list of results. The build stops when the stamp does not agree with the newest joint run. The Pages workflow runs the freshness gate on this file at each build and each morning. The age limit is the field `limit` (14 days), or a newer run in flight. The engine limit is 1 minor version behind npm at the start of the run. A run in flight for more than 14 days fails the gate, also when it is complete. So move it to `runs`, remove it, or put a resume run in its place in `inFlight`. A slow run whose jobs still end can also get the field `hold` in the stamp of each page. An example is `{ "until": "2027-01-12T04:14:00Z", "stallHours": 6, "reason": "The CI queue is full." }`. The gate then reads the jobs of the run. The hold ends 6 hours after the last end of a job, at `until`, or when the run fails. The time `until` is at most 24 hours after the age limit. The page always shows the real age of the data. The script `data:weekly` removes the hold with the run in flight. The text `reason` of the limit states its arithmetic: 7 days between two starts, 2 days for the run, and 5 days for a repeat.
 
 `src/data.ts` holds the formats and their checks:
 
@@ -83,8 +86,9 @@ Each measure of `kpi.json` has a target with its date, or the reason for no targ
 | `pairs-covered` | 1000 by 2027-01-31, then each keyed pair by 2027-03-31 | 370 pairs on 2026-12-22, and 300 more in each weekly run |
 | `engines-current`, `engines-current-at-start` | Each engine of the run by 2026-11-20 | The plan of L131 |
 | `coverage-shown` | 1 by 2026-12-31 | The page shows it at each read |
+| `explorer-live` | 1 by 2026-12-31 | The records of the weekly run of 2026-12-21 gave the first file. Each later weekly run gives its own file |
 
-The measures `pairs-in-run`, `pairs-shown`, `packers-measured`, `routers-keyed`, `pairs-keyed`, `engine-releases-behind-<engine>` and `space-configs-*` have no target. Each one gives its reason in the field `noTarget`. The file shows this field after the next release of `site-pages`.
+The measures `pairs-in-run`, `pairs-shown`, `packers-measured`, `routers-keyed`, `pairs-keyed`, `engine-releases-behind-<engine>` and `space-configs-*` have no target. Each one gives its reason in the field `noTarget`. The file shows this field. The input of the writer sets `requireTargets`, so the build stops for a measure that has no target and no reason.
 
 ## How an item updates the site
 
@@ -92,9 +96,11 @@ The measures `pairs-in-run`, `pairs-shown`, `packers-measured`, `routers-keyed`,
 
 The Pages workflow and the site check start `pnpm --filter @layout-contract/site run data:weekly` before each build. The daily build also starts it, so a finished weekly run is on the site within a day, with no commit (L162).
 
-1. The script reads the list of the successful scheduled runs of `joint-bench.yml` on `main`. It takes the newest run that started after the run of `data/stamps.json`.
+1. The script reads the list of the successful runs of `joint-bench.yml` on `main`. It takes the newest weekly run or release run that started after the run of `data/stamps.json` (`isWeekly` of `src/weekly-data.ts`). The first run `one timed run` is also a weekly run.
 2. It downloads the artifacts `joint-report` and `joint-carry-audit` of that run. The versions of the engines come from `carry.json`.
 3. It writes `data/joint/<run>.json` with `scripts/joint-data.ts`, and puts the run in the stamp of each page. It removes a run in flight that started earlier.
+
+A manual run can have the title of a weekly run and another plan. So the script reads its `carry.json`: a weekly run carries from the run of the stamps, on `joint-v2`, with the cover. For another plan or a run with no `joint-carry-audit`, the script gives a warning and takes the run before it. It reads at most 3 runs in one start. So a manual run does not hide the weekly run.
 
 A failed read or a bad result gives a warning in the log, and the committed data stays. The freshness gate then judges the age of the committed data, so a site that does not refresh turns red after 14 days.
 
@@ -113,8 +119,11 @@ The rule is in `src/release-run.ts`, and `scripts/release-run.ts` reads its fact
 - The newest release of an engine is in the lock file of main. A run measures the engines of the lock file.
 - No data file has the release, and no run ended with success after the release came into the lock file.
 - No full run is active, and no full run started in the last 24 hours. So 4 releases in 2 days give at most 2 runs.
+- No first run has the turn of this check. The section "The first runs" tells the rule.
 
 A run that failed also counts for the 24 hours. The next day gives the release a second try. The script prints the state of each engine, and it gives a warning for a release with no run after 3 days. A failed read of npm stops the script.
+
+The home page marks each result as a short run or a full run, with its run id. The mark is in the list of the results, above the figures and at the ranked pairs. The list of the coverage counts gives the same mark for the run of each name. The file `kpi-sources.json` has the mark in the field `kind`.
 
 The home page states the newest run that measured each of its records, next to the age of the data. A carry and a short run do not move that date.
 
@@ -122,20 +131,46 @@ The home page states the newest run that measured each of its records, next to t
 
 Some packers need a shape that the corpus of the weekly run does not have. The shape run is a short run on `joint-v3` with only these packers, each with the routers `corners` and `portfolio`. The workflow `release-run.yml` starts it when no release waits for a run. The rule is in `src/shape-run.ts`, and a run starts when each of these facts is true:
 
-- A packer has no result at the engines of the newest full run, and no shape run at these engines had it.
-- The lock file of main has the engines of the newest full run. A new engine release gets its full run first.
+- A packer has no result at the engines of the lock file, and no shape run at these engines had it.
 - No run is active, and no shape run started in the last 24 hours.
 - No shape run ended with success on these engines. After 3 failed runs, the script gives a warning and starts no more runs.
 
+The shape run does not wait for a full run on the same engines. The lock file changes often, and a run that waits then has no day to start. For engines with no full run, the list `PACK_NEEDS` names the packers. The result stays out of the site until the full run on these engines ends.
+
 The list of the runs tells the kind of a run by its title. The field `run-name` of `joint-bench.yml` gives a run of some pairs the title "Joint bench, short run on" with its corpus. So a short run does not count as the run of a release.
 
-The script `data:weekly` also takes the newest shape run that ended with success. It reads the engines from the lock file of the commit of the run, and writes the data file with `--short on`. The stamps do not change. A run of other engines gives no file.
+The script `data:weekly` also takes a shape run that ended with success. It takes the newest one with the engines of the newest full run, and it looks at the 5 newest shape runs. It reads the engines from the lock file of the commit of the run, and writes the data file with `--short on`. The stamps do not change. A run of other engines gives no file.
 
-The `corpus` of a shape run is `joint-v3`, and its `pair-budget` is `5`. A person can also start the workflow with these inputs. For the engines of packing 0.20.0, the pairs are:
+The `corpus` of a shape run is `joint-v3`, and its `pair-budget` is `5`. A person can also start the workflow with these inputs. For the engines of packing 0.21.1, the pairs are:
 
 ```text
-exact-strip+corners,exact-strip+portfolio,hole-degree+corners,hole-degree+portfolio,circle-quasi-physical+corners,circle-quasi-physical+portfolio
+circle-quasi-physical+corners,circle-quasi-physical+portfolio,circle-threshold+corners,circle-threshold+portfolio,exact-strip+corners,exact-strip+portfolio,front-chain+corners,front-chain+portfolio,hole-degree+corners,hole-degree+portfolio
 ```
+
+#### The first runs
+
+Some code of the bench is ready, and only its first run in CI is open. Such a run needs one start of a workflow with fixed inputs. The list `FIRST_RUNS` of `src/first-runs.ts` has these runs as data, and the workflow `release-run.yml` starts them one after the other. So no person copies a list of pairs into a form.
+
+| Run | Workflow | What it gives |
+| --- | --- | --- |
+| `skeletons` | `joint-bench.yml` | The claims K1 to K9 and their decision ([JOINT-BENCH.md](JOINT-BENCH.md)) |
+| `confirmation` | `joint-bench.yml` | The test of the first joint default on fresh seeds |
+| `promotion` | `promotion.yml` | The test of the 9 configs of night 1 |
+| `vectors` | `vectors.yml` | The large set of vectors for the page `objective.html` |
+| `recorded sizes` | `joint-bench.yml` | The 6 base pairs on `joint-v4`, whose data goes to the site |
+| `one timed run` | `joint-bench.yml` | A weekly run with one timed run over 60 s |
+
+A run starts when each of these facts is true:
+
+- No release run and no shape run is due, or the first runs have the turn.
+- No full run, no run of some pairs and no other first run is active.
+- No run with its title ended with success, and none started in the last 24 hours. After 3 failed runs, the script gives a warning, and the next run of the list can start.
+
+The first runs take turns with the other runs (`checkPlan` of `src/first-runs.ts`). They have the turn when the newest run before the check was a weekly run, a release run or a shape run. With a release each day and no turns, no first run starts. A test has such days, and there each first run starts and a release waits one check at most. A first run that failed also used its turn.
+
+The rule finds a run by its title. Two runs on one corpus have different titles, because the input `label` of `joint-bench.yml` goes into the title.
+
+The script `data:weekly` writes the data file of the run `recorded sizes`, as it does for a shape run. No other result has the corpus `joint-v4`, so a run of older engines counts too. For the other runs, a person reads the report and writes the result in the docs. Then remove the run from `FIRST_RUNS`.
 
 #### The check of the weekly run
 
@@ -148,7 +183,7 @@ The workflow `weekly-check.yml` reads the runs of Joint bench on main from GitHu
 - The run in flight is not one of the 20 newest runs of Joint bench on main.
 - The run in flight ended with success more than 3 days ago, and its stamp is still in `inFlight`. Until 3 days, the check gives a warning.
 
-A later scheduled or manual run that ended with success replaces a failed scheduled run. The check gives a warning when no scheduled or manual run started in 9 days.
+A later full run that ended with success replaces a failed scheduled run. A run of some pairs, an analysis and a confirmation are not full runs, because they give no data for the site. The check gives a warning when no scheduled or manual run started in 9 days.
 
 #### The data file of a result
 
@@ -163,7 +198,7 @@ The steps below are for a manual run. The records of a run are CI artifacts, and
 
 3. Commit `packages/site/data/joint/<run>.json`. The site shows the newest result first, and a list gives the other results. Give `--cover on` for a cover run. The site marks that result and tells that its floors do not compare with older runs. Give `--short on` for a short run of some chosen pairs (the workflow input `pairs`). The site marks it, and opens on the newest full run. A short run is not a cover run, so the script refuses both flags on one file. Until a cover run is in `data/joint/`, each covered entry has the tag "waiting for the first cover run". The next build removes the tag when that file lands.
 
-The option `--response <dir>/response.json` also writes `data/response/<run>.json`, the record of the response explorer. `bench.ts analyze` puts `response.json` beside `report.json`. Keep only the newest file, because each file has approximately 5 MB. The weekly run gives this option itself, so the explorer shows the run of the home page. A bad `response.json` gives a warning, and the site then shows the run without a new record of the explorer.
+The option `--response <dir>/response.json` also writes `data/response/<run>.json`, the record of the response explorer. `bench.ts analyze` puts `response.json` beside `report.json`. Keep only the newest file, because each file has approximately 3 MB. The weekly run gives this option itself, so the explorer shows the run of the home page. A bad or a too long `response.json` gives a warning, and the site then shows the run without a new record of the explorer. For a run whose report has no `response.json`, make the file with `packages/joint/scripts/response.ts --report on`. Then give its path to the script: `data:weekly -- --run <id> --response <file>`.
 
 A run that kept records of an earlier run (a carry, L147) gives three more options:
 
@@ -179,7 +214,7 @@ The script `scripts/joint-data.ts` keeps the headline cell (the rule `all` with 
 
 Each engine of `ENGINE_SPACES` has a file `packages/site/data/spaces/<engine>.json` with the schema `site-space/1`. Run `pnpm --filter @layout-contract/site run data:spaces -- <YYYY-MM-DD>` to write these files from the installed engines. A test fails if a file is missing, or if its space is not the space that the engine publishes. Thus a new engine version with a new space needs this script.
 
-The release train starts the root script `release-train:update` after the install of each update. That script writes these files and `docs/measure-survey.json` with the date of the update. Thus the pull request of the train that updates an engine holds its new space file.
+The release train starts the root script `release-train:update` after the install of each update. That script writes these files and `docs/measure-survey.json` with the date of the update. It also writes the strategy catalog of the joint bench. Thus the pull request of the train that updates an engine holds its new space file.
 
 ```json
 { "schema": "site-space/1", "source": "packing 0.3.0", "date": "2026-11-02", "space": { "schema": "strategy-space/1", "engine": "pack", "version": "1", "stages": [] } }
@@ -266,9 +301,9 @@ The Vite plugin `jointCatalog` makes the module `virtual:joint-catalog` at build
 |---|---|
 | The packers | `strategies`, `composites` and `shapeStrategies` of `@mark1russell7/packing`. The entries are `PACK_ENTRIES` of `@layout-contract/joint`. Each other strategy gets one entry. |
 | The routers | `listStrategies(STRATEGIES, "router")` of `@mark1russell7/highways`, the highway strategies of `HIGHWAY_ROUTERS`, then `portfolio`. They are `ROUTERS` of the joint benchmark. The list then has the open routers of `OPEN_ROUTERS`. The benchmark does not race those routers, and only the playground uses them. |
-| The options of a router | The field `schema` of each strategy, with `optionDefaults`. An option with no declaration stops the build. The strategy catalog of `highways` takes the place of this list after its release. |
+| The options of a router | The strategy catalog of `highways` (`@mark1russell7/highways/strategy-catalog.json`): the line of each router, and the range, the default and the text of each option. A keyed router with no record stops the build. The member forms of the portfolio have no record, so the router objects give their options. |
 | The options of a packer | The strategy catalog of `packing` (`@mark1russell7/packing/strategy-catalog`): the line of each strategy, and the range, the default and the text of each option. An option without a default starts on "default", so the engine keeps its own rule. `PACK_SPACE_OPTIONS` and `packSpace` give the members, the conditions, and the names of the tables of `select`, `portfolio`, `restarts` and `side-anchors`. |
-| The joint pairs | `laneEntries()` and `iterEntries()` of `@layout-contract/joint`: 18 lane pairs and 18 iteration pairs. They are the named configs of `JOINT_SPACE` after the pairs of the product. |
+| The joint pairs | `laneEntries()` and `iterEntries()` of `@layout-contract/joint`: 18 lane pairs and 18 iteration pairs. They are the named configs of `JOINT_SPACE` after the pairs of the product. `optimizeEntries()` gives 6 optimizer pairs more ([OPTIMIZER.md](OPTIMIZER.md)). They are on the compare page, and the joint benchmark has the rows of their first run. |
 | The joint options | `laneSpace()` of `@layout-contract/joint`. |
 | The inputs | `jointCorpus("joint-v2")`. The build compares each hash with the committed manifest. |
 
@@ -282,11 +317,11 @@ The button **Each stage** of the playground opens a second form of a side. `src/
 - The worker makes the entry with `configEntry` or `routeConfigEntry`, the functions of the benchmark. The entry has the id `cfg-` and the config id.
 - The address holds the config in `packStages` and `routeStages`.
 
-The two forms stay side by side, because `routeSpace` of `highways` 0.20.0 has no point for 15 of the 164 routers of the page. The router `portfolio` is one of them.
+Since `highways` 0.26.0, `routeSpace` has a point for each of the 188 routers of the page. Up to 0.24.2, 11 routers had no point.
 
 The joint space is `jointSpace(pack, route)` of `@layout-contract/joint`, the function that also makes `JOINT_SPACE`. Thus the site and the benchmark have one joint space. Its named pairs are each pack entry of the site with each router of `ROUTERS`, then the joint pairs. The playground gives the current counts.
 
-The worker gives the joint pairs to `pairRuns` as `lanes` and `iterate`. For a lane choice of the playground, `configRun` gives the lane entry or the iteration entry.
+The worker gives the joint pairs to `pairRuns` as `lanes`, `iterate` and `optimized`. For a lane choice of the playground, `configRun` gives the lane entry or the iteration entry.
 
 The test `src/completeness.test.ts` fails when a strategy, a router or an option has no place on the pages.
 
@@ -297,11 +332,12 @@ The page `objective.html` answers an objective of the reader from the stored vec
 - The reader takes a named objective, or gives a weight from 0 to 5 to each part of a mix. The page then shows the best pair for all inputs and for each region.
 - A region with a leader other than the leader of all inputs has a tag. A button shows only these regions.
 - For a new input, the reader gives its features. The page gives three predicted pairs, and tells how good such a prediction is on inputs that it did not see.
+- One line tells in how many of the named objectives the prediction beats one pair for all inputs. The page calculates it from the file.
 - The address holds the objective, the weights and the features. A link opens the same answer.
 - The page loads the file of `data/vectors/` by address, so no other page loads it. A failed read shows its reason.
 - `src/your-objective.ts` holds the parts without a browser. Its test examines the file, and fails when the file has no values for a measure of the page.
 
-To make the file again, run `node scripts/vectors.ts ../site/data/vectors/joint-v2.json <date>` in `packages/joint`. It takes approximately 4 minutes on one core. The file holds no times, so the load of the computer does not change it.
+To make the file again, run `node scripts/vectors.ts --out ../site/data/vectors/joint-v2.json --date <date>` in `packages/joint`. It takes approximately 4 minutes on one core. The file holds no times, so the load of the computer does not change it. The larger set of `docs/OBJECTIVE.md` runs in CI. The build of the site takes its file (`docs/OBJECTIVE.md`, "The refresh of the site").
 
 ## The response explorer
 
@@ -310,6 +346,8 @@ The page `response.html` mounts the explorer of `site-pages` on the newest file 
 - The page states the sample, the run and the versions of the engines above the explorer.
 - The build examines each file, and a bad file stops the build. The limit of a file is 6 million characters.
 - Only this page loads the file. The other pages have a link to the page, and the link comes with the first file.
+- The site check of each pull request opens the page in a frame of 1280 px and in a frame of 390 px. It changes the dimension and the measure, and it examines the points, the fit, the band and the held-out error of each choice.
+- The measure `explorer-live` of `kpi.json` is 1 when the first view has points, a fit and its held-out error. It is 0 before the first file.
 - The first view shows the fill over the packers on one spec, because each packer of the sample ran on that spec.
 
 ## Local commands

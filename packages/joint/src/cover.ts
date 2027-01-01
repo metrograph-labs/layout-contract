@@ -4,6 +4,7 @@ import { allStrategies } from "@mark1russell7/packing";
 import { BASELINE } from "./analysis.ts";
 import { laneEntries } from "./lanes.ts";
 import { OPEN_ROUTERS, PACK_ENTRIES, pairId, partsOfPair, ROUTERS, type PackEntry, type RunOptions } from "./runner.ts";
+import { optimizeEntries } from "./optimize-pairs.ts";
 import { skeletonEntries } from "./skeleton.ts";
 
 /** The routers that each new pack entry meets: the routers of the headline pairs. */
@@ -31,11 +32,12 @@ export const COVER_EXCEPTIONS: Readonly<Record<string, CoverException>> = Object
 
 /**
  * The settings of the strategies that do not run with their defaults. The reason of each skip names the setting.
- * - `aspect-fit` needs the strategy that it wraps.
+ * - `aspect-fit` and `compact` need the strategy that they wrap. The entry `compact` has the settings of the bench entry `compact-maxrects-bl` of `packing`.
  * - `push` needs the mode `incremental`, and each input of the joint corpora has the mode `offline`.
  */
 const COVER_SETTINGS: Readonly<Record<string, Pick<PackEntry, "options" | "mode">>> = Object.freeze({
   "aspect-fit": { options: { strategy: "maxrects", options: { rule: "bl" } } },
+  compact: { options: { strategy: "maxrects", options: { rule: "bl" } } },
   push: { options: {}, mode: "incremental" },
 });
 
@@ -120,24 +122,27 @@ export function coverOptions(size?: number): Pick<RunOptions, "packs" | "routers
 /**
  * This function gives the options of `pairRuns` for a run of chosen pairs of `fullCoverPairs`. A new strategy thus does not need a whole cover run.
  * The baseline pair always runs, because the analysis compares each pair with it. An id that is not a pair of the bench stops the run.
- * The list can also have lane pairs and skeleton pairs. The base pair of each one also runs, because the analysis compares the two.
+ * The list can also have lane pairs, skeleton pairs and optimizer pairs. The base pair of each one also runs, because the analysis compares the two.
  */
-export function chosenOptions(ids: readonly string[]): Pick<RunOptions, "packs" | "routers" | "pairs" | "lanes" | "skeletons"> {
+export function chosenOptions(ids: readonly string[]): Pick<RunOptions, "packs" | "routers" | "pairs" | "lanes" | "skeletons" | "optimized"> {
   const cover = coverOptions();
   const known = new Set(fullCoverPairs());
   const chosen = new Set(ids);
   const named = <T extends { readonly id: string; readonly router: string }>(entries: readonly T[]): T[] => entries.filter((e) => chosen.has(pairId(e.id, e.router)));
   const lanes = named(laneEntries());
   const skeletons = named(skeletonEntries());
-  const joint = new Set([...lanes, ...skeletons].map((e) => pairId(e.id, e.router)));
+  const optimized = named(optimizeEntries());
+  const derived = [...lanes, ...skeletons, ...optimized];
+  const joint = new Set(derived.map((e) => pairId(e.id, e.router)));
   const unknown = ids.filter((id) => !known.has(id) && !joint.has(id));
-  if (unknown.length > 0) throw new RangeError(`These ids are not pairs of the cover, lane pairs or skeleton pairs: ${unknown.join(", ")}.`);
+  if (unknown.length > 0) throw new RangeError(`These ids are not pairs of the cover, lane pairs, skeleton pairs or optimizer pairs: ${unknown.join(", ")}.`);
   if (ids.length === 0) throw new RangeError("Name at least one pair of the cover.");
-  const bases = [...lanes, ...skeletons].map((e) => pairId(e.pack, e.router));
+  const bases = derived.map((e) => pairId(e.pack, e.router));
   return {
     ...cover,
     pairs: [...new Set([BASELINE, ...bases, ...ids.filter((id) => !joint.has(id))])],
     ...(lanes.length === 0 ? {} : { lanes }),
     ...(skeletons.length === 0 ? {} : { skeletons }),
+    ...(optimized.length === 0 ? {} : { optimized }),
   };
 }

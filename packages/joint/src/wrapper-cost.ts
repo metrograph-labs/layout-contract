@@ -4,7 +4,7 @@ import { packConfig, packSpace } from "@mark1russell7/packing";
 import { mean, median, quantile } from "@mark1russell7/rigor-statistics";
 import { routedFacts } from "./co-arms.ts";
 import { PACK_ENTRIES, packEntry, packInputOf } from "./runner.ts";
-import { PACK_LOOPS, WRAPPER_PACKS, WRAPPER_STAGE, WRAPPER_STEPS } from "./wrapper-factor.ts";
+import { PACK_LOOPS, WALK_LOOPS, WRAPPER_PACKS, WRAPPER_STAGE, WRAPPER_STEPS } from "./wrapper-factor.ts";
 
 /** The schema of a read of the wrappers. */
 export const WRAPPER_SCHEMA = "wrapper-cost/1";
@@ -99,7 +99,7 @@ export interface WrapperRow {
   readonly wrapper: string;
   readonly config: string;
   readonly input: string;
-  /** The reason why the config refuses the input. Then the row has no packs and no times. */
+  /** The reason why the config, or its first member alone, refuses the input. Then the row has no packs and no times. */
   readonly refused?: string;
   /** The count of the packs of the member, for a wrapper with a pack loop. */
   readonly packs?: number;
@@ -151,7 +151,8 @@ export function wrapperRows(inputs: readonly LayoutInput[], options: WrapperOpti
       const id = configId(PACK_SPACE, config);
       const member = config.stages[WRAPPER_STAGE]!.members![0]!;
       return boards.map(({ input, pack, route }): WrapperRow => {
-        const refused = wrapperMiss(config, input);
+        // A wrapper can take an input that its member refuses, for example a container of free size. Then there is no time of the member to compare with.
+        const refused = wrapperMiss(config, input) ?? wrapperMiss(member, input);
         if (refused !== undefined) return { wrapper, config: id, input: input.id, refused };
         const seed = input.seed ?? 0;
         const whole = time(() => packConfig(pack, config as never, seed));
@@ -166,8 +167,9 @@ export function wrapperRows(inputs: readonly LayoutInput[], options: WrapperOpti
 /** This function gives the count of the packs of a wrapper with a pack loop, from the trace of its output. */
 function packsOf(wrapper: string, trace: readonly { readonly measures?: Readonly<Record<string, number>> }[]): number | undefined {
   if (!PACK_LOOPS.includes(wrapper)) return undefined;
+  const stem = WALK_LOOPS.includes(wrapper) ? "walk" : wrapper;
   for (const name of ["packs", "runs", "iterations"])
-    for (const stage of trace) if (stage.measures?.[`${wrapper}.${name}`] !== undefined) return stage.measures[`${wrapper}.${name}`];
+    for (const stage of trace) if (stage.measures?.[`${stem}.${name}`] !== undefined) return stage.measures[`${stem}.${name}`];
   return undefined;
 }
 

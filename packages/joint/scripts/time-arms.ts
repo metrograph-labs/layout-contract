@@ -18,7 +18,7 @@ import type { LayoutInput } from "@mark1russell7/layout-contract";
 import { freshRun, type ChildLine, type FreshSkip } from "@mark1russell7/rigor-bench/fresh";
 import { jointCorpus, parseCliOptions, plannedCost, runEnv, runInput, SET_V2, SETS, type JointSet } from "../src/index.ts";
 import { timeNoReads } from "../src/no-read.ts";
-import { JOINT_TIME, jointTimeVerdict, TIME_DEFAULT, TIME_MODE, timeCases, timeFreshOptions, timeMarkdown, timeRecords, timeRunOptions, type TimeJob, type TimeRecord } from "../src/time-arms.ts";
+import { JOINT_TIME, jointTimeVerdict, TIME_DEFAULT, TIME_MODE, timeCases, timeFreshOptions, timeJobsProblem, timeMarkdown, timeRecords, timeRunOptions, type TimeJob, type TimeJobMeta, type TimeRecord } from "../src/time-arms.ts";
 
 const SELF = fileURLToPath(import.meta.url);
 
@@ -108,9 +108,10 @@ if (command === "arm") {
   // `gh run download` and download-artifact write each artifact into a folder of its name. Each folder has the meta.json of its job.
   const metas = readdirSync(dir, { recursive: true }).map(String).filter((n) => basename(n) === "meta.json").sort();
   if (metas.length === 0) throw new Error(`The folder ${dir} has no meta.json of a job.`);
-  const jobs = metas.map((name): TimeJob => {
-    const folder = join(dir, dirname(name));
-    const meta = JSON.parse(readFileSync(join(dir, name), "utf8")) as { readonly job: string; readonly skipped?: readonly FreshSkip[] };
+  const read = metas.map((name) => ({ folder: join(dir, dirname(name)), meta: JSON.parse(readFileSync(join(dir, name), "utf8")) as TimeJobMeta & { readonly skipped?: readonly FreshSkip[] } }));
+  const problem = timeJobsProblem(read.map(({ meta }) => meta));
+  if (problem !== null) throw new RangeError(problem);
+  const jobs = read.map(({ folder, meta }): TimeJob => {
     const records: TimeRecord[] = [];
     for (const file of ["paired.jsonl", "aa.jsonl"].map((f) => join(folder, f)).filter((f) => existsSync(f)))
       for (const line of readFileSync(file, "utf8").split("\n")) if (line.trim() !== "") records.push(JSON.parse(line) as TimeRecord);

@@ -1,7 +1,7 @@
 // The joint benchmark (`docs/JOINT-BENCH.md`). Start it with `pnpm bench <command>`.
 //
 //   check [--corpus <set>]                                                  examines the claims of the committed manifest and its split file
-//   smoke [--corpus <set>]                                                  packs and routes 1 input of each value of spacing with corners
+//   smoke [--corpus <set>]                                                  packs and routes 1 input of each value of spacing with corners, and a stress input with straight
 //   run --shards <n> --shard <i> --out <dir> [--slice pr] [--corpus <set>] [--lanes on] [--iterate on] [--cover on] [--pairs <id,id>]   writes <dir>/records-<i>.jsonl
 //   plan --shards <n> [--slice pr] [--corpus <set>] [--lanes on] [--iterate on] [--cover on] [--pairs <id,id>]              prints the planned cost of each shard
 //   Each of run, plan, resume and costs takes --pair-budget <text>: the time budget of each stage of a pair (parsePairBudget). A run with a budget holds its stamp.
@@ -18,7 +18,7 @@
 //   margins --records <dir> --run <id> --commit <sha> --engines <name=version,...> [--logs <file>] [--corpus <set>]   prints the margin set of a run as JSON (L143)
 //   confirm --confirm on --records <dir> --out <dir>   writes the decision of L40: <dir>/confirm.json and <dir>/confirm.md
 //   analyze --records <dir> --out <dir> [--slice pr] [--corpus <set>] [--allow-missing <file>] [--subset <file>] [--baseline <pair[,pair]>]
-//           [--pair-budget <text>] [--load-base <dir>] [--allow-partial on] [--compare <a:b[,a:b]>] [--exclude-pack <id[,id]>] [--oracle-without <id[,id]>] [--times <spec[,spec]>] [--jobs <file>] [--rank-top <n>]
+//           [--pair-budget <text>] [--part-minutes <n>] [--load-base <dir>] [--allow-partial on] [--compare <a:b[,a:b]>] [--exclude-pack <id[,id]>] [--oracle-without <id[,id]>] [--times <spec[,spec]>] [--jobs <file>] [--rank-top <n>]
 //                                                                            writes <dir>/report.json and <dir>/report.md
 //   probe --inputs <id[,id]> --out <dir> [--corpus <set>]                  writes <dir>/records-probe.jsonl and <dir>/probe.jsonl (L77)
 //   families [--corpus <set>]                                               prints the JSON list of the probe groups: the tied largest inputs of each family (L81)
@@ -26,11 +26,13 @@
 //   gate --probes <dir> --expected <file> [--limit-mb <n>]                 examines the probes of the jobs of <file> and writes <dir>/gate.md (L81)
 //   engine-change                                                           prints each version of this process that is not the version of the limits, or an empty line (L81)
 //   refit --probes <dir> --run <id> --url <url> --head <sha> --out <dir>   writes <dir>/refit.json and <dir>/refit.md: the refit of the limits from the probes (L81)
-//   refit-pr --run <id> [--trailer <text>] [--body-end <text>]             opens the draft pull request of the refit of the artifact memory-refit of a run (L81)
+//   refit-pr --run <id> [--causes <file>] [--trailer <text>] [--body-end <text>]   opens the draft pull request of the refit of the artifact memory-refit of a run (L81)
+//                                                                            <file> has the cause of each rise past the noise. Without it, a rise stops the command, and the command writes a file to fill in
 //                                                                            with lane pairs, also <dir>/report-without-lanes.json and .md
 //
 // The corpus is `joint-v2` by default. The slice `pr` is the small slice of the pull request: seed 1 of the specs with count 10 and of the fixed cases.
 // The shards get the inputs by their planned cost (`plannedCost`, `planShards`). Each shard job computes the same plan.
+// An input over 165 planned minutes goes to many shards in parts (`planParts`). `--part-minutes <n>` gives another limit, and each command of one run needs the same value.
 // run writes each pair when it ends: the record to records-<i>.jsonl, and its wall time to pairs-<i>.ndjson. It stops at a clean point after `--deadline-minutes` (default SHARD_DEADLINE_MINUTES).
 // `--prior <file>` on run and plan runs only the pairs that the file does not hold, and plans them from their measured times. The command resume writes that file.
 // The cost model is data/cost-margins.json. scripts/fit-cost.ts writes it from the shard logs of a full run.
@@ -103,6 +105,10 @@ import {
   refitMarkdown,
   refitOfData,
   refitRefusal,
+  causeProblems,
+  causeTemplate,
+  LIMIT_DATA,
+  parseCauses,
   memoryGate,
   manifestJson,
   PACK_ENTRIES,
@@ -113,7 +119,9 @@ import {
   PORTFOLIO_ROUTER,
   RANK_TOP,
   plannedCost,
+  planParts,
   planShards,
+  shardParts,
   readSkeletons,
   reportMarkdown,
   sameTwiceLine,
@@ -131,7 +139,9 @@ import {
   SELECT_PACK,
   selectMemberOf,
   SET,
-  chosenOptions,
+  chosenCatalogOptions,
+  defaultsPairOf,
+  checkConfirmCorpus,
   coverOptions,
   fullCoverPairs,
   doneKey,
@@ -139,13 +149,16 @@ import {
   keyParts,
   measuredCost,
   pairFactors,
+  PART_LIMIT_MS,
   parsePairBudget,
   parsePairLines,
   crossingsReport,
   isPairFile,
   isShardEndFile,
   jointResponseFile,
+  readJsonLines,
   shardEndCheck,
+  type ShardEndCheck,
   shardEndFile,
   runShard,
   benchStamp,
@@ -190,11 +203,13 @@ import {
   type JointEntry,
   type JointManifest,
   type JointResponseRow,
+  type InputPart,
   type JointSet,
   type MarginSet,
   type NamedText,
   type PairAllocation,
   type PairLine,
+  type PartPlan,
   type ProbeResult,
   type RefitFile,
   type ShardCount,
@@ -213,6 +228,8 @@ interface ShardWork {
   readonly rows: readonly SliceRow[];
   readonly shards: number;
   readonly plan: ShardPlan;
+  /** The plan with the parts of the large inputs. A run with derived pairs, and a confirmation, has none. */
+  readonly divided?: PartPlan;
   readonly done: ReadonlySet<string>;
   readonly prior: readonly PairLine[];
   readonly note: string;
@@ -267,12 +284,13 @@ const [command, ...rest] = process.argv.slice(2);
 /** The options of the commands of this script. A name outside the table, a name with no value and a number that is not a number stop the script. */
 const OPTIONS: CliOptions = {
   ...Object.fromEntries(
-    ["allow-missing", "allow-partial", "audit", "baseline", "body-end", "child", "commit", "compare", "confirm", "corpus", "cover", "engines", "exclude-pack", "expected", "from", "from-commit", "groups", "head", "inputs", "iterate", "jobs", "lanes", "limit-repeats", "load-base", "limits", "logs", "modes", "one-run", "oracle-without", "out", "pair-budget", "pairs", "prior", "probes", "records", "response", "run", "seed", "slice", "subset", "times", "to", "trailer", "url"].map((name) => [name, {}]),
+    ["allow-missing", "allow-partial", "audit", "baseline", "body-end", "causes", "child", "commit", "compare", "confirm", "corpus", "cover", "engines", "exclude-pack", "expected", "from", "from-commit", "groups", "head", "inputs", "iterate", "jobs", "lanes", "limit-repeats", "load-base", "limits", "logs", "modes", "one-run", "oracle-without", "out", "pair-budget", "pairs", "prior", "probes", "records", "response", "run", "seed", "slice", "subset", "times", "to", "trailer", "url"].map((name) => [name, {}]),
   ),
   shards: { type: "integer", min: 1 },
   "cover-size": { type: "integer", min: 1 },
   shard: { type: "integer", min: 0 },
   "deadline-minutes": { type: "number", min: 0 },
+  "part-minutes": { type: "number", min: 0 },
   top: { type: "integer", min: 0 },
   "rank-top": { type: "integer", min: 0 },
   repeats: { type: "integer", min: 1 },
@@ -289,8 +307,11 @@ if (args["lanes"] !== undefined && args["lanes"] !== "on" && args["lanes"] !== "
 // `--confirm on` is the run of L40: the pairs of `CONFIRM_PAIRS` on the seeds of `CONFIRM_SEEDS`. It replaces `--lanes` and `--iterate`.
 if (args["confirm"] !== undefined && args["confirm"] !== "on" && args["confirm"] !== "off") throw new RangeError(`The option --confirm is on or off, not "${args["confirm"]}".`);
 const confirming = args["confirm"] === "on";
+if (confirming) checkConfirmCorpus(set);
+// `--part-minutes <n>` is the planned time over which the plan divides an input (`PART_LIMIT_MS`). Each command of one run needs the same value.
+const partLimit = args["part-minutes"] === undefined ? PART_LIMIT_MS : Number(args["part-minutes"]) * 60_000;
 const pairBudget = args["pair-budget"] === undefined ? undefined : parsePairBudget(args["pair-budget"]);
-if (pairBudget !== undefined && (confirming || args["iterate"] === "on")) throw new RangeError("The option --pair-budget holds the plain pairs, the lane pairs and the skeleton pairs, so it does not go with --confirm or --iterate.");
+if (pairBudget !== undefined && (confirming || args["iterate"] === "on")) throw new RangeError("The option --pair-budget holds the plain pairs, the lane pairs, the skeleton pairs and the optimizer pairs, so it does not go with --confirm or --iterate.");
 // The supervisor of a shard with a budget starts this script again with --child on, so one process runs each pair until a pair passes its budget.
 const supervised = args["child"] === "on";
 if (confirming && (args["lanes"] !== undefined || args["iterate"] !== undefined)) throw new RangeError("The option --confirm replaces --lanes and --iterate.");
@@ -303,18 +324,21 @@ if (confirming && args["cover"] === "on") throw new RangeError("The option --con
 // `--cover-size <n>` lets the cover grow to the first n pairs of `fullCoverPairs`. Each command of one run needs the same size, as it needs the same `--cover`.
 if (args["cover-size"] !== undefined && args["cover"] !== "on") throw new RangeError("The option --cover-size needs the option --cover on.");
 // `--pairs <id,id>` runs only these pairs of the cover and the baseline pair (L98). It replaces `--cover`, `--lanes` and `--iterate`.
-// The list can also name lane pairs and skeleton pairs. Their base pairs then run too (`chosenOptions`).
+// The list can also name lane pairs, skeleton pairs and optimizer pairs. Their base pairs then run too.
+// A pair can also give options to its router, for example `rows+springs?iterations=10` (`chosenCatalogOptions`).
 if (args["pairs"] !== undefined && (confirming || args["cover"] !== undefined || args["lanes"] !== undefined || args["iterate"] !== undefined)) {
   throw new RangeError("The option --pairs replaces --cover, --lanes and --iterate, and --confirm replaces --pairs.");
 }
-const cover: Partial<ReturnType<typeof chosenOptions>> = args["pairs"] !== undefined ? chosenOptions(args["pairs"].split(",").map((id) => id.trim()).filter((id) => id !== "")) : args["cover"] === "on" ? coverOptions(args["cover-size"] === undefined ? undefined : Number(args["cover-size"])) : {};
+const cover: Partial<ReturnType<typeof chosenCatalogOptions>> = args["pairs"] !== undefined ? chosenCatalogOptions(args["pairs"].split(",").map((id) => id.trim()).filter((id) => id !== "")) : args["cover"] === "on" ? coverOptions(args["cover-size"] === undefined ? undefined : Number(args["cover-size"])) : {};
 const lanes = confirming ? confirmLanes() : args["lanes"] === "on" ? laneEntries() : (cover.lanes ?? []);
 const skeletons = cover.skeletons ?? [];
+const optimized = cover.optimized ?? [];
+const derived = { lanes, skeletons, optimized };
 // A resume needs one list of the pairs of each input, so the lane pairs, the iteration pairs and `--confirm` do not take `--prior`.
-if (args["prior"] !== undefined && (confirming || lanes.length > 0 || iterate.length > 0 || skeletons.length > 0)) throw new RangeError("The option --prior does not go with --confirm, --lanes, --iterate or a skeleton pair.");
+if (args["prior"] !== undefined && (confirming || lanes.length > 0 || iterate.length > 0 || skeletons.length > 0 || optimized.length > 0)) throw new RangeError("The option --prior does not go with --confirm, --lanes, --iterate, a skeleton pair or an optimizer pair.");
 const expectedPairs = confirming ? CONFIRM_PLAIN_PAIRS : (cover.pairs ?? PACK_ENTRIES.flatMap((entry) => ROUTERS.map((router) => pairId(entry.id, router))));
 // The ids of all the pairs of an input, in the order of the records. The iteration pairs have no id here, because a budget and a resume do not take them.
-const runIds = runPairIds(expectedPairs, { lanes, skeletons });
+const runIds = runPairIds(expectedPairs, derived);
 
 /** This function tells if each name has a version. The text `name` with no `=` has none. */
 const namedVersions = (engines: Readonly<Record<string, string | undefined>>): engines is Record<string, string> => Object.values(engines).every((v) => v !== undefined && v !== "");
@@ -365,21 +389,24 @@ async function shardPlan(): Promise<ShardWork> {
   }
   // The lane passes use the lane term of the cost model. The rounds of the iteration pairs have no fit yet, so they cost `LANE_PASS_COST` pairs.
   const pairs = expectedPairs.length + iterPlanPairs(iterate);
-  // A skeleton pair has 1 more pack and 1 route, so it costs one lane pass.
-  const passes = lanePasses(lanes) + skeletons.length;
+  // A skeleton pair has 1 more pack and 1 route, and an optimizer pair has 1 run of the optimizer and 1 route. Each one costs one lane pass.
+  const passes = lanePasses(lanes) + skeletons.length + optimized.length;
   const prior = await priorLines(rows);
   // The margins of the pair set of this plan, or of the set with the largest overlap (L143). The note says which set the plan uses.
   const pick = pickMarginSet(MARGIN_SETS, set, expectedPairs);
   const margins = pick?.set;
   const note = marginNote(pick, expectedPairs, "cost-margins.json", { packing: installedVersion("packing"), highways: installedVersion("highways") });
-  if (prior === undefined) return { rows, shards, plan: planShards(costedRows(rows, pairs, passes, margins), shards), done: new Set(), prior: [], note };
+  // An iteration pair and a derived pair read the routes of other pairs, so an input with them stays on one shard.
+  if (prior === undefined && (pairs !== expectedPairs.length || passes > 0 || confirming)) return { rows, shards, plan: planShards(costedRows(rows, pairs, passes, margins), shards), done: new Set(), prior: [], note };
   // With a prior run, each input costs only its missing pairs, and each pair costs its measured time against the plan.
-  const done = new Set(prior.map((line) => doneKey(line.input, line.strategy)));
+  const done = new Set((prior ?? []).map((line) => doneKey(line.input, line.strategy)));
   const units = costedRows(rows, 1, 0, margins);
   const unitOf = new Map(units.map((item) => [item.id, item.cost]));
-  const factors = pairFactors(prior, (id) => unitOf.get(id));
-  const items = units.map((item) => ({ ...item, cost: measuredCost(item.cost, expectedPairs.filter((pair) => !done.has(doneKey(item.id, pair))), factors) }));
-  return { rows, shards, plan: planShards(items, shards), done, prior, note };
+  const factors = pairFactors(prior ?? [], (id) => unitOf.get(id));
+  const items = units.map(({ id, spec, cost }) => ({ id, spec, pairs: expectedPairs.filter((pair) => !done.has(doneKey(id, pair))).map((pair) => ({ pair, cost: measuredCost(cost, [pair], factors) })) }));
+  // An input over the limit of a part goes to many shards, so no shard reaches its deadline.
+  const divided = planParts(items, shards, partLimit);
+  return { rows, shards, plan: divided.plan, divided, done, prior: prior ?? [], note };
 }
 
 /**
@@ -414,7 +441,7 @@ async function superviseShard({ rows, budget, done, prior, file, pairFile, progr
       const { input: id, pair } = keyParts(ended.id);
       const { input, entry } = byId.get(id)!;
       const tag = budgetTag(ended, budget);
-      const first = pairRuns(input, entry.cell, { env, corpus: set, ...cover, ...pairOptions([pair], { lanes, skeletons }), tags: new Map([[pair, tag]]), ...(commit === undefined ? {} : { commit }) }).next().value;
+      const first = pairRuns(input, entry.cell, { env, corpus: set, ...cover, ...pairOptions([pair], derived), tags: new Map([[pair, tag]]), ...(commit === undefined ? {} : { commit }) }).next().value;
       if (first === undefined) throw new Error(`The pair ${pair} on ${id} gave no record for its tag.`);
       const { record } = first;
       appendFileSync(file, JSON.stringify(record) + "\n");
@@ -440,12 +467,31 @@ function readFiles(dir: string): NamedText[] {
   return readdirSync(dir, { recursive: true }).map(String).sort().filter((name) => statSync(join(dir, name)).isFile()).map((name) => ({ name, text: readFileSync(join(dir, name), "utf8") }));
 }
 
-/** This function reads the records of a folder. The files can be in folders: `gh run download` writes each artifact into a folder of its name. */
+/**
+ * This function reads the records of a folder. The files can be in folders: `gh run download` writes each artifact into a folder of its name.
+ * It leaves out a last line that a stop cut, and it says so. The pair of that line then has no record.
+ */
 function readRecords(dir: string): LayoutRecord[] {
   const records: LayoutRecord[] = [];
-  for (const name of readdirSync(dir, { recursive: true }).map(String).filter((n) => n.endsWith(".jsonl")).sort())
-    for (const line of readFileSync(join(dir, name), "utf8").split("\n")) if (line.trim() !== "") records.push(JSON.parse(line) as LayoutRecord);
+  for (const name of readdirSync(dir, { recursive: true }).map(String).filter((n) => n.endsWith(".jsonl")).sort()) {
+    const read = readJsonLines<LayoutRecord>(readFileSync(join(dir, name), "utf8"));
+    for (const row of read.rows) records.push(row);
+    if (read.cut) console.log(`::warning::The last line of ${name} is cut, so its pair has no record.`);
+  }
   return records;
+}
+
+/** This function examines the end files of the shards of a folder. It gives `undefined` for a run with no end files. */
+function readShardEnds(dir: string): ShardEndCheck | undefined {
+  const names = readdirSync(dir, { recursive: true }).map(String).filter(isShardEndFile).sort();
+  return shardEndCheck(names.map((name) => readFileSync(join(dir, name), "utf8")));
+}
+
+/** This function fails the command when a shard has missing pairs. The report is complete at that time, so the workflow can show it. */
+function failOpenShards(ends: ShardEndCheck | undefined): void {
+  if (ends === undefined || ends.open.length === 0 || args["allow-partial"] === "on") return;
+  console.error(`${ends.open.length} of ${ends.shards} shards have missing pairs: ${ends.open.map((s) => `${s.shard} (${s.reason})`).join(", ")}. Resume the run, or permit a partial analysis with --allow-partial on.`);
+  process.exitCode = 1;
 }
 
 /** This function gives the rows of the slice `pr` of rows: seed 1 of the specs with count 10 and of the fixed cases. */
@@ -519,6 +565,7 @@ if (command === "check") {
   if (failed) process.exit(1);
 } else if (command === "smoke") {
   // For each value of spacing: the first input of seed 1 with count 10 and edges, packed by the first pack entry with no overflow and no overlap, and routed by corners.
+  // A stress input has no space between its boxes. It is the control of the counter, so `straight` routes it: its lines must cross the boxes. Since highways 0.23, `corners` goes around most of them. Each input of joint-v1 has gap 0 and margin 0, so it is a stress input.
   const rows = corpusSlice().filter(({ entry, input }) => entry.id.endsWith("/s1") && entry.cell.count === "10" && (input.edges?.length ?? 0) > 0);
   const values = set === SET ? ["none"] : SPACINGS;
   let failed = false;
@@ -526,14 +573,15 @@ if (command === "check") {
     const candidates = rows.filter(({ entry }) => (entry.cell.spacing ?? "none") === value);
     let done = false;
     for (const { input, entry } of candidates) {
+      const stress = entry.stress === true || set === SET;
+      const router = stress ? "straight" : "corners";
       for (const pack of PACK_ENTRIES) {
-        const [r] = runInput(input, entry.cell, { packs: [pack], routers: ["corners"], corpus: set });
+        const [r] = runInput(input, entry.cell, { packs: [pack], routers: [router], corpus: set });
         if (r === undefined || r.skipped !== undefined) continue;
         if ((r.measures["pack.overflow"] ?? 0) > 0 || (r.hard["pack.no-overlap"] ?? 0) > 0 || (r.measures["joint.routes"] ?? 0) === 0) continue;
         const breaks = r.hard["route.no-pass-through"] ?? 0;
-        const stress = entry.stress === true;
         const ok = stress ? breaks > 0 : breaks === 0;
-        console.log(`${value}: ${input.id} ${pack.id}+corners, ${r.measures["joint.routes"]} routes, ${breaks} breaks of no-pass-through: ${ok ? "ok" : "FAIL"}`);
+        console.log(`${value}: ${input.id} ${pack.id}+${router}, ${r.measures["joint.routes"]} routes, ${breaks} breaks of no-pass-through: ${ok ? "ok" : "FAIL"}`);
         if (!ok) failed = true;
         done = true;
         break;
@@ -547,7 +595,7 @@ if (command === "check") {
   }
   if (failed) process.exit(1);
 } else if (command === "plan") {
-  const { plan, done, rows, note } = await shardPlan();
+  const { plan, divided, done, rows, note } = await shardPlan();
   const min = (ms: number): string => (ms / 60000).toFixed(1);
   console.log(note);
   if (args["cover"] === "on") console.log(`The cover has ${expectedPairs.length} of ${fullCoverPairs().length} pairs.`);
@@ -555,6 +603,8 @@ if (command === "check") {
   const loads = plan.loads.map((l, i) => ({ l, i })).sort((a, b) => b.l - a.l);
   const sum = plan.loads.reduce((s, l) => s + l, 0);
   console.log(`${set}: ${plan.shards.length} shards, ${min(sum)} predicted minutes in all, ${min(sum / plan.shards.length)} on average.`);
+  const large = [...(divided?.parts.values() ?? [])].filter((part) => part.parts > 1 && part.part === 1);
+  if (large.length > 0) console.log(`${large.length} inputs are over ${min(partLimit)} minutes, so the plan divides them: ${large.map((part) => `${part.input} (${part.parts} parts)`).join(", ")}.`);
   for (const { l, i } of loads.slice(0, 10)) console.log(`shard ${i}: ${min(l)} min, ${plan.shards[i]!.length} inputs, the most costly ${plan.shards[i]!.at(-1)}`);
 } else if (command === "run") {
   const shard = Number(args["shard"] ?? 0);
@@ -572,12 +622,16 @@ if (command === "check") {
   if (!(Number.isFinite(deadlineMinutes) && deadlineMinutes >= 0)) throw new RangeError(`The option --deadline-minutes is a number of 0 or more, not "${args["deadline-minutes"]}".`);
   const env = runEnv();
   const commit = process.env["GITHUB_SHA"];
-  const { rows: all, shards, plan, done, prior } = await shardPlan();
+  const { rows: all, shards, plan, divided, done: recorded, prior } = await shardPlan();
   if (!(Number.isInteger(shard) && shard >= 0 && shard < shards)) throw new RangeError(`The shard is an integer from 0 to ${shards - 1}, not ${shard}.`);
   // The plan gives the inputs of this shard from the least predicted cost to the most.
   const byId = new Map(all.map((row) => [row.entry.id, row]));
-  const rows = plan.shards[shard]!.map((id) => byId.get(id)!);
+  // The pairs of a large input that other shards run are in `done`, so this shard leaves them out.
+  const work = divided === undefined ? { inputs: plan.shards[shard]!, done: recorded, divided: new Map<string, readonly InputPart[]>() } : shardParts(divided, shard, recorded, expectedPairs);
+  const { done } = work;
+  const rows = work.inputs.map((id) => byId.get(id)!);
   console.log(`${set} shard ${shard} of ${shards}: ${rows.length} inputs, ${(plan.loads[shard]! / 60000).toFixed(1)} predicted minutes`);
+  if (!supervised) for (const part of [...work.divided.values()].flat()) console.log(`${part.input}: part ${part.part} of ${part.parts}, ${part.pairs.length} pairs`);
   // A pair that runs for more than SLOW_PAIR_MS prints one line with its time and the heap, so a log shows the pair of a heap failure.
   // The lines have no "records", so fit-cost.ts does not read them.
   const SLOW_PAIR_MS = 5000;
@@ -619,7 +673,7 @@ if (command === "check") {
     now: () => performance.now(),
     // freeRoutes frees the routes that no lane pair and no iteration pair reads, so a large input fits in the heap (L63).
     runPairs: ({ input, entry }, missing) =>
-      pairRuns(input, entry.cell, { env, corpus: set, lanes, iterate, freeRoutes: true, ...(progress === undefined ? {} : { onStart: (pair, phase) => progress.start(doneKey(input.id, pair), phase) }), ...cover, ...(confirming ? { pairs: CONFIRM_PLAIN_PAIRS } : {}), ...(missing === undefined ? {} : pairOptions(missing, { lanes, skeletons })), ...(oneRun === undefined ? {} : { secondRun: secondRunRule(oneRun, input.id, plainPairs) }), ...(commit === undefined ? {} : { commit }) }),
+      pairRuns(input, entry.cell, { env, corpus: set, lanes, iterate, freeRoutes: true, ...(progress === undefined ? {} : { onStart: (pair, phase) => progress.start(doneKey(input.id, pair), phase) }), ...cover, ...(confirming ? { pairs: CONFIRM_PLAIN_PAIRS } : {}), ...(missing === undefined ? {} : pairOptions(missing, derived)), ...(oneRun === undefined ? {} : { secondRun: secondRunRule(oneRun, input.id, plainPairs) }), ...(commit === undefined ? {} : { commit }) }),
     write: (record, line) => {
       appendFileSync(file, JSON.stringify(record) + "\n");
       appendFileSync(pairFile, JSON.stringify(line) + "\n");
@@ -631,7 +685,9 @@ if (command === "check") {
     },
     onInput: ({ input }, ms) => {
       console.log(`  peak rss ${mb(process.resourceUsage().maxRSS * 1024)} MB after ${input.id}`);
-      console.log(`${input.id}: ${recordCount} records, ${skipped} skipped, ${Math.round(ms)} ms`);
+      // The line of a part has the form of a unit of the sweep, so `parseLogText` adds the parts of an input. A shard with two parts of one input has one line, with the number of the first part and the counts of both.
+      const part = work.divided.get(input.id)?.[0];
+      console.log(`${input.id}${part === undefined ? "" : `#${part.part}`}: ${recordCount} records, ${skipped} skipped, ${Math.round(ms)} ms${part === undefined ? "" : `, ${recordCount} pairs, 0 lane passes`}`);
       recordCount = 0;
       skipped = 0;
     },
@@ -707,7 +763,7 @@ if (command === "check") {
   mkdirSync(outDir, { recursive: true });
   const rows = corpusSlice();
   const hashes = new Map(rows.map(({ input, entry }) => [entry.id, input.hash ?? ""]));
-  const carried = carryFiles(readFiles(recordsDir), { stamp: (await stampOfRun()).stamp, hashes, wanted: new Set(expectedPairs), from, to, packs: packFacts(cover.packs ?? PACK_ENTRIES), run: runId, changed, ...(args["seed"] === undefined ? {} : { seed: args["seed"] }), ...(code === undefined ? {} : { code }) });
+  const carried = carryFiles(readFiles(recordsDir), { stamp: (await stampOfRun()).stamp, hashes, wanted: new Set(expectedPairs), from, to, packs: packFacts(cover.packs ?? PACK_ENTRIES), run: runId, cover: args["cover"] === "on", changed, ...(args["seed"] === undefined ? {} : { seed: args["seed"] }), ...(code === undefined ? {} : { code }) });
   for (const file of carried.files) writeFileSync(join(outDir, file.name), file.text);
   console.log(benchStampLine(await stampOfRun()));
   for (const line of carried.lines) console.log(line);
@@ -926,7 +982,7 @@ if (command === "check") {
   writeFileSync(join(out, "refit.md"), refitMarkdown(refit, run));
   console.log(refit.data === undefined ? `refit: refused. ${refit.refused.join(" ")}` : "refit: valid.");
 } else if (command === "refit-pr") {
-  refitPullRequest(Number(args["run"]), args["trailer"], args["body-end"]);
+  refitPullRequest(Number(args["run"]), args["trailer"], args["body-end"], args["causes"]);
 } else if (command === "gate") {
   // Each folder under --probes with an input.txt is the probe of one input: input.txt, mode.txt, status.txt, probe.jsonl and summary.jsonl. A job of one family has a folder for each seed.
   const dir = args["probes"] ?? "probes";
@@ -952,6 +1008,7 @@ if (command === "check") {
   console.log(`The confirmation: ${report.confirmed ? "confirmed" : "not confirmed"}, the chosen pair ${report.chosen}.`);
   // Each no-read is a warning annotation, so it shows on the check and not only in this log.
   for (const text of confirmNoReads(report, cpuModels(confirmRecords))) console.log(`::warning::${text}`);
+  failOpenShards(readShardEnds(dir));
 } else if (command === "analyze") {
   const dir = args["records"] ?? "bench-out";
   const out = args["out"] ?? dir;
@@ -978,7 +1035,12 @@ if (command === "check") {
     return rounds !== undefined && rounds > 1 && start !== undefined && hasPair(start) ? [...own, `${p}:${start}`] : own;
   });
   const graphCompare = GRAPH_COMPARE.filter(([a, b]) => hasPair(a) && hasPair(b)).map(([a, b]) => `${a}:${b}`);
-  const defaultCompare = [...(hasPair(BASELINE) ? [selectPortfolio, packPortfolio].filter(hasPair).map((p) => `${p}:${BASELINE}`) : []), ...graphCompare, ...laneCompare];
+  // Each pair with router options against the pair with the defaults of its router.
+  const optionCompare = [...new Set(records.map((r) => r.strategy))].sort().flatMap((p) => {
+    const defaults = defaultsPairOf(p);
+    return defaults !== undefined && hasPair(p) && hasPair(defaults) ? [`${p}:${defaults}`] : [];
+  });
+  const defaultCompare = [...(hasPair(BASELINE) ? [selectPortfolio, packPortfolio].filter(hasPair).map((p) => `${p}:${BASELINE}`) : []), ...graphCompare, ...laneCompare, ...optionCompare];
   const compare = (list(args["compare"]) ?? defaultCompare).map((c) => {
     const pair = c.split(":");
     if (pair.length !== 2) throw new RangeError(`A comparison is two pairs with a colon, for example ${selectPortfolio}:${BASELINE}, not "${c}".`);
@@ -995,8 +1057,7 @@ if (command === "check") {
   if (args["jobs"] !== undefined && !Array.isArray(jobs)) throw new RangeError(`${args["jobs"]} has no list "jobs". Write it with gh run view <id> --json jobs.`);
   const rankTop = Number(args["rank-top"] ?? RANK_TOP);
   if (!(Number.isInteger(rankTop) && rankTop >= 0)) throw new RangeError(`The option --rank-top is an integer of 0 or more, not ${args["rank-top"]}.`);
-  const endFiles = readdirSync(dir, { recursive: true }).map(String).filter(isShardEndFile).sort();
-  const shardEnds = shardEndCheck(endFiles.map((name) => readFileSync(join(dir, name), "utf8")));
+  const shardEnds = readShardEnds(dir);
   const measured = new Set(slice.map(({ entry }) => entry.id));
   const crossings = crossingsReport(records.filter((r) => measured.has(r.input)), slice.map(({ entry }) => ({ id: entry.id, cell: entry.cell })));
   const options: AnalysisOptions = {
@@ -1071,11 +1132,7 @@ if (command === "check") {
     console.error(`The record count check fails: ${n.recorded} of ${n.manifest} inputs have measured records, ${n.missing.length - n.allowed.length} missing inputs are not allowed, ${n.holes.length} pairs have no record, ${n.unknown.length} inputs are outside the manifest.`);
     process.exitCode = 1;
   }
-  const open = shardEnds?.open ?? [];
-  if (shardEnds !== undefined && open.length > 0 && args["allow-partial"] !== "on") {
-    console.error(`${open.length} of ${shardEnds.shards} shards have missing pairs: ${open.map((s) => `${s.shard} (${s.reason})`).join(", ")}. Resume the run, or permit a partial analysis with --allow-partial on.`);
-    process.exitCode = 1;
-  }
+  failOpenShards(shardEnds);
   // The check "same twice": the two runs of each pack and each route give the same hash.
   if (report.sameTwice.differ > 0) {
     console.error(sameTwiceLine(report.sameTwice));
@@ -1123,9 +1180,10 @@ function run(file: string, argv: readonly string[], options: Pick<SpawnSyncOptio
 /**
  * This function opens the draft pull request of the refit of the run `id` (`docs/JOINT-BENCH.md`, "The refit of the limits").
  * It reads the artifact memory-refit of the run, and refuses a refused refit and a commit that is not an ancestor of `origin/main`.
+ * It also refuses a refit with a rise past the noise that has no cause in the file `causesFile`, and writes a file of causes to fill in.
  * It prints the change of each input before the push. The branch starts at `origin/main` in a worktree of its own, and only `data/memory-limits.json` changes.
  */
-function refitPullRequest(id: number, trailer: string | undefined, bodyEnd: string | undefined): void {
+function refitPullRequest(id: number, trailer: string | undefined, bodyEnd: string | undefined, causesFile: string | undefined): void {
   if (!(Number.isInteger(id) && id > 0)) throw new RangeError("The command refit-pr needs --run <id>.");
   const work = mkdtempSync(join(tmpdir(), "memory-refit-"));
   run("gh", ["run", "download", String(id), "--name", "memory-refit", "--dir", join(work, "artifact")]);
@@ -1138,9 +1196,17 @@ function refitPullRequest(id: number, trailer: string | undefined, bodyEnd: stri
   if (refusal !== undefined) throw new RangeError(refusal);
   if (refit.data == null) throw new RangeError(`The refit of the run ${id} has no data.`);
   // The body comes from the code of this checkout, so a refit of an older run also gets the noise bands and the verdicts of each measure.
-  const body = refitMarkdown(refitOfData(refit.data), refit);
+  const fresh = refitOfData(refit.data);
+  const causes = causesFile === undefined ? [] : parseCauses(readFileSync(causesFile, "utf8"));
+  const body = refitMarkdown(fresh, refit, LIMIT_DATA, causes);
   // The change of each input, before the push.
   console.log(body);
+  const problems = causeProblems(fresh, causes);
+  if (problems.length > 0) {
+    const template = join(work, "causes.json");
+    writeFileSync(template, JSON.stringify(causeTemplate(fresh), null, 2) + "\n");
+    throw new RangeError(`The refit of the run ${id} needs a cause for each rise past the noise. ${problems.join(" ")} Fill in ${template}, then use --causes <file>.`);
+  }
   const branch = `memory-refit-${id}`;
   const tree = join(work, "tree");
   run("git", ["worktree", "add", "-q", "-b", branch, tree, "origin/main"]);

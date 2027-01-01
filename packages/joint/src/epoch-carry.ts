@@ -6,7 +6,8 @@ import { wilson, Z95 } from "@mark1russell7/rigor-statistics";
 import { AUDIT_LEAST, strataSample } from "./carry.ts";
 import { familyOf } from "./memory-gate.ts";
 import type { ConfigEntry, SweepState } from "./night.ts";
-import { configRun, JOINT_SPACE } from "./space.ts";
+import { configRun } from "./space.ts";
+import { spaceOfState } from "./sweep-space.ts";
 import { rowKey, sweepValue, takeBudget, type Reference, type SweepJob } from "./sweep.ts";
 
 /** The count of the pairs of the audit of a carry. With 0 differences, the 95 % upper bound of the rate of a difference is 1.3 % (`wilson`). */
@@ -90,7 +91,8 @@ export function openEpochCarry(state: SweepState, old: SweepState, seed: number 
   const block = epochCarryBlock(state, old);
   if (block !== undefined) return block;
   const byKey = new Map(auditPool(old).map((p) => [`${p.config}|${p.input}`, p]));
-  const parts = new Map([...new Set([...byKey.values()].map((p) => p.config))].map((id) => [id, configRun(old.configs[id]!.config, JOINT_SPACE)]));
+  const space = spaceOfState(old);
+  const parts = new Map([...new Set([...byKey.values()].map((p) => p.config))].map((id) => [id, configRun(old.configs[id]!.config, space)]));
   const strataOf = (key: string): string[] => {
     const p = byKey.get(key)!;
     const run = parts.get(p.config)!;

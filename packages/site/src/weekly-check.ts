@@ -6,6 +6,7 @@
  */
 
 import type { DataStamps } from "@mark1russell7/site-pages";
+import { isFull } from "./release-run.ts";
 
 /** One job of a run, from the jobs API of GitHub Actions. */
 export interface JointJob {
@@ -27,6 +28,8 @@ export interface JointRun {
   readonly created: string;
   /** The time of the last change, in ISO 8601. For a complete run it is the time of the end. */
   readonly updated: string;
+  /** The title of the run. It tells a full run from a run of some pairs, an analysis and a confirmation. */
+  readonly title?: string;
   /** The jobs of the run, when the script read them. */
   readonly jobs?: readonly JointJob[];
 }
@@ -56,9 +59,6 @@ const GATE_JOB = "Joint bench OK";
 
 /** The job that joins the records into the report of the run. */
 const ANALYZE_JOB = "analyze";
-
-/** The events of a full run. The workflow runs the full corpus on a schedule or a manual start. */
-const FULL_EVENTS: ReadonlySet<string> = new Set(["schedule", "workflow_dispatch"]);
 
 const BAD_JOB = new Set(["cancelled", "failure", "timed_out", "startup_failure"]);
 
@@ -102,7 +102,7 @@ export function weeklyLines(findings: readonly WeeklyFinding[]): string[] {
   return findings.map((f) => (f.level === "notice" ? f.text : `::${f.level}::${f.text}`));
 }
 
-/** This function reads the output of `gh run list --json databaseId,event,status,conclusion,createdAt,updatedAt`, or it gives a problem as text. */
+/** This function reads the output of `gh run list --json databaseId,event,status,conclusion,createdAt,updatedAt,displayTitle`, or it gives a problem as text. */
 export function readRuns(value: unknown): JointRun[] | string {
   if (!Array.isArray(value)) return "The run list is not a JSON array.";
   const runs: JointRun[] = [];
@@ -110,11 +110,11 @@ export function readRuns(value: unknown): JointRun[] | string {
     const r = item as ListedRun | null;
     const id = r?.databaseId;
     if (typeof id !== "number" && typeof id !== "string") return `The run ${i} of the list has no databaseId.`;
-    const { event, status, createdAt, updatedAt, conclusion } = r ?? {};
+    const { event, status, createdAt, updatedAt, conclusion, displayTitle } = r ?? {};
     const missing = Object.entries({ event, status, createdAt, updatedAt }).find(([, v]) => typeof v !== "string");
     if (missing !== undefined) return `The run ${String(id)} of the list has no ${missing[0]}.`;
     const done = typeof conclusion === "string" && conclusion !== "" ? conclusion : null;
-    runs.push({ id: String(id), event: String(event), status: String(status), conclusion: done, created: String(createdAt), updated: String(updatedAt) });
+    runs.push({ id: String(id), event: String(event), status: String(status), conclusion: done, created: String(createdAt), updated: String(updatedAt), ...(typeof displayTitle === "string" ? { title: displayTitle } : {}) });
   }
   return runs;
 }
@@ -140,10 +140,16 @@ interface ListedRun {
   readonly conclusion?: unknown;
   readonly createdAt?: unknown;
   readonly updatedAt?: unknown;
+  readonly displayTitle?: unknown;
 }
 
 function inFlightIds(stamps: DataStamps): string[] {
   return [...new Set(stamps.pages.flatMap((p) => (p.inFlight === undefined ? [] : [p.inFlight.id])))];
+}
+
+/** This function tells if a run gives data for the site. A list with no titles counts each manual run. */
+function givesData(run: JointRun): boolean {
+  return isFull({ event: run.event, title: run.title ?? "" });
 }
 
 function newestScheduled(runs: readonly JointRun[]): JointRun | undefined {
@@ -199,14 +205,14 @@ function scheduledFinding(run: JointRun, runs: readonly JointRun[]): WeeklyFindi
   }
   if (run.conclusion === "success") return undefined;
   // A later full run that ended with success gives data of the same week, so the failed run does not fail the check.
-  // A run of a push runs only the slice of a pull request, so it gives no data for the site.
-  const later = runs.find((r) => FULL_EVENTS.has(r.event) && r.created > run.created && r.status === "completed" && r.conclusion === "success");
+  // A run of a push, a run of some pairs, an analysis and a confirmation give no data for the site.
+  const later = runs.find((r) => givesData(r) && r.created > run.created && r.status === "completed" && r.conclusion === "success");
   if (later !== undefined) return { level: "notice", run: run.id, text: `The scheduled run ${run.id} ended with the conclusion ${String(run.conclusion)}. The later run ${later.id} ended with success.` };
   return { level: "error", run: run.id, text: `The scheduled run ${run.id} ended at ${run.updated} with the conclusion ${String(run.conclusion)}.${jobsPart(run)} ${nextStep(run)}` };
 }
 
 function scheduleLate(runs: readonly JointRun[], now: Date): WeeklyFinding | undefined {
-  const last = newest(runs.filter((r) => FULL_EVENTS.has(r.event)));
+  const last = newest(runs.filter(givesData));
   if (last === undefined) return { level: "warning", run: "", text: "The run list has no scheduled or manual run of Joint bench on main." };
   const days = (now.getTime() - Date.parse(last.created)) / MS_PER_DAY;
   if (days <= SCHEDULE_DAYS) return undefined;

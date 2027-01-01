@@ -2,7 +2,7 @@
 // The commands of `bench.ts` and `sensitivity.ts` that no job of a pull request starts also run here, on small inputs.
 // `fit-cost.ts` also runs here, on the log of a few inputs.
 // A crash at load time or in a command then fails the pull request, not the night. The night of 2026-11-02 failed in summarize on such a crash.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,6 +16,10 @@ import type { EpochStep } from "./epoch-step.ts";
 import { NO_GATE_TODAY } from "./memory-gate.ts";
 import { PACK_ENTRIES, ROUTERS, runInput } from "./runner.ts";
 import { PRIOR_PAIRS_FILE, shardEndFile } from "./shard-run.ts";
+import { pairId } from "./pair-id.ts";
+import type { ConfigRun } from "./space.ts";
+import { armWithNoPoint, spaceNameOf, sweepSpace } from "./sweep-space.ts";
+import { BATCH_CONFIGS } from "./unit-run.ts";
 
 const root = join(import.meta.dirname, "..");
 const dir = mkdtempSync(join(tmpdir(), "sweep-commands-"));
@@ -67,9 +71,168 @@ function night(date: string, data: string, branch: string, extra: readonly strin
   return start("next-night.ts", [at("out"), branch]).trim();
 }
 
+/** A unit of a plan of the memory gates: its input and its configs. */
+interface MemoryUnit {
+  readonly input: string;
+  readonly configs: readonly string[];
+}
+
+/** This function gives lane configs of one pack and one router. Each has its own margins, so it has its own packs, graphs and routes. The first has the widest margins. */
+function marginRuns(count: number, step: number): Record<string, ConfigRun> {
+  const names = Array.from({ length: count }, (_, i) => `lanes-max-${i}`);
+  return Object.fromEntries(
+    names.map((name, i): [string, ConfigRun] => {
+      const lane = { id: `${name}.rows.straight`, variant: { name, mode: "max" as const, passes: 1 }, pack: "rows", router: "straight", options: { clearance: 5, space: 12 - i * step, cap: 8 } };
+      return [name, { pack: "rows", router: "straight", lane, pair: pairId(lane.id, "straight"), passes: 1, rounds: 0 }];
+    }),
+  );
+}
+
+/**
+ * This function runs one shard with the command `run` and gives its live heap in MB, after a collection. The load of the machine does not change such a number.
+ * Each unit has one list: the heap at its start, then the heap after each of its records. The last list has the heap at the end of the shard.
+ */
+function heapOfShard(name: string, runs: Readonly<Record<string, ConfigRun>>, units: readonly MemoryUnit[]): number[][] {
+  const at = (file: string): string => join(dir, name, file);
+  const planned = units.map((unit, i) => ({ id: `unit-${i}`, cost: 1, ...unit }));
+  mkdirSync(at("night"), { recursive: true });
+  writeFileSync(at("night/plan.json"), JSON.stringify({ round: 1, corpus: SET_V2, runs, units: planned, shards: [planned.map((u) => u.id)], loads: [units.length] }));
+  // The command writes the shard file at the start of each unit and at the end of the shard.
+  const probe = at("probe.mjs");
+  writeFileSync(
+    probe,
+    `import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
+const units = [];
+const live = () => (gc(), process.memoryUsage().heapUsed / 2 ** 20);
+const { appendFileSync, writeFileSync } = fs;
+fs.writeFileSync = (file, ...rest) => {
+  writeFileSync(file, ...rest);
+  if (String(file).endsWith("shard-1-0.json")) units.push([live()]);
+};
+fs.appendFileSync = (file, ...rest) => {
+  appendFileSync(file, ...rest);
+  if (String(file).endsWith("records-1-0.jsonl")) units.at(-1).push(live());
+};
+syncBuiltinESMExports();
+process.on("exit", () => writeFileSync(${JSON.stringify(at("heap.json"))}, JSON.stringify(units)));
+`,
+  );
+  execFileSync(process.execPath, ["--expose-gc", "--import", probe, join(root, "scripts", "sweep.ts"), "run", "--plan", at("night"), "--shard", "0", "--out", at("records")], { cwd: root, encoding: "utf8" });
+  const heap = JSON.parse(readFileSync(at("heap.json"), "utf8")) as number[][];
+  expect(heap.map((unit) => unit.length - 1)).toEqual([...units.map((u) => u.configs.length), 0]);
+  return heap;
+}
+
 describe("the commands of the sweep script", () => {
+  it("run does not keep more memory for a unit with two times the configs", { timeout: 180_000 }, () => {
+    // One pack and one router with 1000 boxes and 500 edges. A config that comes later does not need more memory than the first configs.
+    const input = "joint-v2/rect-grid.freeWidth.ellipse.none.nearIdentical.n1000.e-sparse.bundled.nested.fixed.sp-margin/s1";
+    const runs = marginRuns(2 * BATCH_CONFIGS, 1);
+    // The first unit fills the caches of the engines.
+    const heap = heapOfShard("memory", runs, [1, BATCH_CONFIGS, 2 * BATCH_CONFIGS].map((count) => ({ input, configs: Object.keys(runs).slice(0, count) })));
+    const least = Math.min(...heap.map((unit) => unit[0]!));
+    const [, one, two] = heap.map((unit) => Math.max(...unit) - least);
+    // The state of 4 configs is more than 10 MB, so the probe sees the state that a unit keeps.
+    expect(one).toBeGreaterThan(10);
+    expect(two! / one!, `growth ${one!.toFixed(1)} MB and ${two!.toFixed(1)} MB`).toBeLessThan(1.15);
+  });
+
+  it("run holds the same memory after 100 configs of a shard as after 10", { timeout: 180_000 }, () => {
+    // Each unit has 10 new configs on an input of its own, so a cache with a key of a config or of an input also shows its growth.
+    // The growth is 1.1 MB. It is 8.4 MB when the command keeps the 90 later runs.
+    const runs = marginRuns(100, 0.1);
+    const inputs = jointCorpus(SET_V2).manifest.inputs.map((entry) => entry.id).filter((id) => id.includes(".n100.") && id.includes(".e-")).slice(0, 10);
+    expect(inputs).toHaveLength(10);
+    const heap = heapOfShard("shard-memory", runs, inputs.map((input, i) => ({ input, configs: Object.keys(runs).slice(10 * i, 10 * (i + 1)) })));
+    const [, ten, ...rest] = heap.map((unit) => unit[0]!);
+    const hundred = rest.at(-1)!;
+    expect(hundred - ten!, `${ten!.toFixed(1)} MB after 10 configs and ${hundred.toFixed(1)} MB after 100`).toBeLessThan(3);
+  });
+
+  it("keeps each record of a shard whose process fills its heap, and states the unit in progress", { timeout: 120_000 }, () => {
+    const at = (name: string): string => join(dir, "heap", name);
+    start("sweep.ts", ["plan", "--data", join(dir, "no-data"), "--out", at("night"), "--date", "2026-01-01", ...LIMITS]);
+    trim(join("heap", "night"));
+    const { units } = JSON.parse(readFileSync(at("night/plan.json"), "utf8")) as Plan;
+    const first = units[0]!.configs.length;
+    const kept = first + 1;
+    // The fault: the child of the shard fills its heap when it makes the text of the second record of the second unit. The parent has no fault.
+    // The fault does not start in a write, so a shard that keeps its records in the memory loses them.
+    const fault = at("fault.mjs");
+    writeFileSync(
+      fault,
+      `const stringify = JSON.stringify;
+let records = 0;
+const text = (value, ...rest) => {
+  if (value?.options?.pair !== undefined && ++records > ${kept}) for (const full = []; ; ) full.push(new Array(1e5).fill(records));
+  return stringify(value, ...rest);
+};
+if (process.argv.includes("--child")) JSON.stringify = text;
+`,
+    );
+    const args = ["run", "--plan", at("night"), "--shard", "0", "--out", at("records"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"];
+    const run = spawnSync(process.execPath, ["--max-old-space-size=300", "--import", fault, join(root, "scripts", "sweep.ts"), ...args], { cwd: root, encoding: "utf8", env: { ...process.env, GITHUB_SHA: "" } });
+    expect(run.stderr).toContain("JavaScript heap out of memory");
+    // The job fails, so the night is red. The step of the upload also runs after a failure.
+    expect(run.status).toBeGreaterThan(0);
+    const lines = readFileSync(at("records/records-1-0.jsonl"), "utf8").trimEnd().split("\n");
+    const records = lines.map((line) => JSON.parse(line) as { strategy: string });
+    expect(records).toHaveLength(kept);
+    const left = units[1]!.configs.filter((c) => c !== records.at(-1)!.strategy);
+    const end = JSON.parse(readFileSync(at("records/shard-1-0.json"), "utf8")) as { stopped: boolean; done: number; censored: { unit: string; configs: string[]; reason: string } };
+    expect(end).toMatchObject({ stopped: true, done: 1, censored: { unit: units[1]!.id, reason: "child failed" } });
+    expect([...end.censored.configs].sort()).toEqual([...left].sort());
+  });
+
+  it("plans a night on the space of the engines in an epoch of its own, or states the config that the space does not have", { timeout: 300_000 }, () => {
+    const out = join(dir, "engines", "night");
+    const plan = (...space: string[]): string => start("sweep.ts", ["plan", "--data", join(dir, "no-data"), "--out", out, "--date", "2026-01-01", ...LIMITS, ...space]);
+    expect(() => plan("--space", "engine")).toThrow(/The space of a sweep is one of bench, engines, not "engine"/);
+    if (armWithNoPoint(sweepSpace("engines")).length > 0) {
+      expect(() => plan("--space", "engines")).toThrow(/The space "engines" has no config for .*so it cannot run a night/);
+      expect(existsSync(out)).toBe(false);
+      return;
+    }
+    plan("--space", "engines");
+    const state = JSON.parse(readFileSync(join(out, "state.json"), "utf8")) as { epoch: string };
+    expect(spaceNameOf(state)).toBe("engines");
+    // The jobs of the night get no option of the space: the plan and the name of the epoch are enough.
+    trim(join("engines", "night"));
+    start("sweep.ts", ["run", "--plan", out, "--shard", "0", "--out", join(dir, "engines", "records1"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
+    start("sweep.ts", ["race", "--night", out, "--records", join(dir, "engines", "records1"), "--out", join(dir, "engines", "night2"), ...LIMITS]);
+    trim(join("engines", "night2"));
+    start("sweep.ts", ["run", "--plan", join(dir, "engines", "night2"), "--shard", "0", "--out", join(dir, "engines", "records2"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
+    start("sweep.ts", ["summarize", "--night", join(dir, "engines", "night2"), "--records", join(dir, "engines", "records2"), "--data", join(dir, "no-data"), "--out", join(dir, "engines", "out"), "--run", "1"]);
+    // The floors of the page have the stages of the engines, and not the stages of the bench parts.
+    const page = readFileSync(join(dir, "engines", "out", "night.md"), "utf8");
+    expect(page).toMatch(/^\| highways\.routing \| \d+ \|/m);
+    expect(page).not.toContain("| packing.entry |");
+    // The fit of the cost factors and the surrogate read the space from the epoch of the state.
+    const end = join(dir, "engines", "night2", "state.json");
+    // The plan has no runs here, so the script gives each run from the config of the state.
+    const plans = join(dir, "engines", "plan-without-runs.json");
+    writeFileSync(plans, JSON.stringify({ ...(JSON.parse(readFileSync(join(out, "plan.json"), "utf8")) as object), runs: undefined }));
+    cpSync(join(dir, "engines", "records1"), join(dir, "engines", "artifacts", "sweep-records-1-0"), { recursive: true });
+    start("fit-config-cost.ts", ["--records", join(dir, "engines", "artifacts"), "--state", end, "--plans", plans, "--run", "1", "--night", "2026-01-01", "--out", join(dir, "engines", "cost.json")]);
+    expect(existsSync(join(dir, "engines", "cost.json"))).toBe(true);
+    // The groups of the bench space give the level none to each config of the engines.
+    start("sensitivity.ts", ["--state", end, "--draws", "20", "--json", join(dir, "engines", "sensitivity.json")]);
+    const { groups } = JSON.parse(readFileSync(join(dir, "engines", "sensitivity.json"), "utf8")) as { groups: { name: string; levels: Record<string, number> }[] };
+    for (const name of ["router", "pack"]) expect(Object.keys(groups.find((g) => g.name === name)!.levels).filter((level) => level !== "none").length).toBeGreaterThan(1);
+    // The surrogate has no fit of this epoch. Two workflows read its two files, so the script gives the reason and no line for the trend, and it ends with success.
+    for (const variant of ["blocks", "pairs"]) {
+      const files = join(dir, "engines", `surrogate-${variant}`);
+      expect(start("surrogate.ts", [end, join(root, "corpus", SET_V2, "corpus.json"), variant, files])).toMatch(/^No fit: .* has constraints, so it has no Sobol design/);
+      expect(readFileSync(join(files, "surrogate.md"), "utf8")).toMatch(/^No fit: the space of the epoch .*_space-engines-\d+ has constraints/);
+      expect(readFileSync(join(files, "surrogate.json"), "utf8")).toBe("");
+    }
+  });
+
   it("run two nights, the first on a new epoch and the second on the tree of the first", { timeout: 300_000 }, () => {
-    const first = night("2026-01-01", join(dir, "no-data"), join(dir, "no-branch"));
+    // The assertions below name the stages of the bench space, so this test names its space. The test above has a night on the engines.
+    const bench = ["--space", "bench"];
+    const first = night("2026-01-01", join(dir, "no-data"), join(dir, "no-branch"), bench);
     expect(first).toBe("2026-01-01");
     const tree = join(dir, "2026-01-01", "out");
     expect(readFileSync(join(tree, "night.md"), "utf8")).toContain("# Sweep of 2026-01-01");
@@ -79,6 +242,11 @@ describe("the commands of the sweep script", () => {
     expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/^Efficacy maps: no map of this night\. efficacyMap: 0 configs /m);
     expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/^Atlas: no atlas of this night\. jointAtlas: 0 configs /m);
     expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/^Selector: no read of this night\. readSelector: 0 configs /m);
+    // The first epoch has no epoch before it, so its page gives no expected length. Each stage of the space has a row.
+    expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/^Floor of each option, after 1 night of this epoch\. No earlier epoch gives a length/m);
+    expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/\| The stage reads \| Condition \|/);
+    expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(/^The floors use the spread .* The configs of this epoch are too few for a new read\.$/m);
+    for (const stage of ["packing.entry", "highways.router", "lanes.mode"]) expect(readFileSync(join(tree, "night.md"), "utf8")).toMatch(new RegExp(`^\\| ${stage.replace(".", "\\.")} \\| \\d+ \\| \\d+ of \\d+ \\|`, "m"));
     const index1 = JSON.parse(readFileSync(join(tree, "index.json"), "utf8")) as { latest: string };
     const state1 = JSON.parse(readFileSync(join(tree, "epochs", index1.latest, "state.json"), "utf8")) as { nights: { shards: { costModel?: string }[] }[] };
     expect(state1.nights[0]!.shards.map((s) => s.costModel)).toEqual([CONFIG_COST_ID, CONFIG_COST_ID]);
@@ -91,7 +259,7 @@ describe("the commands of the sweep script", () => {
     writeFileSync(join(tree, "epochs", index1.latest, "no-reference.jsonl"), `${keptLine}\n`);
 
     // The second night reads the state of the first night, and the check compares its tree with the tree of the first night.
-    const second = night("2026-01-02", tree, tree);
+    const second = night("2026-01-02", tree, tree, bench);
     expect(second).toBe("2026-01-02");
     expect(readFileSync(join(dir, "2026-01-02", "night", "kept-earlier.jsonl"), "utf8")).toBe(`${keptLine}\n`);
     const page = readFileSync(join(dir, "2026-01-02", "out", "night.md"), "utf8");
@@ -133,15 +301,15 @@ describe("the commands of the sweep script", () => {
     const at = (name: string): string => join(dir, "carry", name);
     // The budget reads the measured speed of this computer. On a slow computer, the baseline arm takes all of a small budget, and no pair of the audit fits. So this night has many shards.
     const wide = ["--max-shards", "200", "--target-minutes", "30", "--max-configs", "4", "--budget-minutes", "12000", "--lanes", "3"];
-    start("sweep.mjs", ["plan", "--data", data, "--out", at("night"), "--date", "2026-01-03", ...wide]);
+    start("sweep.ts", ["plan", "--data", data, "--out", at("night"), "--date", "2026-01-03", ...wide, ...bench]);
     const planned = JSON.parse(readFileSync(at("night/state.json"), "utf8")) as { epoch: string; carry: { from: string; open: { audit: unknown[] } } };
     expect(planned.epoch).toBe(index.latest);
     expect(planned.carry.from).toBe(old);
     expect(planned.carry.open.audit.length).toBeGreaterThan(0);
     expect((JSON.parse(readFileSync(at("night/carry-state.json"), "utf8")) as { epoch: string; summary: unknown[] }).epoch).toBe(old);
     trim("carry/night");
-    start("sweep.mjs", ["run", "--plan", at("night"), "--shard", "0", "--out", at("records1"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
-    start("sweep.mjs", ["race", "--night", at("night"), "--records", at("records1"), "--out", at("night2"), ...LIMITS]);
+    start("sweep.ts", ["run", "--plan", at("night"), "--shard", "0", "--out", at("records1"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
+    start("sweep.ts", ["race", "--night", at("night"), "--records", at("records1"), "--out", at("night2"), ...LIMITS]);
     const raced = JSON.parse(readFileSync(at("night2/state.json"), "utf8")) as { carry: unknown; nights: { carry: { from: string; status: string; baseline: { pairs: number; moved: number }; audit: { moved: number } } }[] };
     expect(raced.nights[0]!.carry).toMatchObject({ from: old, status: "no read", baseline: { pairs: 9, moved: 0 }, audit: { moved: 0 } });
     expect(raced.carry).not.toHaveProperty("open");
@@ -338,9 +506,9 @@ describe("the commands of the bench script on a run that stopped", () => {
     expect(() => start("bench.ts", ["carry-probe"])).toThrow();
   });
 
-  it("analyze prints the claims of a run with a skeleton pair, and gives no decision for a part of the pairs", { timeout: 120_000 }, () => {
-    // The job plan of the workflow takes a run of chosen pairs only with a pair budget, so the budget holds the skeleton pair too.
-    const pairs = ["--slice", "pr", "--pairs", "lanes-skeleton.rows.corners+corners", "--pair-budget", "5"];
+  it("analyze prints the claims of a run with a skeleton pair and an optimizer pair, and gives no decision for a part of the pairs", { timeout: 120_000 }, () => {
+    // The job plan of the workflow takes a run of chosen pairs only with a pair budget, so the budget holds the two joint pairs too.
+    const pairs = ["--slice", "pr", "--pairs", "lanes-skeleton.rows.corners+corners,lanes-optimize.rows.corners+corners", "--pair-budget", "5"];
     expect(start("bench.ts", ["run", ...pairs, "--out", at("skeleton")])).toMatch(/0 pairs missing, 0 over budget, 0 not run, 1 processes/);
     expect(start("bench.ts", ["analyze", "--slice", "pr", "--records", at("skeleton"), "--out", at("skeleton-report")])).toContain("Decision: The records give no decision.");
     const read = JSON.parse(readFileSync(at("skeleton-report/skeletons.json"), "utf8")) as { claims: { id: string; noRead?: true }[]; gains: { pair: string }[]; decision: string };
@@ -348,6 +516,19 @@ describe("the commands of the bench script on a run that stopped", () => {
     expect(read.gains.map((g) => g.pair)).toEqual(["lanes-skeleton.rows.corners+corners"]);
     expect(read.decision).toBe("no read");
     expect(readFileSync(at("skeleton-report/report.md"), "utf8")).toContain("### The predictions of the skeleton pairs");
+    expect(readFileSync(at("skeleton-report/report.md"), "utf8")).toMatch(/\| lanes-optimize\.rows\.corners\+corners \| headline \| \d+ \| \d+\.\d+ \|/);
+  });
+
+  it("runs a pair with the options of its router, and also the pair with the defaults", { timeout: 120_000 }, () => {
+    const pair = "rows+springs?iterations=10&spring=0.5";
+    expect(start("bench.ts", ["run", "--slice", "pr", "--pairs", pair, "--pair-budget", "5", "--out", at("options")])).toMatch(/0 pairs missing/);
+    const lines = readFileSync(at("options/records-0.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line) as { strategy: string; options?: Record<string, unknown> });
+    expect(new Set(lines.map((r) => r.strategy))).toEqual(new Set(["rows+portfolio", "rows+springs", pair]));
+    expect(lines.find((r) => r.strategy === pair)!.options).toMatchObject({ routerStrategy: "springs", routerOptions: { iterations: 10, spring: 0.5 } });
+    // The analysis compares the options with the defaults, with no `--compare`.
+    start("bench.ts", ["analyze", "--slice", "pr", "--records", at("options"), "--out", at("options-report")]);
+    const report = JSON.parse(readFileSync(at("options-report/report.json"), "utf8")) as { cells: { compare?: { a: string; b: string }[] }[] };
+    expect(report.cells.flatMap((cell) => cell.compare ?? []).map((c) => [c.a, c.b])).toContainEqual([pair, "rows+springs"]);
   });
 
   it("confirm writes the decision of the first default from the records of the fresh seeds", { timeout: 120_000 }, () => {

@@ -10,10 +10,10 @@ import {
   measureEntry,
   NO_FINITE_RANGE,
   normalizeMeasure,
+  TEXT_MEASURES,
   unitFault,
   type MeasureEntry,
 } from "./index.ts";
-import { TEXT_MEASURES } from "./text.ts";
 
 const base: MeasureEntry = { id: "x.a", unit: "share", direction: "lower", min: 0, max: 1, source: "pkg", noise: "exact", normalize: { kind: "range" } };
 

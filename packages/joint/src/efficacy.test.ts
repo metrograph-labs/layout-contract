@@ -178,6 +178,29 @@ describe("the fits, the profiles and the fronts", () => {
   });
 });
 
+describe("the edges of the maps", () => {
+  const scores: Record<string, Score> = { inc: () => 0.4, wide: () => 0.5, dead: () => 0.3 };
+
+  it("leaves a config out of the front of three objectives when its stability is only on inputs out of the scope", () => {
+    const inputs = [...INPUTS.map((i) => i.id), STRESS.id];
+    const on = (value: (id: string) => number | null) => ({ mean: inputs.map(value), moved: inputs.map(value) });
+    const stability: StabilityRead = { schema: "joint-stability/1", epoch: "e1", seed: 1, maxBoxes: 100, inputs, configs: { inc: on(() => 0.3), wide: on(() => 0.2), dead: on((id) => (id === STRESS.id ? 0.1 : null)) } };
+    const front = efficacyMap({ ...sourceOf(scores), stability }, FAST).fronts.at(-1)!;
+    expect(front.objectives).toHaveLength(3);
+    expect(front.configs).toBe(2);
+    // With one config that has a stability, there is no front of three objectives.
+    const one = efficacyMap({ ...sourceOf(scores), stability: { ...stability, configs: { inc: stability.configs["inc"]!, dead: stability.configs["dead"]! } } }, FAST);
+    expect(one.fronts.every((f) => f.objectives.length === 2)).toBe(true);
+  });
+
+  it("gives a report with no level when no region has the specs of a read", () => {
+    const map = efficacyMap(sourceOf(scores), { ...FAST, minSpecs: 100 });
+    expect(map.tests).toBe(0);
+    expect(efficacyMarkdown(map)).toContain("The family has no tests, because each region has too few specs.");
+    expect(efficacyMarkdown(map)).not.toContain("Infinity");
+  });
+});
+
 describe("the file of the maps", () => {
   const map = efficacyMap(sourceOf({ inc: () => 0.4, wide: () => 0.5 }), FAST);
   const text = JSON.stringify(map);

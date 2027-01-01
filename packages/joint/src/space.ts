@@ -1,5 +1,5 @@
-// The joint strategy space of the sweep (roadmap item L35, `docs/SWEEP.md`). It holds the pack entries, the routers and the lane option of the bench as data.
-// The engines publish `packSpace` and `routeSpace`, but the sweep does not read them at this time. `engine-space.ts` has the joint space of them, and `docs/SWEEP.md` gives the steps of the switch.
+// The bench space of the sweep (roadmap item L35, `docs/SWEEP.md`). It holds the pack entries, the routers and the lane option of the bench as data.
+// The nights now search the joint space of `packSpace` and `routeSpace` (`engine-space.ts`). The older epochs keep this space, and the named configs of the two spaces are the same.
 import {
   canonicalConfig,
   configId,
@@ -129,7 +129,11 @@ function laneChoice(variant: LaneVariant): StageChoice {
 export function jointSpace(pack: StrategySpace = benchPackSpace(), route: StrategySpace = benchRouteSpace(), options: StrategySpace = laneSpace()): StrategySpace {
   const base = productSpace(pack, route, JOINT_ENGINE);
   const named: Record<string, StrategyConfig> = { ...base.named };
+  const extra = options.stages.map((x) => ({ ...x, name: `${options.engine}.${x.name}` }));
+  const modes = new Set(extra.find((s) => s.name === LANE_STAGE)?.options.map((o) => o.id));
   const add = (id: string, packId: string, router: string, choice: StageChoice): void => {
+    // Another part of joint options does not have the modes of the lanes, so it has no named config for them.
+    if (!modes.has(choice.option)) return;
     const p = pack.named?.[packId];
     const r = route.named?.[router];
     if (p === undefined || r === undefined) return;
@@ -141,7 +145,6 @@ export function jointSpace(pack: StrategySpace = benchPackSpace(), route: Strate
   };
   for (const lane of laneEntries()) add(lane.id, lane.pack, lane.router, laneChoice(lane.variant));
   for (const it of iterEntries()) add(it.id, it.pack, it.router, { option: ITER_OPTION, params: { rounds: it.variant.rounds } });
-  const extra = options.stages.map((x) => ({ ...x, name: `${options.engine}.${x.name}` }));
   return { ...base, version: `${base.version}+${options.engine}@${options.version}`, stages: [...base.stages, ...extra], named, parts: [pack, route, options] };
 }
 
@@ -212,6 +215,20 @@ export const BENCH_ADAPTER: JointAdapter = Object.freeze({
   router: (config: StrategyConfig): string => optionOf(config, `${ROUTE_ENGINE}.${ROUTE_STAGE}`),
 });
 
+/** The adapter of each space that is not a space of the bench parts. */
+const ADAPTERS = new WeakMap<StrategySpace, JointAdapter>();
+
+/** This function gives a space its adapter, so that each reader of the space uses it (`adapterOf`). It gives the same space back. */
+export function withAdapter(space: StrategySpace, adapter: JointAdapter): StrategySpace {
+  ADAPTERS.set(space, adapter);
+  return space;
+}
+
+/** This function gives the adapter of a space. A space with no adapter of its own has the bench parts, so it gets `BENCH_ADAPTER`. */
+export function adapterOf(space: StrategySpace): JointAdapter {
+  return ADAPTERS.get(space) ?? BENCH_ADAPTER;
+}
+
 /** This function gives the name of a lane variant: `lanes-<mode>`, with the count of the passes after the mode when it is more than 1. */
 export function laneVariantName(mode: LaneMode, passes: number): string {
   return `${LANE_PREFIX}${mode}${passes === 1 ? "" : passes}`;
@@ -224,8 +241,8 @@ function numberOf(choice: StageChoice, name: string): number {
   return v;
 }
 
-/** This function gives what the runner does for a joint config. The config is first made canonical, so each param has a value. */
-export function configRun(config: StrategyConfig, space: StrategySpace = JOINT_SPACE, adapter: JointAdapter = BENCH_ADAPTER): ConfigRun {
+/** This function gives what the runner does for a joint config. The config is first made canonical, so each param has a value. The default adapter is the adapter of the space. */
+export function configRun(config: StrategyConfig, space: StrategySpace = JOINT_SPACE, adapter: JointAdapter = adapterOf(space)): ConfigRun {
   const c = canonicalConfig(space, config);
   const pack = adapter.pack(c);
   const router = adapter.router(c);
@@ -255,7 +272,7 @@ export function configRun(config: StrategyConfig, space: StrategySpace = JOINT_S
  * This function gives a short name of a config for a report. The name has the pair, and the lane mode with its params.
  * For example `maxrects-cp+corners sides p1 c5 s4 k8`: 1 pass, the clearance 5, the space 4 and the cap 8.
  */
-export function configLabel(config: StrategyConfig, space: StrategySpace = JOINT_SPACE, adapter: JointAdapter = BENCH_ADAPTER): string {
+export function configLabel(config: StrategyConfig, space: StrategySpace = JOINT_SPACE, adapter: JointAdapter = adapterOf(space)): string {
   const run = configRun(config, space, adapter);
   const pair = pairId(run.pack, run.router);
   if (run.iter !== undefined) return `${pair} iter r${run.rounds}`;
@@ -284,7 +301,7 @@ export function entriesOfRuns(runs: Iterable<Pick<ConfigRun, "packEntry" | "rout
 
 /** This function gives the id of a named config of the joint space, for example of `rows+portfolio`. */
 export function namedId(name: string, space: StrategySpace = JOINT_SPACE): string {
-  const c = space.named?.[name];
+  const c = space.named !== undefined && Object.hasOwn(space.named, name) ? space.named[name] : undefined;
   if (c === undefined) throw new RangeError(`The space ${space.engine} has no named config "${name}".`);
   return configId(space, c);
 }

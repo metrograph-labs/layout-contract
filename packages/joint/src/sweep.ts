@@ -5,12 +5,12 @@ import {
   configId,
   enumerateSpace,
   selectBest,
-  verdict,
   type LayoutRecord,
   type StrategyConfig,
   type StrategySpace,
   type VerdictRecord,
 } from "@mark1russell7/layout-contract";
+import { verdict } from "@mark1russell7/layout-contract/verdict";
 import { deriveSeed } from "@mark1russell7/rigor-generators";
 import { configFactor } from "./config-cost.ts";
 import { wrapperFactor } from "./wrapper-factor.ts";
@@ -50,11 +50,32 @@ export const SWEEP_FILL = 0.9;
 /** The least part of the screen inputs that a config needs before the race decides on it. */
 export const SCREEN_SHARE = 0.8;
 
-/** The seed of a night: the date `YYYY-MM-DD` as the number `YYYYMMDD`. Thus each night has a new sample, and a rerun of a night has the same sample. */
+/**
+ * This function gives the largest count of the screen inputs that a config can miss in a race, for a screen of `count` inputs.
+ * The product `5 * (1 - 0.8)` is a little below 1 in floating point, so the function counts the needed inputs and rounds the error away.
+ */
+export function screenAbsentLimit(count: number): number {
+  return count - Math.ceil(count * SCREEN_SHARE - 1e-9);
+}
+
+/** The seed of a night: the date `YYYY-MM-DD` as the number `YYYYMMDD`. Thus each night has a new sample, and a rerun of a night has the same sample. A day that no calendar has is an error. */
 export function nightSeed(date: string): number {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (m === null) throw new RangeError(`The date of a night has the form YYYY-MM-DD, not "${date}".`);
+  const day = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== date) throw new RangeError(`The calendar has no day ${date}.`);
   return Number(`${m[1]}${m[2]}${m[3]}`);
+}
+
+/**
+ * This function gives the date of a plan: the date that the caller names, or `today`.
+ * A date after `today` is an error. The check of each night counts from the last date, so a night of next month hides each late night before it.
+ */
+export function planDate(named: string | undefined, today: string): string {
+  const date = named === undefined || named === "" ? today : named;
+  nightSeed(date);
+  if (date > today) throw new RangeError(`The date ${date} is after today, ${today}.`);
+  return date;
 }
 
 /** The facts of one input of the corpus that the sweep uses. */
@@ -131,10 +152,15 @@ export interface SampleConfigsOptions {
   readonly counts?: ReadonlyMap<string, number>;
   /** The factor of the pool: the Latin hypercube draws `oversample * n` configs. The default is 8. */
   readonly oversample?: number;
-  /** The option draw of the pool, as `draw` of the sample options of `enumerateSpace`. The default is `reject`. A space with many constraints, for example `routeSpace`, needs `walk`. */
+  /** The option draw of the pool, as `draw` of the sample options of `enumerateSpace`. The default is `drawOf(space)`. */
   readonly draw?: "reject" | "walk";
   /** The stratum of the sample (L122). With no stratum, each pick goes by the coverage need. */
   readonly stratum?: SampleStratum;
+}
+
+/** This function gives the option draw of a space: `walk` for a space with constraints, else `reject`. The draw `reject` refuses a space whose constraints remove most of the points. */
+export function drawOf(space: StrategySpace): "reject" | "walk" {
+  return (space.constraints?.length ?? 0) > 0 ? "walk" : "reject";
 }
 
 /** The stratum of a sample: a share of the picks goes to the options under the floor of their stage. */
@@ -165,9 +191,10 @@ export function sampleConfigs(options: SampleConfigsOptions, space: StrategySpac
   if (stratum !== undefined && !(stratum.share >= 0 && stratum.share <= 1)) throw new RangeError(`The share of the stratum is from 0 to 1, not ${stratum.share}.`);
   if (stratum?.picks !== undefined && !(Number.isInteger(stratum.picks) && stratum.picks >= 0 && stratum.picks <= n)) throw new RangeError(`The picks of the stratum are an integer from 0 to ${n}, not ${stratum.picks}.`);
   if (n === 0) return [];
+  const draw = options.draw ?? drawOf(space);
   const pool: { id: string; config: StrategyConfig; strata: string[] }[] = [];
   const seen = new Set(known);
-  for (const config of enumerateSpace(space, { mode: "sample", n: n * (options.oversample ?? 8), seed, ...(options.draw === undefined ? {} : { draw: options.draw }) })) {
+  for (const config of enumerateSpace(space, { mode: "sample", n: n * (options.oversample ?? 8), seed, draw })) {
     const id = configId(space, config);
     if (seen.has(id)) continue;
     seen.add(id);
@@ -191,7 +218,7 @@ export function sampleConfigs(options: SampleConfigsOptions, space: StrategySpac
         n: size,
         seed: deriveSeed(seed, `stratum/${key}/${round}`),
         fixed: { [target.stage]: target.option },
-        ...(options.draw === undefined ? {} : { draw: options.draw }),
+        draw,
       });
       for (const config of sample) {
         const id = configId(space, config);
@@ -265,7 +292,7 @@ export interface SweepJob {
   readonly input: string;
 }
 
-/** One unit of work: one call of `runInput` on one input with some configs. */
+/** One unit of work: one input with some configs. `unitRuns` divides it into batches. */
 export interface SweepUnit {
   /** The id: `<input id>#<count>`. */
   readonly id: string;
@@ -277,7 +304,7 @@ export interface SweepUnit {
 
 /**
  * This function joins the jobs of each input into units, in the order of the jobs. A unit gets configs while its planned cost stays at `maxCost` or less.
- * A config with a larger cost gets a unit of its own. The configs of one unit share their packs and their routes.
+ * A config with a larger cost gets a unit of its own. The configs of one batch of a unit share their packs and their routes (`unitBatches`).
  */
 export function unitsOf(jobs: readonly SweepJob[], cost: (job: SweepJob) => number, maxCost: number): SweepUnit[] {
   const byInput = new Map<string, SweepJob[]>();

@@ -37,6 +37,18 @@ describe("readRunRecords", () => {
     for (const list of [files, [...files].reverse()]) expect(readRunRecords<{ input: string; strategy: string; tag: string }>(list).map((r) => `${r.input} ${r.tag}`).sort()).toEqual(["i1 shard", "i2 kept"]);
   });
 
+  it("reads the text of one file at a time, and keeps only the picked part of a record", () => {
+    const reads: string[] = [];
+    const file = (name: string, text: string) => ({ name, get text() { reads.push(name); return text; } });
+    const files = [file("records-0.jsonl", rec("i1", "p")), file("prior-0.jsonl", rec("i2", "p")), file("other.jsonl", "{")];
+    const rows = readRunRecords<{ input: string; strategy: string; tag?: string }>(files, ({ input, strategy }) => {
+      reads.push(input);
+      return { input, strategy };
+    });
+    expect(rows).toEqual([{ input: "i2", strategy: "p" }, { input: "i1", strategy: "p" }]);
+    expect(reads).toEqual(["prior-0.jsonl", "i2", "records-0.jsonl", "i1"]);
+  });
+
   it("names the file and the line of a bad line", () => {
     expect(() => readRunRecords([{ name: "x/records-0.jsonl", text: `${rec("i1", "p")}{"input":` }])).toThrow(/^x\/records-0\.jsonl, line 2:/);
   });

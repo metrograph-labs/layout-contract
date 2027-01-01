@@ -1,6 +1,6 @@
 // The tests of the stored measure vectors: the file, the answer for each region, and the prediction for a new input.
 import { measureEntry, type MeasureEntry, type Objective, OBJECTIVE_SCHEMA, rankByObjective } from "@mark1russell7/layout-contract";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { jointInput, jointSpecs, SET } from "./corpus.ts";
 import { PACK_ENTRIES } from "./runner.ts";
@@ -84,8 +84,8 @@ describe("the answer of an objective", () => {
     expect(() => answerObjective({ ...SPLIT, measures: ["flat", "other"] }, CHEAP, REGISTRY)).toThrow(/no values of cost/);
   });
 
-  it("agrees with the order of the contract on one input", () => {
-    fc.assert(
+  it("agrees with the order of the contract on one input", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.array(fc.integer({ min: 0, max: 5 }), { minLength: 3, maxLength: 3 }), { minLength: 2, maxLength: 6 }), (costs) => {
         const file = fileOf(costs);
         for (const i of [0, 1, 2]) {
@@ -111,8 +111,8 @@ describe("the prediction for a new input", () => {
     expect(fit.r2["flat"]).toBeUndefined();
   });
 
-  it("uses weights with the sum 1, and stays between the measured values", () => {
-    fc.assert(
+  it("uses weights with the sum 1, and stays between the measured values", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.double({ min: -50, max: 50, noNaN: true }), { minLength: 8, maxLength: 8 }), fc.constantFrom("a", "b", "new"), (row, kind) => {
         const f = fitVectors(fileOf([row]), [1]);
         const w = f.weights({ kind });
@@ -151,5 +151,17 @@ describe("the prediction for a new input", () => {
     expect(vectorSkill(SPLIT, fit, CHEAP, REGISTRY)).toEqual({ model: 1, single: 0.5, inputs: 8 });
     const equal = fileOf([[1, 1, 1, 1], [1, 1, 1, 1]]);
     expect(vectorSkill(equal, fitVectors(equal), CHEAP, REGISTRY)).toEqual({ model: 1, single: 1, inputs: 4 });
+  });
+
+  it("calculates the held-out candidates of an input one time, for all objectives", () => {
+    const own = fitVectors(SPLIT);
+    const [predicted, means] = [own.heldOut(2), own.heldOutMean(2)];
+    vectorSkill(SPLIT, own, CHEAP, REGISTRY);
+    expect(own.heldOut(2)).toBe(predicted);
+    expect(own.heldOutMean(2)).toBe(means);
+    // The mean does not read its own input, and each input has its own answer.
+    const changed = fileOf([[1, 1, 100, 1], [2, 2, 2, 2]]);
+    expect(fitVectors(changed).heldOutMean(2)[0]!.measures["cost"]).toBe(1);
+    expect(fitVectors(changed).heldOutMean(0)[0]!.measures["cost"]).toBe(34);
   });
 });

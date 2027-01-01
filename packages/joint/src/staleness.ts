@@ -1,8 +1,9 @@
 // The staleness read of a full run (`docs/JOINT-BENCH.md`, "The staleness read"): the list of its cases, and their runner.
 // The draw of the sample, the compare and the verdict are `stalenessSample` and `stalenessVerdict` of `rigor-bench`.
 import type { LayoutInput, LayoutRecord } from "@mark1russell7/layout-contract";
+import { stalenessVerdict, type StalenessVerdict } from "@mark1russell7/rigor-bench";
 import { auditHash, BUDGET_SKIPS } from "./carry.ts";
-import { pairId, pairRuns, type PackEntry, type RunOptions } from "./runner.ts";
+import { PACK_ENTRIES, pairId, pairRuns, type PackEntry, ROUTERS, type RunOptions } from "./runner.ts";
 import { doneKey } from "./shard-run.ts";
 
 /** The schema of the file `data/staleness-sample.json`. */
@@ -120,6 +121,11 @@ export function stalenessReads(sample: StalenessSampleFile, base: readonly Stale
     return { case: name, ...hash, runs: [one.hash, two.hash] };
   });
   return { reads, skips, measuresOnly };
+}
+
+/** This function gives the verdict of the reads. It also names each pack entry and each router of the bench that the sample does not have. */
+export function stalenessAnswer(sample: StalenessSampleFile, found: Pick<StalenessReads, "reads">): StalenessVerdict {
+  return stalenessVerdict(sample.cases, found.reads, { rows: PACK_ENTRIES.map((p) => p.id), columns: ROUTERS });
 }
 
 /** This function gives the minor line of a version: the version without its patch number. For example, `0.20.3` gives `0.20`. */

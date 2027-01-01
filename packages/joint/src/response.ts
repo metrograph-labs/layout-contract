@@ -26,6 +26,12 @@ export interface JointResponseRow {
   readonly skipped?: string;
 }
 
+/** This function gives the fields of a record that this file reads. A whole record has approximately 4 KB, so the small rows of a weekly run fit in memory. */
+export function responseRow({ strategy, input, options, measures, skipped }: JointResponseRow): JointResponseRow {
+  const kept = RESPONSE_MEASURES.flatMap(({ id }) => (measures[id] === undefined ? [] : [[id, measures[id]] as const]));
+  return { strategy, input, options: { pack: options.pack, router: options.router }, measures: Object.fromEntries(kept), ...(skipped === undefined ? {} : { skipped }) };
+}
+
 /** One measure of the record, with the scale of its fit. */
 interface MeasureSpec extends ResponseMeasure {
   readonly log?: true;
@@ -285,10 +291,19 @@ export interface JointResponseFile {
   readonly record: ResponseRecord;
 }
 
+/**
+ * This function gives each point a short id. A record writes the id of a point 9 times: in the point, in its fold and in each prediction.
+ * The full names of the weekly run of 2026-12-21 thus made 6.1 million characters, and the site takes 6 million. The short ids make 2.7 million.
+ * The packer, the router and the group of a point still name its record.
+ */
+function shortIds(data: ResponseData): ResponseData {
+  return { ...data, points: data.points.map((point, i) => ({ ...point, id: `p${i}` })) };
+}
+
 /** This function gives the file `response.json` of a run, from its records and the manifest of its corpus. It throws when the records have fewer than 3 specs, because a fold holds out a whole spec. */
 export function jointResponseFile(rows: readonly JointResponseRow[], manifest: Pick<JointManifest, "corpus" | "inputs">, options: { readonly arms?: number; readonly seed?: number } = {}): JointResponseFile {
   const drawn = sampleResponseRows(rows, options);
   if (drawn.sample.specs < 3) throw new RangeError(`The records have ${drawn.sample.specs} specs, and a fit with held-out specs needs 3 or more.`);
-  const data = jointResponseData(drawn.rows, manifest);
+  const data = shortIds(jointResponseData(drawn.rows, manifest));
   return { schema: JOINT_RESPONSE_SCHEMA, corpus: manifest.corpus, sample: drawn.sample, record: fitJointResponse(data, { folds: Math.min(5, drawn.sample.specs) }) };
 }

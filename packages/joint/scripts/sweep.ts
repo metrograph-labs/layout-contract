@@ -1,9 +1,10 @@
 // The nightly sweep over the joint space (`docs/SWEEP.md`, roadmap item L35). The workflow `sweep.yml` starts each command. Do not start the runs on a local computer.
 //
-//   plan --data <dir> --out <dir> [--date YYYY-MM-DD] [--target-minutes 30] [--max-shards 20] [--max-configs 400] [--corpus <set>] [--design <rows>]
+//   plan --data <dir> --out <dir> [--date YYYY-MM-DD] [--target-minutes 30] [--max-shards 20] [--max-configs 400] [--corpus <set>] [--space bench|engines] [--design <rows>]
 //        [--budget-minutes <wall minutes of the round> --lanes 3 --overhead-minutes 6] [--scale <real minutes of a planned minute>] [--budget-facts <file>]
 //        reads the state of the epoch from the data branch in <dir>, plans round 1, and writes <out>/state.json, <out>/plan.json and <out>/matrix.json
 //        with --one-run-over <ms>, plan and race write the plan of the slow stages: a pack or a route over the limit has one timed run, and the sentinels keep two
+//        with --space engines, the night searches the space of the engines (`engineJointSpace`) in an epoch of its own. The name of the epoch gives the space to each later command
 //        with --design, round 1 runs a Saltelli design of <rows> rows (`planDesign`, L52) instead of a new sample
 //   run --plan <dir> --shard <i> --out <dir> [--deadline-minutes <m>] [--hard-deadline-minutes <m>]
 //        runs the units of shard <i> of <dir>/plan.json, and writes <out>/records-<round>-<i>.jsonl and <out>/shard-<round>-<i>.json
@@ -20,12 +21,13 @@
 //        --run-jobs is the output of `gh run view --json jobs`. It gives the wall of the rounds. With no such file, the wall reads "not read".
 //
 // The date is the night of the run in UTC. It seeds the sample, so a rerun of a night has the same plan.
-// Each unit is one run of `pairRuns` on one input with the pairs and the lane entries of its configs. The records get the config id as their strategy, and each goes to the file when it ends.
+// Each unit runs with `unitRuns` on one input, in batches, with the pairs and the lane entries of its configs. The records get the config id as their strategy, and each goes to the file when it ends.
 // Each unit prints `<input id>#<k>: <records> records, <skipped> skipped, <wall ms> ms, <pairs> pairs, <passes> lane passes`. `fit-cost.ts` reads these lines.
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { LayoutInput, LayoutRecord } from "@mark1russell7/layout-contract";
 import { caseProgress, startSupervisedProcess, superviseCases } from "@mark1russell7/rigor-bench/supervise";
+import { median } from "@mark1russell7/rigor-statistics";
 import {
   applyRecords,
   BASELINE_ARM,
@@ -36,6 +38,7 @@ import {
   NO_GATE_TODAY,
   baselineIds,
   checkStateSpace,
+  checkSweepSpace,
   budgetLine,
   costClaimScore,
   costHistory,
@@ -43,11 +46,12 @@ import {
   CONFIG_COST_ID,
   configLabel,
   emptyState,
-  entriesOfRuns,
   epochStep,
   closeEpochCarry,
   epochCarryLines,
   openEpochCarry,
+  spreadLine,
+  spreadRead,
   unitsWithoutAudit,
   hashesOfState,
   INCUMBENT,
@@ -63,6 +67,7 @@ import {
   casesOfUnits,
   oneRunPlan,
   readOneRunPlan,
+  readSweepSpace,
   jobCost,
   atlasPath,
   atlasTheory,
@@ -79,10 +84,15 @@ import {
   waitAgeLines,
   epochEnd,
   epochEndLines,
-  pairRuns,
+  floorLines,
+  floorReach,
+  optionCounts,
   planDesign,
   planRound1,
+  planDate,
   plannedWall,
+  openShardLines,
+  readJsonLines,
   planRound2,
   PROMOTE_AA_PAIRS,
   promoteConfigs,
@@ -99,12 +109,14 @@ import {
   SET_V2,
   SETS,
   SHARD_CASE,
+  spaceOfState,
   statusCounts,
   shardWallMinutes,
   stoppedShard,
   summaryRows,
   summaryTable,
   unitExpected,
+  unitRuns,
   wholeLines,
   parseCliOptions,
   type BudgetFacts,
@@ -227,7 +239,7 @@ const [command, ...rest] = process.argv.slice(2);
 /** The options of the commands of this script. A name outside the table, a name with no value and a number that is not a number stop the script. */
 const OPTIONS: Record<string, CliOption> = {
   ...Object.fromEntries(
-    ["budget-facts", "budget-minutes", "child", "corpus", "data", "date", "deadline-minutes", "design", "fail-on-no-read", "hard-deadline-minutes", "lanes", "max-configs", "max-shards", "night", "one-run-over", "out", "overhead-minutes", "plan", "records", "run", "run-jobs", "runs", "scale", "target-minutes"].map((name) => [name, {}]),
+    ["budget-facts", "budget-minutes", "child", "corpus", "data", "date", "deadline-minutes", "design", "fail-on-no-read", "hard-deadline-minutes", "lanes", "max-configs", "max-shards", "night", "one-run-over", "out", "overhead-minutes", "plan", "records", "run", "run-jobs", "runs", "scale", "space", "target-minutes"].map((name) => [name, {}]),
   ),
   shard: { type: "integer", min: 0 },
 };
@@ -293,8 +305,7 @@ function costScale(state: Pick<State, "nights">, data: string | undefined): numb
       .sort((a, b) => (last(a) < last(b) ? 1 : last(a) > last(b) ? -1 : 0));
     if (others.length > 0) ratios = ratiosOf(others[0]!);
   }
-  ratios.sort((a, b) => a - b);
-  return ratios.length === 0 ? CONFIG_COST.scale : ratios[Math.floor(ratios.length / 2)]!;
+  return ratios.length === 0 ? CONFIG_COST.scale : median(ratios);
 }
 
 /** This function gives each night of the state and of the other epochs of the data branch. */
@@ -360,13 +371,17 @@ function writePlan(out: string, state: State, night: NightPlan, options: RoundOp
   );
 }
 
-/** This function reads the records and the shard files of a folder, also in the folders of `gh run download`. */
+/** This function reads the records and the shard files of a folder, also in the folders of `gh run download`. It leaves out a last line that a stop cut, and it says so. */
 function readRecords(dir: string): { records: LayoutRecord[]; shards: ShardFile[] } {
   const records: LayoutRecord[] = [];
   const shards: ShardFile[] = [];
   if (!existsSync(dir)) return { records, shards };
   for (const name of readdirSync(dir, { recursive: true }).map(String).sort()) {
-    if (name.endsWith(".jsonl")) for (const line of readFileSync(join(dir, name), "utf8").split("\n")) if (line.trim() !== "") records.push(JSON.parse(line) as LayoutRecord);
+    if (name.endsWith(".jsonl")) {
+      const read = readJsonLines<LayoutRecord>(readFileSync(join(dir, name), "utf8"));
+      for (const row of read.rows) records.push(row);
+      if (read.cut) console.log(`::warning::The last line of ${name} is cut, so its pair has no record.`);
+    }
     if (/(^|[\\/])shard-\d+-\d+\.json$/.test(name)) shards.push(readJson(join(dir, name)) as ShardFile);
   }
   return { records, shards };
@@ -429,9 +444,11 @@ const COST_CLAIM = { p: 0.6, within: 0.25 };
 
 if (command === "plan") {
   const set = args["corpus"] ?? SET_V2;
-  const date = args["date"] || today();
+  const date = planDate(args["date"], today());
   const { sweep } = corpusOf(set);
-  const epoch = epochName(set);
+  const spaceName = readSweepSpace(args["space"]);
+  checkSweepSpace(spaceName);
+  const epoch = epochName(set, spaceName);
   const file = join(args["data"] ?? "data", "epochs", epoch, "state.json");
   const state: State = existsSync(file) ? readState(file) : emptyState(epoch, set, sweep, undefined, date);
   // The epoch key has the version of the space, not the space. A space that changed under one version stops the plan here (L133).
@@ -540,18 +557,14 @@ if (command === "plan") {
     writeShard(true);
     const { input, entry } = byInput.get(unit.input)!;
     const runs = unit.configs.map((c) => ({ id: c, run: plan.runs[c]! }));
-    const pairs = runs.filter((r) => r.run.lane === undefined && r.run.iter === undefined).map((r) => r.run.pair);
-    const lanes = runs.filter((r) => r.run.lane !== undefined).map((r) => r.run.lane!);
     const iterate = runs.filter((r) => r.run.iter !== undefined).map((r) => r.run.iter!);
-    const byPair = new Map(runs.map((r) => [r.run.pair, r.id]));
     const slow = oneRun === undefined ? {} : { secondRun: secondRunRule(oneRun, unit.input, new Map(runs.map((r) => [r.id, r.run.pair]))) };
     const t0 = performance.now();
-    // With freeRoutes, the runner frees each route after its record (L63). The records do not change.
+    // The unit runs in batches, and the runner frees each route after its record (L63). Thus the memory does not grow with the count of the configs. The records do not change.
     let written = 0;
     let skipped = 0;
-    for (const { record } of pairRuns(input, entry.cell, { env, corpus: plan.corpus, pairs, lanes, iterate, ...entriesOfRuns(runs.map((r) => r.run)), freeRoutes: true, ...slow, ...(commit === undefined ? {} : { commit }) })) {
-      if (!byPair.has(record.strategy)) continue;
-      appendFileSync(file, JSON.stringify({ ...record, strategy: byPair.get(record.strategy), options: { ...record.options, pair: record.strategy } }) + "\n");
+    for (const { record, config } of unitRuns(input, entry.cell, runs, { env, corpus: plan.corpus, ...slow, ...(commit === undefined ? {} : { commit }) })) {
+      appendFileSync(file, JSON.stringify({ ...record, strategy: config, options: { ...record.options, pair: record.strategy } }) + "\n");
       written++;
       if (record.skipped !== undefined) skipped++;
     }
@@ -591,7 +604,7 @@ if (command === "plan") {
   const plan = readJson(join(args["plan"] ?? "night", "plan.json")) as PlanFile;
   const { rows } = corpusOf(plan.corpus, plan.seeds);
   const inputs = corpusOf(plan.corpus, plan.seeds).sweep.map((s, i) => ({ ...s, cell: rows[i]!.entry.cell }));
-  const promoteRecords = readRecords(args["records"] ?? "records").records;
+  const { records: promoteRecords, shards: promoteShards } = readRecords(args["records"] ?? "records");
   const report = promoteConfigs(promoteRecords, inputs);
   const out = args["out"] ?? "promotion";
   writeJson(join(out, "promotion.json"), report, 2);
@@ -599,6 +612,8 @@ if (command === "plan") {
   console.log(`The promotion test: ${report.passed.length} of ${report.rows.length} configs pass.`);
   // Each no-read is a warning annotation, so it shows on the check and not only in this log.
   const noReads = promoteNoReads(report, cpuModels(promoteRecords));
+  // The cause of a missing pair is often a shard, so the shards come first.
+  for (const text of openShardLines(plan.shards.length, promoteShards)) console.log(`::warning::${text}`);
   for (const text of noReads) console.log(`::warning::${text}`);
   if (args["fail-on-no-read"] === "on" && noReads.length > 0) {
     // With too few pairs of seeds in the A/A spread, no config has a verdict.
@@ -674,7 +689,7 @@ if (command === "plan") {
   const firstRound = join(dir, "no-reference.jsonl");
   const allKept = [...(existsSync(firstRound) ? [readFileSync(firstRound, "utf8")] : []), ...kept].join("");
   if (allKept !== "") appendFileSync(join(epochDir, "no-reference.jsonl"), allKept);
-  writeJson(join(epochDir, "summary.json"), { schema: "sweep-summary/1", epoch: state.epoch, ids: baselineIds(), ...summaryTable(summary) }, 0);
+  writeJson(join(epochDir, "summary.json"), { schema: "sweep-summary/1", epoch: state.epoch, ids: baselineIds(spaceOfState(state)), ...summaryTable(summary) }, 0);
   // The efficacy maps of the epoch (`docs/SWEEP.md`, "Efficacy maps"). With no map, the file of an earlier night stays, and the page of the night has the reason.
   const efficacy = nightEfficacy({ state, summary, manifest, stability: readJson(join(import.meta.dirname, "..", "data", "stability.json")) as StabilityRead });
   if (efficacy.map !== undefined) writeJson(join(epochDir, "efficacy.json"), efficacy.map, 0);
@@ -694,10 +709,24 @@ if (command === "plan") {
   index.latest = state.epoch;
   index.epochs[state.epoch] = { corpus: state.corpus, nights: rest.nights.length, last: plan.date, missing: night.missing, ...(night.sameTwice === undefined ? {} : { differ: night.sameTwice.differ }), configs: Object.keys(state.configs).length, counts, ...(step === undefined ? {} : { step }), cost: costIndexFacts(night, facts) };
   writeJson(indexFile, index);
-  writeFileSync(join(out, "night.md"), nightMarkdown(state, night, counts, facts, `${efficacy.line}\n\n${atlas.line}\n\n${selector.line}`));
+  writeFileSync(join(out, "night.md"), nightMarkdown(state, night, counts, facts, `${efficacy.line}\n\n${atlas.line}\n\n${selector.line}\n\n${optionFloorText(state, index)}`));
   console.log(readFileSync(join(out, "night.md"), "utf8"));
 } else {
-  throw new RangeError(`The command is plan, run, race or summarize, not "${command}".`);
+  throw new RangeError(`The command is plan, run, promote-plan, promote, race, gate-estimate or summarize, not "${command}".`);
+}
+
+/**
+ * This function gives the way of each stage to its floor, for the page of a night (`docs/SWEEP.md`, "The floor per option and the stratum").
+ * It counts the configs of the sample with a record. The configs of the baseline arm are not in the sample. The epochs before this one give the expected length.
+ */
+function optionFloorText(state: State, index: IndexFile): string {
+  const configs = Object.values(state.configs).filter((c) => c.status !== "baseline" && c.ran !== undefined).map((c) => c.config);
+  const lengths = Object.entries(index.epochs).filter(([epoch]) => epoch !== state.epoch).map(([, facts]) => facts.nights);
+  const expected = lengths.length === 0 ? undefined : median(lengths);
+  const space = spaceOfState(state);
+  const lines = floorLines(floorReach(optionCounts(configs, space), state.nights.length, expected), state.nights.length, expected, space);
+  const values = Object.values(state.configs).flatMap((c) => (c.status === "baseline" || c.mean === undefined ? [] : [{ config: c.config, value: c.mean }]));
+  return [...lines, "", spreadLine(spreadRead(values, space), space)].join("\n");
 }
 
 /** This function gives the step from the state in the file `file` to `state`, or `undefined` with no such file. */
@@ -721,7 +750,7 @@ function costIndexFacts(night: Night, facts: ReturnType<typeof nightFacts>) {
 /** This function gives the facts of a night that the prediction of `docs/SWEEP.md` scores. */
 function nightFacts(state: State, night: Night) {
   const misses: Record<string, { misses: number; of: number }> = {};
-  const ids = baselineIds();
+  const ids = baselineIds(spaceOfState(state));
   BASELINE_ARM.forEach((name, k) => {
     const rows = state.summary.filter((r) => r.config === ids[k] && r.cell === "headline");
     misses[name] = { misses: rows.reduce((s, r) => s + r.misses, 0), of: rows.reduce((s, r) => s + r.n, 0) };
@@ -794,6 +823,6 @@ function nightMarkdown(state: State, night: Night, counts: Record<ConfigStatus, 
   const num = (x: number | undefined): string => (x === undefined ? "" : x.toFixed(4));
   const signs = (s: { readonly wins: number; readonly losses: number; readonly ties: number } | undefined): string => (s === undefined ? "" : `${s.wins} / ${s.losses} / ${s.ties}`);
   lines.push("", "| Alive config | Label | Mean of the family means | Mean of the inputs | Families +/-/0 | Sign test p |", "|---|---|---|---|---|---|");
-  for (const [id, c] of best) lines.push(`| \`${id}\` \`${configLabel(c.config)}\` | ${labelLine(c, night.race?.held?.find((h) => h.config === id)?.missing ?? 0, night.race?.held?.find((h) => h.config === id)?.noRead === true)} | ${(c.mean ?? 0).toFixed(4)} | ${num(c.pooled)} | ${signs(c.signs)} | ${num(c.signs?.p)} |`);
+  for (const [id, c] of best) lines.push(`| \`${id}\` \`${configLabel(c.config, spaceOfState(state))}\` | ${labelLine(c, night.race?.held?.find((h) => h.config === id)?.missing ?? 0, night.race?.held?.find((h) => h.config === id)?.noRead === true)} | ${(c.mean ?? 0).toFixed(4)} | ${num(c.pooled)} | ${signs(c.signs)} | ${num(c.signs?.p)} |`);
   return lines.join("\n") + "\n";
 }

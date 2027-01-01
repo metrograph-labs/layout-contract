@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   addPoints3,
@@ -83,8 +83,8 @@ describe("vectors in 3D", () => {
     expect(cross3(Z, X)).toEqual(Y);
   });
 
-  it("gives a cross product at a right angle to its two vectors, with the opposite sign for the opposite order", () => {
-    fc.assert(
+  it("gives a cross product at a right angle to its two vectors, with the opposite sign for the opposite order", async () => {
+    await fc.assert(
       fc.property(point, point, (a, b) => {
         const product = cross3(a, b);
         expect(Math.abs(dot3(product, a))).toBeLessThanOrEqual(1e-6);
@@ -106,20 +106,20 @@ describe("rotations", () => {
     expectNear(rotatePoint3(rotationAbout({ x: 0, y: 0, z: 40 }, QUARTER), X), Y);
   });
 
-  it("moves no point with the identity", () => {
-    fc.assert(fc.property(point, (value) => expectNear(rotatePoint3(NO_ROTATION3, value), value, 0)));
+  it("moves no point with the identity", async () => {
+    await fc.assert(fc.property(point, (value) => expectNear(rotatePoint3(NO_ROTATION3, value), value, 0)));
   });
 
-  it("gives a unit quaternion", () => {
-    fc.assert(
+  it("gives a unit quaternion", async () => {
+    await fc.assert(
       fc.property(rotation, (value) => {
         expect(Math.abs(Math.hypot(value.x, value.y, value.z, value.w) - 1)).toBeLessThanOrEqual(1e-12);
       }),
     );
   });
 
-  it("keeps the lengths and the dot products", () => {
-    fc.assert(
+  it("keeps the lengths and the dot products", async () => {
+    await fc.assert(
       fc.property(rotation, point, point, (turn, a, b) => {
         expect(Math.abs(length3(rotatePoint3(turn, a)) - length3(a))).toBeLessThanOrEqual(NEAR);
         expect(Math.abs(dot3(rotatePoint3(turn, a), rotatePoint3(turn, b)) - dot3(a, b))).toBeLessThanOrEqual(1e-7);
@@ -127,12 +127,12 @@ describe("rotations", () => {
     );
   });
 
-  it("keeps the points on its axis", () => {
-    fc.assert(fc.property(axis, angle, (about, by) => expectNear(rotatePoint3(rotationAbout(about, by), about), about)));
+  it("keeps the points on its axis", async () => {
+    await fc.assert(fc.property(axis, angle, (about, by) => expectNear(rotatePoint3(rotationAbout(about, by), about), about)));
   });
 
-  it("composes: the inner rotation, then the outer rotation", () => {
-    fc.assert(
+  it("composes: the inner rotation, then the outer rotation", async () => {
+    await fc.assert(
       fc.property(rotation, rotation, point, (outer, inner, value) => {
         expectNear(rotatePoint3(composeRotations3(outer, inner), value), rotatePoint3(outer, rotatePoint3(inner, value)));
       }),
@@ -148,8 +148,8 @@ describe("rotations", () => {
     expectNear(rotatePoint3(composeRotations3(turnX, turnZ), X), Z);
   });
 
-  it("moves each point back with the inverse", () => {
-    fc.assert(
+  it("moves each point back with the inverse", async () => {
+    await fc.assert(
       fc.property(rotation, point, (turn, value) => {
         expectNear(rotatePoint3(inverseRotation3(turn), rotatePoint3(turn, value)), value);
       }),
@@ -181,20 +181,20 @@ describe("rigid transforms", () => {
     expectNear(transformPoint3(value, X), { x: 10, y: 1, z: 0 });
   });
 
-  it("moves no point with the identity", () => {
-    fc.assert(fc.property(point, (value) => expectNear(transformPoint3(NO_TRANSFORM3, value), value, 0)));
+  it("moves no point with the identity", async () => {
+    await fc.assert(fc.property(point, (value) => expectNear(transformPoint3(NO_TRANSFORM3, value), value, 0)));
   });
 
-  it("composes: the inner transform, then the outer transform", () => {
-    fc.assert(
+  it("composes: the inner transform, then the outer transform", async () => {
+    await fc.assert(
       fc.property(transform, transform, point, (outer, inner, value) => {
         expectNear(transformPoint3(composeTransforms3(outer, inner), value), transformPoint3(outer, transformPoint3(inner, value)), 1e-7);
       }),
     );
   });
 
-  it("is associative", () => {
-    fc.assert(
+  it("is associative", async () => {
+    await fc.assert(
       fc.property(transform, transform, transform, point, (a, b, c, value) => {
         const left = composeTransforms3(composeTransforms3(a, b), c);
         const right = composeTransforms3(a, composeTransforms3(b, c));
@@ -203,8 +203,8 @@ describe("rigid transforms", () => {
     );
   });
 
-  it("moves each point back with the inverse", () => {
-    fc.assert(
+  it("moves each point back with the inverse", async () => {
+    await fc.assert(
       fc.property(transform, point, (value, at) => {
         expectNear(transformPoint3(inverseTransform3(value), transformPoint3(value, at)), at, 1e-7);
         expectNear(transformPoint3(value, transformPoint3(inverseTransform3(value), at)), at, 1e-7);
@@ -212,16 +212,16 @@ describe("rigid transforms", () => {
     );
   });
 
-  it("keeps the distance between two points", () => {
-    fc.assert(
+  it("keeps the distance between two points", async () => {
+    await fc.assert(
       fc.property(transform, point, point, (value, a, b) => {
         expect(Math.abs(distance3(transformPoint3(value, a), transformPoint3(value, b)) - distance3(a, b))).toBeLessThanOrEqual(1e-7);
       }),
     );
   });
 
-  it("gives a column-major matrix that moves each point as the transform does", () => {
-    fc.assert(
+  it("gives a column-major matrix that moves each point as the transform does", async () => {
+    await fc.assert(
       fc.property(transform, point, (value, at) => {
         const matrix = transformMatrix4(value);
         expect(matrix).toHaveLength(16);
@@ -259,8 +259,8 @@ describe("boxes in 3D", () => {
     expect(corners[7]).toEqual({ x: 5, y: 8, z: 11 });
   });
 
-  it("gives the box again as the bounds of its corners", () => {
-    fc.assert(
+  it("gives the box again as the bounds of its corners", async () => {
+    await fc.assert(
       fc.property(box, (value) => {
         const bounds = boundsOf3(box3Corners(value));
         expect(bounds).toBeDefined();
@@ -276,8 +276,8 @@ describe("boxes in 3D", () => {
     expect(boundsOf3([{ x: 1, y: 2, z: 3 }])).toEqual({ x: 1, y: 2, z: 3, w: 0, h: 0, d: 0 });
   });
 
-  it("holds each point in the bounds", () => {
-    fc.assert(
+  it("holds each point in the bounds", async () => {
+    await fc.assert(
       fc.property(fc.array(point, { minLength: 1, maxLength: 12 }), (points) => {
         const bounds = boundsOf3(points);
         expect(bounds).toBeDefined();
@@ -301,8 +301,8 @@ describe("boxes in 3D", () => {
     expectNear({ x: turned.w, y: turned.h, z: turned.d }, { x: 1, y: 2, z: 3 });
   });
 
-  it("holds each corner of the turned box in the bounds, and has a volume that is not smaller", () => {
-    fc.assert(
+  it("holds each corner of the turned box in the bounds, and has a volume that is not smaller", async () => {
+    await fc.assert(
       fc.property(box, transform, (value, place) => {
         const bounds = transformedBounds3(value, place);
         for (const corner of box3Corners(value)) {
@@ -328,8 +328,8 @@ describe("boxes in 3D", () => {
     expect(overlapOf3(a, { x: 0, y: 0, z: 6, w: 4, h: 4, d: 1 }).z).toBe(-2);
   });
 
-  it("is symmetric, and agrees with the overlap of the rectangles on x and y", () => {
-    fc.assert(
+  it("is symmetric, and agrees with the overlap of the rectangles on x and y", async () => {
+    await fc.assert(
       fc.property(box, box, (a, b) => {
         expect(overlapOf3(a, b)).toEqual(overlapOf3(b, a));
         const flat = overlapOf(a, b);

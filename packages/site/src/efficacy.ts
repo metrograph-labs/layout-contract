@@ -1,12 +1,10 @@
 // The part "Efficacy maps" of the sweep section: the win regions, the front of the score and the time, the profiles and the fits of an epoch.
 // The sweep writes the file `efficacy.json` each night on the branch `sweep-data`, so the page reads it at runtime.
 import { type EfficacyFit, type EfficacyFront, type EfficacyInterval, type EfficacyMap, type EfficacyReference, type EfficacyVersus, readEfficacyMap } from "@layout-contract/joint/browser";
-import { type Fetch, SWEEP_RAW } from "./sweep.ts";
+import { type Fetch, readInit, SWEEP_RAW } from "./sweep.ts";
 import { esc, f3, longSelect, onLongSelect, pct } from "./ui.ts";
 
 const BRANCH = "https://github.com/metrograph-labs/layout-contract/blob/sweep-data";
-/** The time limit of each read, in milliseconds. */
-const READ_LIMIT_MS = 15_000;
 /** The page looks for a map in at most this count of epochs, newest first. The first nights of an epoch have no map. */
 export const MAP_EPOCHS = 3;
 
@@ -26,11 +24,10 @@ export const mapFileUrl = (epoch: string): string => `${BRANCH}/${path(epoch)}`;
  * A file that the parser refuses is a failure, and no older map hides it.
  */
 export async function loadEfficacy(get: Fetch, chain: readonly string[]): Promise<EfficacyState> {
-  const init = typeof AbortSignal.timeout === "function" ? { signal: AbortSignal.timeout(READ_LIMIT_MS) } : {};
   const latest = chain[0] ?? "";
   try {
     for (const epoch of chain.slice(0, MAP_EPOCHS)) {
-      const res = await get(`${SWEEP_RAW}/${path(epoch)}`, init);
+      const res = await get(`${SWEEP_RAW}/${path(epoch)}`, readInit());
       if (res.status === 404) continue;
       if (!res.ok) return { kind: "failed", message: `efficacy.json gave HTTP ${res.status}` };
       let value: unknown;
@@ -277,7 +274,7 @@ export function efficacyHtml(state: EfficacyState, width: number = START_WIDTH):
   if (state.kind === "none")
     return `<p class="week-note" role="status"><span class="badge warn">No map yet</span> The epoch <code>${esc(state.latest)}</code> has no efficacy map. The sweep makes one on the first night where two configs or more have a score on each input.</p>`;
   const { map, latest } = state;
-  const old = map.epoch === latest ? "" : `<p class="week-note flat" role="status"><span class="badge warn">Older engines</span> The newest epoch <code>${esc(latest)}</code> has no map yet. This map is of the epoch before it.</p>`;
+  const old = map.epoch === latest ? "" : `<p class="week-note flat" role="status"><span class="badge warn">Older engines</span> The newest epoch <code>${esc(latest)}</code> has no map yet. This map is of the older epoch <code>${esc(map.epoch)}</code>.</p>`;
   const all = map.fronts.find((f) => f.kind === "all" && !f.objectives.includes("stability"));
   const others = map.fronts.filter((f) => f !== all);
   const fitNames = map.fits.map((f) => `${f.measure} of ${nameOf(map, f.config)}`);

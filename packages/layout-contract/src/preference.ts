@@ -1,9 +1,10 @@
 // The weights of an objective from the choices of a person between two layouts (`docs/OBJECTIVE.md`, "Weights from choices").
-// The fit is `bradleyTerry` of `@mark1russell7/rigor-statistics`. The items of the fit are the terms of the objective, not the layouts.
+// It is the entry `/preference`. The fit is `bradleyTerry` of `@mark1russell7/rigor-statistics`. The items of the fit are the terms of the objective, not the layouts.
 import { bradleyTerry, choosePair, pairInformation, strengthToRating, wilson, type PairComparison } from "@mark1russell7/rigor-statistics";
 import type { MeasureEntry } from "./measure-registry.ts";
+import type { LearnedWeights } from "./learned-weights.ts";
 import { minEffectOf } from "./measures.ts";
-import { OBJECTIVE_SCHEMA, objectiveProblems, rankByObjective, type Objective, type ObjectiveCandidate, type ObjectiveTerm, type ObjectiveTier } from "./objective.ts";
+import { OBJECTIVE_SCHEMA, objectiveProblems, rankByObjective, type Objective, type ObjectiveCandidate, type ObjectiveTerm } from "./objective.ts";
 
 /** One choice between two layouts of one input: the better layout, or `tie` for two layouts that are equally good. */
 export interface LayoutChoice {
@@ -13,38 +14,6 @@ export interface LayoutChoice {
   readonly b: ObjectiveCandidate;
   /** The better layout, or `tie`. */
   readonly picked: "a" | "b" | "tie";
-}
-
-/** The learned weight of one term. */
-export interface LearnedWeight {
-  /** The term of the objective. */
-  readonly term: ObjectiveTerm;
-  /** The weight. The weights of all the terms have the sum 1. */
-  readonly weight: number;
-  /** The log-strength of the term in the Bradley-Terry fit, and its standard error. */
-  readonly strength: number;
-  /** The standard error of `strength`. */
-  readonly se: number;
-  /** The two ends of the 95% interval of the weight, with the other weights fixed. A term with no comparison has the interval of the prior. */
-  readonly low: number;
-  /** The upper end of the 95% interval of the weight. */
-  readonly high: number;
-  /** The count of the choices that set this term against another term. */
-  readonly told: number;
-}
-
-/** The result of `learnWeights`. */
-export interface LearnedWeights {
-  /** The weights, in the order of the terms of the caller. */
-  readonly weights: readonly LearnedWeight[];
-  /** The count of the choices that set two terms against each other. Only these choices change the weights. */
-  readonly used: number;
-  /** The count of the choices where all the terms with a difference favor the picked layout. */
-  readonly agreed: number;
-  /** The count of the choices where all the terms with a difference favor the other layout. No weights of these terms can explain such a choice. */
-  readonly against: number;
-  /** The count of the choices with no difference in the terms, and of the ties where all the terms favor one layout. Many of them tell that a term is absent. */
-  readonly silent: number;
 }
 
 /** The options of `learnWeights`. */
@@ -133,11 +102,6 @@ export function learnWeights(choices: readonly LayoutChoice[], terms: readonly O
     return { term, weight: raw[k]! / total, strength, se, low: share(k, Math.exp(strength - Z95 * se)), high: share(k, Math.exp(strength + Z95 * se)), told: told[k]! };
   });
   return { weights, used, agreed, against, silent };
-}
-
-/** This function gives the tier of the learned weights. An objective can put other tiers before it, for example the count of the boxes that do not fit. */
-export function learnedTier(learned: LearnedWeights): ObjectiveTier {
-  return { terms: learned.weights.map((w) => ({ ...w.term, weight: w.weight })) };
 }
 
 /** How well an objective agrees with choices. */

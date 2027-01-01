@@ -235,8 +235,10 @@ export interface VectorFit {
   readonly weights: (features: Readonly<Record<string, string>>) => readonly number[];
   /** This function gives the predicted vector of each config for these features. */
   readonly predict: (features: Readonly<Record<string, string>>) => ObjectiveCandidate[];
-  /** This function gives the predicted vector of each config for one measured input, from a fit that does not see the input. */
-  readonly heldOut: (input: number) => ObjectiveCandidate[];
+  /** This function gives the predicted vector of each config for one measured input, from a fit that does not see the input. The fit keeps the answer, because it is the same for each objective. */
+  readonly heldOut: (input: number) => readonly ObjectiveCandidate[];
+  /** This function gives the mean vector of each config over the other inputs. The fit keeps the answer, because it is the same for each objective. */
+  readonly heldOutMean: (input: number) => readonly ObjectiveCandidate[];
 }
 
 /**
@@ -278,7 +280,18 @@ export function fitVectors(file: VectorFile, lambdas: readonly number[] = VECTOR
     r2: Object.fromEntries(file.measures.map((id, m) => [id, floor[m]! > 0 ? 1 - best.errors[m]! / floor[m]! : undefined])),
     weights,
     predict: (features) => predicted(file, weights(features)),
-    heldOut: (input) => predicted(file, weightsOf(rows[input]!, best.lambda, input)),
+    heldOut: kept((input) => predicted(file, weightsOf(rows[input]!, best.lambda, input))),
+    heldOutMean: kept((input) => meanCandidates(file, file.inputs.flatMap((_, i) => (i === input ? [] : [i])))),
+  };
+}
+
+/** This function gives a read that calculates the candidates of each input one time. */
+function kept(read: (input: number) => ObjectiveCandidate[]): (input: number) => readonly ObjectiveCandidate[] {
+  const known = new Map<number, readonly ObjectiveCandidate[]>();
+  return (input) => {
+    const candidates = known.get(input) ?? read(input);
+    known.set(input, candidates);
+    return candidates;
   };
 }
 
@@ -320,7 +333,7 @@ export interface VectorSkill {
 }
 
 /** This function measures the choice from a fit against the choice of one config for all inputs. It takes one input out at a time. */
-export function vectorSkill(file: VectorFile, fit: Pick<VectorFit, "heldOut">, objective: Objective, registry: readonly MeasureEntry[]): VectorSkill {
+export function vectorSkill(file: VectorFile, fit: Pick<VectorFit, "heldOut" | "heldOutMean">, objective: Objective, registry: readonly MeasureEntry[]): VectorSkill {
   const all = file.inputs.map((_, i) => i);
   const scores = all.flatMap((i) => {
     const actual = new Map(rankByObjective(candidatesOn(file, i), objective, registry).map((r) => [r.index, r.rank ?? file.configs.length]));
@@ -329,7 +342,7 @@ export function vectorSkill(file: VectorFile, fit: Pick<VectorFit, "heldOut">, o
       return pick === undefined ? undefined : [...actual].filter(([c, rank]) => c !== pick && rank >= actual.get(pick)!).length / Math.max(1, file.configs.length - 1);
     };
     const model = share(fit.heldOut(i));
-    const single = share(meanCandidates(file, all.filter((j) => j !== i)));
+    const single = share(fit.heldOutMean(i));
     return model === undefined || single === undefined ? [] : [{ model, single }];
   });
   return scores.length === 0 ? { model: NaN, single: NaN, inputs: 0 } : { model: mean(scores.map((s) => s.model)), single: mean(scores.map((s) => s.single)), inputs: scores.length };

@@ -7,170 +7,172 @@
 ## . (build/index.d.ts): names
 
 * from "@mark1russell7/layout-geometry": @mark1russell7/layout-geometry#* (external)
-ASPECT_SPREADS: build/index.d.ts#ASPECT_SPREADS
+* from "@mark1russell7/layout-geometry/plane": @mark1russell7/layout-geometry/plane#* (external)
+ASPECT_SPREADS: .#ASPECT_SPREADS
 type AnyOption: @mark1russell7/strategy-space#AnyOption (external)
-AttractRule: build/index.d.ts#AttractRule
-BALANCE_MEASURE_SUFFIXES: build/index.d.ts#BALANCE_MEASURE_SUFFIXES
-BALANCE_SIDE_DEPTH: build/index.d.ts#BALANCE_SIDE_DEPTH
-Balance: build/index.d.ts#Balance
-BalanceMeasureSuffix: build/index.d.ts#BalanceMeasureSuffix
+AttractRule: .#AttractRule
+BALANCE_MEASURE_SUFFIXES: .#BALANCE_MEASURE_SUFFIXES
+BALANCE_SIDE_DEPTH: .#BALANCE_SIDE_DEPTH
+Balance: .#Balance
+BalanceMeasureSuffix: .#BalanceMeasureSuffix
 type BooleanOption: @mark1russell7/strategy-space#BooleanOption (external)
-BoundProof: build/index.d.ts#BoundProof
-BoxAnchor: build/measures.chunk.d.ts#BoxAnchor
-BoxDraws: build/index.d.ts#BoxDraws
-BoxNode: build/index.d.ts#BoxNode
-CELL_MEASURE_SUFFIXES: build/index.d.ts#CELL_MEASURE_SUFFIXES
-CELL_SOURCE: build/index.d.ts#CELL_SOURCE
-CIRCLE_SCATTERED: build/index.d.ts#CIRCLE_SCATTERED
-CLARITY_OBJECTIVE: build/index.d.ts#CLARITY_OBJECTIVE
-CONTRACT_SOURCE: build/index.d.ts#CONTRACT_SOURCE
-CORPUS_DIMENSIONS: build/index.d.ts#CORPUS_DIMENSIONS
-CORPUS_MANIFEST_SCHEMA: build/index.d.ts#CORPUS_MANIFEST_SCHEMA
-Carried: build/index.d.ts#Carried
-CarriedCode: build/index.d.ts#CarriedCode
-CarryFacts: build/index.d.ts#CarryFacts
-CatalogCheck: build/index.d.ts#CatalogCheck
-CatalogCheckOptions: build/index.d.ts#CatalogCheckOptions
-CatalogEntry: build/index.d.ts#CatalogEntry
-CatalogLimit: build/index.d.ts#CatalogLimit
-CatalogOptionsOptions: build/index.d.ts#CatalogOptionsOptions
-CellGrid: build/index.d.ts#CellGrid
-CellItem: build/index.d.ts#CellItem
-CellMeasureSuffix: build/index.d.ts#CellMeasureSuffix
-Cells: build/index.d.ts#Cells
-CellsOptions: build/index.d.ts#CellsOptions
-ClaimBreak: build/measures.chunk.d.ts#ClaimBreak
-ComposeOptions: build/index.d.ts#ComposeOptions
-ContainerTest: build/index.d.ts#ContainerTest
-CorpusDimension: build/index.d.ts#CorpusDimension
-CorpusEntry: build/measures.chunk.d.ts#CorpusEntry
-CorpusFamily: build/index.d.ts#CorpusFamily
-CorpusManifest: build/index.d.ts#CorpusManifest
-CorpusSplit: build/measures.chunk.d.ts#CorpusSplit
-CorpusStep: build/index.d.ts#CorpusStep
-CostOrder: build/index.d.ts#CostOrder
-CrossEngine: build/index.d.ts#CrossEngine
-DEFAULT_FAMILY_BY: build/measures.chunk.d.ts#DEFAULT_FAMILY_BY
-DEFAULT_RNG: build/index.d.ts#DEFAULT_RNG
-DEFAULT_SHAPES: build/measures.chunk.d.ts#DEFAULT_SHAPES
-DEFAULT_TOLERANCE: build/index.d.ts#DEFAULT_TOLERANCE
-DeclaredClaim: build/measures.chunk.d.ts#DeclaredClaim
+BoundProof: .#BoundProof
+BoxAnchor: .#BoxAnchor
+BoxDraws: .#BoxDraws
+BoxNode: .#BoxNode
+CELL_MEASURE_SUFFIXES: .#CELL_MEASURE_SUFFIXES
+CELL_SOURCE: .#CELL_SOURCE
+CIRCLE_SCATTERED: .#CIRCLE_SCATTERED
+CLARITY_OBJECTIVE: .#CLARITY_OBJECTIVE
+CONTRACT_SOURCE: .#CONTRACT_SOURCE
+CORPUS_DIMENSIONS: .#CORPUS_DIMENSIONS
+CORPUS_MANIFEST_SCHEMA: .#CORPUS_MANIFEST_SCHEMA
+Carried: .#Carried
+CarriedCode: .#CarriedCode
+CarryFacts: .#CarryFacts
+CatalogCheck: .#CatalogCheck
+CatalogCheckOptions: .#CatalogCheckOptions
+CatalogEntry: .#CatalogEntry
+CatalogLimit: .#CatalogLimit
+CatalogOptionsOptions: .#CatalogOptionsOptions
+type CellGrid: .#CellGrid
+CellItem: .#CellItem
+CellMeasureSuffix: .#CellMeasureSuffix
+Cells: .#Cells
+CellsOptions: .#CellsOptions
+ClaimBreak: .#ClaimBreak
+ComposeOptions: .#ComposeOptions
+ContainerTest: .#ContainerTest
+CorpusDimension: .#CorpusDimension
+CorpusEntry: .#CorpusEntry
+CorpusFamily: .#CorpusFamily
+CorpusManifest: .#CorpusManifest
+CorpusSplit: .#CorpusSplit
+CorpusStep: .#CorpusStep
+CostOrder: .#CostOrder
+CrossEngine: .#CrossEngine
+DEFAULT_FAMILY_BY: .#DEFAULT_FAMILY_BY
+DEFAULT_RNG: .#DEFAULT_RNG
+DEFAULT_SHAPES: .#DEFAULT_SHAPES
+DEFAULT_TOLERANCE: .#DEFAULT_TOLERANCE
+DeclaredClaim: .#DeclaredClaim
 type DeclaredStrategy: @mark1russell7/strategy-space#DeclaredStrategy (external)
-Declares: build/measures.chunk.d.ts#Declares
-DimensionValues: build/index.d.ts#DimensionValues
-Direction: build/measures.chunk.d.ts#Direction
-Drawing: build/index.d.ts#Drawing
-DrawnBox: build/index.d.ts#DrawnBox
-DrawnEdge: build/index.d.ts#DrawnEdge
-EDGES_STEP: build/index.d.ts#EDGES_STEP
-EDGE_DENSITY: build/index.d.ts#EDGE_DENSITY
-EDGE_KEY_STEP: build/index.d.ts#EDGE_KEY_STEP
-EDGE_KEY_STEP_VERSION: build/index.d.ts#EDGE_KEY_STEP_VERSION
-EDGE_STEP_VERSION: build/index.d.ts#EDGE_STEP_VERSION
-EPS: build/index.d.ts#EPS
-EPS_STEPS: build/index.d.ts#EPS_STEPS
-EdgeKey: build/index.d.ts#EdgeKey
-EdgeKeyParams: build/index.d.ts#EdgeKeyParams
-EdgeShape: build/index.d.ts#EdgeShape
-EdgeStepParams: build/index.d.ts#EdgeStepParams
-EntryFacts: build/index.d.ts#EntryFacts
+Declares: .#Declares
+DimensionValues: .#DimensionValues
+Direction: .#Direction
+Drawing: .#Drawing
+DrawnBox: .#DrawnBox
+DrawnEdge: .#DrawnEdge
+EDGES_STEP: .#EDGES_STEP
+EDGE_DENSITY: .#EDGE_DENSITY
+EDGE_KEY_STEP: .#EDGE_KEY_STEP
+EDGE_KEY_STEP_VERSION: .#EDGE_KEY_STEP_VERSION
+EDGE_STEP_VERSION: .#EDGE_STEP_VERSION
+EPS: .#EPS
+EPS_STEPS: .#EPS_STEPS
+EdgeKey: .#EdgeKey
+EdgeKeyParams: .#EdgeKeyParams
+EdgeShape: .#EdgeShape
+EdgeStepParams: .#EdgeStepParams
+EntryFacts: .#EntryFacts
 type EnumOption: @mark1russell7/strategy-space#EnumOption (external)
 type EnumerateOptions: @mark1russell7/strategy-space#EnumerateOptions (external)
-ExerciseEvidence: build/index.d.ts#ExerciseEvidence
-FAMILY_ANY_KIND: build/measures.chunk.d.ts#FAMILY_ANY_KIND
-FLATTEN_SIDES: build/index.d.ts#FLATTEN_SIDES
-FRAME_SCHEMA: build/index.d.ts#FRAME_SCHEMA
-FRAME_STATES: build/index.d.ts#FRAME_STATES
-FamilyBy: build/measures.chunk.d.ts#FamilyBy
-FamilyCell: build/measures.chunk.d.ts#FamilyCell
-FamilyRegistry: build/index.d.ts#FamilyRegistry
-FamilyVerdict: build/index.d.ts#FamilyVerdict
-FlattenOptions: build/index.d.ts#FlattenOptions
-FrameAtOptions: build/index.d.ts#FrameAtOptions
-FrameBox: build/index.d.ts#FrameBox
-FrameDifference: build/index.d.ts#FrameDifference
-FrameSource: build/index.d.ts#FrameSource
-FrameState: build/index.d.ts#FrameState
-GenerateContext: build/index.d.ts#GenerateContext
-GenerateOptions: build/index.d.ts#GenerateOptions
-GhostEdge: build/index.d.ts#GhostEdge
+ExerciseEvidence: .#ExerciseEvidence
+FAMILY_ANY_KIND: .#FAMILY_ANY_KIND
+FLATTEN_SIDES: .#FLATTEN_SIDES
+FRAME_SCHEMA: .#FRAME_SCHEMA
+FRAME_STATES: .#FRAME_STATES
+FamilyBy: .#FamilyBy
+FamilyCell: .#FamilyCell
+FamilyRegistry: .#FamilyRegistry
+type FamilyVerdict: .#FamilyVerdict
+FlattenOptions: .#FlattenOptions
+FrameAtOptions: .#FrameAtOptions
+FrameBox: .#FrameBox
+FrameDifference: .#FrameDifference
+FrameSource: .#FrameSource
+FrameState: .#FrameState
+GenerateContext: .#GenerateContext
+GenerateOptions: .#GenerateOptions
+GhostEdge: .#GhostEdge
 type GridOptions: @mark1russell7/strategy-space#GridOptions (external)
-GridPoint: build/index.d.ts#GridPoint
-GridSearch: build/index.d.ts#GridSearch
-HARD_RULE_VERSION: build/index.d.ts#HARD_RULE_VERSION
-HIGHLIGHT_OBJECTIVE: build/index.d.ts#HIGHLIGHT_OBJECTIVE
-HashOptions: build/index.d.ts#HashOptions
-HeldOut: build/index.d.ts#HeldOut
-INTERACTION_STATES: build/index.d.ts#INTERACTION_STATES
-INVALIDATED_FIELD: build/index.d.ts#INVALIDATED_FIELD
-InteractionState: build/index.d.ts#InteractionState
-Item: build/measures.chunk.d.ts#Item
-JOINT_MEASURES: build/measures.chunk.d.ts#JOINT_MEASURES
-JOINT_MOVED_MIN: build/measures.chunk.d.ts#JOINT_MOVED_MIN
-JOINT_SOURCE: build/index.d.ts#JOINT_SOURCE
-JointMeasureId: build/measures.chunk.d.ts#JointMeasureId
-JsonStyle: build/index.d.ts#JsonStyle
+type GridPoint: .#GridPoint
+type GridSearch: .#GridSearch
+HARD_RULE_VERSION: .#HARD_RULE_VERSION
+HIGHLIGHT_OBJECTIVE: .#HIGHLIGHT_OBJECTIVE
+HashOptions: .#HashOptions
+HeldOut: .#HeldOut
+INTERACTION_STATES: .#INTERACTION_STATES
+INVALIDATED_FIELD: .#INVALIDATED_FIELD
+InteractionState: .#InteractionState
+Item: .#Item
+JOINT_MEASURES: .#JOINT_MEASURES
+JOINT_MOVED_MIN: .#JOINT_MOVED_MIN
+JOINT_SOURCE: .#JOINT_SOURCE
+JointMeasureId: .#JointMeasureId
+JsonStyle: .#JsonStyle
 type KindOptions: @mark1russell7/strategy-space#KindOptions (external)
-LABEL_ALIGNS: build/index.d.ts#LABEL_ALIGNS
-LabelAlign: build/index.d.ts#LabelAlign
-LayoutBox: build/measures.chunk.d.ts#LayoutBox
-LayoutCell: build/measures.chunk.d.ts#LayoutCell
-LayoutChoice: build/index.d.ts#LayoutChoice
-LayoutContainer: build/measures.chunk.d.ts#LayoutContainer
-LayoutEdge: build/measures.chunk.d.ts#LayoutEdge
-LayoutFrame: build/index.d.ts#LayoutFrame
-LayoutGenerator: build/measures.chunk.d.ts#LayoutGenerator
-LayoutInput: build/measures.chunk.d.ts#LayoutInput
-LayoutPicture: build/index.d.ts#LayoutPicture
-LayoutRecord: build/index.d.ts#LayoutRecord
-LeaderRead: build/index.d.ts#LeaderRead
-LearnOptions: build/index.d.ts#LearnOptions
-LearnedWeight: build/index.d.ts#LearnedWeight
-LearnedWeights: build/index.d.ts#LearnedWeights
+LABEL_ALIGNS: .#LABEL_ALIGNS
+LabelAlign: .#LabelAlign
+LayoutBox: .#LayoutBox
+LayoutCell: .#LayoutCell
+type LayoutChoice: .#LayoutChoice
+LayoutContainer: .#LayoutContainer
+LayoutEdge: .#LayoutEdge
+LayoutFrame: .#LayoutFrame
+LayoutGenerator: .#LayoutGenerator
+LayoutInput: .#LayoutInput
+LayoutPicture: .#LayoutPicture
+LayoutRecord: .#LayoutRecord
+LeaderRead: .#LeaderRead
+type LearnOptions: .#LearnOptions
+LearnedWeight: .#LearnedWeight
+LearnedWeights: .#LearnedWeights
 type ListItem: @mark1russell7/strategy-space#ListItem (external)
-MAX_ASPECT: build/index.d.ts#MAX_ASPECT
-MAX_SIDE_SHARE: build/index.d.ts#MAX_SIDE_SHARE
-MEASURE_REGISTRY: build/index.d.ts#MEASURE_REGISTRY
-MEASURE_SURVEY_SCHEMA: build/index.d.ts#MEASURE_SURVEY_SCHEMA
-ManifestClaims: build/index.d.ts#ManifestClaims
-ManifestField: build/index.d.ts#ManifestField
-ManifestTextOptions: build/index.d.ts#ManifestTextOptions
-MeasureEntry: build/index.d.ts#MeasureEntry
-MeasureNormalize: build/index.d.ts#MeasureNormalize
-MeasureSpec: build/measures.chunk.d.ts#MeasureSpec
-MeasureSurvey: build/index.d.ts#MeasureSurvey
-Member: build/index.d.ts#Member
-MemberBudget: build/index.d.ts#MemberBudget
+MAX_ASPECT: .#MAX_ASPECT
+MAX_SIDE_SHARE: .#MAX_SIDE_SHARE
+MEASURE_REGISTRY: .#MEASURE_REGISTRY
+MEASURE_SURVEY_SCHEMA: .#MEASURE_SURVEY_SCHEMA
+ManifestClaims: .#ManifestClaims
+ManifestField: .#ManifestField
+ManifestTextOptions: .#ManifestTextOptions
+MeasureEntry: .#MeasureEntry
+MeasureNormalize: .#MeasureNormalize
+MeasureSpec: .#MeasureSpec
+MeasureSurvey: .#MeasureSurvey
+MeasuredText: .#MeasuredText
+Member: .#Member
+MemberBudget: .#MemberBudget
 type MemberRule: @mark1russell7/strategy-space#MemberRule (external)
-MemberStatus: build/index.d.ts#MemberStatus
-MemberTrace: build/index.d.ts#MemberTrace
-NEAT_OBJECTIVES: build/index.d.ts#NEAT_OBJECTIVES
-NODE_POSITIONS_DIMENSION: build/index.d.ts#NODE_POSITIONS_DIMENSION
-NODE_QUANTILE: build/index.d.ts#NODE_QUANTILE
-NOISE_KINDS: build/index.d.ts#NOISE_KINDS
-NO_FINITE_RANGE: build/index.d.ts#NO_FINITE_RANGE
-NO_SPREAD: build/index.d.ts#NO_SPREAD
-NO_UNIT: build/index.d.ts#NO_UNIT
-NeatId: build/index.d.ts#NeatId
-NextChoice: build/index.d.ts#NextChoice
-NextChoiceOptions: build/index.d.ts#NextChoiceOptions
+MemberStatus: .#MemberStatus
+MemberTrace: .#MemberTrace
+NEAT_OBJECTIVES: .#NEAT_OBJECTIVES
+NODE_POSITIONS_DIMENSION: .#NODE_POSITIONS_DIMENSION
+NODE_QUANTILE: .#NODE_QUANTILE
+NOISE_KINDS: .#NOISE_KINDS
+NO_FINITE_RANGE: .#NO_FINITE_RANGE
+NO_SPREAD: .#NO_SPREAD
+NO_UNIT: .#NO_UNIT
+NeatId: .#NeatId
+type NextChoice: .#NextChoice
+type NextChoiceOptions: .#NextChoiceOptions
 type NoDefault: @mark1russell7/strategy-space#NoDefault (external)
 type NoDefaultReason: @mark1russell7/strategy-space#NoDefaultReason (external)
-NodeReading: build/index.d.ts#NodeReading
-NoiseKind: build/index.d.ts#NoiseKind
+NodeReading: .#NodeReading
+NoiseKind: .#NoiseKind
 type NumberOption: @mark1russell7/strategy-space#NumberOption (external)
-OBJECTIVE_SCHEMA: build/index.d.ts#OBJECTIVE_SCHEMA
-OUTPUT_CLASS_MIN_INPUTS: build/index.d.ts#OUTPUT_CLASS_MIN_INPUTS
-OUTPUT_GRID_PROPERTIES: build/index.d.ts#OUTPUT_GRID_PROPERTIES
-OUTPUT_NEAR_WHOLE: build/index.d.ts#OUTPUT_NEAR_WHOLE
-Objective: build/index.d.ts#Objective
-ObjectiveAgreement: build/index.d.ts#ObjectiveAgreement
-ObjectiveCandidate: build/index.d.ts#ObjectiveCandidate
-ObjectiveLeader: build/index.d.ts#ObjectiveLeader
-ObjectiveRank: build/index.d.ts#ObjectiveRank
-ObjectiveTerm: build/index.d.ts#ObjectiveTerm
-ObjectiveTier: build/index.d.ts#ObjectiveTier
-Obstacle: build/measures.chunk.d.ts#Obstacle
+OBJECTIVE_SCHEMA: .#OBJECTIVE_SCHEMA
+OUTPUT_CLASS_MIN_INPUTS: .#OUTPUT_CLASS_MIN_INPUTS
+OUTPUT_GRID_PROPERTIES: .#OUTPUT_GRID_PROPERTIES
+OUTPUT_NEAR_WHOLE: .#OUTPUT_NEAR_WHOLE
+Objective: .#Objective
+type ObjectiveAgreement: .#ObjectiveAgreement
+ObjectiveCandidate: .#ObjectiveCandidate
+ObjectiveLeader: .#ObjectiveLeader
+ObjectiveRank: .#ObjectiveRank
+ObjectiveTerm: .#ObjectiveTerm
+ObjectiveTier: .#ObjectiveTier
+Obstacle: .#Obstacle
 type OptionDeclaration: @mark1russell7/strategy-space#OptionDeclaration (external)
 type OptionIssue: @mark1russell7/strategy-space#OptionIssue (external)
 type OptionRef: @mark1russell7/strategy-space#OptionRef (external)
@@ -178,397 +180,614 @@ type OptionScale: @mark1russell7/strategy-space#OptionScale (external)
 type OptionSchema: @mark1russell7/strategy-space#OptionSchema (external)
 type OptionSetting: @mark1russell7/strategy-space#OptionSetting (external)
 type OptionSupports: @mark1russell7/strategy-space#OptionSupports (external)
-OrbitBox: build/index.d.ts#OrbitBox
-OrbitIntrusion: build/index.d.ts#OrbitIntrusion
-OutputEvidence: build/index.d.ts#OutputEvidence
-OutputGridClass: build/index.d.ts#OutputGridClass
-OutputGridCounts: build/index.d.ts#OutputGridCounts
-OutputGroup: build/index.d.ts#OutputGroup
-OutputRow: build/index.d.ts#OutputRow
-OverflowItem: build/index.d.ts#OverflowItem
-OverflowReason: build/index.d.ts#OverflowReason
-OwnerDimensionSpec: build/index.d.ts#OwnerDimensionSpec
-PACK_HARD_RULES: build/index.d.ts#PACK_HARD_RULES
-PICTURE_SCHEMA: build/index.d.ts#PICTURE_SCHEMA
-PackFallback: build/index.d.ts#PackFallback
-PackFallbackReason: build/index.d.ts#PackFallbackReason
-PackHard: build/index.d.ts#PackHard
-PackInput: build/measures.chunk.d.ts#PackInput
-PackInputOptions: build/measures.chunk.d.ts#PackInputOptions
-PackLink: build/measures.chunk.d.ts#PackLink
-PackOutput: build/index.d.ts#PackOutput
-PairGap: build/measures.chunk.d.ts#PairGap
+OrbitBox: .#OrbitBox
+OrbitIntrusion: .#OrbitIntrusion
+OutputEvidence: .#OutputEvidence
+OutputGridClass: .#OutputGridClass
+OutputGridCounts: .#OutputGridCounts
+OutputGroup: .#OutputGroup
+OutputRow: .#OutputRow
+OverflowItem: .#OverflowItem
+OverflowReason: .#OverflowReason
+OwnerDimensionSpec: .#OwnerDimensionSpec
+PACK_HARD_RULES: .#PACK_HARD_RULES
+PICTURE_SCHEMA: .#PICTURE_SCHEMA
+PackFallback: .#PackFallback
+PackFallbackReason: .#PackFallbackReason
+PackHard: .#PackHard
+PackInput: .#PackInput
+PackInputOptions: .#PackInputOptions
+PackLink: .#PackLink
+PackOutput: .#PackOutput
+PairGap: .#PairGap
 type ParamKind: @mark1russell7/strategy-space#ParamKind (external)
-ParamRoute: build/index.d.ts#ParamRoute
+ParamRoute: .#ParamRoute
 type ParamValue: @mark1russell7/strategy-space#ParamValue (external)
 type ParamWhen: @mark1russell7/strategy-space#ParamWhen (external)
-PickSpec: build/index.d.ts#PickSpec
-PictureBox: build/index.d.ts#PictureBox
-PictureLabel: build/index.d.ts#PictureLabel
-PictureParts: build/index.d.ts#PictureParts
-PictureRoute: build/index.d.ts#PictureRoute
-PictureRouteSource: build/index.d.ts#PictureRouteSource
-PlacedBox: build/index.d.ts#PlacedBox
-PlacedCircle: build/index.d.ts#PlacedCircle
-Placement: build/index.d.ts#Placement
-PolygonGridOptions: build/index.d.ts#PolygonGridOptions
-Port: build/measures.chunk.d.ts#Port
-Portfolio: build/index.d.ts#Portfolio
-PortfolioKey: build/index.d.ts#PortfolioKey
-PortfolioLevel: build/index.d.ts#PortfolioLevel
-PortfolioOptions: build/index.d.ts#PortfolioOptions
-PortfolioPick: build/index.d.ts#PortfolioPick
-PortfolioTrace: build/index.d.ts#PortfolioTrace
-Presence: build/index.d.ts#Presence
-ProbeSet: build/index.d.ts#ProbeSet
-ProcrustesOptions: build/index.d.ts#ProcrustesOptions
-RECORD_EPS: build/index.d.ts#RECORD_EPS
-RECORD_SCALE: build/index.d.ts#RECORD_SCALE
-RECT_SCATTERED: build/index.d.ts#RECT_SCATTERED
-REFUSED_PROBE: build/index.d.ts#REFUSED_PROBE
-RecordBaseline: build/index.d.ts#RecordBaseline
-RegionFacts: build/index.d.ts#RegionFacts
-RegistryCell: build/index.d.ts#RegistryCell
-RegistryEntry: build/index.d.ts#RegistryEntry
-Resize: build/measures.chunk.d.ts#Resize
-RngFactory: build/index.d.ts#RngFactory
-RuleLevel: build/measures.chunk.d.ts#RuleLevel
-RunEnv: build/index.d.ts#RunEnv
-RunFacts: build/index.d.ts#RunFacts
-SHAPE_KINDS: build/measures.chunk.d.ts#SHAPE_KINDS
-SHAPE_KIND_IDS: build/measures.chunk.d.ts#SHAPE_KIND_IDS
-SHARE_UNIT: build/index.d.ts#SHARE_UNIT
-SIZE_SPREADS: build/index.d.ts#SIZE_SPREADS
-SIZE_SPREAD_STEP: build/index.d.ts#SIZE_SPREAD_STEP
-SIZE_SPREAD_STEP_VERSION: build/index.d.ts#SIZE_SPREAD_STEP_VERSION
-SOLVED_MAX_GAP_DAYS: build/index.d.ts#SOLVED_MAX_GAP_DAYS
-SPLIT_SCHEMA: build/measures.chunk.d.ts#SPLIT_SCHEMA
-SQUARE_COMPACTNESS: build/index.d.ts#SQUARE_COMPACTNESS
-STRATEGY_CATALOG_SCHEMA: build/index.d.ts#STRATEGY_CATALOG_SCHEMA
-STRATEGY_CATALOG_SCHEMAS: build/index.d.ts#STRATEGY_CATALOG_SCHEMAS
+PickSpec: .#PickSpec
+PictureBox: .#PictureBox
+PictureLabel: .#PictureLabel
+PictureParts: .#PictureParts
+PictureRoute: .#PictureRoute
+PictureRouteSource: .#PictureRouteSource
+PlacedBox: .#PlacedBox
+PlacedCircle: .#PlacedCircle
+Placement: .#Placement
+type PolygonGridOptions: .#PolygonGridOptions
+Port: .#Port
+Portfolio: .#Portfolio
+PortfolioKey: .#PortfolioKey
+PortfolioLevel: .#PortfolioLevel
+PortfolioOptions: .#PortfolioOptions
+PortfolioPick: .#PortfolioPick
+PortfolioTrace: .#PortfolioTrace
+Presence: .#Presence
+ProbeSet: .#ProbeSet
+ProcrustesOptions: .#ProcrustesOptions
+RECORD_EPS: .#RECORD_EPS
+RECORD_SCALE: .#RECORD_SCALE
+RECT_SCATTERED: .#RECT_SCATTERED
+REFUSED_PROBE: .#REFUSED_PROBE
+RecordBaseline: .#RecordBaseline
+RegionFacts: .#RegionFacts
+RegistryCell: .#RegistryCell
+RegistryEntry: .#RegistryEntry
+Resize: .#Resize
+RngFactory: .#RngFactory
+RuleLevel: .#RuleLevel
+RunEnv: .#RunEnv
+RunFacts: .#RunFacts
+SHAPE_KINDS: .#SHAPE_KINDS
+SHAPE_KIND_IDS: .#SHAPE_KIND_IDS
+SHARE_UNIT: .#SHARE_UNIT
+SIZE_SPREADS: .#SIZE_SPREADS
+SIZE_SPREAD_STEP: .#SIZE_SPREAD_STEP
+SIZE_SPREAD_STEP_VERSION: .#SIZE_SPREAD_STEP_VERSION
+SOLVED_MAX_GAP_DAYS: .#SOLVED_MAX_GAP_DAYS
+SPLIT_SCHEMA: .#SPLIT_SCHEMA
+SQUARE_COMPACTNESS: .#SQUARE_COMPACTNESS
+STRATEGY_CATALOG_SCHEMA: .#STRATEGY_CATALOG_SCHEMA
+STRATEGY_CATALOG_SCHEMAS: .#STRATEGY_CATALOG_SCHEMAS
 STRATEGY_SPACE_SCHEMA: @mark1russell7/strategy-space#STRATEGY_SPACE_SCHEMA (external)
-STRUCTURE_MEASURES: build/index.d.ts#STRUCTURE_MEASURES
+STRUCTURE_MEASURES: .#STRUCTURE_MEASURES
 type SampleOptions: @mark1russell7/strategy-space#SampleOptions (external)
-SelectCandidate: build/index.d.ts#SelectCandidate
-SelectLevel: build/index.d.ts#SelectLevel
-Selection: build/index.d.ts#Selection
-ShapeBound: build/measures.chunk.d.ts#ShapeBound
-ShapeCheck: build/measures.chunk.d.ts#ShapeCheck
+SelectCandidate: .#SelectCandidate
+SelectLevel: .#SelectLevel
+Selection: .#Selection
+ShapeBound: .#ShapeBound
+ShapeCheck: .#ShapeCheck
 type ShapeFilter: @mark1russell7/strategy-space#ShapeFilter (external)
-ShapeGeometry: build/measures.chunk.d.ts#ShapeGeometry
-ShapeInput: build/measures.chunk.d.ts#ShapeInput
-ShapeKind: build/measures.chunk.d.ts#ShapeKind
-ShapeKindSpec: build/measures.chunk.d.ts#ShapeKindSpec
-ShapeLevel: build/measures.chunk.d.ts#ShapeLevel
-ShapeLimit: build/measures.chunk.d.ts#ShapeLimit
-ShapeLink: build/index.d.ts#ShapeLink
-ShapeSupport: build/measures.chunk.d.ts#ShapeSupport
-SizeBounds: build/index.d.ts#SizeBounds
-SizeDraw: build/index.d.ts#SizeDraw
-SizeSpreadParams: build/index.d.ts#SizeSpreadParams
-SolvedField: build/index.d.ts#SolvedField
-SolvedProof: build/index.d.ts#SolvedProof
-SolvedRule: build/index.d.ts#SolvedRule
+ShapeGeometry: .#ShapeGeometry
+ShapeInput: .#ShapeInput
+ShapeKind: .#ShapeKind
+ShapeKindSpec: .#ShapeKindSpec
+ShapeLevel: .#ShapeLevel
+ShapeLimit: .#ShapeLimit
+ShapeLink: .#ShapeLink
+ShapeSupport: .#ShapeSupport
+SizeBounds: .#SizeBounds
+SizeDraw: .#SizeDraw
+SizeSpreadParams: .#SizeSpreadParams
+SolvedField: .#SolvedField
+SolvedProof: .#SolvedProof
+SolvedRule: .#SolvedRule
 type SpaceConstraint: @mark1russell7/strategy-space#SpaceConstraint (external)
 type SpaceParam: @mark1russell7/strategy-space#SpaceParam (external)
 type SpaceSize: @mark1russell7/strategy-space#SpaceSize (external)
 type SpaceSizeOptions: @mark1russell7/strategy-space#SpaceSizeOptions (external)
 type SpaceStage: @mark1russell7/strategy-space#SpaceStage (external)
-SplitCorpus: build/measures.chunk.d.ts#SplitCorpus
-SplitFold: build/measures.chunk.d.ts#SplitFold
-Stage: build/index.d.ts#Stage
+SplitCorpus: .#SplitCorpus
+SplitFold: .#SplitFold
+Stage: .#Stage
 type StageChoice: @mark1russell7/strategy-space#StageChoice (external)
 type StageOption: @mark1russell7/strategy-space#StageOption (external)
-StageTrace: build/index.d.ts#StageTrace
-StrategyCatalog: build/index.d.ts#StrategyCatalog
-StrategyCatalogParse: build/index.d.ts#StrategyCatalogParse
-StrategyCatalogSchema: build/index.d.ts#StrategyCatalogSchema
-StrategyCatalogSource: build/index.d.ts#StrategyCatalogSource
+StageTrace: .#StageTrace
+StrategyCatalog: .#StrategyCatalog
+StrategyCatalogParse: .#StrategyCatalogParse
+StrategyCatalogSchema: .#StrategyCatalogSchema
+StrategyCatalogSource: .#StrategyCatalogSource
 type StrategyConfig: @mark1russell7/strategy-space#StrategyConfig (external)
-StrategyInfo: build/index.d.ts#StrategyInfo
-StrategyKind: build/index.d.ts#StrategyKind
-StrategyMember: build/index.d.ts#StrategyMember
+StrategyInfo: .#StrategyInfo
+StrategyKind: .#StrategyKind
+StrategyMember: .#StrategyMember
 type StrategySpace: @mark1russell7/strategy-space#StrategySpace (external)
-StructureMeasureId: build/index.d.ts#StructureMeasureId
-SupportProbe: build/index.d.ts#SupportProbe
-SupportedRange: build/index.d.ts#SupportedRange
-SupportedValues: build/index.d.ts#SupportedValues
-Supports: build/index.d.ts#Supports
-SurveyFindings: build/index.d.ts#SurveyFindings
-SurveyMeasure: build/index.d.ts#SurveyMeasure
-SurveySource: build/index.d.ts#SurveySource
+StructureMeasureId: .#StructureMeasureId
+SupportProbe: .#SupportProbe
+SupportedRange: .#SupportedRange
+SupportedValues: .#SupportedValues
+Supports: .#Supports
+SurveyFindings: .#SurveyFindings
+SurveyMeasure: .#SurveyMeasure
+SurveySource: .#SurveySource
 type SweepOptions: @mark1russell7/strategy-space#SweepOptions (external)
-TIER_COMBINES: build/index.d.ts#TIER_COMBINES
-TierCombine: build/index.d.ts#TierCombine
-Tolerance: build/index.d.ts#Tolerance
-TwinConflict: build/index.d.ts#TwinConflict
-UNIFORM_DRAW: build/index.d.ts#UNIFORM_DRAW
-VERDICT_DRAWS: build/index.d.ts#VERDICT_DRAWS
-VERDICT_EXACT_CAP: build/index.d.ts#VERDICT_EXACT_CAP
-VERDICT_EXACT_MAX: build/index.d.ts#VERDICT_EXACT_MAX
-VERDICT_RUNS: build/index.d.ts#VERDICT_RUNS
-VERDICT_SEED: build/index.d.ts#VERDICT_SEED
+TEXT_MEASURES: .#TEXT_MEASURES
+TIER_COMBINES: .#TIER_COMBINES
+TextMeasureId: .#TextMeasureId
+TierCombine: .#TierCombine
+Tolerance: .#Tolerance
+TwinConflict: .#TwinConflict
+UNIFORM_DRAW: .#UNIFORM_DRAW
+UnitReading: .#UnitReading
 type ValueOption: @mark1russell7/strategy-space#ValueOption (external)
-Verdict: build/measures.chunk.d.ts#Verdict
-VerdictBreadth: build/index.d.ts#VerdictBreadth
-VerdictInterval: build/index.d.ts#VerdictInterval
-VerdictLabel: build/index.d.ts#VerdictLabel
-VerdictOptions: build/index.d.ts#VerdictOptions
-VerdictPermutation: build/index.d.ts#VerdictPermutation
-VerdictRecord: build/index.d.ts#VerdictRecord
-VerdictResult: build/index.d.ts#VerdictResult
-VerdictScope: build/index.d.ts#VerdictScope
-VerdictSide: build/index.d.ts#VerdictSide
-VerdictSignTest: build/index.d.ts#VerdictSignTest
-WORST_MEAN_PART: build/index.d.ts#WORST_MEAN_PART
-WeeksProof: build/index.d.ts#WeeksProof
-anchorPoint: build/index.d.ts#anchorPoint
-anchorProblems: build/index.d.ts#anchorProblems
-applyPack: build/index.d.ts#applyPack
-balanceMeasureSpecs: build/index.d.ts#balanceMeasureSpecs
-balanceMeasures: build/index.d.ts#balanceMeasures
-balanceOf: build/index.d.ts#balanceOf
-boxArea: build/measures.chunk.d.ts#boxArea
-boxTree: build/index.d.ts#boxTree
-bundlePurity: build/index.d.ts#bundlePurity
-candidateOfRecord: build/index.d.ts#candidateOfRecord
+Verdict: .#Verdict
+type VerdictBreadth: .#VerdictBreadth
+type VerdictInterval: .#VerdictInterval
+type VerdictLabel: .#VerdictLabel
+type VerdictOptions: .#VerdictOptions
+type VerdictPermutation: .#VerdictPermutation
+type VerdictRecord: .#VerdictRecord
+type VerdictResult: .#VerdictResult
+type VerdictScope: .#VerdictScope
+type VerdictSide: .#VerdictSide
+type VerdictSignTest: .#VerdictSignTest
+WORST_MEAN_PART: .#WORST_MEAN_PART
+WeeksProof: .#WeeksProof
+anchorPoint: .#anchorPoint
+anchorProblems: .#anchorProblems
+applyPack: .#applyPack
+balanceMeasureSpecs: .#balanceMeasureSpecs
+balanceMeasures: .#balanceMeasures
+boxArea: .#boxArea
+boxTree: .#boxTree
+bundlePurity: .#bundlePurity
+candidateOfRecord: .#candidateOfRecord
 canonicalConfig: @mark1russell7/strategy-space#canonicalConfig (external)
-canonicalInput: build/measures.chunk.d.ts#canonicalInput
-canonicalJson: build/index.d.ts#canonicalJson
-carryRecord: build/index.d.ts#carryRecord
-catalogChoices: build/index.d.ts#catalogChoices
-catalogDefaults: build/index.d.ts#catalogDefaults
-catalogKey: build/index.d.ts#catalogKey
-catalogOptions: build/index.d.ts#catalogOptions
-cellCenter: build/index.d.ts#cellCenter
-cellMeasureEntries: build/index.d.ts#cellMeasureEntries
-cellMeasureSpecs: build/index.d.ts#cellMeasureSpecs
-cellMeasures: build/index.d.ts#cellMeasures
-cellNear: build/index.d.ts#cellNear
-cellsOf: build/index.d.ts#cellsOf
-checkCatalog: build/index.d.ts#checkCatalog
+canonicalInput: .#canonicalInput
+canonicalJson: .#canonicalJson
+carryRecord: .#carryRecord
+catalogChoices: .#catalogChoices
+catalogDefaults: .#catalogDefaults
+catalogKey: .#catalogKey
+catalogOptions: .#catalogOptions
+cellMeasureEntries: .#cellMeasureEntries
+cellMeasureSpecs: .#cellMeasureSpecs
+cellMeasures: .#cellMeasures
+cellsOf: .#cellsOf
+checkCatalog: .#checkCatalog
 checkConfig: @mark1russell7/strategy-space#checkConfig (external)
-checkDeclared: build/measures.chunk.d.ts#checkDeclared
-checkInput: build/index.d.ts#checkInput
-checkLayoutRecord: build/index.d.ts#checkLayoutRecord
+checkDeclared: .#checkDeclared
+checkInput: .#checkInput
+checkLayoutRecord: .#checkLayoutRecord
 checkOptions: @mark1russell7/strategy-space#checkOptions (external)
-checkPicture: build/index.d.ts#checkPicture
-checkRegistry: build/index.d.ts#checkRegistry
+checkPicture: .#checkPicture
+checkRegistry: .#checkRegistry
 checkSchema: @mark1russell7/strategy-space#checkSchema (external)
-checkShapes: build/measures.chunk.d.ts#checkShapes
-checkSolvedProof: build/index.d.ts#checkSolvedProof
-checkSpace: build/index.d.ts#checkSpace
-checkSplit: build/measures.chunk.d.ts#checkSplit
-checkSurvey: build/index.d.ts#checkSurvey
-circleOverlaps: build/index.d.ts#circleOverlaps
-circlesOutside: build/index.d.ts#circlesOutside
+checkShapes: .#checkShapes
+checkSolvedProof: .#checkSolvedProof
+checkSpace: .#checkSpace
+checkSplit: .#checkSplit
+checkSurvey: .#checkSurvey
+circleOverlaps: .#circleOverlaps
+circlesOutside: .#circlesOutside
 clampOptions: @mark1russell7/strategy-space#clampOptions (external)
-compareMeasure: build/measures.chunk.d.ts#compareMeasure
-composeFamily: build/index.d.ts#composeFamily
+compareMeasure: .#compareMeasure
+composeFamily: .#composeFamily
 configId: @mark1russell7/strategy-space#configId (external)
-corpusHashOf: build/measures.chunk.d.ts#corpusHashOf
-corpusManifestText: build/index.d.ts#corpusManifestText
-countAnchorBreaks: build/index.d.ts#countAnchorBreaks
-countLinksThroughShapes: build/index.d.ts#countLinksThroughShapes
-countObstacleHits: build/index.d.ts#countObstacleHits
-countOutside: build/index.d.ts#countOutside
-countOverlaps: build/index.d.ts#countOverlaps
-countPortsOffBorder: build/index.d.ts#countPortsOffBorder
-countResizeBreaks: build/index.d.ts#countResizeBreaks
-createFamilyRegistry: build/index.d.ts#createFamilyRegistry
+corpusHashOf: .#corpusHashOf
+corpusManifestText: .#corpusManifestText
+countAnchorBreaks: .#countAnchorBreaks
+countLinksThroughShapes: .#countLinksThroughShapes
+countObstacleHits: .#countObstacleHits
+countOutside: .#countOutside
+countOverlaps: .#countOverlaps
+countPortsOffBorder: .#countPortsOffBorder
+countResizeBreaks: .#countResizeBreaks
+createFamilyRegistry: .#createFamilyRegistry
 declarationIssues: @mark1russell7/strategy-space#declarationIssues (external)
-declaredClaimOf: build/measures.chunk.d.ts#declaredClaimOf
-declaredCounts: build/measures.chunk.d.ts#declaredCounts
-decodeOptionValue: build/index.d.ts#decodeOptionValue
-decodeOptions: build/index.d.ts#decodeOptions
-defaultNormalize: build/index.d.ts#defaultNormalize
-dimensionAt: build/index.d.ts#dimensionAt
-dimensionSupports: build/index.d.ts#dimensionSupports
-dimensionUnit: build/index.d.ts#dimensionUnit
-documentHash: build/index.d.ts#documentHash
-drawingOf: build/index.d.ts#drawingOf
-edgeKeyStep: build/index.d.ts#edgeKeyStep
-edgeStep: build/index.d.ts#edgeStep
-encodeOptionValue: build/index.d.ts#encodeOptionValue
-encodeOptions: build/index.d.ts#encodeOptions
-enumerateSpace: build/index.d.ts#enumerateSpace
-exercised: build/index.d.ts#exercised
-familyKind: build/index.d.ts#familyKind
-familyOf: build/measures.chunk.d.ts#familyOf
-fingerprintOf: build/index.d.ts#fingerprintOf
-fixedPointMove: build/index.d.ts#fixedPointMove
-flatPortId: build/index.d.ts#flatPortId
-flattenInput: build/index.d.ts#flattenInput
-fnv1a32: build/index.d.ts#fnv1a32
-frameAt: build/index.d.ts#frameAt
-frameDifference: build/index.d.ts#frameDifference
-frameMove: build/index.d.ts#frameMove
-frameOf: build/index.d.ts#frameOf
-ghostEdges: build/index.d.ts#ghostEdges
-ghostLinks: build/index.d.ts#ghostLinks
-groupSilhouette: build/index.d.ts#groupSilhouette
-hardRuleOf: build/index.d.ts#hardRuleOf
-highlightMeasures: build/index.d.ts#highlightMeasures
-inSight: build/index.d.ts#inSight
-inputShapeLevel: build/measures.chunk.d.ts#inputShapeLevel
-isShapeKind: build/measures.chunk.d.ts#isShapeKind
-itemShapeOf: build/measures.chunk.d.ts#itemShapeOf
+declaredClaimOf: .#declaredClaimOf
+declaredCounts: .#declaredCounts
+decodeOptionValue: .#decodeOptionValue
+decodeOptions: .#decodeOptions
+defaultNormalize: .#defaultNormalize
+dimensionAt: .#dimensionAt
+dimensionSupports: .#dimensionSupports
+dimensionUnit: .#dimensionUnit
+documentHash: .#documentHash
+drawingOf: .#drawingOf
+edgeGroups: .#edgeGroups
+edgeKeyStep: .#edgeKeyStep
+edgeStep: .#edgeStep
+encodeOptionValue: .#encodeOptionValue
+encodeOptions: .#encodeOptions
+enumerateSpace: .#enumerateSpace
+exercised: .#exercised
+familyKind: .#familyKind
+familyOf: .#familyOf
+fingerprintOf: .#fingerprintOf
+fixedPointMove: .#fixedPointMove
+flatPortId: .#flatPortId
+flattenInput: .#flattenInput
+fnv1a32: .#fnv1a32
+frameAt: .#frameAt
+frameDifference: .#frameDifference
+frameMove: .#frameMove
+frameOf: .#frameOf
+ghostEdges: .#ghostEdges
+ghostLinks: .#ghostLinks
+groupSilhouette: .#groupSilhouette
+hardRuleOf: .#hardRuleOf
+inputShapeLevel: .#inputShapeLevel
+isCostOrder: .#isCostOrder
+isShapeKind: .#isShapeKind
+itemShapeOf: .#itemShapeOf
 joinConfigs: @mark1russell7/strategy-space#joinConfigs (external)
-learnWeights: build/index.d.ts#learnWeights
-learnedTier: build/index.d.ts#learnedTier
-leaveOneSeedOut: build/measures.chunk.d.ts#leaveOneSeedOut
-levelsOf: build/index.d.ts#levelsOf
-lineJson: build/index.d.ts#lineJson
+learnedTier: .#learnedTier
+leaveOneSeedOut: .#leaveOneSeedOut
+levelsOf: .#levelsOf
+lineJson: .#lineJson
 listOptions: @mark1russell7/strategy-space#listOptions (external)
-manifestText: build/index.d.ts#manifestText
-measureEntry: build/index.d.ts#measureEntry
-measureKey: build/index.d.ts#measureKey
-medianGap: build/index.d.ts#medianGap
-minEffectOf: build/measures.chunk.d.ts#minEffectOf
-mulberry32: build/index.d.ts#mulberry32
-nameAfterStage: build/index.d.ts#nameAfterStage
-nearestGaps: build/index.d.ts#nearestGaps
-neighborsKept: build/index.d.ts#neighborsKept
-nextChoice: build/index.d.ts#nextChoice
-nodeReadings: build/index.d.ts#nodeReadings
-normalizeMeasure: build/index.d.ts#normalizeMeasure
-objectiveAgreement: build/index.d.ts#objectiveAgreement
-objectiveLeaders: build/index.d.ts#objectiveLeaders
-objectiveProblems: build/index.d.ts#objectiveProblems
+manifestText: .#manifestText
+measureEntry: .#measureEntry
+measureKey: .#measureKey
+minEffectOf: .#minEffectOf
+mulberry32: .#mulberry32
+nameAfterStage: .#nameAfterStage
+nearestGaps: .#nearestGaps
+neighborsKept: .#neighborsKept
+nodeReadings: .#nodeReadings
+normalizeMeasure: .#normalizeMeasure
+objectiveLeaders: .#objectiveLeaders
+objectiveProblems: .#objectiveProblems
 optionDefaults: @mark1russell7/strategy-space#optionDefaults (external)
 optionIssue: @mark1russell7/strategy-space#optionIssue (external)
-orbitIntrusion: build/index.d.ts#orbitIntrusion
-outputGridClass: build/index.d.ts#outputGridClass
-outputGroups: build/index.d.ts#outputGroups
-outputHash: build/index.d.ts#outputHash
-outputOf: build/index.d.ts#outputOf
-outputProblems: build/index.d.ts#outputProblems
-outputsChanged: build/index.d.ts#outputsChanged
-ownerDimension: build/index.d.ts#ownerDimension
-packHard: build/index.d.ts#packHard
-packLinks: build/measures.chunk.d.ts#packLinks
-packOutputForm: build/index.d.ts#packOutputForm
+orbitIntrusion: .#orbitIntrusion
+outputGridClass: .#outputGridClass
+outputGroups: .#outputGroups
+outputHash: .#outputHash
+outputOf: .#outputOf
+outputProblems: .#outputProblems
+outputsChanged: .#outputsChanged
+ownerDimension: .#ownerDimension
+packHard: .#packHard
+packLinks: .#packLinks
+packOutputForm: .#packOutputForm
 paramActive: @mark1russell7/strategy-space#paramActive (external)
 paramAt: @mark1russell7/strategy-space#paramAt (external)
 paramLevels: @mark1russell7/strategy-space#paramLevels (external)
 paramProblem: @mark1russell7/strategy-space#paramProblem (external)
 paramUnit: @mark1russell7/strategy-space#paramUnit (external)
 paramValue: @mark1russell7/strategy-space#paramValue (external)
-parseLayoutRecord: build/index.d.ts#parseLayoutRecord
-parsePicture: build/index.d.ts#parsePicture
-parseStrategyCatalog: build/index.d.ts#parseStrategyCatalog
-perChange: build/index.d.ts#perChange
-pickMoves: build/index.d.ts#pickMoves
-pictureBounds: build/index.d.ts#pictureBounds
-pictureOf: build/index.d.ts#pictureOf
-placedCircle: build/index.d.ts#placedCircle
-placedConvex: build/index.d.ts#placedConvex
-placedRect: build/index.d.ts#placedRect
-polygonGrid: build/index.d.ts#polygonGrid
-polylineLength: build/index.d.ts#polylineLength
-portPoint: build/measures.chunk.d.ts#portPoint
-portfolio: build/index.d.ts#portfolio
-probeHash: build/index.d.ts#probeHash
-procrustesOf: build/index.d.ts#procrustesOf
+parseLayoutRecord: .#parseLayoutRecord
+parsePicture: .#parsePicture
+parseStrategyCatalog: .#parseStrategyCatalog
+perChange: .#perChange
+pickMoves: .#pickMoves
+pictureBounds: .#pictureBounds
+pictureOf: .#pictureOf
+placedCircle: .#placedCircle
+placedConvex: .#placedConvex
+placedRect: .#placedRect
+portPoint: .#portPoint
+portfolio: .#portfolio
+probeHash: .#probeHash
+procrustesOf: .#procrustesOf
 productSpace: @mark1russell7/strategy-space#productSpace (external)
-randomInt: build/index.d.ts#randomInt
-rankByObjective: build/index.d.ts#rankByObjective
-rectInRegion: build/index.d.ts#rectInRegion
-regionHitsRect: build/index.d.ts#regionHitsRect
-regionProblems: build/index.d.ts#regionProblems
-resizeBox: build/index.d.ts#resizeBox
-resizeProblems: build/index.d.ts#resizeProblems
-resolveDimensions: build/index.d.ts#resolveDimensions
-roomInRegion: build/index.d.ts#roomInRegion
-ruleLevel: build/measures.chunk.d.ts#ruleLevel
-searchGrid: build/index.d.ts#searchGrid
-segmentThroughShape: build/index.d.ts#segmentThroughShape
-selectBest: build/index.d.ts#selectBest
-sha256Hex: build/index.d.ts#sha256Hex
-shapeFits: build/index.d.ts#shapeFits
-shapeKindOf: build/measures.chunk.d.ts#shapeKindOf
-shapeKindProblem: build/measures.chunk.d.ts#shapeKindProblem
-shapeKindsOf: build/measures.chunk.d.ts#shapeKindsOf
-shapeLevel: build/measures.chunk.d.ts#shapeLevel
-shapeSupportProblems: build/measures.chunk.d.ts#shapeSupportProblems
-shapesOf: build/measures.chunk.d.ts#shapesOf
-shapesOverlap: build/index.d.ts#shapesOverlap
-sharedDimension: build/index.d.ts#sharedDimension
-siblingEdges: build/index.d.ts#siblingEdges
-sizeBoundsOf: build/index.d.ts#sizeBoundsOf
-sizeFits: build/index.d.ts#sizeFits
-sizeSpreadStep: build/index.d.ts#sizeSpreadStep
-solvedProof: build/index.d.ts#solvedProof
-spaceShapeKinds: build/index.d.ts#spaceShapeKinds
-spaceSize: build/index.d.ts#spaceSize
+randomInt: .#randomInt
+rankByObjective: .#rankByObjective
+readUnit: .#readUnit
+rectInRegion: .#rectInRegion
+regionHitsRect: .#regionHitsRect
+regionProblems: .#regionProblems
+resizeBox: .#resizeBox
+resizeProblems: .#resizeProblems
+resolveDimensions: .#resolveDimensions
+roomInRegion: .#roomInRegion
+ruleLevel: .#ruleLevel
+segmentThroughShape: .#segmentThroughShape
+selectBest: .#selectBest
+sha256Hex: .#sha256Hex
+shapeFits: .#shapeFits
+shapeKindOf: .#shapeKindOf
+shapeKindProblem: .#shapeKindProblem
+shapeKindsOf: .#shapeKindsOf
+shapeLevel: .#shapeLevel
+shapeSupportProblems: .#shapeSupportProblems
+shapesOf: .#shapesOf
+shapesOverlap: .#shapesOverlap
+sharedDimension: .#sharedDimension
+siblingEdges: .#siblingEdges
+sizeBoundsOf: .#sizeBoundsOf
+sizeFits: .#sizeFits
+sizeSpreadStep: .#sizeSpreadStep
+solvedProof: .#solvedProof
+spaceShapeKinds: .#spaceShapeKinds
+spaceSize: .#spaceSize
 splitConfig: @mark1russell7/strategy-space#splitConfig (external)
-splitFileName: build/measures.chunk.d.ts#splitFileName
-splitFolds: build/measures.chunk.d.ts#splitFolds
-spreadBoxes: build/index.d.ts#spreadBoxes
-stepRandom: build/index.d.ts#stepRandom
-straightenWalk: build/index.d.ts#straightenWalk
-structureMeasures: build/index.d.ts#structureMeasures
-surveyEntries: build/index.d.ts#surveyEntries
-surveyFindings: build/index.d.ts#surveyFindings
+splitFileName: .#splitFileName
+splitFolds: .#splitFolds
+spreadBoxes: .#spreadBoxes
+stepRandom: .#stepRandom
+surveyEntries: .#surveyEntries
+surveyFindings: .#surveyFindings
 sweepGrid: @mark1russell7/strategy-space#sweepGrid (external)
 sweepOf: @mark1russell7/strategy-space#sweepOf (external)
 sweepValues: @mark1russell7/strategy-space#sweepValues (external)
-toLayoutRecord: build/index.d.ts#toLayoutRecord
-toPackInput: build/measures.chunk.d.ts#toPackInput
-topBoxes: build/index.d.ts#topBoxes
-turnBox: build/index.d.ts#turnBox
-turnMargin: build/index.d.ts#turnMargin
-turnPoint: build/index.d.ts#turnPoint
-turnPort: build/index.d.ts#turnPort
-turnRegion: build/index.d.ts#turnRegion
-turnResize: build/index.d.ts#turnResize
-turnSide: build/index.d.ts#turnSide
-unitFault: build/index.d.ts#unitFault
-verdict: build/index.d.ts#verdict
-walkCells: build/index.d.ts#walkCells
-withOrbitCost: build/index.d.ts#withOrbitCost
-withOrbits: build/index.d.ts#withOrbits
-writeStrategyCatalog: build/index.d.ts#writeStrategyCatalog
+textMeasures: .#textMeasures
+toLayoutRecord: .#toLayoutRecord
+toPackInput: .#toPackInput
+topBoxes: .#topBoxes
+turnBox: .#turnBox
+turnMargin: .#turnMargin
+turnPoint: .#turnPoint
+turnPort: .#turnPort
+turnRegion: .#turnRegion
+turnResize: .#turnResize
+turnSide: .#turnSide
+unitFault: .#unitFault
+withEdgeGroups: .#withEdgeGroups
+withOrbitCost: .#withOrbitCost
+withOrbits: .#withOrbits
+writeStrategyCatalog: .#writeStrategyCatalog
 
 ## ./text (build/text.d.ts): names
 
-AdvanceFn: build/text.d.ts#AdvanceFn
-CanvasTextContext: build/text.d.ts#CanvasTextContext
-DIGITS: build/text.d.ts#DIGITS
-MeasurerOptions: build/text.d.ts#MeasurerOptions
-MeasurerStats: build/text.d.ts#MeasurerStats
-PRINTABLE_ASCII: build/text.d.ts#PRINTABLE_ASCII
-TEXT_MEASURES: build/text.d.ts#TEXT_MEASURES
-TEXT_UNITS: build/text.d.ts#TEXT_UNITS
-type TextBidi: build/text.d.ts#TextBidi
-TextCharset: build/text.d.ts#TextCharset
-TextCharsetOptions: build/text.d.ts#TextCharsetOptions
-type TextDirection: build/text.d.ts#TextDirection
-TextJustify: build/text.d.ts#TextJustify
-TextLayout: build/text.d.ts#TextLayout
-TextLayoutCache: build/text.d.ts#TextLayoutCache
-TextLayoutCacheOptions: build/text.d.ts#TextLayoutCacheOptions
-TextLayoutCacheStats: build/text.d.ts#TextLayoutCacheStats
-TextLayoutOptions: build/text.d.ts#TextLayoutOptions
-type TextLineOrder: build/text.d.ts#TextLineOrder
-TextMeasureId: build/text.d.ts#TextMeasureId
-TextMeasurer: build/text.d.ts#TextMeasurer
-TextSizing: build/text.d.ts#TextSizing
-canvasAdvance: build/text.d.ts#canvasAdvance
-createMeasurer: build/text.d.ts#createMeasurer
-createTextCharset: build/text.d.ts#createTextCharset
-createTextLayoutCache: build/text.d.ts#createTextLayoutCache
-fontKey: build/text.d.ts#fontKey
-graphemesOf: build/text.d.ts#graphemesOf
-layoutText: build/text.d.ts#layoutText
-textMeasures: build/text.d.ts#textMeasures
+AdvanceFn: ./text#AdvanceFn
+CanvasTextContext: ./text#CanvasTextContext
+DIGITS: ./text#DIGITS
+MeasuredText: ./text#MeasuredText
+MeasurerOptions: ./text#MeasurerOptions
+MeasurerStats: ./text#MeasurerStats
+PRINTABLE_ASCII: ./text#PRINTABLE_ASCII
+TEXT_MEASURES: ./text#TEXT_MEASURES
+TEXT_UNITS: ./text#TEXT_UNITS
+TextBidi: ./text#TextBidi
+TextCharset: ./text#TextCharset
+TextCharsetOptions: ./text#TextCharsetOptions
+TextDirection: ./text#TextDirection
+TextJustify: ./text#TextJustify
+TextLayout: ./text#TextLayout
+TextLayoutCache: ./text#TextLayoutCache
+TextLayoutCacheOptions: ./text#TextLayoutCacheOptions
+TextLayoutCacheStats: ./text#TextLayoutCacheStats
+TextLayoutOptions: ./text#TextLayoutOptions
+TextLineOrder: ./text#TextLineOrder
+TextMeasureId: ./text#TextMeasureId
+TextMeasurer: ./text#TextMeasurer
+TextSizing: ./text#TextSizing
+canvasAdvance: ./text#canvasAdvance
+createMeasurer: ./text#createMeasurer
+createTextCharset: ./text#createTextCharset
+createTextLayoutCache: ./text#createTextLayoutCache
+fontKey: ./text#fontKey
+graphemesOf: ./text#graphemesOf
+layoutText: ./text#layoutText
+textMeasures: ./text#textMeasures
+
+## ./records (build/records.d.ts): names
+
+* from "@mark1russell7/layout-geometry/plane": @mark1russell7/layout-geometry/plane#* (external)
+BoxAnchor: .#BoxAnchor
+BoxNode: .#BoxNode
+Carried: .#Carried
+CarriedCode: .#CarriedCode
+CarryFacts: .#CarryFacts
+ContainerTest: .#ContainerTest
+DEFAULT_SHAPES: .#DEFAULT_SHAPES
+DEFAULT_TOLERANCE: .#DEFAULT_TOLERANCE
+Direction: .#Direction
+EPS: .#EPS
+EPS_STEPS: .#EPS_STEPS
+FLATTEN_SIDES: .#FLATTEN_SIDES
+FRAME_SCHEMA: .#FRAME_SCHEMA
+FRAME_STATES: .#FRAME_STATES
+FlattenOptions: .#FlattenOptions
+FrameAtOptions: .#FrameAtOptions
+FrameBox: .#FrameBox
+FrameDifference: .#FrameDifference
+FrameSource: .#FrameSource
+FrameState: .#FrameState
+HARD_RULE_VERSION: .#HARD_RULE_VERSION
+Item: .#Item
+JOINT_MEASURES: .#JOINT_MEASURES
+JOINT_MOVED_MIN: .#JOINT_MOVED_MIN
+JointMeasureId: .#JointMeasureId
+LABEL_ALIGNS: .#LABEL_ALIGNS
+LabelAlign: .#LabelAlign
+LayoutBox: .#LayoutBox
+LayoutCell: .#LayoutCell
+LayoutContainer: .#LayoutContainer
+LayoutEdge: .#LayoutEdge
+LayoutFrame: .#LayoutFrame
+LayoutGenerator: .#LayoutGenerator
+LayoutInput: .#LayoutInput
+LayoutPicture: .#LayoutPicture
+LayoutRecord: .#LayoutRecord
+MeasureSpec: .#MeasureSpec
+Obstacle: .#Obstacle
+OverflowItem: .#OverflowItem
+OverflowReason: .#OverflowReason
+PACK_HARD_RULES: .#PACK_HARD_RULES
+PICTURE_SCHEMA: .#PICTURE_SCHEMA
+PackFallback: .#PackFallback
+PackFallbackReason: .#PackFallbackReason
+PackHard: .#PackHard
+PackInput: .#PackInput
+PackInputOptions: .#PackInputOptions
+PackLink: .#PackLink
+PackOutput: .#PackOutput
+PairGap: .#PairGap
+PictureBox: .#PictureBox
+PictureLabel: .#PictureLabel
+PictureParts: .#PictureParts
+PictureRoute: .#PictureRoute
+PictureRouteSource: .#PictureRouteSource
+PlacedCircle: .#PlacedCircle
+Placement: .#Placement
+Port: .#Port
+Presence: .#Presence
+RECORD_EPS: .#RECORD_EPS
+RECORD_SCALE: .#RECORD_SCALE
+RecordBaseline: .#RecordBaseline
+Resize: .#Resize
+RuleLevel: .#RuleLevel
+RunEnv: .#RunEnv
+RunFacts: .#RunFacts
+SHAPE_KINDS: .#SHAPE_KINDS
+SHAPE_KIND_IDS: .#SHAPE_KIND_IDS
+ShapeBound: .#ShapeBound
+ShapeCheck: .#ShapeCheck
+ShapeGeometry: .#ShapeGeometry
+ShapeInput: .#ShapeInput
+ShapeKind: .#ShapeKind
+ShapeKindSpec: .#ShapeKindSpec
+ShapeLevel: .#ShapeLevel
+ShapeLimit: .#ShapeLimit
+ShapeLink: .#ShapeLink
+ShapeSupport: .#ShapeSupport
+SizeBounds: .#SizeBounds
+Stage: .#Stage
+StageTrace: .#StageTrace
+Supports: .#Supports
+Tolerance: .#Tolerance
+Verdict: .#Verdict
+anchorPoint: .#anchorPoint
+anchorProblems: .#anchorProblems
+applyPack: .#applyPack
+boxArea: .#boxArea
+boxTree: .#boxTree
+canonicalInput: .#canonicalInput
+carryRecord: .#carryRecord
+checkInput: .#checkInput
+checkLayoutRecord: .#checkLayoutRecord
+checkPicture: .#checkPicture
+checkShapes: .#checkShapes
+circleOverlaps: .#circleOverlaps
+circlesOutside: .#circlesOutside
+compareMeasure: .#compareMeasure
+countAnchorBreaks: .#countAnchorBreaks
+countLinksThroughShapes: .#countLinksThroughShapes
+countObstacleHits: .#countObstacleHits
+countOutside: .#countOutside
+countOverlaps: .#countOverlaps
+countPortsOffBorder: .#countPortsOffBorder
+countResizeBreaks: .#countResizeBreaks
+fixedPointMove: .#fixedPointMove
+flatPortId: .#flatPortId
+flattenInput: .#flattenInput
+frameAt: .#frameAt
+frameDifference: .#frameDifference
+frameMove: .#frameMove
+frameOf: .#frameOf
+hardRuleOf: .#hardRuleOf
+inputShapeLevel: .#inputShapeLevel
+isShapeKind: .#isShapeKind
+itemShapeOf: .#itemShapeOf
+minEffectOf: .#minEffectOf
+outputOf: .#outputOf
+outputProblems: .#outputProblems
+packHard: .#packHard
+packLinks: .#packLinks
+parseLayoutRecord: .#parseLayoutRecord
+parsePicture: .#parsePicture
+pictureBounds: .#pictureBounds
+pictureOf: .#pictureOf
+placedCircle: .#placedCircle
+placedConvex: .#placedConvex
+placedRect: .#placedRect
+portPoint: .#portPoint
+rectInRegion: .#rectInRegion
+regionHitsRect: .#regionHitsRect
+regionProblems: .#regionProblems
+resizeBox: .#resizeBox
+resizeProblems: .#resizeProblems
+roomInRegion: .#roomInRegion
+ruleLevel: .#ruleLevel
+segmentThroughShape: .#segmentThroughShape
+shapeFits: .#shapeFits
+shapeKindOf: .#shapeKindOf
+shapeKindProblem: .#shapeKindProblem
+shapeKindsOf: .#shapeKindsOf
+shapeLevel: .#shapeLevel
+shapeSupportProblems: .#shapeSupportProblems
+shapesOf: .#shapesOf
+shapesOverlap: .#shapesOverlap
+siblingEdges: .#siblingEdges
+sizeBoundsOf: .#sizeBoundsOf
+sizeFits: .#sizeFits
+toLayoutRecord: .#toLayoutRecord
+toPackInput: .#toPackInput
+topBoxes: .#topBoxes
+turnBox: .#turnBox
+turnMargin: .#turnMargin
+turnPoint: .#turnPoint
+turnPort: .#turnPort
+turnRegion: .#turnRegion
+turnResize: .#turnResize
+turnSide: .#turnSide
+
+## ./drawing-measures (build/drawing-measures.d.ts): names
+
+balanceOf: ./drawing-measures#balanceOf
+highlightMeasures: ./drawing-measures#highlightMeasures
+medianGap: ./drawing-measures#medianGap
+structureMeasures: ./drawing-measures#structureMeasures
+
+## ./verdict (build/verdict.d.ts): names
+
+FamilyVerdict: .#FamilyVerdict
+VERDICT_DRAWS: ./verdict#VERDICT_DRAWS
+VERDICT_EXACT_CAP: ./verdict#VERDICT_EXACT_CAP
+VERDICT_EXACT_MAX: ./verdict#VERDICT_EXACT_MAX
+VERDICT_RUNS: ./verdict#VERDICT_RUNS
+VERDICT_SEED: ./verdict#VERDICT_SEED
+VerdictBreadth: .#VerdictBreadth
+VerdictInterval: .#VerdictInterval
+VerdictLabel: .#VerdictLabel
+VerdictOptions: .#VerdictOptions
+VerdictPermutation: .#VerdictPermutation
+VerdictRecord: .#VerdictRecord
+VerdictResult: .#VerdictResult
+VerdictScope: .#VerdictScope
+VerdictSide: .#VerdictSide
+VerdictSignTest: .#VerdictSignTest
+verdict: ./verdict#verdict
+
+## ./preference (build/preference.d.ts): names
+
+LayoutChoice: .#LayoutChoice
+LearnOptions: .#LearnOptions
+NextChoice: .#NextChoice
+NextChoiceOptions: .#NextChoiceOptions
+ObjectiveAgreement: .#ObjectiveAgreement
+learnWeights: ./preference#learnWeights
+nextChoice: ./preference#nextChoice
+objectiveAgreement: ./preference#objectiveAgreement
+
+## ./grid-walk (build/grid-walk.d.ts): names
+
+CellGrid: .#CellGrid
+GridPoint: .#GridPoint
+GridSearch: .#GridSearch
+PolygonGridOptions: .#PolygonGridOptions
+cellCenter: ./grid-walk#cellCenter
+cellNear: ./grid-walk#cellNear
+inSight: ./grid-walk#inSight
+polygonGrid: ./grid-walk#polygonGrid
+polylineLength: ./grid-walk#polylineLength
+searchGrid: ./grid-walk#searchGrid
+straightenWalk: ./grid-walk#straightenWalk
+walkCells: ./grid-walk#walkCells
+
+## ./structure (build/structure-entry.d.ts): names
+
+GRID_LIMIT: ./structure#GRID_LIMIT
+GRID_STEP: ./structure#GRID_STEP
+Geometry: ./structure#Geometry
+INTEGER_PRODUCT: ./structure#INTEGER_PRODUCT
+PLANE: ./structure#PLANE
+ROTATION_EPS: ./structure#ROTATION_EPS
+SAMPLE_LIMIT: ./structure#SAMPLE_LIMIT
+SPACE: ./structure#SPACE
+TYPES: ./structure#TYPES
+Vector2: ./structure#Vector2
+Vector3: ./structure#Vector3
 
 ## Declarations
 
-### build/index.d.ts#ASPECT_SPREADS
+### .#ASPECT_SPREADS
 export declare const ASPECT_SPREADS: Readonly<Record<string, DistributionSpec>>;
 
-### build/index.d.ts#AttractRule
+### .#AttractRule
 export type AttractRule = {
   readonly id: string;
   readonly weight: number;
@@ -582,13 +801,13 @@ export type AttractRule = {
   }[];
 };
 
-### build/index.d.ts#BALANCE_MEASURE_SUFFIXES
+### .#BALANCE_MEASURE_SUFFIXES
 export declare const BALANCE_MEASURE_SUFFIXES: readonly BalanceMeasureSuffix[];
 
-### build/index.d.ts#BALANCE_SIDE_DEPTH
+### .#BALANCE_SIDE_DEPTH
 export declare const BALANCE_SIDE_DEPTH = .25;
 
-### build/index.d.ts#Balance
+### .#Balance
 export interface Balance {
   readonly gapCv: number;
   readonly gapMean: number;
@@ -597,10 +816,10 @@ export interface Balance {
   readonly sideRange: number;
 }
 
-### build/index.d.ts#BalanceMeasureSuffix
+### .#BalanceMeasureSuffix
 export type BalanceMeasureSuffix = "balance.gapCv" | "balance.gapMean" | "balance.centroidOffset" | "balance.side.top" | "balance.side.right" | "balance.side.bottom" | "balance.side.left" | "balance.sideRange" | "stability.procrustes" | "stability.seed";
 
-### build/index.d.ts#BoundProof
+### .#BoundProof
 export interface BoundProof {
   readonly kind: "bound";
   readonly measure: string;
@@ -609,7 +828,14 @@ export interface BoundProof {
   readonly within: number;
 }
 
-### build/index.d.ts#BoxDraws
+### .#BoxAnchor
+export interface BoxAnchor {
+  readonly side: Side;
+  readonly at?: number;
+  readonly offset?: number;
+}
+
+### .#BoxDraws
 export interface BoxDraws {
   readonly area?: {
     readonly spec: DistributionSpec;
@@ -621,34 +847,34 @@ export interface BoxDraws {
   };
 }
 
-### build/index.d.ts#BoxNode
+### .#BoxNode
 export interface BoxNode {
   readonly box: LayoutBox;
   readonly children: readonly BoxNode[];
 }
 
-### build/index.d.ts#CELL_MEASURE_SUFFIXES
+### .#CELL_MEASURE_SUFFIXES
 export declare const CELL_MEASURE_SUFFIXES: readonly CellMeasureSuffix[];
 
-### build/index.d.ts#CELL_SOURCE
+### .#CELL_SOURCE
 export declare const CELL_SOURCE = "@mark1russell7/layout-contract";
 
-### build/index.d.ts#CIRCLE_SCATTERED
+### .#CIRCLE_SCATTERED
 export declare const CIRCLE_SCATTERED: CorpusFamily<LayoutInput>;
 
-### build/index.d.ts#CLARITY_OBJECTIVE
+### .#CLARITY_OBJECTIVE
 export declare const CLARITY_OBJECTIVE: Objective;
 
-### build/index.d.ts#CONTRACT_SOURCE
+### .#CONTRACT_SOURCE
 export declare const CONTRACT_SOURCE = "@mark1russell7/layout-contract";
 
-### build/index.d.ts#CORPUS_DIMENSIONS
+### .#CORPUS_DIMENSIONS
 export declare const CORPUS_DIMENSIONS: Readonly<Record<string, CorpusDimension>>;
 
-### build/index.d.ts#CORPUS_MANIFEST_SCHEMA
+### .#CORPUS_MANIFEST_SCHEMA
 export declare const CORPUS_MANIFEST_SCHEMA = "layout-corpus/1";
 
-### build/index.d.ts#Carried
+### .#Carried
 export interface Carried {
   readonly from: Readonly<Record<string, string>>;
   readonly to: Readonly<Record<string, string>>;
@@ -657,7 +883,7 @@ export interface Carried {
   readonly code?: CarriedCode;
 }
 
-### build/index.d.ts#CarriedCode
+### .#CarriedCode
 export interface CarriedCode {
   readonly from: string;
   readonly to: string;
@@ -665,7 +891,7 @@ export interface CarriedCode {
   readonly upper: number;
 }
 
-### build/index.d.ts#CarryFacts
+### .#CarryFacts
 export interface CarryFacts {
   readonly to: Readonly<Record<string, string>>;
   readonly fingerprints: Readonly<Record<string, string>>;
@@ -674,7 +900,7 @@ export interface CarryFacts {
   readonly code?: CarriedCode;
 }
 
-### build/index.d.ts#CatalogCheck
+### .#CatalogCheck
 export interface CatalogCheck {
   readonly faults: readonly string[];
   readonly notRun: readonly string[];
@@ -682,7 +908,7 @@ export interface CatalogCheck {
   readonly spaceOnly: readonly string[];
 }
 
-### build/index.d.ts#CatalogCheckOptions
+### .#CatalogCheckOptions
 export interface CatalogCheckOptions {
   readonly spaces?: readonly StrategySpace[];
   readonly paramRoutes?: Readonly<Record<string, ParamRoute>>;
@@ -690,7 +916,7 @@ export interface CatalogCheckOptions {
   readonly refusesChoice?: (owner: string, option: string, choice: string) => boolean | undefined;
 }
 
-### build/index.d.ts#CatalogEntry
+### .#CatalogEntry
 export interface CatalogEntry {
   readonly key: string;
   readonly id: string;
@@ -710,20 +936,20 @@ export interface CatalogEntry {
   readonly options: Readonly<Record<string, AnyOption>>;
 }
 
-### build/index.d.ts#CatalogLimit
+### .#CatalogLimit
 export interface CatalogLimit {
   readonly min?: number;
   readonly max?: number;
   readonly describe: string;
 }
 
-### build/index.d.ts#CatalogOptionsOptions
+### .#CatalogOptionsOptions
 export interface CatalogOptionsOptions {
   readonly strategyKey?: (value: unknown) => string | undefined;
   readonly strategies?: readonly CatalogEntry[];
 }
 
-### build/index.d.ts#CellGrid
+### .#CellGrid
 export interface CellGrid {
   readonly origin: GridPoint;
   readonly cell: number;
@@ -732,29 +958,36 @@ export interface CellGrid {
   readonly inside: Uint8Array;
 }
 
-### build/index.d.ts#CellItem
+### .#CellItem
 export interface CellItem {
   readonly target: number;
   readonly cell: Region;
 }
 
-### build/index.d.ts#CellMeasureSuffix
+### .#CellMeasureSuffix
 export type CellMeasureSuffix = "cell.areaError" | "cell.compactness";
 
-### build/index.d.ts#Cells
+### .#Cells
 export interface Cells {
   readonly areaError: number;
   readonly compactness: number;
 }
 
-### build/index.d.ts#CellsOptions
+### .#CellsOptions
 export interface CellsOptions {
   readonly version?: number;
   readonly sweep?: readonly string[];
   readonly levels?: Readonly<Record<string, readonly ParamValue[]>>;
 }
 
-### build/index.d.ts#ComposeOptions
+### .#ClaimBreak
+export interface ClaimBreak {
+  readonly claim: string;
+  readonly detail: string;
+  readonly inputs: readonly string[];
+}
+
+### .#ComposeOptions
 export interface ComposeOptions {
   readonly name?: string;
   readonly owner?: string;
@@ -762,12 +995,12 @@ export interface ComposeOptions {
   readonly hash?: (input: LayoutInput) => string;
 }
 
-### build/index.d.ts#ContainerTest
+### .#ContainerTest
 export interface ContainerTest {
   readonly exactContainer?: boolean;
 }
 
-### build/index.d.ts#CorpusDimension
+### .#CorpusDimension
 export interface CorpusDimension extends SpaceParam {
   readonly meaning: string;
   readonly engines: readonly string[];
@@ -778,7 +1011,13 @@ export interface CorpusDimension extends SpaceParam {
   readonly distributions?: Readonly<Record<string, DistributionSpec>>;
 }
 
-### build/index.d.ts#CorpusFamily
+### .#CorpusEntry
+export interface CorpusEntry {
+  readonly id: string;
+  readonly hash: string;
+}
+
+### .#CorpusFamily
 export interface CorpusFamily<O = LayoutInput> {
   readonly name: string;
   readonly version: number;
@@ -795,7 +1034,7 @@ export interface CorpusFamily<O = LayoutInput> {
   generate(seed: number, dims: DimensionValues, context: GenerateContext): O;
 }
 
-### build/index.d.ts#CorpusManifest
+### .#CorpusManifest
 export interface CorpusManifest<Spec = unknown, Claims extends object = ManifestClaims, Input = unknown> {
   readonly schema: typeof CORPUS_MANIFEST_SCHEMA;
   readonly corpus: string;
@@ -805,7 +1044,17 @@ export interface CorpusManifest<Spec = unknown, Claims extends object = Manifest
   readonly inputs?: readonly Input[];
 }
 
-### build/index.d.ts#CorpusStep
+### .#CorpusSplit
+export interface CorpusSplit {
+  readonly schema: typeof SPLIT_SCHEMA;
+  readonly corpus: string;
+  readonly corpusHash: string;
+  readonly splits: Readonly<Record<string, {
+    readonly folds: readonly SplitFold[];
+  }>>;
+}
+
+### .#CorpusStep
 export interface CorpusStep {
   readonly name: string;
   readonly version: number;
@@ -818,33 +1067,54 @@ export interface CorpusStep {
   apply(input: LayoutInput, seed: number, dims: DimensionValues): LayoutInput;
 }
 
-### build/index.d.ts#CostOrder
+### .#CostOrder
 export type CostOrder = string;
 
-### build/index.d.ts#CrossEngine
+### .#CrossEngine
 export type CrossEngine = "exact" | "libm-dependent";
 
-### build/index.d.ts#DEFAULT_RNG
+### .#DEFAULT_FAMILY_BY
+export declare const DEFAULT_FAMILY_BY: FamilyBy;
+
+### .#DEFAULT_RNG
 export declare const DEFAULT_RNG: RngFactory;
 
-### build/index.d.ts#DEFAULT_TOLERANCE
+### .#DEFAULT_SHAPES
+export declare const DEFAULT_SHAPES: readonly ShapeKind[];
+
+### .#DEFAULT_TOLERANCE
 export declare const DEFAULT_TOLERANCE: Tolerance;
 
-### build/index.d.ts#DimensionValues
+### .#DeclaredClaim
+export interface DeclaredClaim {
+  readonly minCount: number;
+  readonly thin: readonly string[];
+  readonly counts: Readonly<Record<string, number>>;
+  readonly familyBy?: FamilyBy;
+  readonly familyMin?: number;
+}
+
+### .#Declares
+export type Declares<I> = (input: I) => readonly string[];
+
+### .#DimensionValues
 export type DimensionValues = Readonly<Record<string, ParamValue>>;
 
-### build/index.d.ts#Drawing
+### .#Direction
+export type Direction = "lower" | "higher";
+
+### .#Drawing
 export interface Drawing {
   readonly boxes: readonly DrawnBox[];
   readonly edges: readonly DrawnEdge[];
 }
 
-### build/index.d.ts#DrawnBox
+### .#DrawnBox
 export interface DrawnBox extends OrbitBox {
   readonly group?: string;
 }
 
-### build/index.d.ts#DrawnEdge
+### .#DrawnEdge
 export interface DrawnEdge {
   readonly id: string;
   readonly source: string;
@@ -852,39 +1122,39 @@ export interface DrawnEdge {
   readonly points: readonly Point[];
 }
 
-### build/index.d.ts#EDGES_STEP
+### .#EDGES_STEP
 export declare const EDGES_STEP: CorpusStep;
 
-### build/index.d.ts#EDGE_DENSITY
+### .#EDGE_DENSITY
 export declare const EDGE_DENSITY: Readonly<Record<EdgeStepParams["edgeDensity"], number>>;
 
-### build/index.d.ts#EDGE_KEY_STEP
+### .#EDGE_KEY_STEP
 export declare const EDGE_KEY_STEP: CorpusStep;
 
-### build/index.d.ts#EDGE_KEY_STEP_VERSION
+### .#EDGE_KEY_STEP_VERSION
 export declare const EDGE_KEY_STEP_VERSION = 1;
 
-### build/index.d.ts#EDGE_STEP_VERSION
+### .#EDGE_STEP_VERSION
 export declare const EDGE_STEP_VERSION = 1;
 
-### build/index.d.ts#EPS
+### .#EPS
 export declare const EPS = 1e-6;
 
-### build/index.d.ts#EPS_STEPS
+### .#EPS_STEPS
 export declare const EPS_STEPS = 1e6;
 
-### build/index.d.ts#EdgeKey
+### .#EdgeKey
 export type EdgeKey = "none" | "random" | "cluster";
 
-### build/index.d.ts#EdgeKeyParams
+### .#EdgeKeyParams
 export interface EdgeKeyParams {
   readonly edgeKey: EdgeKey;
 }
 
-### build/index.d.ts#EdgeShape
+### .#EdgeShape
 export type EdgeShape = "random" | "clustered" | "hubChain" | "hubs" | "longRange" | "tree" | "bundled";
 
-### build/index.d.ts#EdgeStepParams
+### .#EdgeStepParams
 export interface EdgeStepParams {
   readonly edgeDensity: "sparse" | "medium" | "dense";
   readonly edgeShape: EdgeShape;
@@ -893,7 +1163,7 @@ export interface EdgeStepParams {
   readonly hubBy?: "area" | "random";
 }
 
-### build/index.d.ts#EntryFacts
+### .#EntryFacts
 export interface EntryFacts {
   readonly source: string;
   readonly noise?: NoiseKind;
@@ -903,23 +1173,34 @@ export interface EntryFacts {
   readonly planned?: string;
 }
 
-### build/index.d.ts#ExerciseEvidence
+### .#ExerciseEvidence
 export interface ExerciseEvidence {
   readonly moves?: Readonly<Record<string, number>>;
   readonly hashes?: readonly string[];
   readonly baseHashes?: readonly string[];
 }
 
-### build/index.d.ts#FLATTEN_SIDES
+### .#FAMILY_ANY_KIND
+export declare const FAMILY_ANY_KIND = "*";
+
+### .#FLATTEN_SIDES
 export declare const FLATTEN_SIDES: readonly Side[];
 
-### build/index.d.ts#FRAME_SCHEMA
+### .#FRAME_SCHEMA
 export declare const FRAME_SCHEMA = "layout-frame/1";
 
-### build/index.d.ts#FRAME_STATES
+### .#FRAME_STATES
 export declare const FRAME_STATES: readonly ["stay", "enter", "leave"];
 
-### build/index.d.ts#FamilyRegistry
+### .#FamilyBy
+export type FamilyBy = readonly string[] | {
+  readonly [kind: string]: readonly string[];
+};
+
+### .#FamilyCell
+export type FamilyCell = Readonly<Record<string, unknown>>;
+
+### .#FamilyRegistry
 export interface FamilyRegistry<O = LayoutInput> {
   register(family: CorpusFamily<O>): FamilyRegistry<O>;
   family(name: string, version?: number): CorpusFamily<O>;
@@ -934,7 +1215,7 @@ export interface FamilyRegistry<O = LayoutInput> {
   familyBy(): FamilyBy;
 }
 
-### build/index.d.ts#FamilyVerdict
+### .#FamilyVerdict
 export interface FamilyVerdict {
   readonly family: string;
   readonly n: number;
@@ -942,25 +1223,25 @@ export interface FamilyVerdict {
   readonly sign: -1 | 0 | 1;
 }
 
-### build/index.d.ts#FlattenOptions
+### .#FlattenOptions
 export interface FlattenOptions {
   readonly sides?: readonly Side[];
 }
 
-### build/index.d.ts#FrameAtOptions
+### .#FrameAtOptions
 export interface FrameAtOptions {
   readonly enter?: Presence;
   readonly leave?: Presence;
 }
 
-### build/index.d.ts#FrameBox
+### .#FrameBox
 export interface FrameBox extends PlacedBox {
   readonly turn?: 0 | 90;
   readonly presence: number;
   readonly state: FrameState;
 }
 
-### build/index.d.ts#FrameDifference
+### .#FrameDifference
 export interface FrameDifference {
   readonly lost: readonly string[];
   readonly added: readonly string[];
@@ -968,28 +1249,28 @@ export interface FrameDifference {
   readonly turned: readonly string[];
 }
 
-### build/index.d.ts#FrameSource
+### .#FrameSource
 export interface FrameSource extends PlacedBox {
   readonly turn?: 0 | 90;
 }
 
-### build/index.d.ts#FrameState
+### .#FrameState
 export type FrameState = (typeof FRAME_STATES)[number];
 
-### build/index.d.ts#GenerateContext
+### .#GenerateContext
 export interface GenerateContext {
   readonly rng: RngFactory;
   readonly random: () => number;
   readonly set?: string;
 }
 
-### build/index.d.ts#GenerateOptions
+### .#GenerateOptions
 export interface GenerateOptions {
   readonly version?: number;
   readonly set?: string;
 }
 
-### build/index.d.ts#GhostEdge
+### .#GhostEdge
 export interface GhostEdge {
   readonly a: string;
   readonly b: string;
@@ -997,65 +1278,167 @@ export interface GhostEdge {
   readonly rule: string;
 }
 
-### build/index.d.ts#GridPoint
+### .#GridPoint
 export type GridPoint = readonly [number, number];
 
-### build/index.d.ts#GridSearch
+### .#GridSearch
 export interface GridSearch {
   readonly distance: Float64Array;
   readonly previous: Int32Array;
 }
 
-### build/index.d.ts#HARD_RULE_VERSION
+### .#HARD_RULE_VERSION
 export declare const HARD_RULE_VERSION = 5;
 
-### build/index.d.ts#HIGHLIGHT_OBJECTIVE
+### .#HIGHLIGHT_OBJECTIVE
 export declare const HIGHLIGHT_OBJECTIVE: Objective;
 
-### build/index.d.ts#HashOptions
+### .#HashOptions
 export interface HashOptions {
   readonly grid?: number;
   readonly skip?: readonly string[];
 }
 
-### build/index.d.ts#HeldOut
+### .#HeldOut
 export type HeldOut = number | "all";
 
-### build/index.d.ts#INTERACTION_STATES
+### .#INTERACTION_STATES
 export declare const INTERACTION_STATES: readonly InteractionState[];
 
-### build/index.d.ts#INVALIDATED_FIELD
+### .#INVALIDATED_FIELD
 export declare const INVALIDATED_FIELD = "invalidated";
 
-### build/index.d.ts#InteractionState
+### .#InteractionState
 export type InteractionState = "highlight";
 
-### build/index.d.ts#JOINT_SOURCE
+### .#Item
+export type Item = LayoutBox;
+
+### .#JOINT_MEASURES
+export declare const JOINT_MEASURES: readonly MeasureSpec<JointMeasureId>[];
+
+### .#JOINT_MOVED_MIN
+export declare const JOINT_MOVED_MIN = .01;
+
+### .#JOINT_SOURCE
 export declare const JOINT_SOURCE = "@layout-contract/joint";
 
-### build/index.d.ts#JsonStyle
+### .#JointMeasureId
+export type JointMeasureId = "joint.fill" | "joint.aspectError" | "joint.spill" | "joint.straight.crossings" | "joint.straight.length" | "joint.stability.mean" | "joint.stability.moved" | "joint.proxy.rank" | "joint.route.length" | "joint.ms";
+
+### .#JsonStyle
 export type JsonStyle = "spaced" | "compact";
 
-### build/index.d.ts#LABEL_ALIGNS
+### .#LABEL_ALIGNS
 export declare const LABEL_ALIGNS: readonly ["left", "center", "right"];
 
-### build/index.d.ts#LabelAlign
+### .#LabelAlign
 export type LabelAlign = (typeof LABEL_ALIGNS)[number];
 
-### build/index.d.ts#LayoutChoice
+### .#LayoutBox
+export interface LayoutBox {
+  readonly id: string;
+  readonly w: number;
+  readonly h: number;
+  readonly x?: number;
+  readonly y?: number;
+  readonly locked?: boolean;
+  readonly rank?: number;
+  readonly parent?: string;
+  readonly group?: string;
+  readonly shape?: Region;
+  readonly shapeKind?: ShapeKind;
+  readonly ports?: readonly Port[];
+  readonly margin?: Margin;
+  readonly orbit?: Margin;
+  readonly turnable?: boolean;
+  readonly resize?: Resize;
+  readonly anchor?: BoxAnchor;
+  readonly data?: Readonly<Record<string, unknown>>;
+}
+
+### .#LayoutCell
+export interface LayoutCell {
+  readonly containerSize?: "fixed" | "freeHeight" | "freeWidth" | "freeAspect" | "freeArea";
+  readonly containerShape?: "rect" | "convex" | "polygon" | "circle" | "ellipse" | "holes";
+  readonly obstacles?: "none" | "center" | "scattered" | "wall" | "corridors" | "touching" | "edge";
+  readonly sizes?: "identical" | "uniform" | "heavyTail" | "bimodal" | "extremeAspect" | "nearIdentical";
+  readonly count?: "1" | "10" | "100" | "1k" | "10k";
+  readonly mode?: "offline" | "online" | "incremental";
+  readonly edgeDensity?: "sparse" | "medium" | "dense";
+  readonly edgeShape?: "random" | "clustered" | "hubChain" | "longRange" | "tree" | "bundled";
+  readonly groups?: "none" | "flat" | "nested";
+  readonly ports?: "free" | "sides" | "fixed";
+  readonly itemShape?: ShapeKind | "mixed";
+}
+
+### .#LayoutChoice
 export interface LayoutChoice {
   readonly a: ObjectiveCandidate;
   readonly b: ObjectiveCandidate;
   readonly picked: "a" | "b" | "tie";
 }
 
-### build/index.d.ts#LayoutFrame
+### .#LayoutContainer
+export interface LayoutContainer {
+  readonly w?: number;
+  readonly h?: number;
+  readonly fixed: "size" | "width" | "height" | "none";
+  readonly aspect?: number;
+  readonly aspectWeight?: number;
+  readonly shape?: Region;
+  readonly inset?: number;
+}
+
+### .#LayoutEdge
+export interface LayoutEdge {
+  readonly id: string;
+  readonly source: string;
+  readonly target: string;
+  readonly sourcePort?: string;
+  readonly targetPort?: string;
+  readonly data?: Readonly<Record<string, unknown>>;
+}
+
+### .#LayoutFrame
 export interface LayoutFrame {
   readonly schema: typeof FRAME_SCHEMA;
   readonly boxes: readonly FrameBox[];
 }
 
-### build/index.d.ts#LayoutPicture
+### .#LayoutGenerator
+export interface LayoutGenerator {
+  readonly name: string;
+  readonly version: number;
+  readonly params: Readonly<Record<string, unknown>>;
+  readonly seed: number;
+}
+
+### .#LayoutInput
+export interface LayoutInput {
+  readonly schema: "layout-input/1";
+  readonly id: string;
+  readonly set?: string;
+  readonly family?: string;
+  readonly seed?: number;
+  readonly source?: string;
+  readonly hash?: string;
+  readonly generator?: LayoutGenerator | null;
+  readonly steps?: readonly LayoutGenerator[];
+  readonly cell?: LayoutCell;
+  readonly step?: number;
+  readonly container?: LayoutContainer;
+  readonly gap?: number;
+  readonly pairGaps?: readonly PairGap[];
+  readonly boxes: readonly LayoutBox[];
+  readonly edges?: readonly LayoutEdge[];
+  readonly obstacles?: readonly Obstacle[];
+  readonly base?: string;
+  readonly change?: "add" | "remove" | "resize" | "reorder" | "packed";
+  readonly invalidated?: readonly string[];
+}
+
+### .#LayoutPicture
 export interface LayoutPicture {
   readonly schema: typeof PICTURE_SCHEMA;
   readonly id?: string;
@@ -1064,7 +1447,7 @@ export interface LayoutPicture {
   readonly labels: readonly PictureLabel[];
 }
 
-### build/index.d.ts#LayoutRecord
+### .#LayoutRecord
 export interface LayoutRecord {
   readonly schema: "layout-record/1";
   readonly stage: Stage;
@@ -1102,18 +1485,18 @@ export interface LayoutRecord {
   readonly carried?: Carried;
 }
 
-### build/index.d.ts#LeaderRead
+### .#LeaderRead
 export interface LeaderRead {
   readonly date: string;
   readonly leader: string;
 }
 
-### build/index.d.ts#LearnOptions
+### .#LearnOptions
 export interface LearnOptions {
   readonly priorSd?: number;
 }
 
-### build/index.d.ts#LearnedWeight
+### .#LearnedWeight
 export interface LearnedWeight {
   readonly term: ObjectiveTerm;
   readonly weight: number;
@@ -1124,7 +1507,7 @@ export interface LearnedWeight {
   readonly told: number;
 }
 
-### build/index.d.ts#LearnedWeights
+### .#LearnedWeights
 export interface LearnedWeights {
   readonly weights: readonly LearnedWeight[];
   readonly used: number;
@@ -1133,24 +1516,24 @@ export interface LearnedWeights {
   readonly silent: number;
 }
 
-### build/index.d.ts#MAX_ASPECT
+### .#MAX_ASPECT
 export declare const MAX_ASPECT = 16;
 
-### build/index.d.ts#MAX_SIDE_SHARE
+### .#MAX_SIDE_SHARE
 export declare const MAX_SIDE_SHARE = .6;
 
-### build/index.d.ts#MEASURE_REGISTRY
+### .#MEASURE_REGISTRY
 export declare const MEASURE_REGISTRY: readonly MeasureEntry<JointMeasureId>[];
 
-### build/index.d.ts#MEASURE_SURVEY_SCHEMA
+### .#MEASURE_SURVEY_SCHEMA
 export declare const MEASURE_SURVEY_SCHEMA = "measure-survey/1";
 
-### build/index.d.ts#ManifestClaims
+### .#ManifestClaims
 export interface ManifestClaims {
   readonly declared?: DeclaredClaim;
 }
 
-### build/index.d.ts#ManifestField
+### .#ManifestField
 export interface ManifestField {
   readonly key: string;
   readonly value: unknown;
@@ -1158,13 +1541,13 @@ export interface ManifestField {
   readonly style?: JsonStyle;
 }
 
-### build/index.d.ts#ManifestTextOptions
+### .#ManifestTextOptions
 export interface ManifestTextOptions {
   readonly style?: JsonStyle;
   readonly emptyRows?: "brackets" | "line";
 }
 
-### build/index.d.ts#MeasureEntry
+### .#MeasureEntry
 export interface MeasureEntry<Id extends string = string> extends MeasureSpec<Id> {
   readonly source: string;
   readonly noise: NoiseKind;
@@ -1174,7 +1557,7 @@ export interface MeasureEntry<Id extends string = string> extends MeasureSpec<Id
   readonly planned?: string;
 }
 
-### build/index.d.ts#MeasureNormalize
+### .#MeasureNormalize
 export type MeasureNormalize = {
   readonly kind: "range";
 } | {
@@ -1186,1457 +1569,7 @@ export type MeasureNormalize = {
   readonly reason: string;
 };
 
-### build/index.d.ts#MeasureSurvey
-export interface MeasureSurvey {
-  readonly schema: typeof MEASURE_SURVEY_SCHEMA;
-  readonly date: string;
-  readonly sources: readonly SurveySource[];
-}
-
-### build/index.d.ts#Member
-export interface Member<I, O> {
-  readonly id: string;
-  run(input: I, budget?: MemberBudget): O;
-}
-
-### build/index.d.ts#MemberBudget
-export interface MemberBudget {
-  readonly deadline: number;
-  now(): number;
-  partial(): void;
-}
-
-### build/index.d.ts#MemberStatus
-export type MemberStatus = "ran" | "cut" | "error";
-
-### build/index.d.ts#MemberTrace
-export interface MemberTrace {
-  readonly id: string;
-  readonly status: MemberStatus;
-  readonly values?: Readonly<Record<string, number>>;
-  readonly partial?: true;
-  readonly ms?: number;
-  readonly outputHash?: string;
-  readonly error?: string;
-}
-
-### build/index.d.ts#NEAT_OBJECTIVES
-export declare const NEAT_OBJECTIVES: readonly Objective[];
-
-### build/index.d.ts#NODE_POSITIONS_DIMENSION
-export declare const NODE_POSITIONS_DIMENSION = "nodePositions";
-
-### build/index.d.ts#NODE_QUANTILE
-export declare const NODE_QUANTILE = .95;
-
-### build/index.d.ts#NOISE_KINDS
-export declare const NOISE_KINDS: readonly NoiseKind[];
-
-### build/index.d.ts#NO_FINITE_RANGE
-export declare const NO_FINITE_RANGE = "The range is not finite, and the registry has no agreed scale for the measure.";
-
-### build/index.d.ts#NO_SPREAD
-export declare const NO_SPREAD = "none";
-
-### build/index.d.ts#NO_UNIT
-export declare const NO_UNIT = "no unit";
-
-### build/index.d.ts#NeatId
-export type NeatId = "neat-ink" | "neat-crossings" | "neat-clearance";
-
-### build/index.d.ts#NextChoice
-export interface NextChoice {
-  readonly a: number;
-  readonly b: number;
-  readonly terms: readonly [number, number];
-}
-
-### build/index.d.ts#NextChoiceOptions
-export interface NextChoiceOptions {
-  readonly seed: number;
-  readonly asked?: (a: number, b: number) => boolean;
-}
-
-### build/index.d.ts#NodeReading
-export interface NodeReading {
-  readonly id: string;
-  readonly degree: number;
-  readonly crossings: number;
-  readonly ink: number;
-  readonly angle: number | undefined;
-  readonly shared: number;
-  readonly highlight: {
-    readonly crossings: number;
-    readonly shared: number;
-  };
-}
-
-### build/index.d.ts#NoiseKind
-export type NoiseKind = "exact" | "sampled" | "timed";
-
-### build/index.d.ts#OBJECTIVE_SCHEMA
-export declare const OBJECTIVE_SCHEMA = "layout-objective/1";
-
-### build/index.d.ts#OUTPUT_CLASS_MIN_INPUTS
-export declare const OUTPUT_CLASS_MIN_INPUTS = 30;
-
-### build/index.d.ts#OUTPUT_GRID_PROPERTIES
-export declare const OUTPUT_GRID_PROPERTIES: readonly string[];
-
-### build/index.d.ts#OUTPUT_NEAR_WHOLE
-export declare const OUTPUT_NEAR_WHOLE = 1e-9;
-
-### build/index.d.ts#Objective
-export interface Objective {
-  readonly schema: typeof OBJECTIVE_SCHEMA;
-  readonly id: string;
-  readonly state?: InteractionState;
-  readonly tiers: readonly ObjectiveTier[];
-}
-
-### build/index.d.ts#ObjectiveAgreement
-export interface ObjectiveAgreement {
-  readonly agree: number;
-  readonly disagree: number;
-  readonly ties: number;
-  readonly share: number | undefined;
-  readonly low: number;
-  readonly high: number;
-}
-
-### build/index.d.ts#ObjectiveCandidate
-export interface ObjectiveCandidate {
-  readonly measures: Readonly<Record<string, number>>;
-  readonly hard?: number;
-  readonly skipped?: string;
-}
-
-### build/index.d.ts#ObjectiveLeader
-export interface ObjectiveLeader {
-  readonly objective: string;
-  readonly index: number | undefined;
-  readonly equal: readonly number[];
-}
-
-### build/index.d.ts#ObjectiveRank
-export interface ObjectiveRank {
-  readonly index: number;
-  readonly rank: number | undefined;
-  readonly hard: number;
-  readonly losses: readonly number[];
-  readonly missing: readonly string[];
-}
-
-### build/index.d.ts#ObjectiveTerm
-export interface ObjectiveTerm {
-  readonly measure: string;
-  readonly weight?: number;
-  readonly target?: number;
-  readonly half?: number;
-  readonly state?: InteractionState;
-}
-
-### build/index.d.ts#ObjectiveTier
-export interface ObjectiveTier {
-  readonly terms: readonly ObjectiveTerm[];
-  readonly combine?: TierCombine;
-  readonly tolerance?: number;
-}
-
-### build/index.d.ts#OrbitBox
-export interface OrbitBox extends PlacedBox {
-  readonly orbit?: Margin;
-}
-
-### build/index.d.ts#OrbitIntrusion
-export interface OrbitIntrusion {
-  readonly boxes: number;
-  readonly lines: number;
-}
-
-### build/index.d.ts#OutputEvidence
-export interface OutputEvidence {
-  readonly inputs: number;
-  readonly fractionalInputs?: number;
-  readonly nearWholeInputs?: number;
-  readonly source: string;
-  readonly optionSet: string;
-  readonly catalogVersion: string;
-}
-
-### build/index.d.ts#OutputGridClass
-export type OutputGridClass = "whole" | "near-whole" | "fractional" | "untested";
-
-### build/index.d.ts#OutputGridCounts
-export interface OutputGridCounts {
-  readonly inputs: number;
-  readonly fractionalInputs: number;
-  readonly nearWholeInputs: number;
-}
-
-### build/index.d.ts#OutputGroup
-export interface OutputGroup {
-  readonly id: string;
-  readonly members: readonly string[];
-}
-
-### build/index.d.ts#OutputRow
-export interface OutputRow {
-  readonly property: string;
-  readonly class: string;
-  readonly evidence: OutputEvidence;
-}
-
-### build/index.d.ts#OverflowItem
-export interface OverflowItem {
-  readonly id: string;
-  readonly reason: OverflowReason;
-}
-
-### build/index.d.ts#OverflowReason
-export type OverflowReason = "too-large" | "no-place";
-
-### build/index.d.ts#OwnerDimensionSpec
-export type OwnerDimensionSpec = Omit<CorpusDimension, "name">;
-
-### build/index.d.ts#PACK_HARD_RULES
-export declare const PACK_HARD_RULES: readonly ShapeSupport<keyof PackHard>[];
-
-### build/index.d.ts#PICTURE_SCHEMA
-export declare const PICTURE_SCHEMA = "layout-picture/1";
-
-### build/index.d.ts#PackFallback
-export interface PackFallback {
-  readonly from: string;
-  readonly to: string;
-  readonly reason: PackFallbackReason;
-}
-
-### build/index.d.ts#PackFallbackReason
-export type PackFallbackReason = "cap" | "start" | "no-layout" | "hard-breaks";
-
-### build/index.d.ts#PackHard
-export interface PackHard {
-  readonly "no-overlap": number;
-  readonly "in-container": number;
-  readonly "locked-kept": number;
-  readonly complete: number;
-  readonly "size-kept"?: number;
-  readonly "anchor-kept"?: number;
-}
-
-### build/index.d.ts#PackOutput
-export interface PackOutput {
-  readonly placements: readonly Placement[];
-  readonly overflow: readonly string[];
-  readonly size: {
-    readonly w: number;
-    readonly h: number;
-  };
-  readonly moved: readonly {
-    readonly id: string;
-    readonly x: number;
-    readonly y: number;
-  }[];
-  readonly trace?: readonly StageTrace[];
-  readonly fallback?: PackFallback;
-  readonly overflowReasons?: readonly OverflowItem[];
-}
-
-### build/index.d.ts#ParamRoute
-export type ParamRoute = {
-  readonly spaceOnly: string;
-} | {
-  readonly strategy: string;
-  readonly fixed?: Readonly<Record<string, unknown>>;
-} | {
-  readonly option?: string;
-  readonly value?: (value: ParamValue) => unknown;
-};
-
-### build/index.d.ts#PickSpec
-export type PickSpec = Pick<MeasureSpec, "direction" | "minEffect">;
-
-### build/index.d.ts#PictureBox
-export interface PictureBox extends PlacedBox {
-  readonly parent?: string;
-  readonly shape?: Region;
-  readonly data?: Readonly<Record<string, unknown>>;
-}
-
-### build/index.d.ts#PictureLabel
-export interface PictureLabel extends PlacedBox {
-  readonly box?: string;
-  readonly route?: string;
-  readonly lines: readonly string[];
-  readonly lineHeight: number;
-  readonly font: string;
-  readonly align?: LabelAlign;
-  readonly data?: Readonly<Record<string, unknown>>;
-}
-
-### build/index.d.ts#PictureParts
-export interface PictureParts {
-  readonly routes?: readonly PictureRouteSource[];
-  readonly labels?: readonly PictureLabel[];
-}
-
-### build/index.d.ts#PictureRoute
-export interface PictureRoute {
-  readonly id: string;
-  readonly source: string;
-  readonly target: string;
-  readonly path: readonly PathSegment[];
-  readonly data?: Readonly<Record<string, unknown>>;
-}
-
-### build/index.d.ts#PictureRouteSource
-export interface PictureRouteSource {
-  readonly edge: string;
-  readonly points: readonly Point[];
-  readonly path?: readonly PathSegment[];
-}
-
-### build/index.d.ts#PlacedBox
-export interface PlacedBox extends Rect {
-  readonly id: string;
-}
-
-### build/index.d.ts#PlacedCircle
-export interface PlacedCircle {
-  readonly cx: number;
-  readonly cy: number;
-  readonly r: number;
-}
-
-### build/index.d.ts#Placement
-export interface Placement {
-  readonly id: string;
-  readonly x: number;
-  readonly y: number;
-  readonly turn?: 0 | 90;
-  readonly w?: number;
-  readonly h?: number;
-  readonly shape?: Region;
-}
-
-### build/index.d.ts#PolygonGridOptions
-export interface PolygonGridOptions {
-  readonly holes?: readonly Ring[] | undefined;
-  readonly largest?: number | undefined;
-}
-
-### build/index.d.ts#Portfolio
-export interface Portfolio<I, O> extends Member<I, O> {
-  pick(input: I, budget?: MemberBudget): PortfolioPick<O>;
-}
-
-### build/index.d.ts#PortfolioKey
-export interface PortfolioKey<I, O> {
-  hard(input: I, output: O): number;
-  readonly levels: readonly PortfolioLevel<I, O>[];
-  hash?(output: O): string;
-}
-
-### build/index.d.ts#PortfolioLevel
-export interface PortfolioLevel<I, O> {
-  readonly id: string;
-  readonly spec: PickSpec;
-  value(input: I, output: O): number;
-}
-
-### build/index.d.ts#PortfolioOptions
-export interface PortfolioOptions {
-  readonly budgetMs?: number;
-  readonly maxMembers?: number;
-  readonly now?: () => number;
-  readonly hashes?: "all" | "pick";
-}
-
-### build/index.d.ts#PortfolioPick
-export interface PortfolioPick<O> {
-  readonly output: O;
-  readonly winner: string;
-  readonly trace: PortfolioTrace;
-}
-
-### build/index.d.ts#PortfolioTrace
-export interface PortfolioTrace {
-  readonly members: readonly MemberTrace[];
-  readonly winner: string;
-  readonly winnerIndex: number;
-  readonly picked: boolean;
-  readonly totalMs: number;
-  readonly budgetMs?: number;
-  readonly maxMembers?: number;
-  readonly cut: number;
-  readonly partial?: number;
-  readonly deterministic: boolean;
-  readonly kept: readonly (readonly string[])[];
-}
-
-### build/index.d.ts#Presence
-export type Presence = "fade" | "cut";
-
-### build/index.d.ts#ProbeSet
-export interface ProbeSet {
-  readonly id: string;
-  readonly version: string;
-}
-
-### build/index.d.ts#ProcrustesOptions
-export interface ProcrustesOptions {
-  readonly unit: number;
-  readonly rotate?: boolean;
-}
-
-### build/index.d.ts#RECORD_EPS
-export declare const RECORD_EPS = .001;
-
-### build/index.d.ts#RECORD_SCALE
-export declare const RECORD_SCALE = 1e3;
-
-### build/index.d.ts#RECT_SCATTERED
-export declare const RECT_SCATTERED: CorpusFamily<LayoutInput>;
-
-### build/index.d.ts#REFUSED_PROBE
-export declare const REFUSED_PROBE = "refused";
-
-### build/index.d.ts#RecordBaseline
-export interface RecordBaseline {
-  readonly commit: string;
-  readonly ms: number;
-  readonly msRuns: readonly number[];
-  readonly ratio: number;
-  readonly sameOutput: boolean;
-}
-
-### build/index.d.ts#RegionFacts
-export interface RegionFacts {
-  readonly bound?: {
-    readonly spec: Pick<MeasureSpec, "id" | "direction">;
-    readonly best: number;
-    readonly bound: number;
-  };
-  readonly reads?: readonly LeaderRead[];
-}
-
-### build/index.d.ts#RegistryCell
-export type RegistryCell = Readonly<Record<string, ParamValue>> & {
-  readonly kind: string;
-};
-
-### build/index.d.ts#RegistryEntry
-export interface RegistryEntry {
-  readonly key: string;
-  readonly defaults: Readonly<Record<string, unknown>>;
-  readonly optIn: boolean;
-  readonly baseline?: boolean;
-  readonly limits?: Readonly<Record<string, {
-    readonly min?: number;
-    readonly max?: number;
-  }>>;
-  readonly run?: () => string;
-}
-
-### build/index.d.ts#RngFactory
-export type RngFactory = (seed: number) => () => number;
-
-### build/index.d.ts#RunEnv
-export interface RunEnv {
-  readonly node: string;
-  readonly os: string;
-  readonly arch: string;
-  readonly runner: string;
-  readonly cpu: string;
-  readonly cpus: number;
-  readonly mode?: string;
-  readonly context?: string;
-}
-
-### build/index.d.ts#RunFacts
-export type RunFacts = Omit<LayoutRecord, "schema" | "input" | "inputHash" | "set" | "nodes" | "edges" | "shapes">;
-
-### build/index.d.ts#SHARE_UNIT
-export declare const SHARE_UNIT = "share";
-
-### build/index.d.ts#SIZE_SPREADS
-export declare const SIZE_SPREADS: Readonly<Record<string, DistributionSpec>>;
-
-### build/index.d.ts#SIZE_SPREAD_STEP
-export declare const SIZE_SPREAD_STEP: CorpusStep;
-
-### build/index.d.ts#SIZE_SPREAD_STEP_VERSION
-export declare const SIZE_SPREAD_STEP_VERSION = 1;
-
-### build/index.d.ts#SOLVED_MAX_GAP_DAYS
-export declare const SOLVED_MAX_GAP_DAYS = 14;
-
-### build/index.d.ts#SQUARE_COMPACTNESS
-export declare const SQUARE_COMPACTNESS: number;
-
-### build/index.d.ts#STRATEGY_CATALOG_SCHEMA
-export declare const STRATEGY_CATALOG_SCHEMA = "strategy-catalog/4";
-
-### build/index.d.ts#STRATEGY_CATALOG_SCHEMAS
-export declare const STRATEGY_CATALOG_SCHEMAS: readonly ["strategy-catalog/1", "strategy-catalog/2", "strategy-catalog/3", "strategy-catalog/4"];
-
-### build/index.d.ts#STRUCTURE_MEASURES
-export declare const STRUCTURE_MEASURES: readonly MeasureEntry<StructureMeasureId>[];
-
-### build/index.d.ts#SelectCandidate
-export interface SelectCandidate {
-  readonly id: string;
-  readonly values: Readonly<Record<string, number>>;
-}
-
-### build/index.d.ts#SelectLevel
-export interface SelectLevel {
-  readonly id: string;
-  readonly spec: PickSpec;
-}
-
-### build/index.d.ts#Selection
-export interface Selection {
-  readonly winner: string;
-  readonly kept: readonly (readonly string[])[];
-}
-
-### build/index.d.ts#ShapeLink
-export interface ShapeLink {
-  readonly source: string;
-  readonly target: string;
-  readonly points: readonly Point[];
-}
-
-### build/index.d.ts#SizeBounds
-export interface SizeBounds {
-  readonly minW: number;
-  readonly maxW: number;
-  readonly minH: number;
-  readonly maxH: number;
-  readonly aspect: "keep" | "free";
-}
-
-### build/index.d.ts#SizeDraw
-export interface SizeDraw {
-  readonly of: "width" | "height" | "radius";
-  readonly min: number;
-  readonly max: number;
-  readonly distribution: DistributionSpec;
-}
-
-### build/index.d.ts#SizeSpreadParams
-export interface SizeSpreadParams {
-  readonly sizeSpread: string;
-  readonly aspectSpread: string;
-}
-
-### build/index.d.ts#SolvedField
-export interface SolvedField {
-  readonly solved?: SolvedProof;
-}
-
-### build/index.d.ts#SolvedProof
-export type SolvedProof = BoundProof | WeeksProof;
-
-### build/index.d.ts#SolvedRule
-export interface SolvedRule {
-  readonly within: Required<Pick<MeasureSpec, "minEffect">>["minEffect"];
-  readonly weeks: number;
-  readonly maxGapDays?: number;
-}
-
-### build/index.d.ts#Stage
-export type Stage = "pack" | "route" | "joint";
-
-### build/index.d.ts#StageTrace
-export interface StageTrace {
-  readonly id: string;
-  readonly ms?: number;
-  readonly measures?: Readonly<Record<string, number>>;
-}
-
-### build/index.d.ts#StrategyCatalog
-export interface StrategyCatalog extends StrategyCatalogSource {
-  readonly schema: StrategyCatalogSchema;
-  readonly version: string;
-}
-
-### build/index.d.ts#StrategyCatalogParse
-export type StrategyCatalogParse = {
-  readonly ok: true;
-  readonly catalog: StrategyCatalog;
-} | {
-  readonly ok: false;
-  readonly faults: readonly string[];
-};
-
-### build/index.d.ts#StrategyCatalogSchema
-export type StrategyCatalogSchema = (typeof STRATEGY_CATALOG_SCHEMAS)[number];
-
-### build/index.d.ts#StrategyCatalogSource
-export interface StrategyCatalogSource {
-  readonly engine: string;
-  readonly strategies: readonly CatalogEntry[];
-}
-
-### build/index.d.ts#StrategyInfo
-export interface StrategyInfo<O = unknown, S extends Supports = Supports> {
-  readonly id: string;
-  readonly family: string;
-  readonly catalog: readonly string[];
-  readonly supports: S;
-  readonly defaults: O;
-  readonly deterministic: boolean;
-}
-
-### build/index.d.ts#StrategyKind
-export type StrategyKind = "single" | "composite" | "shape";
-
-### build/index.d.ts#StrategyMember
-export interface StrategyMember {
-  readonly strategy: string;
-  readonly options?: Readonly<Record<string, unknown>>;
-  readonly id?: string;
-}
-
-### build/index.d.ts#StructureMeasureId
-export type StructureMeasureId = "structure.groups.silhouette" | "structure.neighbors.kept" | "structure.bundle.purity" | "structure.node.crossings" | "structure.node.ink" | "structure.node.angle" | "structure.node.shared" | "structure.orbit.boxes" | "structure.orbit.lines";
-
-### build/index.d.ts#SupportProbe
-export interface SupportProbe {
-  readonly field: string;
-  readonly value: string;
-  readonly refuses: (key: string) => boolean | undefined;
-}
-
-### build/index.d.ts#SupportedRange
-export interface SupportedRange {
-  readonly min?: number;
-  readonly max?: number;
-}
-
-### build/index.d.ts#SupportedValues
-export type SupportedValues = readonly ParamValue[] | SupportedRange;
-
-### build/index.d.ts#Supports
-export type Supports = Readonly<Record<string, readonly string[]>>;
-
-### build/index.d.ts#SurveyFindings
-export interface SurveyFindings {
-  readonly ids: number;
-  readonly bySource: Readonly<Record<string, number>>;
-  readonly conflicts: readonly {
-    readonly id: string;
-    readonly field: "unit" | "direction";
-    readonly sources: readonly string[];
-  }[];
-  readonly twins: readonly TwinConflict[];
-  readonly noRange: readonly string[];
-  readonly units: Readonly<Record<string, number>>;
-}
-
-### build/index.d.ts#SurveyMeasure
-export interface SurveyMeasure {
-  readonly id: string;
-  readonly unit: string;
-  readonly direction: Direction;
-  readonly family?: string;
-  readonly min?: number;
-  readonly max?: number | null;
-  readonly states?: readonly InteractionState[];
-}
-
-### build/index.d.ts#SurveySource
-export interface SurveySource {
-  readonly package: string;
-  readonly version: string;
-  readonly measures: readonly SurveyMeasure[];
-}
-
-### build/index.d.ts#TIER_COMBINES
-export declare const TIER_COMBINES: readonly TierCombine[];
-
-### build/index.d.ts#TierCombine
-export type TierCombine = "mean" | "worst";
-
-### build/index.d.ts#Tolerance
-export interface Tolerance {
-  readonly overlap: number;
-  readonly through: number;
-}
-
-### build/index.d.ts#TwinConflict
-export interface TwinConflict {
-  readonly name: string;
-  readonly field: "unit" | "direction";
-  readonly values: readonly {
-    readonly id: string;
-    readonly source: string;
-    readonly value: string;
-  }[];
-}
-
-### build/index.d.ts#UNIFORM_DRAW
-export declare const UNIFORM_DRAW: DistributionSpec;
-
-### build/index.d.ts#VERDICT_DRAWS
-export declare const VERDICT_DRAWS = 2e4;
-
-### build/index.d.ts#VERDICT_EXACT_CAP
-export declare const VERDICT_EXACT_CAP = 20;
-
-### build/index.d.ts#VERDICT_EXACT_MAX
-export declare const VERDICT_EXACT_MAX = 16;
-
-### build/index.d.ts#VERDICT_RUNS
-export declare const VERDICT_RUNS = 1e4;
-
-### build/index.d.ts#VERDICT_SEED
-export declare const VERDICT_SEED = 1;
-
-### build/index.d.ts#VerdictBreadth
-export interface VerdictBreadth {
-  readonly against: number;
-  readonly of: number;
-  readonly ties: number;
-}
-
-### build/index.d.ts#VerdictInterval
-export interface VerdictInterval {
-  readonly mean: number;
-  readonly lo: number;
-  readonly hi: number;
-}
-
-### build/index.d.ts#VerdictLabel
-export type VerdictLabel = "better" | "worse" | "depends on the mix" | "no verdict";
-
-### build/index.d.ts#VerdictOptions
-export interface VerdictOptions<R extends VerdictRecord = VerdictRecord> {
-  readonly by: "family";
-  readonly family: (record: R) => string;
-  readonly measure: Pick<MeasureSpec, "id" | "direction">;
-  readonly a: VerdictSide<R>;
-  readonly b: VerdictSide<R>;
-  readonly tie: number | {
-    readonly rel: number;
-  };
-  readonly level: number;
-  readonly runs?: number;
-  readonly draws?: number;
-  readonly seed?: number;
-  readonly exactMax?: number;
-}
-
-### build/index.d.ts#VerdictPermutation
-export interface VerdictPermutation {
-  readonly p: number;
-  readonly exact: boolean;
-  readonly draws: number;
-  readonly seed: number;
-}
-
-### build/index.d.ts#VerdictRecord
-export type VerdictRecord = Pick<LayoutRecord, "strategy" | "input" | "seed" | "measures"> & {
-  readonly skipped?: string;
-};
-
-### build/index.d.ts#VerdictResult
-export interface VerdictResult {
-  readonly measure: string;
-  readonly n: number;
-  readonly stratified: VerdictInterval;
-  readonly pooled: VerdictInterval;
-  readonly permutation: VerdictPermutation;
-  readonly families: readonly FamilyVerdict[];
-  readonly signTest: VerdictSignTest;
-  readonly agree: boolean;
-  readonly label: VerdictLabel;
-  readonly scope: VerdictScope;
-  readonly breadth: VerdictBreadth;
-  readonly summary: string;
-  readonly dropped: readonly string[];
-}
-
-### build/index.d.ts#VerdictScope
-export type VerdictScope = "these families";
-
-### build/index.d.ts#VerdictSide
-export type VerdictSide<R extends VerdictRecord = VerdictRecord> = string | ((record: R) => boolean);
-
-### build/index.d.ts#VerdictSignTest
-export interface VerdictSignTest {
-  readonly wins: number;
-  readonly losses: number;
-  readonly ties: number;
-  readonly p: number;
-}
-
-### build/index.d.ts#WORST_MEAN_PART
-export declare const WORST_MEAN_PART = .01;
-
-### build/index.d.ts#WeeksProof
-export interface WeeksProof {
-  readonly kind: "weeks";
-  readonly leader: string;
-  readonly weeks: number;
-  readonly since: string;
-  readonly until: string;
-}
-
-### build/index.d.ts#anchorPoint
-export declare function anchorPoint(box: LayoutBox, anchor: BoxAnchor, size: {
-  readonly w: number;
-  readonly h: number;
-}, inset?: number): Point;
-
-### build/index.d.ts#anchorProblems
-export declare function anchorProblems(input: LayoutInput): string[];
-
-### build/index.d.ts#applyPack
-export declare function applyPack(input: LayoutInput, output: PackOutput): LayoutInput;
-
-### build/index.d.ts#balanceMeasureSpecs
-export declare function balanceMeasureSpecs<S extends string>(stage: S): readonly MeasureSpec<`${S}.${BalanceMeasureSuffix}`>[];
-
-### build/index.d.ts#balanceMeasures
-export declare function balanceMeasures<S extends string>(stage: S, balance: Balance): Record<`${S}.${BalanceMeasureSuffix}`, number>;
-
-### build/index.d.ts#balanceOf
-export declare function balanceOf(boxes: readonly Rect[], container: Rect): Balance;
-
-### build/index.d.ts#boxTree
-export declare function boxTree(boxes: readonly LayoutBox[]): BoxNode[];
-
-### build/index.d.ts#bundlePurity
-export declare function bundlePurity(drawing: Drawing): number;
-
-### build/index.d.ts#candidateOfRecord
-export declare function candidateOfRecord(record: Pick<LayoutRecord, "measures" | "hard" | "skipped">): ObjectiveCandidate;
-
-### build/index.d.ts#canonicalJson
-export declare function canonicalJson(value: unknown): string;
-
-### build/index.d.ts#carryRecord
-export declare function carryRecord(record: LayoutRecord, facts: CarryFacts): LayoutRecord;
-
-### build/index.d.ts#catalogChoices
-export declare function catalogChoices(strategies: readonly CatalogEntry[], declaration?: AnyOption | ListItem): readonly CatalogEntry[];
-
-### build/index.d.ts#catalogDefaults
-export declare function catalogDefaults(entry: CatalogEntry): Record<string, unknown>;
-
-### build/index.d.ts#catalogKey
-export declare function catalogKey(id: string, step?: string): string;
-
-### build/index.d.ts#catalogOptions
-export declare function catalogOptions(defaults: Readonly<Record<string, unknown>>, schema: Readonly<Record<string, AnyOption>>, options?: CatalogOptionsOptions): Record<string, AnyOption>;
-
-### build/index.d.ts#cellCenter
-export declare function cellCenter(grid: CellGrid, index: number): GridPoint;
-
-### build/index.d.ts#cellMeasureEntries
-export declare function cellMeasureEntries<S extends string>(stage: S): readonly MeasureEntry<`${S}.${CellMeasureSuffix}`>[];
-
-### build/index.d.ts#cellMeasureSpecs
-export declare function cellMeasureSpecs<S extends string>(stage: S): readonly MeasureSpec<`${S}.${CellMeasureSuffix}`>[];
-
-### build/index.d.ts#cellMeasures
-export declare function cellMeasures<S extends string>(stage: S, cells: Cells): Record<`${S}.${CellMeasureSuffix}`, number>;
-
-### build/index.d.ts#cellNear
-export declare function cellNear(grid: CellGrid, [x, y]: GridPoint, reach?: number): number;
-
-### build/index.d.ts#cellsOf
-export declare function cellsOf(items: readonly CellItem[], containerArea: number): Cells;
-
-### build/index.d.ts#checkCatalog
-export declare function checkCatalog(source: StrategyCatalogSource, registry: readonly RegistryEntry[], options?: CatalogCheckOptions): CatalogCheck;
-
-### build/index.d.ts#checkInput
-export declare function checkInput(input: LayoutInput): readonly string[];
-
-### build/index.d.ts#checkLayoutRecord
-export declare function checkLayoutRecord(value: unknown): string[];
-
-### build/index.d.ts#checkPicture
-export declare function checkPicture(value: unknown): string[];
-
-### build/index.d.ts#checkRegistry
-export declare function checkRegistry(entries: readonly MeasureEntry[]): string[];
-
-### build/index.d.ts#checkSolvedProof
-export declare function checkSolvedProof(value: unknown): string[];
-
-### build/index.d.ts#checkSpace
-export declare function checkSpace(space: StrategySpace$1, kindOptions?: KindOptions$1): ClaimBreak[];
-
-### build/index.d.ts#checkSurvey
-export declare function checkSurvey(v: unknown): string[];
-
-### build/index.d.ts#circleOverlaps
-export declare function circleOverlaps(boxes: readonly LayoutBox[], tolerance?: number, pairGaps?: readonly PairGap[], gap?: number): number;
-
-### build/index.d.ts#circlesOutside
-export declare function circlesOutside(input: LayoutInput, tolerance?: number): number;
-
-### build/index.d.ts#composeFamily
-export declare function composeFamily(base: CorpusFamily<LayoutInput>, steps: readonly CorpusStep[], options?: ComposeOptions): CorpusFamily<LayoutInput>;
-
-### build/index.d.ts#corpusManifestText
-export declare function corpusManifestText<Spec, Claims extends object, Input>(manifest: CorpusManifest<Spec, Claims, Input>, options?: ManifestTextOptions): string;
-
-### build/index.d.ts#countAnchorBreaks
-export declare function countAnchorBreaks(input: LayoutInput, output: PackOutput): number;
-
-### build/index.d.ts#countLinksThroughShapes
-export declare function countLinksThroughShapes(boxes: readonly LayoutBox[], links: readonly ShapeLink[], tolerance?: number): number;
-
-### build/index.d.ts#countObstacleHits
-export declare function countObstacleHits(boxes: readonly LayoutBox[], obstacles: readonly Obstacle[] | undefined, tolerance?: number): number;
-
-### build/index.d.ts#countOutside
-export declare function countOutside(input: LayoutInput, tolerance?: number, options?: ContainerTest): number;
-
-### build/index.d.ts#countOverlaps
-export declare function countOverlaps(boxes: readonly LayoutBox[], tolerance?: number, pairGaps?: readonly PairGap[]): number;
-
-### build/index.d.ts#countPortsOffBorder
-export declare function countPortsOffBorder(boxes: readonly LayoutBox[], eps?: number): number;
-
-### build/index.d.ts#countResizeBreaks
-export declare function countResizeBreaks(input: LayoutInput, output: PackOutput): number;
-
-### build/index.d.ts#createFamilyRegistry
-export declare function createFamilyRegistry<O = LayoutInput>(families?: Iterable<CorpusFamily<O>>): FamilyRegistry<O>;
-
-### build/index.d.ts#decodeOptionValue
-export declare function decodeOptionValue(value: unknown, declaration: AnyOption | ListItem, strategies?: readonly CatalogEntry[]): unknown;
-
-### build/index.d.ts#decodeOptions
-export declare function decodeOptions(strategies: readonly CatalogEntry[], entry: CatalogEntry, values: Readonly<Record<string, unknown>>): Record<string, unknown>;
-
-### build/index.d.ts#defaultNormalize
-export declare function defaultNormalize(spec: Pick<MeasureSpec, "min" | "max">): MeasureNormalize;
-
-### build/index.d.ts#dimensionAt
-export declare function dimensionAt(dim: SpaceParam, t: number): number;
-
-### build/index.d.ts#dimensionSupports
-export declare function dimensionSupports(dim: CorpusDimension, value: unknown): boolean;
-
-### build/index.d.ts#dimensionUnit
-export declare function dimensionUnit(dim: SpaceParam, value: number): number;
-
-### build/index.d.ts#documentHash
-export declare function documentHash(doc: object, options?: HashOptions): string;
-
-### build/index.d.ts#drawingOf
-export declare function drawingOf(input: Pick<LayoutInput, "boxes" | "edges">, routes?: readonly {
-  readonly edge: string;
-  readonly points: readonly Point[];
-}[]): Drawing;
-
-### build/index.d.ts#edgeKeyStep
-export declare function edgeKeyStep(input: LayoutInput, params: EdgeKeyParams, seed?: number): LayoutInput;
-
-### build/index.d.ts#edgeStep
-export declare function edgeStep(input: LayoutInput, params: EdgeStepParams, seed?: number): LayoutInput;
-
-### build/index.d.ts#encodeOptionValue
-export declare function encodeOptionValue(value: unknown, declaration: AnyOption | ListItem, strategies?: readonly CatalogEntry[]): unknown;
-
-### build/index.d.ts#encodeOptions
-export declare function encodeOptions(strategies: readonly CatalogEntry[], entry: CatalogEntry, values: Readonly<Record<string, unknown>>): Record<string, unknown>;
-
-### build/index.d.ts#enumerateSpace
-export declare function enumerateSpace(space: StrategySpace$1, options: EnumerateOptions$1): StrategyConfig$1[];
-
-### build/index.d.ts#exercised
-export declare function exercised(evidence: ExerciseEvidence): boolean;
-
-### build/index.d.ts#familyKind
-export declare function familyKind(name: string, version: number): string;
-
-### build/index.d.ts#fingerprintOf
-export declare function fingerprintOf(hashes: Readonly<Record<string, string>>): string;
-
-### build/index.d.ts#fixedPointMove
-export declare function fixedPointMove(start: LayoutFrame, run: (start: LayoutFrame) => LayoutFrame): number;
-
-### build/index.d.ts#flatPortId
-export declare function flatPortId(box: string, side: Side): string;
-
-### build/index.d.ts#flattenInput
-export declare function flattenInput(input: LayoutInput, options?: FlattenOptions): LayoutInput;
-
-### build/index.d.ts#fnv1a32
-export declare function fnv1a32(text: string): number;
-
-### build/index.d.ts#frameAt
-export declare function frameAt(from: LayoutFrame, to: LayoutFrame, t: number, options?: FrameAtOptions): LayoutFrame;
-
-### build/index.d.ts#frameDifference
-export declare function frameDifference(a: LayoutFrame, b: LayoutFrame): FrameDifference;
-
-### build/index.d.ts#frameMove
-export declare function frameMove(a: LayoutFrame, b: LayoutFrame): number;
-
-### build/index.d.ts#frameOf
-export declare function frameOf(boxes: readonly FrameSource[]): LayoutFrame;
-
-### build/index.d.ts#ghostEdges
-export declare function ghostEdges(boxes: readonly LayoutBox[], rules: readonly AttractRule[]): GhostEdge[];
-
-### build/index.d.ts#ghostLinks
-export declare function ghostLinks(input: LayoutInput, rules: readonly AttractRule[]): PackLink[];
-
-### build/index.d.ts#groupSilhouette
-export declare function groupSilhouette(boxes: readonly DrawnBox[]): number | undefined;
-
-### build/index.d.ts#hardRuleOf
-export declare function hardRuleOf(record: Pick<LayoutRecord, "hardRule">): number;
-
-### build/index.d.ts#highlightMeasures
-export declare function highlightMeasures(drawing: Drawing, node?: string): Record<string, number>;
-
-### build/index.d.ts#inSight
-export declare function inSight(grid: CellGrid, [xa, ya]: GridPoint, [xb, yb]: GridPoint): boolean;
-
-### build/index.d.ts#learnWeights
-export declare function learnWeights(choices: readonly LayoutChoice[], terms: readonly ObjectiveTerm[], registry: readonly MeasureEntry[], options?: LearnOptions): LearnedWeights;
-
-### build/index.d.ts#learnedTier
-export declare function learnedTier(learned: LearnedWeights): ObjectiveTier;
-
-### build/index.d.ts#levelsOf
-export declare function levelsOf(dim: CorpusDimension, steps?: number): ParamValue[];
-
-### build/index.d.ts#lineJson
-export declare function lineJson(value: unknown, style?: JsonStyle): string;
-
-### build/index.d.ts#manifestText
-export declare function manifestText(fields: readonly ManifestField[], options?: ManifestTextOptions): string;
-
-### build/index.d.ts#measureEntry
-export declare function measureEntry<Id extends string>(spec: MeasureSpec<Id>, facts: EntryFacts): MeasureEntry<Id>;
-
-### build/index.d.ts#measureKey
-export declare function measureKey(id: string, state?: InteractionState): string;
-
-### build/index.d.ts#medianGap
-export declare function medianGap(boxes: readonly Rect[]): number;
-
-### build/index.d.ts#mulberry32
-export declare function mulberry32(seed: number): () => number;
-
-### build/index.d.ts#nameAfterStage
-export declare function nameAfterStage(id: string): string;
-
-### build/index.d.ts#nearestGaps
-export declare function nearestGaps(boxes: readonly Rect[]): number[];
-
-### build/index.d.ts#neighborsKept
-export declare function neighborsKept(drawing: Drawing): number | undefined;
-
-### build/index.d.ts#nextChoice
-export declare function nextChoice(candidates: readonly ObjectiveCandidate[], learned: LearnedWeights, registry: readonly MeasureEntry[], options: NextChoiceOptions): NextChoice | undefined;
-
-### build/index.d.ts#nodeReadings
-export declare function nodeReadings(drawing: Drawing): NodeReading[];
-
-### build/index.d.ts#normalizeMeasure
-export declare function normalizeMeasure(value: number, entry: Pick<MeasureEntry, "id" | "direction" | "min" | "max" | "normalize" | "planned">): number | undefined;
-
-### build/index.d.ts#objectiveAgreement
-export declare function objectiveAgreement(choices: readonly LayoutChoice[], objective: Objective, registry: readonly MeasureEntry[]): ObjectiveAgreement;
-
-### build/index.d.ts#objectiveLeaders
-export declare function objectiveLeaders(candidates: readonly ObjectiveCandidate[], objectives: readonly Objective[], registry: readonly MeasureEntry[]): ObjectiveLeader[];
-
-### build/index.d.ts#objectiveProblems
-export declare function objectiveProblems(objective: Objective, registry: readonly MeasureEntry[]): string[];
-
-### build/index.d.ts#orbitIntrusion
-export declare function orbitIntrusion(boxes: readonly OrbitBox[], lines: readonly {
-  readonly source: string;
-  readonly target: string;
-  readonly points: readonly Point[];
-}[]): OrbitIntrusion | undefined;
-
-### build/index.d.ts#outputGridClass
-export declare function outputGridClass(counts: OutputGridCounts): OutputGridClass;
-
-### build/index.d.ts#outputGroups
-export declare function outputGroups(hashes: Readonly<Record<string, readonly string[]>>): OutputGroup[];
-
-### build/index.d.ts#outputHash
-export declare function outputHash(value: unknown, options?: HashOptions): string;
-
-### build/index.d.ts#outputOf
-export declare function outputOf(frame: LayoutFrame): Placement[];
-
-### build/index.d.ts#outputProblems
-export declare function outputProblems(input: LayoutInput, output: PackOutput): readonly string[];
-
-### build/index.d.ts#outputsChanged
-export declare function outputsChanged(from: Pick<CatalogEntry, "fingerprint" | "probeSet">, to: Pick<CatalogEntry, "fingerprint" | "probeSet">): boolean | undefined;
-
-### build/index.d.ts#ownerDimension
-export declare function ownerDimension(name: string, spec: OwnerDimensionSpec): CorpusDimension;
-
-### build/index.d.ts#packHard
-export declare function packHard(input: LayoutInput, output: PackOutput, tolerance?: number, options?: ContainerTest): PackHard;
-
-### build/index.d.ts#packOutputForm
-export declare function packOutputForm(output: PackOutput): unknown;
-
-### build/index.d.ts#parseLayoutRecord
-export declare function parseLayoutRecord(value: unknown): LayoutRecord;
-
-### build/index.d.ts#parsePicture
-export declare function parsePicture(value: unknown): LayoutPicture;
-
-### build/index.d.ts#parseStrategyCatalog
-export declare function parseStrategyCatalog(value: unknown): StrategyCatalogParse;
-
-### build/index.d.ts#perChange
-export declare function perChange(move: number, changed: number, count: number): number;
-
-### build/index.d.ts#pickMoves
-export declare function pickMoves(trace: Pick<PortfolioTrace, "picked">): {
-  pick: number;
-};
-
-### build/index.d.ts#pictureBounds
-export declare function pictureBounds(picture: LayoutPicture): Rect | undefined;
-
-### build/index.d.ts#pictureOf
-export declare function pictureOf(input: Pick<LayoutInput, "id" | "boxes" | "edges">, parts?: PictureParts): LayoutPicture;
-
-### build/index.d.ts#placedCircle
-export declare function placedCircle(box: LayoutBox): PlacedCircle | undefined;
-
-### build/index.d.ts#placedConvex
-export declare function placedConvex(box: LayoutBox): Ring | undefined;
-
-### build/index.d.ts#placedRect
-export declare function placedRect(box: LayoutBox): Rect | undefined;
-
-### build/index.d.ts#polygonGrid
-export declare function polygonGrid(ring: Ring, cell: number, options?: PolygonGridOptions): CellGrid;
-
-### build/index.d.ts#polylineLength
-export declare function polylineLength(points: readonly GridPoint[]): number;
-
-### build/index.d.ts#portfolio
-export declare function portfolio<I, O>(id: string, members: readonly Member<I, O>[] | ((input: I) => readonly Member<I, O>[]), key: PortfolioKey<I, O>, options?: PortfolioOptions): Portfolio<I, O>;
-
-### build/index.d.ts#probeHash
-export declare function probeHash(run: () => unknown, refused: (error: unknown) => boolean, options?: HashOptions): string;
-
-### build/index.d.ts#procrustesOf
-export declare function procrustesOf(base: readonly PlacedBox[], next: readonly PlacedBox[], options: ProcrustesOptions): number;
-
-### build/index.d.ts#randomInt
-export declare function randomInt(r: () => number, lo: number, hi: number): number;
-
-### build/index.d.ts#rankByObjective
-export declare function rankByObjective(candidates: readonly ObjectiveCandidate[], objective: Objective, registry: readonly MeasureEntry[]): ObjectiveRank[];
-
-### build/index.d.ts#rectInRegion
-export declare function rectInRegion(region: Region, rect: Rect): boolean;
-
-### build/index.d.ts#regionHitsRect
-export declare function regionHitsRect(region: Region, rect: Rect): boolean;
-
-### build/index.d.ts#regionProblems
-export declare function regionProblems(region: unknown, at: string): readonly string[];
-
-### build/index.d.ts#resizeBox
-export declare function resizeBox(box: LayoutBox, w: number, h: number): LayoutBox;
-
-### build/index.d.ts#resizeProblems
-export declare function resizeProblems(box: LayoutBox): string[];
-
-### build/index.d.ts#resolveDimensions
-export declare function resolveDimensions(dimensions: readonly CorpusDimension[], dims?: Readonly<Record<string, ParamValue>>, where?: string, by?: string): DimensionValues;
-
-### build/index.d.ts#roomInRegion
-export declare function roomInRegion(region: Region, rect: Rect, side: Side): number;
-
-### build/index.d.ts#searchGrid
-export declare function searchGrid(grid: CellGrid, start: number, targets?: readonly number[]): GridSearch;
-
-### build/index.d.ts#segmentThroughShape
-export declare function segmentThroughShape(a: Point, b: Point, box: LayoutBox, tolerance?: number): boolean;
-
-### build/index.d.ts#selectBest
-export declare function selectBest(candidates: readonly SelectCandidate[], levels: readonly SelectLevel[]): Selection;
-
-### build/index.d.ts#sha256Hex
-export declare function sha256Hex(text: string): string;
-
-### build/index.d.ts#shapeFits
-export declare function shapeFits(box: LayoutBox, shape: Region, w: number, h: number): boolean;
-
-### build/index.d.ts#shapesOverlap
-export declare function shapesOverlap(a: LayoutBox, b: LayoutBox, tolerance?: number, gap?: number): boolean;
-
-### build/index.d.ts#sharedDimension
-export declare function sharedDimension(name: string, patch?: Partial<CorpusDimension>): CorpusDimension;
-
-### build/index.d.ts#siblingEdges
-export declare function siblingEdges(input: Pick<LayoutInput, "boxes" | "edges">): LayoutEdge[];
-
-### build/index.d.ts#sizeBoundsOf
-export declare function sizeBoundsOf(box: LayoutBox): SizeBounds;
-
-### build/index.d.ts#sizeFits
-export declare function sizeFits(box: LayoutBox, w: number, h: number): boolean;
-
-### build/index.d.ts#sizeSpreadStep
-export declare function sizeSpreadStep(input: LayoutInput, params: SizeSpreadParams, seed?: number): LayoutInput;
-
-### build/index.d.ts#solvedProof
-export declare function solvedProof(facts: RegionFacts, rule: SolvedRule): SolvedProof | undefined;
-
-### build/index.d.ts#spaceShapeKinds
-export declare function spaceShapeKinds(space: StrategySpace$1, options?: KindOptions$1): string[];
-
-### build/index.d.ts#spaceSize
-export declare function spaceSize(space: StrategySpace$1, options: SpaceSizeOptions$1): SpaceSize$1;
-
-### build/index.d.ts#spreadBoxes
-export declare function spreadBoxes(input: Pick<LayoutInput, "boxes" | "container">, draws: BoxDraws): LayoutBox[];
-
-### build/index.d.ts#stepRandom
-export declare function stepRandom(seed: number, step: string): () => number;
-
-### build/index.d.ts#straightenWalk
-export declare function straightenWalk(grid: CellGrid, points: readonly GridPoint[]): GridPoint[];
-
-### build/index.d.ts#structureMeasures
-export declare function structureMeasures(drawing: Drawing): Partial<Record<StructureMeasureId, number>>;
-
-### build/index.d.ts#surveyEntries
-export declare function surveyEntries(survey: MeasureSurvey, facts?: Readonly<Record<string, Omit<EntryFacts, "source">>>): MeasureEntry[];
-
-### build/index.d.ts#surveyFindings
-export declare function surveyFindings(survey: MeasureSurvey): SurveyFindings;
-
-### build/index.d.ts#toLayoutRecord
-export declare function toLayoutRecord(input: LayoutInput, run: RunFacts): LayoutRecord;
-
-### build/index.d.ts#topBoxes
-export declare function topBoxes(boxes: readonly LayoutBox[]): Map<string, string>;
-
-### build/index.d.ts#turnBox
-export declare function turnBox(box: LayoutBox): LayoutBox;
-
-### build/index.d.ts#turnMargin
-export declare function turnMargin(margin: Margin): Margin;
-
-### build/index.d.ts#turnPoint
-export declare function turnPoint(x: number, y: number, h: number): [number, number];
-
-### build/index.d.ts#turnPort
-export declare function turnPort(port: Port, h: number): Port;
-
-### build/index.d.ts#turnRegion
-export declare function turnRegion(region: Region, h: number): Region;
-
-### build/index.d.ts#turnResize
-export declare function turnResize(resize: Resize): Resize;
-
-### build/index.d.ts#turnSide
-export declare function turnSide(side: Side): Side;
-
-### build/index.d.ts#unitFault
-export declare function unitFault(spec: Pick<MeasureSpec, "unit" | "min" | "max">): string | undefined;
-
-### build/index.d.ts#verdict
-export declare function verdict<R extends VerdictRecord>(records: Iterable<R>, options: VerdictOptions<R>): VerdictResult;
-
-### build/index.d.ts#walkCells
-export declare function walkCells(search: GridSearch, end: number): number[];
-
-### build/index.d.ts#withOrbitCost
-export declare function withOrbitCost(objective: Objective, weight?: number): Objective;
-
-### build/index.d.ts#withOrbits
-export declare function withOrbits(input: LayoutInput, orbit: Margin): LayoutInput;
-
-### build/index.d.ts#writeStrategyCatalog
-export declare function writeStrategyCatalog(source: StrategyCatalogSource, version: string): string;
-
-### build/measures.chunk.d.ts#BoxAnchor
-export interface BoxAnchor {
-  readonly side: Side;
-  readonly at?: number;
-  readonly offset?: number;
-}
-
-### build/measures.chunk.d.ts#ClaimBreak
-export interface ClaimBreak {
-  readonly claim: string;
-  readonly detail: string;
-  readonly inputs: readonly string[];
-}
-
-### build/measures.chunk.d.ts#CorpusEntry
-export interface CorpusEntry {
-  readonly id: string;
-  readonly hash: string;
-}
-
-### build/measures.chunk.d.ts#CorpusSplit
-export interface CorpusSplit {
-  readonly schema: typeof SPLIT_SCHEMA;
-  readonly corpus: string;
-  readonly corpusHash: string;
-  readonly splits: Readonly<Record<string, {
-    readonly folds: readonly SplitFold[];
-  }>>;
-}
-
-### build/measures.chunk.d.ts#DEFAULT_FAMILY_BY
-export declare const DEFAULT_FAMILY_BY: FamilyBy;
-
-### build/measures.chunk.d.ts#DEFAULT_SHAPES
-export declare const DEFAULT_SHAPES: readonly ShapeKind[];
-
-### build/measures.chunk.d.ts#DeclaredClaim
-export interface DeclaredClaim {
-  readonly minCount: number;
-  readonly thin: readonly string[];
-  readonly counts: Readonly<Record<string, number>>;
-  readonly familyBy?: FamilyBy;
-  readonly familyMin?: number;
-}
-
-### build/measures.chunk.d.ts#Declares
-export type Declares<I> = (input: I) => readonly string[];
-
-### build/measures.chunk.d.ts#Direction
-export type Direction = "lower" | "higher";
-
-### build/measures.chunk.d.ts#FAMILY_ANY_KIND
-export declare const FAMILY_ANY_KIND = "*";
-
-### build/measures.chunk.d.ts#FamilyBy
-export type FamilyBy = readonly string[] | {
-  readonly [kind: string]: readonly string[];
-};
-
-### build/measures.chunk.d.ts#FamilyCell
-export type FamilyCell = Readonly<Record<string, unknown>>;
-
-### build/measures.chunk.d.ts#Item
-export type Item = LayoutBox;
-
-### build/measures.chunk.d.ts#JOINT_MEASURES
-export declare const JOINT_MEASURES: readonly MeasureSpec<JointMeasureId>[];
-
-### build/measures.chunk.d.ts#JOINT_MOVED_MIN
-export declare const JOINT_MOVED_MIN = .01;
-
-### build/measures.chunk.d.ts#JointMeasureId
-export type JointMeasureId = "joint.fill" | "joint.aspectError" | "joint.spill" | "joint.straight.crossings" | "joint.straight.length" | "joint.stability.mean" | "joint.stability.moved" | "joint.proxy.rank" | "joint.route.length" | "joint.ms";
-
-### build/measures.chunk.d.ts#LayoutBox
-export interface LayoutBox {
-  readonly id: string;
-  readonly w: number;
-  readonly h: number;
-  readonly x?: number;
-  readonly y?: number;
-  readonly locked?: boolean;
-  readonly rank?: number;
-  readonly parent?: string;
-  readonly group?: string;
-  readonly shape?: Region;
-  readonly shapeKind?: ShapeKind;
-  readonly ports?: readonly Port[];
-  readonly margin?: Margin;
-  readonly orbit?: Margin;
-  readonly turnable?: boolean;
-  readonly resize?: Resize;
-  readonly anchor?: BoxAnchor;
-  readonly data?: Readonly<Record<string, unknown>>;
-}
-
-### build/measures.chunk.d.ts#LayoutCell
-export interface LayoutCell {
-  readonly containerSize?: "fixed" | "freeHeight" | "freeWidth" | "freeAspect" | "freeArea";
-  readonly containerShape?: "rect" | "convex" | "polygon" | "circle" | "ellipse" | "holes";
-  readonly obstacles?: "none" | "center" | "scattered" | "wall" | "corridors" | "touching" | "edge";
-  readonly sizes?: "identical" | "uniform" | "heavyTail" | "bimodal" | "extremeAspect" | "nearIdentical";
-  readonly count?: "1" | "10" | "100" | "1k" | "10k";
-  readonly mode?: "offline" | "online" | "incremental";
-  readonly edgeDensity?: "sparse" | "medium" | "dense";
-  readonly edgeShape?: "random" | "clustered" | "hubChain" | "longRange" | "tree" | "bundled";
-  readonly groups?: "none" | "flat" | "nested";
-  readonly ports?: "free" | "sides" | "fixed";
-  readonly itemShape?: ShapeKind | "mixed";
-}
-
-### build/measures.chunk.d.ts#LayoutContainer
-export interface LayoutContainer {
-  readonly w?: number;
-  readonly h?: number;
-  readonly fixed: "size" | "width" | "height" | "none";
-  readonly aspect?: number;
-  readonly aspectWeight?: number;
-  readonly shape?: Region;
-  readonly inset?: number;
-}
-
-### build/measures.chunk.d.ts#LayoutEdge
-export interface LayoutEdge {
-  readonly id: string;
-  readonly source: string;
-  readonly target: string;
-  readonly sourcePort?: string;
-  readonly targetPort?: string;
-  readonly data?: Readonly<Record<string, unknown>>;
-}
-
-### build/measures.chunk.d.ts#LayoutGenerator
-export interface LayoutGenerator {
-  readonly name: string;
-  readonly version: number;
-  readonly params: Readonly<Record<string, unknown>>;
-  readonly seed: number;
-}
-
-### build/measures.chunk.d.ts#LayoutInput
-export interface LayoutInput {
-  readonly schema: "layout-input/1";
-  readonly id: string;
-  readonly set?: string;
-  readonly family?: string;
-  readonly seed?: number;
-  readonly source?: string;
-  readonly hash?: string;
-  readonly generator?: LayoutGenerator | null;
-  readonly steps?: readonly LayoutGenerator[];
-  readonly cell?: LayoutCell;
-  readonly step?: number;
-  readonly container?: LayoutContainer;
-  readonly gap?: number;
-  readonly pairGaps?: readonly PairGap[];
-  readonly boxes: readonly LayoutBox[];
-  readonly edges?: readonly LayoutEdge[];
-  readonly obstacles?: readonly Obstacle[];
-  readonly base?: string;
-  readonly change?: "add" | "remove" | "resize" | "reorder" | "packed";
-  readonly invalidated?: readonly string[];
-}
-
-### build/measures.chunk.d.ts#MeasureSpec
+### .#MeasureSpec
 export interface MeasureSpec<Id extends string = string> {
   readonly id: Id;
   readonly unit: string;
@@ -2654,7 +1587,171 @@ export interface MeasureSpec<Id extends string = string> {
   readonly bound?: ShapeBound;
 }
 
-### build/measures.chunk.d.ts#Obstacle
+### .#MeasureSurvey
+export interface MeasureSurvey {
+  readonly schema: typeof MEASURE_SURVEY_SCHEMA;
+  readonly date: string;
+  readonly sources: readonly SurveySource[];
+}
+
+### .#MeasuredText
+export interface MeasuredText {
+  readonly widths: readonly number[];
+  readonly lineCount: number;
+  readonly wrapWidth?: number;
+}
+
+### .#Member
+export interface Member<I, O> {
+  readonly id: string;
+  run(input: I, budget?: MemberBudget): O;
+}
+
+### .#MemberBudget
+export interface MemberBudget {
+  readonly deadline: number;
+  now(): number;
+  partial(): void;
+}
+
+### .#MemberStatus
+export type MemberStatus = "ran" | "cut" | "error";
+
+### .#MemberTrace
+export interface MemberTrace {
+  readonly id: string;
+  readonly status: MemberStatus;
+  readonly values?: Readonly<Record<string, number>>;
+  readonly partial?: true;
+  readonly ms?: number;
+  readonly outputHash?: string;
+  readonly error?: string;
+}
+
+### .#NEAT_OBJECTIVES
+export declare const NEAT_OBJECTIVES: readonly Objective[];
+
+### .#NODE_POSITIONS_DIMENSION
+export declare const NODE_POSITIONS_DIMENSION = "nodePositions";
+
+### .#NODE_QUANTILE
+export declare const NODE_QUANTILE = .95;
+
+### .#NOISE_KINDS
+export declare const NOISE_KINDS: readonly NoiseKind[];
+
+### .#NO_FINITE_RANGE
+export declare const NO_FINITE_RANGE = "The range is not finite, and the registry has no agreed scale for the measure.";
+
+### .#NO_SPREAD
+export declare const NO_SPREAD = "none";
+
+### .#NO_UNIT
+export declare const NO_UNIT = "no unit";
+
+### .#NeatId
+export type NeatId = "neat-ink" | "neat-crossings" | "neat-clearance";
+
+### .#NextChoice
+export interface NextChoice {
+  readonly a: number;
+  readonly b: number;
+  readonly terms: readonly [number, number];
+}
+
+### .#NextChoiceOptions
+export interface NextChoiceOptions {
+  readonly seed: number;
+  readonly asked?: (a: number, b: number) => boolean;
+}
+
+### .#NodeReading
+export interface NodeReading {
+  readonly id: string;
+  readonly degree: number;
+  readonly crossings: number;
+  readonly ink: number;
+  readonly angle: number | undefined;
+  readonly shared: number;
+  readonly highlight: {
+    readonly crossings: number;
+    readonly shared: number;
+  };
+}
+
+### .#NoiseKind
+export type NoiseKind = "exact" | "sampled" | "timed";
+
+### .#OBJECTIVE_SCHEMA
+export declare const OBJECTIVE_SCHEMA = "layout-objective/1";
+
+### .#OUTPUT_CLASS_MIN_INPUTS
+export declare const OUTPUT_CLASS_MIN_INPUTS = 30;
+
+### .#OUTPUT_GRID_PROPERTIES
+export declare const OUTPUT_GRID_PROPERTIES: readonly string[];
+
+### .#OUTPUT_NEAR_WHOLE
+export declare const OUTPUT_NEAR_WHOLE = 1e-9;
+
+### .#Objective
+export interface Objective {
+  readonly schema: typeof OBJECTIVE_SCHEMA;
+  readonly id: string;
+  readonly state?: InteractionState;
+  readonly tiers: readonly ObjectiveTier[];
+}
+
+### .#ObjectiveAgreement
+export interface ObjectiveAgreement {
+  readonly agree: number;
+  readonly disagree: number;
+  readonly ties: number;
+  readonly share: number | undefined;
+  readonly low: number;
+  readonly high: number;
+}
+
+### .#ObjectiveCandidate
+export interface ObjectiveCandidate {
+  readonly measures: Readonly<Record<string, number>>;
+  readonly hard?: number;
+  readonly skipped?: string;
+}
+
+### .#ObjectiveLeader
+export interface ObjectiveLeader {
+  readonly objective: string;
+  readonly index: number | undefined;
+  readonly equal: readonly number[];
+}
+
+### .#ObjectiveRank
+export interface ObjectiveRank {
+  readonly index: number;
+  readonly rank: number | undefined;
+  readonly hard: number;
+  readonly losses: readonly number[];
+  readonly missing: readonly string[];
+}
+
+### .#ObjectiveTerm
+export interface ObjectiveTerm {
+  readonly measure: string;
+  readonly weight?: number;
+  readonly target?: number;
+  readonly half?: number;
+  readonly state?: InteractionState;
+}
+
+### .#ObjectiveTier
+export interface ObjectiveTier {
+  readonly terms: readonly ObjectiveTerm[];
+  readonly combine?: TierCombine;
+  readonly tolerance?: number;
+}
+
+### .#Obstacle
 export interface Obstacle {
   readonly id: string;
   readonly region: Region;
@@ -2663,7 +1760,89 @@ export interface Obstacle {
   };
 }
 
-### build/measures.chunk.d.ts#PackInput
+### .#OrbitBox
+export interface OrbitBox extends PlacedBox {
+  readonly orbit?: Margin;
+}
+
+### .#OrbitIntrusion
+export interface OrbitIntrusion {
+  readonly boxes: number;
+  readonly lines: number;
+}
+
+### .#OutputEvidence
+export interface OutputEvidence {
+  readonly inputs: number;
+  readonly fractionalInputs?: number;
+  readonly nearWholeInputs?: number;
+  readonly source: string;
+  readonly optionSet: string;
+  readonly catalogVersion: string;
+}
+
+### .#OutputGridClass
+export type OutputGridClass = "whole" | "near-whole" | "fractional" | "untested";
+
+### .#OutputGridCounts
+export interface OutputGridCounts {
+  readonly inputs: number;
+  readonly fractionalInputs: number;
+  readonly nearWholeInputs: number;
+}
+
+### .#OutputGroup
+export interface OutputGroup {
+  readonly id: string;
+  readonly members: readonly string[];
+}
+
+### .#OutputRow
+export interface OutputRow {
+  readonly property: string;
+  readonly class: string;
+  readonly evidence: OutputEvidence;
+}
+
+### .#OverflowItem
+export interface OverflowItem {
+  readonly id: string;
+  readonly reason: OverflowReason;
+}
+
+### .#OverflowReason
+export type OverflowReason = "too-large" | "no-place";
+
+### .#OwnerDimensionSpec
+export type OwnerDimensionSpec = Omit<CorpusDimension, "name">;
+
+### .#PACK_HARD_RULES
+export declare const PACK_HARD_RULES: readonly ShapeSupport<keyof PackHard>[];
+
+### .#PICTURE_SCHEMA
+export declare const PICTURE_SCHEMA = "layout-picture/1";
+
+### .#PackFallback
+export interface PackFallback {
+  readonly from: string;
+  readonly to: string;
+  readonly reason: PackFallbackReason;
+}
+
+### .#PackFallbackReason
+export type PackFallbackReason = "cap" | "start" | "no-layout" | "hard-breaks";
+
+### .#PackHard
+export interface PackHard {
+  readonly "no-overlap": number;
+  readonly "in-container": number;
+  readonly "locked-kept": number;
+  readonly complete: number;
+  readonly "size-kept"?: number;
+  readonly "anchor-kept"?: number;
+}
+
+### .#PackInput
 export interface PackInput {
   readonly container: LayoutContainer;
   readonly items: readonly Item[];
@@ -2673,19 +1852,37 @@ export interface PackInput {
   readonly links?: readonly PackLink[];
 }
 
-### build/measures.chunk.d.ts#PackInputOptions
+### .#PackInputOptions
 export interface PackInputOptions {
   readonly links?: boolean;
 }
 
-### build/measures.chunk.d.ts#PackLink
+### .#PackLink
 export interface PackLink {
   readonly a: number;
   readonly b: number;
   readonly weight?: number;
 }
 
-### build/measures.chunk.d.ts#PairGap
+### .#PackOutput
+export interface PackOutput {
+  readonly placements: readonly Placement[];
+  readonly overflow: readonly string[];
+  readonly size: {
+    readonly w: number;
+    readonly h: number;
+  };
+  readonly moved: readonly {
+    readonly id: string;
+    readonly x: number;
+    readonly y: number;
+  }[];
+  readonly trace?: readonly StageTrace[];
+  readonly fallback?: PackFallback;
+  readonly overflowReasons?: readonly OverflowItem[];
+}
+
+### .#PairGap
 export interface PairGap {
   readonly a: string;
   readonly b: string;
@@ -2693,7 +1890,90 @@ export interface PairGap {
   readonly lanes?: number;
 }
 
-### build/measures.chunk.d.ts#Port
+### .#ParamRoute
+export type ParamRoute = {
+  readonly spaceOnly: string;
+} | {
+  readonly strategy: string;
+  readonly fixed?: Readonly<Record<string, unknown>>;
+} | {
+  readonly option?: string;
+  readonly value?: (value: ParamValue) => unknown;
+};
+
+### .#PickSpec
+export type PickSpec = Pick<MeasureSpec, "direction" | "minEffect">;
+
+### .#PictureBox
+export interface PictureBox extends PlacedBox {
+  readonly parent?: string;
+  readonly shape?: Region;
+  readonly data?: Readonly<Record<string, unknown>>;
+}
+
+### .#PictureLabel
+export interface PictureLabel extends PlacedBox {
+  readonly box?: string;
+  readonly route?: string;
+  readonly lines: readonly string[];
+  readonly lineHeight: number;
+  readonly font: string;
+  readonly align?: LabelAlign;
+  readonly data?: Readonly<Record<string, unknown>>;
+}
+
+### .#PictureParts
+export interface PictureParts {
+  readonly routes?: readonly PictureRouteSource[];
+  readonly labels?: readonly PictureLabel[];
+}
+
+### .#PictureRoute
+export interface PictureRoute {
+  readonly id: string;
+  readonly source: string;
+  readonly target: string;
+  readonly path: readonly PathSegment[];
+  readonly data?: Readonly<Record<string, unknown>>;
+}
+
+### .#PictureRouteSource
+export interface PictureRouteSource {
+  readonly edge: string;
+  readonly points: readonly Point[];
+  readonly path?: readonly PathSegment[];
+}
+
+### .#PlacedBox
+export interface PlacedBox extends Rect {
+  readonly id: string;
+}
+
+### .#PlacedCircle
+export interface PlacedCircle {
+  readonly cx: number;
+  readonly cy: number;
+  readonly r: number;
+}
+
+### .#Placement
+export interface Placement {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly turn?: 0 | 90;
+  readonly w?: number;
+  readonly h?: number;
+  readonly shape?: Region;
+}
+
+### .#PolygonGridOptions
+export interface PolygonGridOptions {
+  readonly holes?: readonly Ring[] | undefined;
+  readonly largest?: number | undefined;
+}
+
+### .#Port
 export interface Port {
   readonly id: string;
   readonly side?: Side;
@@ -2702,7 +1982,120 @@ export interface Port {
   readonly along?: number;
 }
 
-### build/measures.chunk.d.ts#Resize
+### .#Portfolio
+export interface Portfolio<I, O> extends Member<I, O> {
+  pick(input: I, budget?: MemberBudget): PortfolioPick<O>;
+}
+
+### .#PortfolioKey
+export interface PortfolioKey<I, O> {
+  hard(input: I, output: O): number;
+  readonly levels: readonly PortfolioLevel<I, O>[];
+  hash?(output: O): string;
+}
+
+### .#PortfolioLevel
+export interface PortfolioLevel<I, O> {
+  readonly id: string;
+  readonly spec: PickSpec;
+  value(input: I, output: O): number;
+}
+
+### .#PortfolioOptions
+export interface PortfolioOptions {
+  readonly budgetMs?: number;
+  readonly maxMembers?: number;
+  readonly now?: () => number;
+  readonly hashes?: "all" | "pick";
+}
+
+### .#PortfolioPick
+export interface PortfolioPick<O> {
+  readonly output: O;
+  readonly winner: string;
+  readonly trace: PortfolioTrace;
+}
+
+### .#PortfolioTrace
+export interface PortfolioTrace {
+  readonly members: readonly MemberTrace[];
+  readonly winner: string;
+  readonly winnerIndex: number;
+  readonly picked: boolean;
+  readonly totalMs: number;
+  readonly budgetMs?: number;
+  readonly maxMembers?: number;
+  readonly cut: number;
+  readonly partial?: number;
+  readonly deterministic: boolean;
+  readonly kept: readonly (readonly string[])[];
+}
+
+### .#Presence
+export type Presence = "fade" | "cut";
+
+### .#ProbeSet
+export interface ProbeSet {
+  readonly id: string;
+  readonly version: string;
+}
+
+### .#ProcrustesOptions
+export interface ProcrustesOptions {
+  readonly unit: number;
+  readonly rotate?: boolean;
+}
+
+### .#RECORD_EPS
+export declare const RECORD_EPS = .001;
+
+### .#RECORD_SCALE
+export declare const RECORD_SCALE = 1e3;
+
+### .#RECT_SCATTERED
+export declare const RECT_SCATTERED: CorpusFamily<LayoutInput>;
+
+### .#REFUSED_PROBE
+export declare const REFUSED_PROBE = "refused";
+
+### .#RecordBaseline
+export interface RecordBaseline {
+  readonly commit: string;
+  readonly ms: number;
+  readonly msRuns: readonly number[];
+  readonly ratio: number;
+  readonly sameOutput: boolean;
+}
+
+### .#RegionFacts
+export interface RegionFacts {
+  readonly bound?: {
+    readonly spec: Pick<MeasureSpec, "id" | "direction">;
+    readonly best: number;
+    readonly bound: number;
+  };
+  readonly reads?: readonly LeaderRead[];
+}
+
+### .#RegistryCell
+export type RegistryCell = Readonly<Record<string, ParamValue>> & {
+  readonly kind: string;
+};
+
+### .#RegistryEntry
+export interface RegistryEntry {
+  readonly key: string;
+  readonly defaults: Readonly<Record<string, unknown>>;
+  readonly optIn: boolean;
+  readonly baseline?: boolean;
+  readonly limits?: Readonly<Record<string, {
+    readonly min?: number;
+    readonly max?: number;
+  }>>;
+  readonly run?: () => string;
+}
+
+### .#Resize
 export interface Resize {
   readonly minW?: number;
   readonly maxW?: number;
@@ -2712,30 +2105,93 @@ export interface Resize {
   readonly reshape?: boolean;
 }
 
-### build/measures.chunk.d.ts#RuleLevel
+### .#RngFactory
+export type RngFactory = (seed: number) => () => number;
+
+### .#RuleLevel
 export type RuleLevel = "exact" | "safe" | "none";
 
-### build/measures.chunk.d.ts#SHAPE_KINDS
+### .#RunEnv
+export interface RunEnv {
+  readonly node: string;
+  readonly os: string;
+  readonly arch: string;
+  readonly runner: string;
+  readonly cpu: string;
+  readonly cpus: number;
+  readonly mode?: string;
+  readonly context?: string;
+}
+
+### .#RunFacts
+export type RunFacts = Omit<LayoutRecord, "schema" | "input" | "inputHash" | "set" | "nodes" | "edges" | "shapes">;
+
+### .#SHAPE_KINDS
 export declare const SHAPE_KINDS: readonly ShapeKindSpec[];
 
-### build/measures.chunk.d.ts#SHAPE_KIND_IDS
+### .#SHAPE_KIND_IDS
 export declare const SHAPE_KIND_IDS: readonly ShapeKind[];
 
-### build/measures.chunk.d.ts#SPLIT_SCHEMA
+### .#SHARE_UNIT
+export declare const SHARE_UNIT = "share";
+
+### .#SIZE_SPREADS
+export declare const SIZE_SPREADS: Readonly<Record<string, DistributionSpec>>;
+
+### .#SIZE_SPREAD_STEP
+export declare const SIZE_SPREAD_STEP: CorpusStep;
+
+### .#SIZE_SPREAD_STEP_VERSION
+export declare const SIZE_SPREAD_STEP_VERSION = 1;
+
+### .#SOLVED_MAX_GAP_DAYS
+export declare const SOLVED_MAX_GAP_DAYS = 14;
+
+### .#SPLIT_SCHEMA
 export declare const SPLIT_SCHEMA = "corpus-split/1";
 
-### build/measures.chunk.d.ts#ShapeBound
+### .#SQUARE_COMPACTNESS
+export declare const SQUARE_COMPACTNESS: number;
+
+### .#STRATEGY_CATALOG_SCHEMA
+export declare const STRATEGY_CATALOG_SCHEMA = "strategy-catalog/4";
+
+### .#STRATEGY_CATALOG_SCHEMAS
+export declare const STRATEGY_CATALOG_SCHEMAS: readonly ["strategy-catalog/1", "strategy-catalog/2", "strategy-catalog/3", "strategy-catalog/4"];
+
+### .#STRUCTURE_MEASURES
+export declare const STRUCTURE_MEASURES: readonly MeasureEntry<StructureMeasureId>[];
+
+### .#SelectCandidate
+export interface SelectCandidate {
+  readonly id: string;
+  readonly values: Readonly<Record<string, number>>;
+}
+
+### .#SelectLevel
+export interface SelectLevel {
+  readonly id: string;
+  readonly spec: PickSpec;
+}
+
+### .#Selection
+export interface Selection {
+  readonly winner: string;
+  readonly kept: readonly (readonly string[])[];
+}
+
+### .#ShapeBound
 export interface ShapeBound {
   readonly shapes: readonly ShapeKind[];
   readonly side: "upper" | "lower";
 }
 
-### build/measures.chunk.d.ts#ShapeCheck
+### .#ShapeCheck
 export interface ShapeCheck {
   readonly level?: "exact" | "safe" | "bound";
 }
 
-### build/measures.chunk.d.ts#ShapeGeometry
+### .#ShapeGeometry
 export interface ShapeGeometry {
   readonly bounds: boolean;
   readonly area: boolean;
@@ -2743,13 +2199,13 @@ export interface ShapeGeometry {
   readonly overlap: boolean;
 }
 
-### build/measures.chunk.d.ts#ShapeInput
+### .#ShapeInput
 export type ShapeInput = Pick<LayoutInput, "id" | "boxes"> & Partial<Pick<LayoutInput, "obstacles" | "container">>;
 
-### build/measures.chunk.d.ts#ShapeKind
+### .#ShapeKind
 export type ShapeKind = "rect" | "polygon" | "circle" | "free";
 
-### build/measures.chunk.d.ts#ShapeKindSpec
+### .#ShapeKindSpec
 export interface ShapeKindSpec {
   readonly id: ShapeKind;
   readonly fields: readonly string[];
@@ -2757,17 +2213,24 @@ export interface ShapeKindSpec {
   readonly geometry: ShapeGeometry;
 }
 
-### build/measures.chunk.d.ts#ShapeLevel
+### .#ShapeLevel
 export type ShapeLevel = RuleLevel | "bound";
 
-### build/measures.chunk.d.ts#ShapeLimit
+### .#ShapeLimit
 export interface ShapeLimit {
   readonly reads: "neighbours" | "container";
   readonly because: string;
   readonly until: string;
 }
 
-### build/measures.chunk.d.ts#ShapeSupport
+### .#ShapeLink
+export interface ShapeLink {
+  readonly source: string;
+  readonly target: string;
+  readonly points: readonly Point[];
+}
+
+### .#ShapeSupport
 export interface ShapeSupport<Id extends string = string> {
   readonly id: Id;
   readonly shapes?: readonly ShapeKind[];
@@ -2776,7 +2239,45 @@ export interface ShapeSupport<Id extends string = string> {
   readonly limit?: ShapeLimit;
 }
 
-### build/measures.chunk.d.ts#SplitCorpus
+### .#SizeBounds
+export interface SizeBounds {
+  readonly minW: number;
+  readonly maxW: number;
+  readonly minH: number;
+  readonly maxH: number;
+  readonly aspect: "keep" | "free";
+}
+
+### .#SizeDraw
+export interface SizeDraw {
+  readonly of: "width" | "height" | "radius";
+  readonly min: number;
+  readonly max: number;
+  readonly distribution: DistributionSpec;
+}
+
+### .#SizeSpreadParams
+export interface SizeSpreadParams {
+  readonly sizeSpread: string;
+  readonly aspectSpread: string;
+}
+
+### .#SolvedField
+export interface SolvedField {
+  readonly solved?: SolvedProof;
+}
+
+### .#SolvedProof
+export type SolvedProof = BoundProof | WeeksProof;
+
+### .#SolvedRule
+export interface SolvedRule {
+  readonly within: Required<Pick<MeasureSpec, "minEffect">>["minEffect"];
+  readonly weeks: number;
+  readonly maxGapDays?: number;
+}
+
+### .#SplitCorpus
 export interface SplitCorpus {
   readonly corpus: string;
   readonly specs: readonly {
@@ -2785,250 +2286,999 @@ export interface SplitCorpus {
   readonly inputs: readonly CorpusEntry[];
 }
 
-### build/measures.chunk.d.ts#SplitFold
+### .#SplitFold
 export interface SplitFold {
   readonly train: readonly number[];
   readonly heldOut: readonly number[];
 }
 
-### build/measures.chunk.d.ts#Verdict
-export type Verdict = "better" | "worse" | "tie";
+### .#Stage
+export type Stage = "pack" | "route" | "joint";
 
-### build/measures.chunk.d.ts#boxArea
-export declare function boxArea(box: LayoutBox): number | undefined;
-
-### build/measures.chunk.d.ts#canonicalInput
-export declare function canonicalInput<T extends LayoutInput>(input: T): T;
-
-### build/measures.chunk.d.ts#checkDeclared
-export declare function checkDeclared<I>(inputs: Iterable<I>, declares: Declares<I>, claim: DeclaredClaim, ids?: readonly string[], cellOf?: (input: I) => FamilyCell | undefined): ClaimBreak[];
-
-### build/measures.chunk.d.ts#checkShapes
-export declare function checkShapes(input: ShapeInput, uses: readonly ShapeSupport[], options?: ShapeCheck): ClaimBreak[];
-
-### build/measures.chunk.d.ts#checkSplit
-export declare function checkSplit(split: unknown, corpus: SplitCorpus, name?: string): ClaimBreak[];
-
-### build/measures.chunk.d.ts#compareMeasure
-export declare function compareMeasure(candidate: number, baseline: number, spec: Pick<MeasureSpec, "direction" | "minEffect">): Verdict;
-
-### build/measures.chunk.d.ts#corpusHashOf
-export declare function corpusHashOf(corpus: string, inputs: readonly CorpusEntry[]): string;
-
-### build/measures.chunk.d.ts#declaredClaimOf
-export declare function declaredClaimOf(manifest: object): DeclaredClaim | undefined;
-
-### build/measures.chunk.d.ts#declaredCounts
-export declare function declaredCounts<I>(inputs: Iterable<I>, declares: Declares<I>, ids?: readonly string[]): Record<string, number>;
-
-### build/measures.chunk.d.ts#familyOf
-export declare function familyOf(cell: FamilyCell, familyBy: FamilyBy): string;
-
-### build/measures.chunk.d.ts#inputShapeLevel
-export declare function inputShapeLevel(use: Pick<ShapeSupport, "shapes" | "safe" | "bound" | "limit">, kind: ShapeKind, input: ShapeInput): ShapeLevel;
-
-### build/measures.chunk.d.ts#isShapeKind
-export declare function isShapeKind(value: unknown): value is ShapeKind;
-
-### build/measures.chunk.d.ts#itemShapeOf
-export declare function itemShapeOf(input: Pick<LayoutInput, "boxes">): ShapeKind | "mixed";
-
-### build/measures.chunk.d.ts#leaveOneSeedOut
-export declare function leaveOneSeedOut(seeds: readonly number[]): SplitFold[];
-
-### build/measures.chunk.d.ts#minEffectOf
-export declare function minEffectOf(spec: Pick<MeasureSpec, "minEffect">, a?: number, b?: number): number;
-
-### build/measures.chunk.d.ts#packLinks
-export declare function packLinks(input: LayoutInput): PackLink[];
-
-### build/measures.chunk.d.ts#portPoint
-export declare function portPoint(box: Pick<LayoutBox, "w" | "h">, port: Port): Point | undefined;
-
-### build/measures.chunk.d.ts#ruleLevel
-export declare function ruleLevel(rule: Pick<ShapeSupport, "shapes" | "safe">, kind: ShapeKind): RuleLevel;
-
-### build/measures.chunk.d.ts#shapeKindOf
-export declare function shapeKindOf(box: LayoutBox): ShapeKind;
-
-### build/measures.chunk.d.ts#shapeKindProblem
-export declare function shapeKindProblem(box: LayoutBox): string | undefined;
-
-### build/measures.chunk.d.ts#shapeKindsOf
-export declare function shapeKindsOf(input: Pick<LayoutInput, "boxes">): ShapeKind[];
-
-### build/measures.chunk.d.ts#shapeLevel
-export declare function shapeLevel(use: Pick<ShapeSupport, "shapes" | "safe" | "bound">, kind: ShapeKind): ShapeLevel;
-
-### build/measures.chunk.d.ts#shapeSupportProblems
-export declare function shapeSupportProblems(uses: readonly ShapeSupport[]): string[];
-
-### build/measures.chunk.d.ts#shapesOf
-export declare function shapesOf(use: Pick<ShapeSupport, "shapes">): readonly ShapeKind[];
-
-### build/measures.chunk.d.ts#splitFileName
-export declare function splitFileName(corpus: string, hash: string): string;
-
-### build/measures.chunk.d.ts#splitFolds
-export declare function splitFolds(split: unknown, corpus: SplitCorpus, name: string, where?: string): SplitFold[];
-
-### build/measures.chunk.d.ts#toPackInput
-export declare function toPackInput(input: LayoutInput, options?: PackInputOptions): PackInput;
-
-### build/text.d.ts#AdvanceFn
-export type AdvanceFn = (text: string, font: string) => number;
-
-### build/text.d.ts#CanvasTextContext
-export interface CanvasTextContext {
-  font: string;
-  measureText(text: string): {
-    readonly width: number;
-  };
+### .#StageTrace
+export interface StageTrace {
+  readonly id: string;
+  readonly ms?: number;
+  readonly measures?: Readonly<Record<string, number>>;
 }
 
-### build/text.d.ts#DIGITS
-export declare const DIGITS = "0123456789";
-
-### build/text.d.ts#MeasurerOptions
-export interface MeasurerOptions {
-  readonly maxEntries?: number;
+### .#StrategyCatalog
+export interface StrategyCatalog extends StrategyCatalogSource {
+  readonly schema: StrategyCatalogSchema;
+  readonly version: string;
 }
 
-### build/text.d.ts#MeasurerStats
-export interface MeasurerStats {
-  readonly requests: number;
-  readonly hits: number;
-  readonly calls: number;
+### .#StrategyCatalogParse
+export type StrategyCatalogParse = {
+  readonly ok: true;
+  readonly catalog: StrategyCatalog;
+} | {
+  readonly ok: false;
+  readonly faults: readonly string[];
+};
+
+### .#StrategyCatalogSchema
+export type StrategyCatalogSchema = (typeof STRATEGY_CATALOG_SCHEMAS)[number];
+
+### .#StrategyCatalogSource
+export interface StrategyCatalogSource {
+  readonly engine: string;
+  readonly strategies: readonly CatalogEntry[];
 }
 
-### build/text.d.ts#PRINTABLE_ASCII
-export declare const PRINTABLE_ASCII = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+### .#StrategyInfo
+export interface StrategyInfo<O = unknown, S extends Supports = Supports> {
+  readonly id: string;
+  readonly family: string;
+  readonly catalog: readonly string[];
+  readonly supports: S;
+  readonly defaults: O;
+  readonly deterministic: boolean;
+}
 
-### build/text.d.ts#TEXT_MEASURES
+### .#StrategyKind
+export type StrategyKind = "single" | "composite" | "shape";
+
+### .#StrategyMember
+export interface StrategyMember {
+  readonly strategy: string;
+  readonly options?: Readonly<Record<string, unknown>>;
+  readonly id?: string;
+}
+
+### .#StructureMeasureId
+export type StructureMeasureId = "structure.groups.silhouette" | "structure.neighbors.kept" | "structure.bundle.purity" | "structure.node.crossings" | "structure.node.ink" | "structure.node.angle" | "structure.node.shared" | "structure.orbit.boxes" | "structure.orbit.lines";
+
+### .#SupportProbe
+export interface SupportProbe {
+  readonly field: string;
+  readonly value: string;
+  readonly refuses: (key: string) => boolean | undefined;
+}
+
+### .#SupportedRange
+export interface SupportedRange {
+  readonly min?: number;
+  readonly max?: number;
+}
+
+### .#SupportedValues
+export type SupportedValues = readonly ParamValue[] | SupportedRange;
+
+### .#Supports
+export type Supports = Readonly<Record<string, readonly string[]>>;
+
+### .#SurveyFindings
+export interface SurveyFindings {
+  readonly ids: number;
+  readonly bySource: Readonly<Record<string, number>>;
+  readonly conflicts: readonly {
+    readonly id: string;
+    readonly field: "unit" | "direction";
+    readonly sources: readonly string[];
+  }[];
+  readonly twins: readonly TwinConflict[];
+  readonly noRange: readonly string[];
+  readonly units: Readonly<Record<string, number>>;
+  readonly noCost: readonly string[];
+}
+
+### .#SurveyMeasure
+export interface SurveyMeasure {
+  readonly id: string;
+  readonly unit: string;
+  readonly direction: Direction;
+  readonly family?: string;
+  readonly min?: number;
+  readonly max?: number | null;
+  readonly states?: readonly InteractionState[];
+  readonly declaredUnit?: string;
+  readonly noise?: NoiseKind;
+  readonly cost?: CostOrder;
+  readonly normalize?: MeasureNormalize;
+}
+
+### .#SurveySource
+export interface SurveySource {
+  readonly package: string;
+  readonly version: string;
+  readonly measures: readonly SurveyMeasure[];
+}
+
+### .#TEXT_MEASURES
 export declare const TEXT_MEASURES: readonly MeasureSpec<TextMeasureId>[];
 
-### build/text.d.ts#TEXT_UNITS
-export declare const TEXT_UNITS = 64;
+### .#TIER_COMBINES
+export declare const TIER_COMBINES: readonly TierCombine[];
 
-### build/text.d.ts#TextBidi
-interface TextBidi {
-  readonly direction: "ltr" | "rtl";
-  readonly lines: readonly TextLineOrder[];
-}
-
-### build/text.d.ts#TextCharset
-export interface TextCharset {
-  readonly characters: string;
-  covers(text: string): boolean;
-  unit(font: string, measurer: TextMeasurer): number | undefined;
-}
-
-### build/text.d.ts#TextCharsetOptions
-export interface TextCharsetOptions {
-  readonly pairMargin?: number;
-}
-
-### build/text.d.ts#TextDirection
-type TextDirection = "ltr" | "rtl" | "auto";
-
-### build/text.d.ts#TextJustify
-export interface TextJustify {
-  readonly stretch: number;
-  readonly shrink: number;
-}
-
-### build/text.d.ts#TextLayout
-export interface TextLayout {
-  readonly lines: readonly string[];
-  readonly widths: readonly number[];
-  readonly lineCount: number;
-  readonly width: number;
-  readonly height: number;
-  readonly wrapWidth?: number;
-  readonly truncated: boolean;
-  readonly bounded?: true;
-  readonly ratios?: readonly number[];
-  readonly bidi?: TextBidi;
-}
-
-### build/text.d.ts#TextLayoutCache
-export interface TextLayoutCache {
-  layout(text: string, options: TextLayoutOptions): TextLayout;
-  stats(): TextLayoutCacheStats;
-  reset(): void;
-}
-
-### build/text.d.ts#TextLayoutCacheOptions
-export interface TextLayoutCacheOptions {
-  readonly maxEntries?: number;
-}
-
-### build/text.d.ts#TextLayoutCacheStats
-export interface TextLayoutCacheStats extends MeasurerStats {
-  readonly size: number;
-}
-
-### build/text.d.ts#TextLayoutOptions
-export interface TextLayoutOptions {
-  readonly font: string;
-  readonly measurer: TextMeasurer;
-  readonly lineHeight: number;
-  readonly wrapWidth?: number;
-  readonly maxLines?: number;
-  readonly maxChars?: number;
-  readonly ellipsis?: string;
-  readonly padding?: number;
-  readonly minWidth?: number;
-  readonly maxWidth?: number;
-  readonly wordBreak?: "keep" | "anywhere";
-  readonly breaker?: "greedy" | "total-fit" | "balanced";
-  readonly sizing?: TextSizing;
-  readonly charset?: TextCharset;
-  readonly justify?: TextJustify;
-  readonly hyphenate?: (word: string) => readonly number[];
-  readonly direction?: TextDirection;
-}
-
-### build/text.d.ts#TextLineOrder
-interface TextLineOrder {
-  readonly levels: readonly number[];
-  readonly order: readonly number[];
-}
-
-### build/text.d.ts#TextMeasureId
+### .#TextMeasureId
 export type TextMeasureId = "text.lines" | "text.raggedness" | "text.overflow" | "text.cacheHit" | "text.ms";
 
-### build/text.d.ts#TextMeasurer
-export interface TextMeasurer {
-  advance(segment: string, font: string): number;
-  stats(): MeasurerStats;
-  reset(): void;
-  generation?(): number;
+### .#TierCombine
+export type TierCombine = "mean" | "worst";
+
+### .#Tolerance
+export interface Tolerance {
+  readonly overlap: number;
+  readonly through: number;
 }
 
-### build/text.d.ts#TextSizing
-export type TextSizing = "exact" | "bound-first" | "bound";
+### .#TwinConflict
+export interface TwinConflict {
+  readonly name: string;
+  readonly field: "unit" | "direction";
+  readonly values: readonly {
+    readonly id: string;
+    readonly source: string;
+    readonly value: string;
+  }[];
+}
 
-### build/text.d.ts#canvasAdvance
-export declare function canvasAdvance(context: CanvasTextContext): AdvanceFn;
+### .#UNIFORM_DRAW
+export declare const UNIFORM_DRAW: DistributionSpec;
 
-### build/text.d.ts#createMeasurer
-export declare function createMeasurer(measure: AdvanceFn, options?: MeasurerOptions): TextMeasurer;
+### .#UnitReading
+export interface UnitReading {
+  readonly unit: string;
+  readonly min?: number;
+  readonly max?: number;
+}
 
-### build/text.d.ts#createTextCharset
-export declare function createTextCharset(characters: string, options?: TextCharsetOptions): TextCharset;
+### .#Verdict
+export type Verdict = "better" | "worse" | "tie";
 
-### build/text.d.ts#createTextLayoutCache
-export declare function createTextLayoutCache(options?: TextLayoutCacheOptions): TextLayoutCache;
+### .#VerdictBreadth
+export interface VerdictBreadth {
+  readonly against: number;
+  readonly of: number;
+  readonly ties: number;
+}
 
-### build/text.d.ts#fontKey
-export declare function fontKey(font: string): string;
+### .#VerdictInterval
+export interface VerdictInterval {
+  readonly mean: number;
+  readonly lo: number;
+  readonly hi: number;
+}
 
-### build/text.d.ts#graphemesOf
+### .#VerdictLabel
+export type VerdictLabel = "better" | "worse" | "depends on the mix" | "no verdict";
+
+### .#VerdictOptions
+export interface VerdictOptions<R extends VerdictRecord = VerdictRecord> {
+  readonly by: "family";
+  readonly family: (record: R) => string;
+  readonly measure: Pick<MeasureSpec, "id" | "direction">;
+  readonly a: VerdictSide<R>;
+  readonly b: VerdictSide<R>;
+  readonly tie: number | {
+    readonly rel: number;
+  };
+  readonly level: number;
+  readonly runs?: number;
+  readonly draws?: number;
+  readonly seed?: number;
+  readonly exactMax?: number;
+}
+
+### .#VerdictPermutation
+export interface VerdictPermutation {
+  readonly p: number;
+  readonly exact: boolean;
+  readonly draws: number;
+  readonly seed: number;
+}
+
+### .#VerdictRecord
+export type VerdictRecord = Pick<LayoutRecord, "strategy" | "input" | "seed" | "measures"> & {
+  readonly skipped?: string;
+};
+
+### .#VerdictResult
+export interface VerdictResult {
+  readonly measure: string;
+  readonly n: number;
+  readonly stratified: VerdictInterval;
+  readonly pooled: VerdictInterval;
+  readonly permutation: VerdictPermutation;
+  readonly families: readonly FamilyVerdict[];
+  readonly signTest: VerdictSignTest;
+  readonly agree: boolean;
+  readonly label: VerdictLabel;
+  readonly scope: VerdictScope;
+  readonly breadth: VerdictBreadth;
+  readonly summary: string;
+  readonly dropped: readonly string[];
+}
+
+### .#VerdictScope
+export type VerdictScope = "these families";
+
+### .#VerdictSide
+export type VerdictSide<R extends VerdictRecord = VerdictRecord> = string | ((record: R) => boolean);
+
+### .#VerdictSignTest
+export interface VerdictSignTest {
+  readonly wins: number;
+  readonly losses: number;
+  readonly ties: number;
+  readonly p: number;
+}
+
+### .#WORST_MEAN_PART
+export declare const WORST_MEAN_PART = .01;
+
+### .#WeeksProof
+export interface WeeksProof {
+  readonly kind: "weeks";
+  readonly leader: string;
+  readonly weeks: number;
+  readonly since: string;
+  readonly until: string;
+}
+
+### .#anchorPoint
+export declare function anchorPoint(box: LayoutBox, anchor: BoxAnchor, size: {
+  readonly w: number;
+  readonly h: number;
+}, inset?: number): Point;
+
+### .#anchorProblems
+export declare function anchorProblems(input: LayoutInput): string[];
+
+### .#applyPack
+export declare function applyPack(input: LayoutInput, output: PackOutput): LayoutInput;
+
+### .#balanceMeasureSpecs
+export declare function balanceMeasureSpecs<S extends string>(stage: S): readonly MeasureSpec<`${S}.${BalanceMeasureSuffix}`>[];
+
+### .#balanceMeasures
+export declare function balanceMeasures<S extends string>(stage: S, balance: Balance): Record<`${S}.${BalanceMeasureSuffix}`, number>;
+
+### .#boxArea
+export declare function boxArea(box: LayoutBox): number | undefined;
+
+### .#boxTree
+export declare function boxTree(boxes: readonly LayoutBox[]): BoxNode[];
+
+### .#bundlePurity
+export declare function bundlePurity(drawing: Drawing): number;
+
+### .#candidateOfRecord
+export declare function candidateOfRecord(record: Pick<LayoutRecord, "measures" | "hard" | "skipped">): ObjectiveCandidate;
+
+### .#canonicalInput
+export declare function canonicalInput<T extends LayoutInput>(input: T): T;
+
+### .#canonicalJson
+export declare function canonicalJson(value: unknown): string;
+
+### .#carryRecord
+export declare function carryRecord(record: LayoutRecord, facts: CarryFacts): LayoutRecord;
+
+### .#catalogChoices
+export declare function catalogChoices(strategies: readonly CatalogEntry[], declaration?: AnyOption | ListItem): readonly CatalogEntry[];
+
+### .#catalogDefaults
+export declare function catalogDefaults(entry: CatalogEntry): Record<string, unknown>;
+
+### .#catalogKey
+export declare function catalogKey(id: string, step?: string): string;
+
+### .#catalogOptions
+export declare function catalogOptions(defaults: Readonly<Record<string, unknown>>, schema: Readonly<Record<string, AnyOption>>, options?: CatalogOptionsOptions): Record<string, AnyOption>;
+
+### .#cellMeasureEntries
+export declare function cellMeasureEntries<S extends string>(stage: S): readonly MeasureEntry<`${S}.${CellMeasureSuffix}`>[];
+
+### .#cellMeasureSpecs
+export declare function cellMeasureSpecs<S extends string>(stage: S): readonly MeasureSpec<`${S}.${CellMeasureSuffix}`>[];
+
+### .#cellMeasures
+export declare function cellMeasures<S extends string>(stage: S, cells: Cells): Record<`${S}.${CellMeasureSuffix}`, number>;
+
+### .#cellsOf
+export declare function cellsOf(items: readonly CellItem[], containerArea: number): Cells;
+
+### .#checkCatalog
+export declare function checkCatalog(source: StrategyCatalogSource, registry: readonly RegistryEntry[], options?: CatalogCheckOptions): CatalogCheck;
+
+### .#checkDeclared
+export declare function checkDeclared<I>(inputs: Iterable<I>, declares: Declares<I>, claim: DeclaredClaim, ids?: readonly string[], cellOf?: (input: I) => FamilyCell | undefined): ClaimBreak[];
+
+### .#checkInput
+export declare function checkInput(input: LayoutInput): readonly string[];
+
+### .#checkLayoutRecord
+export declare function checkLayoutRecord(value: unknown): string[];
+
+### .#checkPicture
+export declare function checkPicture(value: unknown): string[];
+
+### .#checkRegistry
+export declare function checkRegistry(entries: readonly MeasureEntry[]): string[];
+
+### .#checkShapes
+export declare function checkShapes(input: ShapeInput, uses: readonly ShapeSupport[], options?: ShapeCheck): ClaimBreak[];
+
+### .#checkSolvedProof
+export declare function checkSolvedProof(value: unknown): string[];
+
+### .#checkSpace
+export declare function checkSpace(space: StrategySpace$1, kindOptions?: KindOptions$1): ClaimBreak[];
+
+### .#checkSplit
+export declare function checkSplit(split: unknown, corpus: SplitCorpus, name?: string): ClaimBreak[];
+
+### .#checkSurvey
+export declare function checkSurvey(v: unknown): string[];
+
+### .#circleOverlaps
+export declare function circleOverlaps(boxes: readonly LayoutBox[], tolerance?: number, pairGaps?: readonly PairGap[], gap?: number): number;
+
+### .#circlesOutside
+export declare function circlesOutside(input: LayoutInput, tolerance?: number): number;
+
+### .#compareMeasure
+export declare function compareMeasure(candidate: number, baseline: number, spec: Pick<MeasureSpec, "direction" | "minEffect">): Verdict;
+
+### .#composeFamily
+export declare function composeFamily(base: CorpusFamily<LayoutInput>, steps: readonly CorpusStep[], options?: ComposeOptions): CorpusFamily<LayoutInput>;
+
+### .#corpusHashOf
+export declare function corpusHashOf(corpus: string, inputs: readonly CorpusEntry[]): string;
+
+### .#corpusManifestText
+export declare function corpusManifestText<Spec, Claims extends object, Input>(manifest: CorpusManifest<Spec, Claims, Input>, options?: ManifestTextOptions): string;
+
+### .#countAnchorBreaks
+export declare function countAnchorBreaks(input: LayoutInput, output: PackOutput): number;
+
+### .#countLinksThroughShapes
+export declare function countLinksThroughShapes(boxes: readonly LayoutBox[], links: readonly ShapeLink[], tolerance?: number): number;
+
+### .#countObstacleHits
+export declare function countObstacleHits(boxes: readonly LayoutBox[], obstacles: readonly Obstacle[] | undefined, tolerance?: number): number;
+
+### .#countOutside
+export declare function countOutside(input: LayoutInput, tolerance?: number, options?: ContainerTest): number;
+
+### .#countOverlaps
+export declare function countOverlaps(boxes: readonly LayoutBox[], tolerance?: number, pairGaps?: readonly PairGap[]): number;
+
+### .#countPortsOffBorder
+export declare function countPortsOffBorder(boxes: readonly LayoutBox[], eps?: number): number;
+
+### .#countResizeBreaks
+export declare function countResizeBreaks(input: LayoutInput, output: PackOutput): number;
+
+### .#createFamilyRegistry
+export declare function createFamilyRegistry<O = LayoutInput>(families?: Iterable<CorpusFamily<O>>): FamilyRegistry<O>;
+
+### .#declaredClaimOf
+export declare function declaredClaimOf(manifest: object): DeclaredClaim | undefined;
+
+### .#declaredCounts
+export declare function declaredCounts<I>(inputs: Iterable<I>, declares: Declares<I>, ids?: readonly string[]): Record<string, number>;
+
+### .#decodeOptionValue
+export declare function decodeOptionValue(value: unknown, declaration: AnyOption | ListItem, strategies?: readonly CatalogEntry[]): unknown;
+
+### .#decodeOptions
+export declare function decodeOptions(strategies: readonly CatalogEntry[], entry: CatalogEntry, values: Readonly<Record<string, unknown>>): Record<string, unknown>;
+
+### .#defaultNormalize
+export declare function defaultNormalize(spec: Pick<MeasureSpec, "min" | "max">): MeasureNormalize;
+
+### .#dimensionAt
+export declare function dimensionAt(dim: SpaceParam, t: number): number;
+
+### .#dimensionSupports
+export declare function dimensionSupports(dim: CorpusDimension, value: unknown): boolean;
+
+### .#dimensionUnit
+export declare function dimensionUnit(dim: SpaceParam, value: number): number;
+
+### .#documentHash
+export declare function documentHash(doc: object, options?: HashOptions): string;
+
+### .#drawingOf
+export declare function drawingOf(input: Pick<LayoutInput, "boxes" | "edges">, routes?: readonly {
+  readonly edge: string;
+  readonly points: readonly Point[];
+}[]): Drawing;
+
+### .#edgeGroups
+export declare function edgeGroups(input: LayoutInput, rule: AttractRule): Map<string, string>;
+
+### .#edgeKeyStep
+export declare function edgeKeyStep(input: LayoutInput, params: EdgeKeyParams, seed?: number): LayoutInput;
+
+### .#edgeStep
+export declare function edgeStep(input: LayoutInput, params: EdgeStepParams, seed?: number): LayoutInput;
+
+### .#encodeOptionValue
+export declare function encodeOptionValue(value: unknown, declaration: AnyOption | ListItem, strategies?: readonly CatalogEntry[]): unknown;
+
+### .#encodeOptions
+export declare function encodeOptions(strategies: readonly CatalogEntry[], entry: CatalogEntry, values: Readonly<Record<string, unknown>>): Record<string, unknown>;
+
+### .#enumerateSpace
+export declare function enumerateSpace(space: StrategySpace$1, options: EnumerateOptions$1): StrategyConfig$1[];
+
+### .#exercised
+export declare function exercised(evidence: ExerciseEvidence): boolean;
+
+### .#familyKind
+export declare function familyKind(name: string, version: number): string;
+
+### .#familyOf
+export declare function familyOf(cell: FamilyCell, familyBy: FamilyBy): string;
+
+### .#fingerprintOf
+export declare function fingerprintOf(hashes: Readonly<Record<string, string>>): string;
+
+### .#fixedPointMove
+export declare function fixedPointMove(start: LayoutFrame, run: (start: LayoutFrame) => LayoutFrame): number;
+
+### .#flatPortId
+export declare function flatPortId(box: string, side: Side): string;
+
+### .#flattenInput
+export declare function flattenInput(input: LayoutInput, options?: FlattenOptions): LayoutInput;
+
+### .#fnv1a32
+export declare function fnv1a32(text: string): number;
+
+### .#frameAt
+export declare function frameAt(from: LayoutFrame, to: LayoutFrame, t: number, options?: FrameAtOptions): LayoutFrame;
+
+### .#frameDifference
+export declare function frameDifference(a: LayoutFrame, b: LayoutFrame): FrameDifference;
+
+### .#frameMove
+export declare function frameMove(a: LayoutFrame, b: LayoutFrame): number;
+
+### .#frameOf
+export declare function frameOf(boxes: readonly FrameSource[]): LayoutFrame;
+
+### .#ghostEdges
+export declare function ghostEdges(boxes: readonly LayoutBox[], rules: readonly AttractRule[]): GhostEdge[];
+
+### .#ghostLinks
+export declare function ghostLinks(input: LayoutInput, rules: readonly AttractRule[]): PackLink[];
+
+### .#groupSilhouette
+export declare function groupSilhouette(boxes: readonly DrawnBox[]): number | undefined;
+
+### .#hardRuleOf
+export declare function hardRuleOf(record: Pick<LayoutRecord, "hardRule">): number;
+
+### .#inputShapeLevel
+export declare function inputShapeLevel(use: Pick<ShapeSupport, "shapes" | "safe" | "bound" | "limit">, kind: ShapeKind, input: ShapeInput): ShapeLevel;
+
+### .#isCostOrder
+export declare function isCostOrder(v: unknown): v is CostOrder;
+
+### .#isShapeKind
+export declare function isShapeKind(value: unknown): value is ShapeKind;
+
+### .#itemShapeOf
+export declare function itemShapeOf(input: Pick<LayoutInput, "boxes">): ShapeKind | "mixed";
+
+### .#learnedTier
+export declare function learnedTier(learned: LearnedWeights): ObjectiveTier;
+
+### .#leaveOneSeedOut
+export declare function leaveOneSeedOut(seeds: readonly number[]): SplitFold[];
+
+### .#levelsOf
+export declare function levelsOf(dim: CorpusDimension, steps?: number): ParamValue[];
+
+### .#lineJson
+export declare function lineJson(value: unknown, style?: JsonStyle): string;
+
+### .#manifestText
+export declare function manifestText(fields: readonly ManifestField[], options?: ManifestTextOptions): string;
+
+### .#measureEntry
+export declare function measureEntry<Id extends string>(spec: MeasureSpec<Id>, facts: EntryFacts): MeasureEntry<Id>;
+
+### .#measureKey
+export declare function measureKey(id: string, state?: InteractionState): string;
+
+### .#minEffectOf
+export declare function minEffectOf(spec: Pick<MeasureSpec, "minEffect">, a?: number, b?: number): number;
+
+### .#mulberry32
+export declare function mulberry32(seed: number): () => number;
+
+### .#nameAfterStage
+export declare function nameAfterStage(id: string): string;
+
+### .#nearestGaps
+export declare function nearestGaps(boxes: readonly Rect[]): number[];
+
+### .#neighborsKept
+export declare function neighborsKept(drawing: Drawing): number | undefined;
+
+### .#nodeReadings
+export declare function nodeReadings(drawing: Drawing): NodeReading[];
+
+### .#normalizeMeasure
+export declare function normalizeMeasure(value: number, entry: Pick<MeasureEntry, "id" | "direction" | "min" | "max" | "normalize" | "planned">): number | undefined;
+
+### .#objectiveLeaders
+export declare function objectiveLeaders(candidates: readonly ObjectiveCandidate[], objectives: readonly Objective[], registry: readonly MeasureEntry[]): ObjectiveLeader[];
+
+### .#objectiveProblems
+export declare function objectiveProblems(objective: Objective, registry: readonly MeasureEntry[]): string[];
+
+### .#orbitIntrusion
+export declare function orbitIntrusion(boxes: readonly OrbitBox[], lines: readonly {
+  readonly source: string;
+  readonly target: string;
+  readonly points: readonly Point[];
+}[]): OrbitIntrusion | undefined;
+
+### .#outputGridClass
+export declare function outputGridClass(counts: OutputGridCounts): OutputGridClass;
+
+### .#outputGroups
+export declare function outputGroups(hashes: Readonly<Record<string, readonly string[]>>): OutputGroup[];
+
+### .#outputHash
+export declare function outputHash(value: unknown, options?: HashOptions): string;
+
+### .#outputOf
+export declare function outputOf(frame: LayoutFrame): Placement[];
+
+### .#outputProblems
+export declare function outputProblems(input: LayoutInput, output: PackOutput): readonly string[];
+
+### .#outputsChanged
+export declare function outputsChanged(from: Pick<CatalogEntry, "fingerprint" | "probeSet">, to: Pick<CatalogEntry, "fingerprint" | "probeSet">): boolean | undefined;
+
+### .#ownerDimension
+export declare function ownerDimension(name: string, spec: OwnerDimensionSpec): CorpusDimension;
+
+### .#packHard
+export declare function packHard(input: LayoutInput, output: PackOutput, tolerance?: number, options?: ContainerTest): PackHard;
+
+### .#packLinks
+export declare function packLinks(input: LayoutInput): PackLink[];
+
+### .#packOutputForm
+export declare function packOutputForm(output: PackOutput): unknown;
+
+### .#parseLayoutRecord
+export declare function parseLayoutRecord(value: unknown): LayoutRecord;
+
+### .#parsePicture
+export declare function parsePicture(value: unknown): LayoutPicture;
+
+### .#parseStrategyCatalog
+export declare function parseStrategyCatalog(value: unknown): StrategyCatalogParse;
+
+### .#perChange
+export declare function perChange(move: number, changed: number, count: number): number;
+
+### .#pickMoves
+export declare function pickMoves(trace: Pick<PortfolioTrace, "picked">): {
+  pick: number;
+};
+
+### .#pictureBounds
+export declare function pictureBounds(picture: LayoutPicture): Rect | undefined;
+
+### .#pictureOf
+export declare function pictureOf(input: Pick<LayoutInput, "id" | "boxes" | "edges">, parts?: PictureParts): LayoutPicture;
+
+### .#placedCircle
+export declare function placedCircle(box: LayoutBox): PlacedCircle | undefined;
+
+### .#placedConvex
+export declare function placedConvex(box: LayoutBox): Ring | undefined;
+
+### .#placedRect
+export declare function placedRect(box: LayoutBox): Rect | undefined;
+
+### .#portPoint
+export declare function portPoint(box: Pick<LayoutBox, "w" | "h">, port: Port): Point | undefined;
+
+### .#portfolio
+export declare function portfolio<I, O>(id: string, members: readonly Member<I, O>[] | ((input: I) => readonly Member<I, O>[]), key: PortfolioKey<I, O>, options?: PortfolioOptions): Portfolio<I, O>;
+
+### .#probeHash
+export declare function probeHash(run: () => unknown, refused: (error: unknown) => boolean, options?: HashOptions): string;
+
+### .#procrustesOf
+export declare function procrustesOf(base: readonly PlacedBox[], next: readonly PlacedBox[], options: ProcrustesOptions): number;
+
+### .#randomInt
+export declare function randomInt(r: () => number, lo: number, hi: number): number;
+
+### .#rankByObjective
+export declare function rankByObjective(candidates: readonly ObjectiveCandidate[], objective: Objective, registry: readonly MeasureEntry[]): ObjectiveRank[];
+
+### .#readUnit
+export declare function readUnit(text: string): UnitReading;
+
+### .#rectInRegion
+export declare function rectInRegion(region: Region, rect: Rect): boolean;
+
+### .#regionHitsRect
+export declare function regionHitsRect(region: Region, rect: Rect): boolean;
+
+### .#regionProblems
+export declare function regionProblems(region: unknown, at: string): readonly string[];
+
+### .#resizeBox
+export declare function resizeBox(box: LayoutBox, w: number, h: number): LayoutBox;
+
+### .#resizeProblems
+export declare function resizeProblems(box: LayoutBox): string[];
+
+### .#resolveDimensions
+export declare function resolveDimensions(dimensions: readonly CorpusDimension[], dims?: Readonly<Record<string, ParamValue>>, where?: string, by?: string): DimensionValues;
+
+### .#roomInRegion
+export declare function roomInRegion(region: Region, rect: Rect, side: Side): number;
+
+### .#ruleLevel
+export declare function ruleLevel(rule: Pick<ShapeSupport, "shapes" | "safe">, kind: ShapeKind): RuleLevel;
+
+### .#segmentThroughShape
+export declare function segmentThroughShape(a: Point, b: Point, box: LayoutBox, tolerance?: number): boolean;
+
+### .#selectBest
+export declare function selectBest(candidates: readonly SelectCandidate[], levels: readonly SelectLevel[]): Selection;
+
+### .#sha256Hex
+export declare function sha256Hex(text: string): string;
+
+### .#shapeFits
+export declare function shapeFits(box: LayoutBox, shape: Region, w: number, h: number): boolean;
+
+### .#shapeKindOf
+export declare function shapeKindOf(box: LayoutBox): ShapeKind;
+
+### .#shapeKindProblem
+export declare function shapeKindProblem(box: LayoutBox): string | undefined;
+
+### .#shapeKindsOf
+export declare function shapeKindsOf(input: Pick<LayoutInput, "boxes">): ShapeKind[];
+
+### .#shapeLevel
+export declare function shapeLevel(use: Pick<ShapeSupport, "shapes" | "safe" | "bound">, kind: ShapeKind): ShapeLevel;
+
+### .#shapeSupportProblems
+export declare function shapeSupportProblems(uses: readonly ShapeSupport[]): string[];
+
+### .#shapesOf
+export declare function shapesOf(use: Pick<ShapeSupport, "shapes">): readonly ShapeKind[];
+
+### .#shapesOverlap
+export declare function shapesOverlap(a: LayoutBox, b: LayoutBox, tolerance?: number, gap?: number): boolean;
+
+### .#sharedDimension
+export declare function sharedDimension(name: string, patch?: Partial<CorpusDimension>): CorpusDimension;
+
+### .#siblingEdges
+export declare function siblingEdges(input: Pick<LayoutInput, "boxes" | "edges">): LayoutEdge[];
+
+### .#sizeBoundsOf
+export declare function sizeBoundsOf(box: LayoutBox): SizeBounds;
+
+### .#sizeFits
+export declare function sizeFits(box: LayoutBox, w: number, h: number): boolean;
+
+### .#sizeSpreadStep
+export declare function sizeSpreadStep(input: LayoutInput, params: SizeSpreadParams, seed?: number): LayoutInput;
+
+### .#solvedProof
+export declare function solvedProof(facts: RegionFacts, rule: SolvedRule): SolvedProof | undefined;
+
+### .#spaceShapeKinds
+export declare function spaceShapeKinds(space: StrategySpace$1, options?: KindOptions$1): string[];
+
+### .#spaceSize
+export declare function spaceSize(space: StrategySpace$1, options: SpaceSizeOptions$1): SpaceSize$1;
+
+### .#splitFileName
+export declare function splitFileName(corpus: string, hash: string): string;
+
+### .#splitFolds
+export declare function splitFolds(split: unknown, corpus: SplitCorpus, name: string, where?: string): SplitFold[];
+
+### .#spreadBoxes
+export declare function spreadBoxes(input: Pick<LayoutInput, "boxes" | "container">, draws: BoxDraws): LayoutBox[];
+
+### .#stepRandom
+export declare function stepRandom(seed: number, step: string): () => number;
+
+### .#surveyEntries
+export declare function surveyEntries(survey: MeasureSurvey, facts?: Readonly<Record<string, Omit<EntryFacts, "source">>>): MeasureEntry[];
+
+### .#surveyFindings
+export declare function surveyFindings(survey: MeasureSurvey): SurveyFindings;
+
+### .#textMeasures
+export declare function textMeasures(layout: MeasuredText, stats?: {
+  readonly requests: number;
+  readonly hits: number;
+}): Partial<Record<TextMeasureId, number>>;
+
+### .#toLayoutRecord
+export declare function toLayoutRecord(input: LayoutInput, run: RunFacts): LayoutRecord;
+
+### .#toPackInput
+export declare function toPackInput(input: LayoutInput, options?: PackInputOptions): PackInput;
+
+### .#topBoxes
+export declare function topBoxes(boxes: readonly LayoutBox[]): Map<string, string>;
+
+### .#turnBox
+export declare function turnBox(box: LayoutBox): LayoutBox;
+
+### .#turnMargin
+export declare function turnMargin(margin: Margin): Margin;
+
+### .#turnPoint
+export declare function turnPoint(x: number, y: number, h: number): [number, number];
+
+### .#turnPort
+export declare function turnPort(port: Port, h: number): Port;
+
+### .#turnRegion
+export declare function turnRegion(region: Region, h: number): Region;
+
+### .#turnResize
+export declare function turnResize(resize: Resize): Resize;
+
+### .#turnSide
+export declare function turnSide(side: Side): Side;
+
+### .#unitFault
+export declare function unitFault(spec: Pick<MeasureSpec, "unit" | "min" | "max">): string | undefined;
+
+### .#withEdgeGroups
+export declare function withEdgeGroups(input: LayoutInput, rule: AttractRule): LayoutInput;
+
+### .#withOrbitCost
+export declare function withOrbitCost(objective: Objective, weight?: number): Objective;
+
+### .#withOrbits
+export declare function withOrbits(input: LayoutInput, orbit: Margin): LayoutInput;
+
+### .#writeStrategyCatalog
+export declare function writeStrategyCatalog(source: StrategyCatalogSource, version: string): string;
+
+### ./drawing-measures#balanceOf
+export declare function balanceOf(boxes: readonly Rect[], container: Rect): Balance;
+
+### ./drawing-measures#highlightMeasures
+export declare function highlightMeasures(drawing: Drawing, node?: string): Record<string, number>;
+
+### ./drawing-measures#medianGap
+export declare function medianGap(boxes: readonly Rect[]): number;
+
+### ./drawing-measures#structureMeasures
+export declare function structureMeasures(drawing: Drawing): Partial<Record<StructureMeasureId, number>>;
+
+### ./grid-walk#cellCenter
+export declare function cellCenter(grid: CellGrid, index: number): GridPoint;
+
+### ./grid-walk#cellNear
+export declare function cellNear(grid: CellGrid, [x, y]: GridPoint, reach?: number): number;
+
+### ./grid-walk#inSight
+export declare function inSight(grid: CellGrid, [xa, ya]: GridPoint, [xb, yb]: GridPoint): boolean;
+
+### ./grid-walk#polygonGrid
+export declare function polygonGrid(ring: Ring, cell: number, options?: PolygonGridOptions): CellGrid;
+
+### ./grid-walk#polylineLength
+export declare function polylineLength(points: readonly GridPoint[]): number;
+
+### ./grid-walk#searchGrid
+export declare function searchGrid(grid: CellGrid, start: number, targets?: readonly number[]): GridSearch;
+
+### ./grid-walk#straightenWalk
+export declare function straightenWalk(grid: CellGrid, points: readonly GridPoint[]): GridPoint[];
+
+### ./grid-walk#walkCells
+export declare function walkCells(search: GridSearch, end: number): number[];
+
+### ./preference#learnWeights
+export declare function learnWeights(choices: readonly LayoutChoice[], terms: readonly ObjectiveTerm[], registry: readonly MeasureEntry[], options?: LearnOptions): LearnedWeights;
+
+### ./preference#nextChoice
+export declare function nextChoice(candidates: readonly ObjectiveCandidate[], learned: LearnedWeights, registry: readonly MeasureEntry[], options: NextChoiceOptions): NextChoice | undefined;
+
+### ./preference#objectiveAgreement
+export declare function objectiveAgreement(choices: readonly LayoutChoice[], objective: Objective, registry: readonly MeasureEntry[]): ObjectiveAgreement;
+
+### ./structure#GRID_LIMIT
+export declare const GRID_LIMIT: number;
+
+### ./structure#GRID_STEP
+export declare const GRID_STEP: number;
+
+### ./structure#Geometry
+export interface Geometry<P, B, T> {
+  readonly points: Carrier<P>;
+  readonly vectors: Carrier<P>;
+  readonly boxes: Carrier<B | undefined>;
+  readonly nearPoints: Carrier<P>;
+  readonly transforms: Carrier<T>;
+  readonly pointJson: Codec<P>;
+  readonly vectorJson: Codec<P>;
+  readonly boxJson: Codec<B | undefined>;
+  readonly transformJson: Codec<T>;
+  readonly vectorAdd: Commutative<Group<P>>;
+  readonly vectorScale: Action<number, P>;
+  readonly pointMove: Action<P, P>;
+  readonly boxLattice: Lattice<B | undefined> & {
+    readonly join: Monoid<B | undefined>;
+  };
+  readonly boxMove: Action<P, B | undefined>;
+  readonly transformCompose: Group<T>;
+  readonly transformPoint: Action<T, P>;
+  readonly vectorToTransform: Homomorphism<P, T>;
+}
+
+### ./structure#INTEGER_PRODUCT
+export declare const INTEGER_PRODUCT: Commutative<Monoid<number>>;
+
+### ./structure#PLANE
+export declare const PLANE: Geometry<Point, Rect, Transform2>;
+
+### ./structure#ROTATION_EPS
+export declare const ROTATION_EPS = 1e-14;
+
+### ./structure#SAMPLE_LIMIT
+export declare const SAMPLE_LIMIT: number;
+
+### ./structure#SPACE
+export declare const SPACE: Geometry<Point3, Box3, Transform3>;
+
+### ./structure#TYPES
+export declare const TYPES: readonly TypeForm<any>[];
+
+### ./structure#Vector2
+export type Vector2 = Point;
+
+### ./structure#Vector3
+export type Vector3 = Point3;
+
+### ./text#AdvanceFn
+export type AdvanceFn = label.AdvanceFn;
+
+### ./text#CanvasTextContext
+export type CanvasTextContext = label.CanvasTextContext;
+
+### ./text#DIGITS
+export declare const DIGITS: typeof label.DIGITS;
+
+### ./text#MeasuredText
+export type MeasuredText = MeasuredText$1;
+
+### ./text#MeasurerOptions
+export type MeasurerOptions = label.MeasurerOptions;
+
+### ./text#MeasurerStats
+export type MeasurerStats = label.MeasurerStats;
+
+### ./text#PRINTABLE_ASCII
+export declare const PRINTABLE_ASCII: typeof label.PRINTABLE_ASCII;
+
+### ./text#TEXT_MEASURES
+export declare const TEXT_MEASURES: typeof TEXT_MEASURES$1;
+
+### ./text#TEXT_UNITS
+export declare const TEXT_UNITS: typeof label.TEXT_UNITS;
+
+### ./text#TextBidi
+export type TextBidi = label.TextBidi;
+
+### ./text#TextCharset
+export type TextCharset = label.TextCharset;
+
+### ./text#TextCharsetOptions
+export type TextCharsetOptions = label.TextCharsetOptions;
+
+### ./text#TextDirection
+export type TextDirection = label.TextDirection;
+
+### ./text#TextJustify
+export type TextJustify = label.TextJustify;
+
+### ./text#TextLayout
+export type TextLayout = label.TextLayout;
+
+### ./text#TextLayoutCache
+export type TextLayoutCache = label.TextLayoutCache;
+
+### ./text#TextLayoutCacheOptions
+export type TextLayoutCacheOptions = label.TextLayoutCacheOptions;
+
+### ./text#TextLayoutCacheStats
+export type TextLayoutCacheStats = label.TextLayoutCacheStats;
+
+### ./text#TextLayoutOptions
+export type TextLayoutOptions = label.TextLayoutOptions;
+
+### ./text#TextLineOrder
+export type TextLineOrder = label.TextLineOrder;
+
+### ./text#TextMeasureId
+export type TextMeasureId = TextMeasureId$1;
+
+### ./text#TextMeasurer
+export type TextMeasurer = label.TextMeasurer;
+
+### ./text#TextSizing
+export type TextSizing = label.TextSizing;
+
+### ./text#canvasAdvance
+export declare const canvasAdvance: typeof label.canvasAdvance;
+
+### ./text#createMeasurer
+export declare const createMeasurer: typeof label.createMeasurer;
+
+### ./text#createTextCharset
+export declare const createTextCharset: typeof label.createTextCharset;
+
+### ./text#createTextLayoutCache
+export declare const createTextLayoutCache: typeof label.createTextLayoutCache;
+
+### ./text#fontKey
+export declare const fontKey: typeof label.fontKey;
+
+### ./text#graphemesOf
 export declare function graphemesOf(text: string): string[];
 
-### build/text.d.ts#layoutText
-export declare function layoutText(text: string, options: TextLayoutOptions): TextLayout;
+### ./text#layoutText
+export declare const layoutText: typeof label.layoutText;
 
-### build/text.d.ts#textMeasures
-export declare function textMeasures(layout: TextLayout, stats?: MeasurerStats): Partial<Record<TextMeasureId, number>>;
+### ./text#textMeasures
+export declare const textMeasures: typeof textMeasures$1;
+
+### ./verdict#VERDICT_DRAWS
+export declare const VERDICT_DRAWS = 2e4;
+
+### ./verdict#VERDICT_EXACT_CAP
+export declare const VERDICT_EXACT_CAP = 20;
+
+### ./verdict#VERDICT_EXACT_MAX
+export declare const VERDICT_EXACT_MAX = 16;
+
+### ./verdict#VERDICT_RUNS
+export declare const VERDICT_RUNS = 1e4;
+
+### ./verdict#VERDICT_SEED
+export declare const VERDICT_SEED = 1;
+
+### ./verdict#verdict
+export declare function verdict<R extends VerdictRecord>(records: Iterable<R>, options: VerdictOptions<R>): VerdictResult;

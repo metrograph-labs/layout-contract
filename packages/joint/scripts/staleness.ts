@@ -7,14 +7,13 @@
 //   node scripts/staleness.ts run --base <file> --out <file> [--shards <n> --shard <i>]
 //       runs the cases on the installed engines. It leaves out each case that is over the limit in the full run. Start it two times, in two processes
 //   node scripts/staleness.ts read --base <file> --first <dir> --second <dir> --out <dir>
-//       joins the results, and writes reads.json and verdict.md. The status is 0 for `same`, 1 for `changed` and 2 for `no read`
+//       joins the results, and writes reads.json, verdict.md and verdict.json (the file `packages/site/data/staleness.json` of the site). The status is 0 for `same`, 1 for `changed` and 2 for `no read`
 import { appendFileSync, createReadStream, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import type { LayoutRecord } from "@mark1russell7/layout-contract";
-import * as bench from "@mark1russell7/rigor-bench";
-import { jointCorpus, PACK_ENTRIES, ROUTERS, runStalenessCase, stalenessBase, stalenessDue, stalenessReads, type JointSet, type StalenessResult, type StalenessSampleFile } from "../src/index.ts";
+import { jointCorpus, runStalenessCase, STALENESS_VERDICT_SCHEMA, stalenessAnswer, stalenessBase, stalenessCounts, stalenessDue, stalenessReads, type JointSet, type StalenessVerdictFile, type StalenessResult, type StalenessSampleFile } from "../src/index.ts";
 
 const { positionals, values: args } = parseArgs({
   allowPositionals: true,
@@ -43,14 +42,17 @@ const linesFiles = (dir: string): string[] => readdirSync(dir, { recursive: true
 const resultsOf = (file: string): StalenessResult[] => readFileSync(file, "utf8").split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as StalenessResult);
 const lines = (results: readonly StalenessResult[]): string => results.map((r) => `${JSON.stringify(r)}\n`).join("");
 
-/** The verdict function of `rigor-bench`. A version before its release does not have it, and the read then has no verdict. */
-type VerdictOf = (cases: StalenessSampleFile["cases"], reads: ReturnType<typeof stalenessReads>["reads"], axes: { readonly rows: readonly string[]; readonly columns: readonly string[] }) => { readonly outcome: "same" | "changed" | "no read"; readonly lines: readonly string[] };
-
-async function due(): Promise<void> {
+/** This function gives the newest full run of the stamps of the site, and the installed version of each of its engines. */
+function fullRun(): { readonly run: { readonly id: string; readonly engines: Readonly<Record<string, string>> }; readonly installed: Readonly<Record<string, string>> } {
   const stamps = readJson(new URL("../../site/data/stamps.json", import.meta.url)) as { readonly pages: readonly { readonly runs: readonly { readonly id: string; readonly engines: Readonly<Record<string, string>> }[] }[] };
   const run = stamps.pages[0]?.runs[0];
   if (run === undefined) throw new RangeError("The stamps have no full run.");
   const installed = Object.fromEntries(Object.keys(run.engines).map((name) => [name, (readJson(new URL(`../node_modules/${name}/package.json`, import.meta.url)) as { readonly version: string }).version]));
+  return { run, installed };
+}
+
+async function due(): Promise<void> {
+  const { run, installed } = fullRun();
   const moved = stalenessDue(run.engines, installed);
   console.log(moved.length === 0 ? `No read is due: the engines have the minor versions of run ${run.id}.` : `A read is due against run ${run.id}: ${moved.join(", ")}.`);
   const output = process.env["GITHUB_OUTPUT"];
@@ -96,21 +98,30 @@ async function read(): Promise<void> {
   const found = stalenessReads(sample, resultsOf(need("base")), [pass(need("first")), pass(need("second"))]);
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "reads.json"), `${JSON.stringify(found, null, 1)}\n`);
-  const verdictOf = (bench as unknown as { readonly stalenessVerdict?: VerdictOf }).stalenessVerdict;
-  const verdict = verdictOf?.(sample.cases, found.reads, { rows: PACK_ENTRIES.map((p) => p.id), columns: ROUTERS });
+  const verdict = stalenessAnswer(sample, found);
   const text = [
     "## The staleness read",
     "",
-    `Outcome: **${verdict?.outcome ?? "no read"}**`,
+    `Outcome: **${verdict.outcome}**`,
     "",
-    ...(verdict?.lines ?? ["No read: the installed `rigor-bench` has no `stalenessVerdict`. The file `reads.json` has the reads."]).map((line) => `- ${line}`),
+    ...verdict.lines.map((line) => `- ${line}`),
     `- ${found.skips.length} cases are a skip in the full run and in the new run.`,
     `- ${found.measuresOnly.length} moved cases have the same placement and the same routes. Only their measures moved.`,
     "",
   ].join("\n");
   writeFileSync(join(out, "verdict.md"), text);
+  const { run, installed } = fullRun();
+  const file: StalenessVerdictFile = {
+    schema: STALENESS_VERDICT_SCHEMA,
+    run: run.id,
+    engines: Object.fromEntries(Object.entries(installed).map(([name, version]) => [name.split("/").at(-1)!, version])),
+    at: new Date().toISOString(),
+    outcome: verdict.outcome,
+    ...stalenessCounts(found.reads, found.measuresOnly),
+  };
+  writeFileSync(join(out, "verdict.json"), `${JSON.stringify(file, null, 2)}\n`);
   console.log(text);
-  process.exitCode = verdict?.outcome === "same" ? 0 : verdict?.outcome === "changed" ? 1 : 2;
+  process.exitCode = verdict.outcome === "same" ? 0 : verdict.outcome === "changed" ? 1 : 2;
 }
 
 const COMMANDS: Readonly<Record<string, () => Promise<void>>> = { due, base, run, read };

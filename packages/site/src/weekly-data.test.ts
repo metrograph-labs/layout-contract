@@ -8,9 +8,11 @@ import type { DataStamps } from "@mark1russell7/site-pages";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkResponseFile } from "./response-data.ts";
 import { report as responseReport } from "../test/response-report.ts";
+import { FIRST_RUNS } from "./first-runs.ts";
+import { ANALYSIS_TITLE, CONFIRM_TITLE, FULL_TITLE } from "./release-run.ts";
 import { SHAPE_TITLE } from "./shape-run.ts";
 import { readStamps } from "./stamps.ts";
-import { enginesOf, measuredRun, newerRun, SOURCE_DAYS, sourceWarning, type WeeklyRun, withRun } from "./weekly-data.ts";
+import { enginesOf, isWeekly, type ListedRun, measuredRun, newerRuns, planFault, SOURCE_DAYS, sourceWarning, WEEKLY_LOOK, withRun } from "./weekly-data.ts";
 
 const OLD = { id: "10", url: "https://example.test/10", date: "2026-11-22T06:10:50Z", engines: { "@mark1russell7/highways": "0.19.3", "@mark1russell7/packing": "0.19.0" } };
 const FLIGHT = { ...OLD, id: "20", url: "https://example.test/20", date: "2026-12-06T14:02:26Z" };
@@ -19,19 +21,47 @@ const stamps: DataStamps = {
   schema: "data-stamp/1",
   pages: ["index.html", "compare.html"].map((page) => ({ page, runs: [OLD], inFlight: FLIGHT, limit: LIMIT })),
 };
-const weekly = (databaseId: number, createdAt: string): WeeklyRun => ({ databaseId, createdAt, headSha: "a".repeat(40), url: `https://example.test/${databaseId}` });
+const weekly = (databaseId: number, createdAt: string, over: Partial<ListedRun> = {}): ListedRun => ({ databaseId, createdAt, headSha: "a".repeat(40), url: `https://example.test/${databaseId}`, event: "schedule", displayTitle: FULL_TITLE, ...over });
+const manual = (databaseId: number, createdAt: string, displayTitle = FULL_TITLE): ListedRun => weekly(databaseId, createdAt, { event: "workflow_dispatch", displayTitle });
 const NEW = weekly(30, "2026-12-14T20:42:34Z");
 const ENGINES = { highways: "0.20.0", packing: "0.20.0" };
 
 describe("the choice of the weekly run", () => {
-  it("takes the newest run after the run of the stamps", () => {
-    expect(newerRun([weekly(25, "2026-12-07T04:20:00Z"), NEW], stamps)).toEqual(NEW);
+  it("takes the runs after the run of the stamps, the newest run first", () => {
+    const before = weekly(25, "2026-12-07T04:20:00Z");
+    expect(newerRuns([before, NEW], stamps)).toEqual([NEW, before]);
+  });
+
+  it("takes a release run, and the first run that is a weekly run", () => {
+    const release = manual(31, "2026-12-16T06:50:00Z");
+    expect(newerRuns([NEW, release], stamps)[0]).toEqual(release);
+    expect(FIRST_RUNS.filter((run) => isWeekly({ event: "workflow_dispatch", displayTitle: run.title })).map((run) => run.id)).toEqual(["one timed run"]);
+  });
+
+  it("takes no run of some pairs, no analysis, no confirmation and no pull request", () => {
+    for (const title of [SHAPE_TITLE, `${ANALYSIS_TITLE} of the run 3`, CONFIRM_TITLE, `${FULL_TITLE}, a trial`]) expect(newerRuns([manual(32, "2026-12-17T06:50:00Z", title)], stamps)).toEqual([]);
+    expect(isWeekly({ event: "pull_request", displayTitle: FULL_TITLE })).toBe(false);
+  });
+
+  it("takes a manual run only with the plan of a weekly run", () => {
+    const plan = { run: "10", corpus: "joint-v2", cover: true };
+    expect(planFault({ event: "workflow_dispatch" }, plan, "10")).toBeUndefined();
+    for (const other of [{ corpus: "joint-v3" }, { run: "9" }, { cover: false }]) expect(planFault({ event: "workflow_dispatch" }, { ...plan, ...other }, "10")).toMatch(/^The manual run is not a weekly run/);
+    expect(planFault({ event: "workflow_dispatch" }, null, "10")).toMatch(/is not a weekly run/);
+    // The scheduled run always has the plan, and a person chooses the run of the option --run.
+    expect(planFault({ event: "schedule" }, {}, "10")).toBeUndefined();
+    expect(planFault({}, {}, "10")).toBeUndefined();
+  });
+
+  it("reads a fixed count of runs at most", () => {
+    const runs = Array.from({ length: WEEKLY_LOOK + 2 }, (_, i) => manual(40 + i, `2026-12-${15 + i}T06:50:00Z`));
+    expect(newerRuns(runs, stamps).map((run) => run.databaseId)).toEqual([44, 43, 42]);
   });
 
   it("takes no run when the stamps have the newest run, or when each run is older", () => {
-    expect(newerRun([NEW], withRun(stamps, NEW, ENGINES))).toBeUndefined();
-    expect(newerRun([weekly(5, "2026-11-16T04:20:00Z")], stamps)).toBeUndefined();
-    expect(newerRun([], stamps)).toBeUndefined();
+    expect(newerRuns([NEW], withRun(stamps, NEW, ENGINES))).toEqual([]);
+    expect(newerRuns([weekly(5, "2026-11-16T04:20:00Z")], stamps)).toEqual([]);
+    expect(newerRuns([], stamps)).toEqual([]);
   });
 });
 
@@ -64,6 +94,16 @@ describe("the stamps of the weekly run", () => {
     expect(next.pages.map((p) => p.inFlight)).toEqual([later, later]);
   });
 
+  it("removes the hold of a slow run with that run, and keeps the hold of a run that is still in flight", () => {
+    const hold = { until: "2026-12-21T00:00:00Z", stallHours: 6, reason: "The shared queue of CI is full." };
+    const held = (inFlight: typeof FLIGHT): DataStamps => ({ ...stamps, pages: stamps.pages.map((p) => ({ ...p, inFlight, hold })) });
+    // The freshness gate refuses a hold with no run in flight, so a hold that stays would stop the next deploy.
+    expect(withRun(held(FLIGHT), NEW, ENGINES).pages.map((p) => "hold" in p)).toEqual([false, false]);
+    expect(withRun(held({ ...FLIGHT, date: "2026-12-21T11:41:52Z" }), NEW, ENGINES).pages).toMatchObject([{ hold }, { hold }]);
+    // The stamps of the build keep the hold, because the gate reads the same file.
+    expect(readStamps(JSON.stringify(held(FLIGHT))).pages).toMatchObject([{ hold }, { hold }]);
+  });
+
   it("warns when the committed run is near the end of its artifacts", () => {
     const at = (days: number): Date => new Date(Date.parse(OLD.date) + days * 86_400_000);
     expect(sourceWarning(stamps, at(SOURCE_DAYS - 1))).toBeUndefined();
@@ -80,12 +120,16 @@ const home = process.env.FALSE_GH;
 appendFileSync(join(home, "calls.txt"), args.join(" ") + "\\n");
 const of = (flag) => args[args.indexOf(flag) + 1];
 const names = { "joint-report": "report.json", "joint-carry-audit": "carry.json" };
-const lists = { schedule: "list.json", workflow_dispatch: "shapes.json" };
-const file = join(home, args[1] === "list" ? lists[of("--event")] : args[1] === "download" ? names[of("-n")] : args.some((a) => a.includes("pnpm-lock.yaml")) ? "lock.yaml" : "stamps.json");
+const bad = args[1] === "download" && existsSync(join(home, args[2] + ".bad"));
+if (bad) { console.error("no artifact matches any of the names or patterns provided"); process.exit(1); }
+if (args[1] === "download" && of("-n") === "joint-carry-audit" && existsSync(join(home, args[2] + ".carry.json"))) {
+  mkdirSync(of("-D"), { recursive: true }); copyFileSync(join(home, args[2] + ".carry.json"), join(of("-D"), "carry.json")); process.exit(0); }
+const file = join(home, args[1] === "list" ? (args.includes("workflow_dispatch") ? "shapes.json" : "list.json") : args[1] === "download" ? names[of("-n")] : args.some((a) => a.includes("pnpm-lock.yaml")) ? "lock.yaml" : "stamps.json");
 if (!existsSync(file)) { console.error("HTTP 403: Resource not accessible by integration"); process.exit(1); }
 if (args[1] === "download") { mkdirSync(of("-D"), { recursive: true }); copyFileSync(file, join(of("-D"), basename(file)));
   const response = join(home, "response.json");
   if (of("-n") === "joint-report" && existsSync(response)) copyFileSync(response, join(of("-D"), "response.json")); }
+else if (args.includes("--event")) process.stdout.write(JSON.stringify(JSON.parse(readFileSync(file, "utf8")).filter((run) => run.event === of("--event"))));
 else process.stdout.write(readFileSync(file));
 `;
 
@@ -93,7 +137,7 @@ const site = fileURLToPath(new URL("../", import.meta.url));
 const made: string[] = [];
 
 /** This function makes a copy of the scripts and the sources of the site with the old stamps, and a false `gh` with a new weekly run. */
-function falseSite(): { readonly root: string; readonly gh: string; readonly start: () => string } {
+function falseSite(): { readonly root: string; readonly gh: string; readonly start: (...args: string[]) => string } {
   const root = mkdtempSync(join(tmpdir(), "weekly-data-test-"));
   made.push(root);
   const gh = join(root, "gh-home");
@@ -109,11 +153,11 @@ function falseSite(): { readonly root: string; readonly gh: string; readonly sta
   writeFileSync(join(gh, "stamps.json"), text);
   writeFileSync(join(gh, "list.json"), JSON.stringify([NEW]));
   writeFileSync(join(gh, "shapes.json"), "[]");
-  writeFileSync(join(gh, "carry.json"), JSON.stringify({ to: ENGINES, kept: 5 }));
+  writeFileSync(join(gh, "carry.json"), JSON.stringify({ run: "10", corpus: "joint-v2", cover: true, to: ENGINES, kept: 5 }));
   writeFileSync(join(gh, "report.json"), JSON.stringify(reportOf()));
-  const start = (): string => {
+  const start = (...args: string[]): string => {
     const env = { ...process.env, PATH: `${join(root, "bin")}${delimiter}${dirname(process.execPath)}${delimiter}${process.env["PATH"] ?? ""}`, FALSE_GH: gh, GITHUB_ACTIONS: "true" };
-    const r = spawnSync(process.execPath, [join(root, "scripts", "weekly-data.ts")], { cwd: root, encoding: "utf8", env });
+    const r = spawnSync(process.execPath, [join(root, "scripts", "weekly-data.ts"), ...args], { cwd: root, encoding: "utf8", env });
     expect(r.status, r.stderr).toBe(0);
     return r.stdout;
   };
@@ -151,6 +195,33 @@ describe.skipIf(process.platform === "win32")("the script weekly-data.ts", () =>
     expect(start()).toMatch(/no finished weekly run is newer than run 30/);
   });
 
+  it("shows a release run that a person or the daily check started", () => {
+    const { root, gh, start } = falseSite();
+    writeFileSync(join(gh, "list.json"), JSON.stringify([NEW, manual(31, "2026-12-16T06:50:00Z")]));
+    expect(start()).toMatch(/the site shows run 31 of 2026-12-16T06:50:00Z/);
+    expect(readStamps(readFileSync(join(root, "data", "stamps.json"), "utf8")).pages[0]!.runs[0]!.id).toBe("31");
+  });
+
+  it("shows the weekly run when a newer manual run has the same title and another corpus", () => {
+    const { root, gh, start } = falseSite();
+    writeFileSync(join(gh, "list.json"), JSON.stringify([NEW, manual(31, "2026-12-16T06:50:00Z")]));
+    writeFileSync(join(gh, "31.carry.json"), JSON.stringify({ run: "9", corpus: "joint-v3", cover: false, to: ENGINES, kept: 5 }));
+    const out = start();
+    expect(out).toMatch(/^::warning::The run 31 gives no data.*carries from the run 9 on the corpus joint-v3, without the cover/m);
+    expect(out).toMatch(/the site shows run 30/);
+    expect(existsSync(join(root, "data", "joint", "31.json"))).toBe(false);
+  });
+
+  it("shows the weekly run when a newer manual run has no report", () => {
+    const { root, gh, start } = falseSite();
+    writeFileSync(join(gh, "list.json"), JSON.stringify([NEW, manual(31, "2026-12-16T06:50:00Z")]));
+    writeFileSync(join(gh, "31.bad"), "");
+    const out = start();
+    expect(out).toMatch(/^::warning::The run 31 gives no data, so the site reads the run before it\..*no artifact matches/m);
+    expect(out).toMatch(/the site shows run 30/);
+    expect(existsSync(join(root, "data", "joint", "31.json"))).toBe(false);
+  });
+
   it("writes the record of the response explorer when the report has a response.json", () => {
     const { root, gh, start } = falseSite();
     writeFileSync(join(gh, "response.json"), JSON.stringify(responseReport()));
@@ -158,6 +229,14 @@ describe.skipIf(process.platform === "win32")("the script weekly-data.ts", () =>
     const text = readFileSync(join(root, "data", "response", "30.json"), "utf8");
     expect(checkResponseFile("30.json", text)).toEqual([]);
     expect(JSON.parse(text)).toMatchObject({ run: "30", date: "2026-12-14", versions: ENGINES });
+  });
+
+  it("takes the response.json of the option for a run whose report has none", () => {
+    const { root, gh, start } = falseSite();
+    const made = join(gh, "made.json");
+    writeFileSync(made, JSON.stringify(responseReport()));
+    expect(start("--response", made)).toMatch(/the site shows run 30/);
+    expect(checkResponseFile("30.json", readFileSync(join(root, "data", "response", "30.json"), "utf8"))).toEqual([]);
   });
 
   it.each([
@@ -195,7 +274,7 @@ describe.skipIf(process.platform === "win32")("the script weekly-data.ts", () =>
     const view = { inputs: 10, ranking: [{ rank: 1, group: "holes+corners", members: ["holes+corners", "holes+portfolio"], misses: 10, score: 0 }], byPacker: [{ id: "holes" }], byRouter: [] };
     writeFileSync(join(root, "data", "joint", "10.json"), JSON.stringify({ run: "10", date: "2026-11-22", corpus: "joint-v2", cover: true, versions: ENGINES, headline: view, stress: view }));
     writeFileSync(join(gh, "list.json"), "[]");
-    writeFileSync(join(gh, "shapes.json"), JSON.stringify([{ ...weekly(40, "2026-12-15T08:00:00Z"), displayTitle: SHAPE_TITLE }]));
+    writeFileSync(join(gh, "shapes.json"), JSON.stringify([manual(40, "2026-12-15T08:00:00Z", SHAPE_TITLE)]));
     writeFileSync(join(gh, "lock.yaml"), ["importers:", "", "  packages/joint:", "    dependencies:", "      '@mark1russell7/highways':", "        version: 0.20.0", "      '@mark1russell7/packing':", `        version: ${packing}`, ""].join("\n"));
   }
 
@@ -213,8 +292,22 @@ describe.skipIf(process.platform === "win32")("the script weekly-data.ts", () =>
     withShapes(root, gh, "0.21.0");
     expect(start()).toMatch(/the run 40 gives no data, because the shape run has packing 0\.21\.0/);
     rmSync(join(gh, "lock.yaml"));
-    expect(start()).toMatch(/^::warning::The shape run did not refresh the site.*HTTP 403/m);
+    expect(start()).toMatch(/^::warning::The shape run did not refresh the site from each run, because the engines of the run 40 are not known:.*HTTP 403/m);
     expect(existsSync(join(root, "data", "joint", "40.json"))).toBe(false);
+  });
+
+  it("writes the data file of a first run with a corpus of its own, also when the full run has newer engines", () => {
+    const { root, gh, start } = falseSite();
+    const sizes = FIRST_RUNS.find((entry) => entry.data !== undefined)!;
+    withShapes(root, gh, "0.19.0");
+    writeFileSync(join(gh, "shapes.json"), JSON.stringify([manual(41, "2026-12-16T08:00:00Z", sizes.title)]));
+    expect(start()).toMatch(/the site has the first run 41 of 2026-12-16T08:00:00Z on joint-v4/);
+    expect(JSON.parse(readFileSync(join(root, "data", "joint", "41.json"), "utf8"))).toMatchObject({ run: "41", item: "first run", corpus: "joint-v4", short: true, versions: { ...ENGINES, packing: "0.19.0" } });
+    expect(readStamps(readFileSync(join(root, "data", "stamps.json"), "utf8"))).toEqual(stamps);
+    expect(start()).toMatch(/no first run gives new data/);
+    rmSync(join(root, "data", "joint", "41.json"));
+    rmSync(join(gh, "report.json"));
+    expect(start()).toMatch(/^::warning::The first run did not refresh the site.*HTTP 403/m);
   });
 
   it("keeps the committed data when the report of the run is bad", () => {

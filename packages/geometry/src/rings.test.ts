@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { clipRing, pointInRing, pointRegionDistance, regionArea, ringCentroid, ringDistance, signedArea, type Ring } from "./index.ts";
 
@@ -69,14 +69,23 @@ describe("signedArea", () => {
     for (const ring of [[], [[2, 7]], [[2, 7], [5, 1]]] as const) expect(signedArea(ring)).toBeCloseTo(0, 12);
   });
 
-  it("has the size of the area of the region, and does not change with the first corner or with a move", () => {
-    fc.assert(
+  it("has the size of the area of the region, and does not change with the first corner or with a move", async () => {
+    await fc.assert(
       fc.property(rings, fc.nat(7), (ring, from) => {
         const area = signedArea(ring);
         expect(Math.abs(area)).toBe(areaOf(ring));
         const at = from % ring.length;
         expect(signedArea([...ring.slice(at), ...ring.slice(0, at)]) - area).toBe(0);
         expect(signedArea(ring.map(([x, y]) => [x + 1000, y - 30] as const)) - area).toBe(0);
+      }),
+    );
+  });
+
+  it("changes only its sign when the corners go in the other direction", async () => {
+    await fc.assert(
+      fc.property(rings, (ring) => {
+        // The sum of a number and its opposite is 0, also for the areas 0 and -0.
+        expect(signedArea([...ring].reverse()) + signedArea(ring)).toBe(0);
       }),
     );
   });
@@ -102,8 +111,20 @@ describe("ringDistance", () => {
     expect(ringDistance({ x: 3, y: 4 }, [])).toBe(Infinity);
   });
 
-  it("is the distance to the region for a point out of the ring", () => {
-    fc.assert(
+  it("is 0 for each point on the ring, also on the side from the last corner to the first", async () => {
+    await fc.assert(
+      fc.property(rings, fc.nat(7), fc.integer({ min: 0, max: 16 }), (ring, side, share) => {
+        const [ax, ay] = ring[side % ring.length]!;
+        const [bx, by] = ring[(side + 1) % ring.length]!;
+        // The corners are whole and the share is in 16ths, so the point is exactly on the side.
+        const p = { x: ax + ((bx - ax) * share) / 16, y: ay + ((by - ay) * share) / 16 };
+        expect(ringDistance(p, ring)).toBeLessThan(1e-12);
+      }),
+    );
+  });
+
+  it("is the distance to the region for a point out of the ring", async () => {
+    await fc.assert(
       fc.property(rings, fc.integer({ min: -80, max: 80 }), fc.integer({ min: -80, max: 80 }), (ring, x, y) => {
         const inside = pointInRing(x, y, ring);
         expect(pointRegionDistance({ x, y }, { kind: "polygon", points: ring })).toBe(inside ? 0 : ringDistance({ x, y }, ring));

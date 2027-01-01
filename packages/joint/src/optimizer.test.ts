@@ -1,8 +1,9 @@
 import { edgeStep, type LayoutBox, type LayoutInput, orbitIntrusion, packHard, type PackOutput, type Point, stepRandom } from "@mark1russell7/layout-contract";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { BALANCE_TERM, CROSSINGS_TERM, ENERGY_TERMS, type EnergyTerm, energyProblem, GROUP_TERM, LENGTH_TERM, moveTerm, ORBIT_TERM, OVERLAP_TERM, placesOf, STRESS_TERM } from "./energy.ts";
-import { type EnergyMove, LOCAL_MOVES, NUDGE_MOVE, optimizeFrom, optimizePack, optimizerMiss, repackMove, SHIFT_MOVE, SWAP_MOVE } from "./optimizer.ts";
+import { type EnergyMove, LOCAL_MOVES, NUDGE_MOVE, optimizePack, optimizerMiss, SHIFT_MOVE, SWAP_MOVE } from "./optimizer.ts";
+import { optimizeFrom, repackMove } from "./optimizer-starts.ts";
 import { type PackEntry, packEntry, packInputOf } from "./runner.ts";
 
 const SEED = 68;
@@ -69,9 +70,9 @@ describe("the energy terms", () => {
     expect(read(ORBIT_TERM, inputOf([box("a", 0, 0)]))).toBe(0);
   });
 
-  it("change by the same number in the part of the moved boxes and in the full read", () => {
+  it("change by the same number in the part of the moved boxes and in the full read", async () => {
     const at = fc.record({ x: fc.integer({ min: 0, max: 90 }), y: fc.integer({ min: 0, max: 90 }) });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(at, { minLength: 3, maxLength: 8 }), fc.array(fc.tuple(fc.nat(7), fc.nat(7)), { maxLength: 12 }), fc.array(fc.tuple(fc.nat(7), at), { minLength: 1, maxLength: 3 }), (corners, pairs, tries) => {
         const n = corners.length;
         const input = inputOf(corners.map((c, i) => box(`b${i}`, c.x, c.y, { w: 8 + i, orbit: i, group: `g${i % 3}` })), pairs.map(([a, b]) => [`b${a % n}`, `b${b % n}`] as const));
@@ -105,8 +106,8 @@ describe("optimizePack", () => {
     expect(Object.values(run.moves).reduce((s, m) => s + m.tried, 0)).toBe(3200);
   });
 
-  it("keeps each hard rule, each locked box and an energy of at most the start", () => {
-    fc.assert(
+  it("keeps each hard rule, each locked box and an energy of at most the start", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 2, max: 12 }), fc.integer({ min: 1, max: 5 }), fc.integer({ min: 0, max: 999 }), fc.nat(11), (n, columns, seed, lock) => {
         const { input, start } = mixedChain(n, columns, seed);
         const p = start.placements[lock % n]!;

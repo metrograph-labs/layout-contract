@@ -1,0 +1,15 @@
+{
+  "schema": "staleness-verdict/1",
+  "run": "50792850490",
+  "engines": {
+    "highways": "0.24.2",
+    "packing": "0.22.1"
+  },
+  "at": "2026-12-30T23:36:06.412Z",
+  "outcome": "changed",
+  "cases": 300,
+  "compared": 300,
+  "moved": 300,
+  "measuresOnly": 73,
+  "over": 0
+}

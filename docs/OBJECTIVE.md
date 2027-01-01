@@ -75,7 +75,7 @@ A term for stability is a term as each other term. `pairStability` of the joint 
 
 ## Weights from choices
 
-A person can tell which of two layouts is better more easily than the weight of a measure. `learnWeights(choices, terms, registry)` gives the weights from such choices.
+A person can tell which of two layouts is better more easily than the weight of a measure. `learnWeights(choices, terms, registry)` of the entry `/preference` gives the weights from such choices.
 
 - The items of the fit are the terms, not the layouts. In one choice, each term that favors the picked layout wins against each term that favors the other layout.
 - The fit is the Bradley-Terry model of `@mark1russell7/rigor-statistics`. The weight of a term is its strength, divided by the sum of the strengths.
@@ -105,7 +105,7 @@ The formulas ship only when they are cheap. The rule is from before the first ru
 
 `node scripts/vex-terms.ts --records <dir>` of the joint package times the ranking on the records of a run. It times the same objective with plain data only, and two equal copies of the arm with the formula. `budgetVerdict` of `@mark1russell7/rigor-bench` compares the interval of the time with the limit. The read decides nothing when the medians of the two copies differ by more than 2 µs.
 
-There is no read from CI yet, so the site does not offer a formula. `notes/all-workflow-changes.workflow.patch` adds the read to the job `analyze` of the joint bench.
+There is no read from CI yet, so the site does not offer a formula. The job `analyze` of the joint bench makes the read in its step `Time a formula in the evaluator`.
 
 ## The answer from stored vectors
 
@@ -121,9 +121,31 @@ A run stores the measures of each layout, and an objective only reads measures. 
 The first file has 80 pairs (10 packers and 8 routers) on 58 inputs of `joint-v2` with 100 boxes or fewer. It gives two results:
 
 - The best pair depends on the objective and on the region. Each named objective has 5 to 17 different leaders over the 47 regions.
-- The prediction is not a good chooser yet. It beats one pair for all inputs in 3 of the 10 named objectives, and each time by approximately 0.02 or less. For the neat lines, it gets 0.77 and the one pair gets 0.81.
+- The prediction is not a good chooser yet. For most of the 10 named objectives, one pair for all inputs is the safer choice.
 
-So the page of the site shows the two scores beside each prediction. More inputs and more features can make the prediction better.
+So the page of the site shows the two scores beside each prediction. It also counts the objectives where the prediction wins. The page calculates this count from the file, so no text holds an old count. A win is a difference of more than one place among the pairs.
+
+### The larger file
+
+More inputs and more pairs can make the prediction better. `VECTOR_SETS` in `packages/joint/src/vector-sets.ts` holds the two sets of a run:
+
+- `first` is the set of the first file.
+- `large` has 180 pairs (15 packers and 12 routers), and it adds the inputs with 1,000 boxes. On such an input, one pair takes 1 to 10 seconds. So this set runs in CI, in 8 parts.
+
+`partOf` deals the inputs to the parts by their count of boxes. `mergeVectorFiles` joins the parts, and refuses parts of different runs. A test holds that the joined file is equal to the file of one run.
+
+The workflow `vectors.yml` runs the parts and uploads the joined file. The daily check of `release-run.yml` starts it one time, as one of the first runs.
+
+### The refresh of the site
+
+The build of the site starts `packages/site/scripts/vector-data.ts`. The script puts the joined file of the newest successful run in the site, so the file needs no commit.
+
+- A run must be of a later day than the shown file. The script reads the runs from the oldest to the newest, and the last good one stays.
+- The new file must have each pair, each input and each measure of the file before it. So a later run of the set `first` does not take the place of the set `large`. The page must also find an answer to each of the 10 named objectives.
+- With a bad file or a failed read, the build gives a warning and keeps the shown file.
+- GitHub deletes the file of a run after 90 days, and then the page has the committed file again. The script warns from day 60, and it also warns after day 90. Before day 90, commit the file to `packages/site/data/vectors/`.
+
+The page counts the named objectives where the prediction beats one pair for all inputs, and the script prints the same line. With the file of 2026-12-22, the count is 2 of 10: `Clear of boxes` and `Spacing`. The large set has no run yet, so its count is open.
 
 ## The compare page
 

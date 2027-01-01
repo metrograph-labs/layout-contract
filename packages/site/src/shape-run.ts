@@ -2,9 +2,10 @@
  * The rule of the shape run (`docs/SITE.md`, "The shape run").
  * Some packers have no input in the corpus of the weekly run, because they need a shape that the corpus does not have. The weekly run skips each input for them.
  * A short run on the corpus of the shapes gives them a result. This module tells which pairs it has, if it is due, and which finished run the site takes.
- * It has no file access and no network. The scripts `scripts/shape-run.ts` and `scripts/weekly-data.ts` read the facts.
+ * It has no file access and no network. The scripts `scripts/release-run.ts` and `scripts/weekly-data.ts` read the facts.
  */
 
+import { PACK_NEEDS } from "./catalog.ts";
 import { type JointData, latestFull } from "./data.ts";
 import { COVERAGE_ENGINES, packSkips } from "./kpi.ts";
 import { type BenchRun, type EnginePin, isFull, RUN_GAP_HOURS, SHORT_TITLE } from "./release-run.ts";
@@ -18,6 +19,9 @@ export const SHAPE_ROUTERS: readonly string[] = Object.freeze(["corners", "portf
 
 /** The title of a shape run in the list of the runs. The field `run-name` of `joint-bench.yml` writes it. */
 export const SHAPE_TITLE = `${SHORT_TITLE} on ${SHAPE_CORPUS}`;
+
+/** The count of the newest shape runs whose engines the site reads. Each run has its own engines, and each read is one request. */
+export const SHAPE_LOOK = 5;
 
 /** The most shape runs that fail for one set of engine versions. A run that fails each time needs a person, not a new run each day. */
 export const SHAPE_TRIES = 3;
@@ -48,30 +52,35 @@ function atVersions(file: Pick<JointData, "versions">, versions: Readonly<Record
 }
 
 /**
- * This function gives the pairs of the shape run. They have each packer with no result at the engines of the newest full run, and each router of `SHAPE_ROUTERS`.
+ * This function gives the pairs of the shape run. They have each packer with no result at the given engines, and each router of `SHAPE_ROUTERS`.
+ * At the engines of the newest full run, these are the packers that the run skipped. Other engines have no full run yet, so `PACK_NEEDS` names the packers.
  * A packer that a shape run at these engines already had is not in the list. A second run on the same code gives the same answer.
+ *
+ * @param versions - The engines of the shape run. The default is the engines of the newest full run.
  */
-export function shapePairs(files: readonly JointData[]): string[] {
+export function shapePairs(files: readonly JointData[], versions?: Readonly<Record<string, string>>): string[] {
   const full = latestFull(files);
   if (full === undefined) return [];
-  const tried = new Set(files.filter((file) => file.corpus === SHAPE_CORPUS && atVersions(file, full.versions)).flatMap((file) => file.stress.byPacker.map((packer) => packer.id)));
-  return packSkips(files)
-    .filter((skip) => skip.last?.current !== true && !tried.has(skip.id))
-    .map((skip) => skip.id)
+  const engines = versions ?? full.versions;
+  const tried = new Set(files.filter((file) => file.corpus === SHAPE_CORPUS && atVersions(file, engines)).flatMap((file) => file.stress.byPacker.map((packer) => packer.id)));
+  const waiting = atVersions(full, engines) ? packSkips(files).filter((skip) => skip.last?.current !== true).map((skip) => skip.id) : Object.keys(PACK_NEEDS);
+  return waiting
+    .filter((pack) => !tried.has(pack))
     .sort()
     .flatMap((pack) => SHAPE_ROUTERS.map((router) => `${pack}+${router}`));
 }
 
 /**
- * This function tells if a shape run starts. It starts when a packer has no result, and the lock file has the engines of the newest full run.
+ * This function tells if a shape run starts. It starts when a packer has no result at the engines of the lock file.
+ * It does not wait for the full run on these engines. With such a wait, a raise of an engine before each weekly run stops the shape run for all time.
+ * The site takes the result when the full run on the same engines is there (`chosenShapeRun`).
  * A run that is active, a run of the last `RUN_GAP_HOURS` hours, and a shape run that ended with success on these engines stop it.
  */
 export function shapePlan(facts: ShapeFacts): ShapePlan {
-  const pairs = shapePairs(facts.files);
-  const no = (reason: string, stuck = false): ShapePlan => ({ pairs, start: false, stuck, reason });
-  if (pairs.length === 0) return no("Each packer has a result at the engines of the newest full run.");
   const versions = Object.fromEntries(Object.entries(facts.pins).map(([engine, pin]) => [engine, pin.version]));
-  if (!atVersions(latestFull(facts.files)!, versions)) return no("The shape run waits for a full run on the engines of the lock file.");
+  const pairs = shapePairs(facts.files, versions);
+  const no = (reason: string, stuck = false): ShapePlan => ({ pairs, start: false, stuck, reason });
+  if (pairs.length === 0) return no("No packer waits for a shape run on the engines of the lock file.");
   const timeOf = (text: string): number => {
     const time = Date.parse(text);
     if (Number.isNaN(time)) throw new RangeError(`This text is not a time: ${text}.`);
@@ -100,16 +109,43 @@ export interface TitledRun extends WeeklyRun {
   readonly displayTitle: string;
 }
 
+/** The shape run that the site takes, and the reason of each newer run that it does not take. The runs in `left` have other engines. The runs in `failed` had a read that failed, so they give a warning. */
+export interface ShapeChoice {
+  readonly taken?: { readonly run: TitledRun; readonly engines: Readonly<Record<string, string>> };
+  readonly left: readonly string[];
+  readonly failed: readonly string[];
+}
+
 /**
- * This function gives the newest shape run that has no data file, or `undefined` when no packer waits for a result.
+ * This function chooses the newest shape run with no data file whose engines are the engines of the newest full run.
+ * A newer shape run can have newer engines, because it does not wait for its full run. Its results are then of other code, so an older run with the right engines comes first.
+ * A failed read of the engines of one run does not hide the older runs.
+ * A run that is older than a run with a data file is not a choice. With no packer that waits for a result, the function reads no engines.
  *
  * @param runs - The manual runs that ended with success.
  * @param files - The data files of `data/joint/`, with the newest weekly run.
+ * @param enginesOf - The read of the engines of a run. The function calls it at most `SHAPE_LOOK` times.
  */
-export function newerShapeRun(runs: readonly TitledRun[], files: readonly JointData[]): TitledRun | undefined {
-  if (shapePairs(files).length === 0) return undefined;
-  const newest = runs.filter((run) => run.displayTitle === SHAPE_TITLE).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
-  return newest === undefined || files.some((file) => file.run === String(newest.databaseId)) ? undefined : newest;
+export function chosenShapeRun(runs: readonly TitledRun[], files: readonly JointData[], enginesOf: (run: TitledRun) => Readonly<Record<string, string>>): ShapeChoice {
+  const left: string[] = [];
+  const failed: string[] = [];
+  if (shapePairs(files).length === 0) return { left, failed };
+  const stored = new Set(files.map((file) => file.run));
+  const shapes = runs.filter((run) => run.displayTitle === SHAPE_TITLE).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  for (const run of shapes.slice(0, SHAPE_LOOK)) {
+    if (stored.has(String(run.databaseId))) break;
+    let engines: Readonly<Record<string, string>>;
+    try {
+      engines = enginesOf(run);
+    } catch (error) {
+      failed.push(`the engines of the run ${run.databaseId} are not known: ${error instanceof Error ? error.message : String(error)}`);
+      continue;
+    }
+    const fault = shapeRunFault(files, engines);
+    if (fault === undefined) return { taken: { run, engines }, left, failed };
+    left.push(`the run ${run.databaseId} gives no data, because ${fault}`);
+  }
+  return { left, failed };
 }
 
 /** This function gives the reason to leave a shape run out. Its engines are then not the engines of the newest full run, so its results are of other code. */

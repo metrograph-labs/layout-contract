@@ -18,7 +18,7 @@ Each stage adds its prefix to the suffixes of `BALANCE_MEASURE_SUFFIXES`. The pa
 
 ## The definitions
 
-`balanceOf(boxes, container)` gives the balance values. The boxes do not overlap, as in the output of a packer.
+`balanceOf(boxes, container)` gives the balance values. It is in the entry `/drawing-measures`. The boxes do not overlap, as in the output of a packer.
 
 - The gap of a box is the distance from its bounding box to the bounding box of the nearest other box. Two boxes that touch have the gap 0.
 - `balance.gapCv` is the standard deviation of the gaps divided by their mean. A value of 0 tells that each box has the same gap. With fewer than 2 boxes, or when each gap is 0, the value is 0.

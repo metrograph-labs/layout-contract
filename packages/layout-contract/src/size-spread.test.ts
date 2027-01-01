@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { CIRCLE_SCATTERED, composeFamily, createFamilyRegistry, EDGES_STEP, ownerDimension, RECT_SCATTERED, sharedDimension, UNIFORM_DRAW, type CorpusFamily } from "./families.ts";
 import type { LayoutInput } from "./input.ts";
@@ -53,8 +53,8 @@ describe("sizeSpreadStep", () => {
     expect(registry.generate(RECT, 5).boxes.map((b) => [b.w, b.h])).toEqual(base.boxes.map((b) => [b.w, b.h]));
   });
 
-  it("gives the same input at two runs, and another input for another seed", () => {
-    fc.assert(
+  it("gives the same input at two runs, and another input for another seed", async () => {
+    await fc.assert(
       fc.property(fc.nat(500), fc.constantFrom(...Object.keys(SIZE_SPREADS)), fc.constantFrom(...Object.keys(ASPECT_SPREADS)), (seed, sizeSpread, aspectSpread) => {
         const dims = { count: 30, sizeSpread, aspectSpread };
         const a = registry.generate(RECT, seed, dims);
@@ -65,8 +65,8 @@ describe("sizeSpreadStep", () => {
     );
   });
 
-  it("holds each side in the limit of the container, and a whole side of 1 or more", () => {
-    fc.assert(
+  it("holds each side in the limit of the container, and a whole side of 1 or more", async () => {
+    await fc.assert(
       fc.property(fc.nat(500), fc.constantFrom(NO_SPREAD, ...Object.keys(SIZE_SPREADS)), fc.constantFrom(...Object.keys(ASPECT_SPREADS)), (seed, sizeSpread, aspectSpread) => {
         const input = registry.generate(RECT, seed, { count: 30, sizeSpread, aspectSpread });
         for (const b of input.boxes) {

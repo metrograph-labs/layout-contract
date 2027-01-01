@@ -1,5 +1,5 @@
 // The objectives of the compare page: the order of the benchmark, or an objective of the contract that the reader chooses.
-import { CLARITY_OBJECTIVE, HIGHLIGHT_OBJECTIVE, type InteractionState, type LearnedWeights, learnedTier, type MeasureEntry, NEAT_OBJECTIVES, type Objective, OBJECTIVE_SCHEMA, objectiveLeaders, type ObjectiveCandidate, type ObjectiveTerm, type ObjectiveTier, type LayoutRecord, rankByObjective, surveyEntries, type EntryFacts, type MeasureSurvey } from "@mark1russell7/layout-contract";
+import { CLARITY_OBJECTIVE, HIGHLIGHT_OBJECTIVE, type InteractionState, type LearnedWeights, learnedTier, type MeasureEntry, NEAT_OBJECTIVES, type Objective, OBJECTIVE_SCHEMA, objectiveLeaders, type ObjectiveCandidate, type ObjectiveTerm, type ObjectiveTier, type LayoutRecord, rankByObjective, surveyEntries, type MeasureSurvey } from "@mark1russell7/layout-contract";
 import type { RankView } from "./protocol.ts";
 
 /** The id of the order of the benchmark: the fewest misses, then the highest `joint.fill`. */
@@ -113,11 +113,6 @@ export const OBJECTIVE_CHOICES: readonly ObjectiveChoice[] = [
   },
 ];
 
-/** The scale of `joint.aspectError`, as the registry of the contract gives it. The survey holds no scales. */
-const FACTS: Readonly<Record<string, Omit<EntryFacts, "source">>> = {
-  "joint.aspectError": { normalize: { kind: "scale", half: Math.LN2, reason: "An aspect at a factor of 2 from the target has the loss 0.5." } },
-};
-
 /** This function gives the choice of an id, or the order of the benchmark for an id that the page does not know. */
 export function choiceOf(id: string | null): ObjectiveChoice {
   return OBJECTIVE_CHOICES.find((c) => c.id === id) ?? OBJECTIVE_CHOICES[0]!;
@@ -157,9 +152,9 @@ export function neatLeaders(ranks: readonly RankView[], records: ReadonlyMap<str
   return objectiveLeaders(candidates, NEAT_OBJECTIVES, registry).flatMap((l) => (l.index === undefined ? [] : [{ choice: choiceOf(l.objective), pair: ranks[l.index]!.pair, equal: l.equal.length, highlight: pressed.get(l.index) }]));
 }
 
-/** This function gives the registry entries of a survey, with the scales that the survey does not hold. */
+/** This function gives the registry entries of a survey, with the scales of the survey. */
 export function registryOf(survey: MeasureSurvey): readonly MeasureEntry[] {
-  return surveyEntries(survey, FACTS);
+  return surveyEntries(survey);
 }
 
 /** This function gives the candidate of a pair. The hard count is the count of the benchmark: its hard breaks and its routes above the stretch cap. */

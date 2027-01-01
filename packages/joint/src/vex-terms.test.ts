@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { candidateOfRecord, type LayoutRecord, type MeasureSurvey, type Objective, OBJECTIVE_SCHEMA, type ObjectiveCandidate, rankByObjective, surveyEntries } from "@mark1russell7/layout-contract";
 import { app, type Expr, lit } from "@mark1russell7/vex";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { jointCorpus, runInput, SET_V2 } from "./index.ts";
 import { measureRef, type VexTerm, vexTermProblems, vexTerms } from "./vex-terms.ts";
@@ -38,9 +38,9 @@ describe("vexTerms", () => {
     expect(live).toBeGreaterThan(3);
   });
 
-  it("ranks drawn records as the same term in plain code", () => {
+  it("ranks drawn records as the same term in plain code", async () => {
     const layout = fc.record({ measures: fc.record({ [FILL]: fc.double({ min: 0, max: 1, noNaN: true }), [TURN]: fc.double({ min: 0, max: 50, noNaN: true }) }), hard: fc.nat(2) });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(layout, { minLength: 1, maxLength: 12 }), (layouts) => {
         const [byFormula, byCode] = bothRanks(layouts as readonly ObjectiveCandidate[]);
         expect(byFormula).toEqual(byCode);

@@ -18,6 +18,7 @@ import { pairId, partsOfPair } from "./pair-id.ts";
 import { passThroughOf } from "./pass-through.ts";
 import { CAPS, ITER_STOPS, ROUTERS } from "./runner.ts";
 import { isIterPack, isLanePack, laneParts } from "./lanes.ts";
+import { isOptimizePack } from "./optimize-pairs.ts";
 import { isSkeletonPack } from "./skeleton.ts";
 import { EXCESS_SPEC as EXCESS, HEADLINE, lexicographic, PICK_LEVELS, pickValues } from "./pick.ts";
 
@@ -570,6 +571,22 @@ export interface LaneRow {
   readonly iterate?: IterSide;
   /** The corridors of a skeleton pair. It is absent for the other lane pairs. */
   readonly skeleton?: SkeletonSide;
+  /** The energies of an optimizer pair. It is absent for the other lane pairs. */
+  readonly optimize?: OptimizeSide;
+}
+
+/** The means of the optimizer over the inputs of a row of `LaneRow`. */
+export interface OptimizeSide {
+  /** The mean energy of the start (`optimize.start`). */
+  readonly start: number;
+  /** The mean energy of the result (`optimize.end`). */
+  readonly end: number;
+  /** The count of the inputs where the optimizer gave its start back. */
+  readonly kept: number;
+  /** The part of the tries that the optimizer took. */
+  readonly taken: number;
+  /** The mean time of the optimizer, in milliseconds (`time.optimize.ms`). */
+  readonly ms: number;
 }
 
 /** The means of the skeletons over the inputs of a row of `LaneRow`. */
@@ -618,6 +635,14 @@ function iterSide(list: readonly LayoutRecord[]): IterSide {
 function skeletonSide(list: readonly LayoutRecord[]): SkeletonSide {
   const corridors = list.map((r) => r.measures["skeleton.corridors"] ?? 0);
   return { corridors: mean(corridors), none: corridors.filter((n) => n === 0).length, use: mean(list.map((r) => r.measures["skeleton.use"] ?? 0)) };
+}
+
+/** This function gives the energies of an optimizer pair over a list of records. */
+function optimizeSide(list: readonly LayoutRecord[]): OptimizeSide {
+  const of = (key: string): number[] => list.map((r) => r.measures[key] ?? 0);
+  const [starts, ends] = [of("optimize.start"), of("optimize.end")];
+  const sum = (values: readonly number[]): number => values.reduce((s, v) => s + v, 0);
+  return { start: mean(starts), end: mean(ends), kept: starts.filter((v, i) => v === ends[i]).length, taken: sum(of("optimize.taken")) / Math.max(1, sum(of("optimize.tried"))), ms: mean(of("time.optimize.ms")) };
 }
 
 /** This function gives the means of one pair over a list of records. */
@@ -678,6 +703,7 @@ export function laneRows(records: readonly LayoutRecord[], inputs: readonly Anal
         margin: mean(lane.map((r) => r.measures["lanes.margin"] ?? 0)),
         ...(isIterPack(packOf(pair)) ? { iterate: iterSide(lane) } : {}),
         ...(isSkeletonPack(packOf(pair)) ? { skeleton: skeletonSide(lane) } : {}),
+        ...(isOptimizePack(packOf(pair)) ? { optimize: optimizeSide(lane) } : {}),
       });
     }
   }
@@ -1961,6 +1987,22 @@ export function reportMarkdown(report: Report, options: MarkdownOptions = {}): s
         "|---|---|---|---|---|---|",
       );
       for (const r of skeletons) lines.push(`| ${r.pair} | ${r.scope} | ${r.inputs} | ${f3(r.skeleton!.corridors)} | ${r.skeleton!.none} | ${f3(r.skeleton!.use)} |`);
+    }
+    const optimized = report.lanes.filter((r) => r.optimize !== undefined);
+    if (optimized.length > 0) {
+      lines.push(
+        "",
+        "### The energy of the optimizer pairs",
+        "",
+        "Start and end: the mean energy of the layout before and after the optimizer. Kept: the inputs where the start came back. Taken: the part of the tries that the optimizer took.",
+        "",
+        "| Optimizer pair | Scope | Inputs | Start | End | Kept | Taken | Optimizer ms |",
+        "|---|---|---|---|---|---|---|---|",
+      );
+      for (const r of optimized) {
+        const o = r.optimize!;
+        lines.push(`| ${r.pair} | ${r.scope} | ${r.inputs} | ${f3(o.start)} | ${f3(o.end)} | ${o.kept} | ${f3(o.taken)} | ${Math.round(o.ms)} |`);
+      }
     }
   }
   if (report.stress !== undefined) {

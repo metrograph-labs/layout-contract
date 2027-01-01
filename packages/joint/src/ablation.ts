@@ -1,11 +1,11 @@
 // The ablation of an energy term: the same inputs with the term and without it, and the measures of the two drawings (`docs/OPTIMIZER.md`).
 // It does not use Node, so the site can use it in a Web Worker.
 import { inputGraph } from "@mark1russell7/highways";
-import { type AttractRule, CLARITY_OBJECTIVE, ghostEdges, type LayoutInput, type MeasureEntry, NEAT_OBJECTIVES, type Objective, type PackOutput, rankByObjective } from "@mark1russell7/layout-contract";
+import { type AttractRule, CLARITY_OBJECTIVE, ghostEdges, type LayoutInput, type MeasureEntry, NEAT_OBJECTIVES, type Objective, type PackOutput, rankByObjective, withEdgeGroups } from "@mark1russell7/layout-contract";
 import { holm, median, signTest } from "@mark1russell7/rigor-statistics";
 import { pullTerm, type EnergyTerm, type WeightedTerm } from "./energy.ts";
 import { DEFAULT_ENERGY, optimizePack, type OptimizeOptions } from "./optimizer.ts";
-import { type PackEntry, packedInput, packEntry, packInputOf, readsLinks, type RouterEntry, routerEntryOf, routerOf } from "./runner.ts";
+import { OPEN_ROUTERS, openRouterOf, type PackEntry, packedInput, packEntry, packInputOf, readsLinks, type RouterEntry, routerEntryOf, routerOf } from "./runner.ts";
 import { readerMeasures } from "./reader-measures.ts";
 
 /**
@@ -29,10 +29,23 @@ export function drawingMeasures(input: LayoutInput, output: PackOutput, router: 
   return { "pack.overflow": output.overflow.length, ...readerMeasures({ packed, result }) };
 }
 
-/** The options of `ablateTerm`. */
-export interface AblationOptions extends Omit<OptimizeOptions, "terms"> {
-  /** The energy without the tested term. The default is `DEFAULT_ENERGY`. */
-  readonly base?: readonly WeightedTerm[];
+/** The routers with a group term, which can keep the edges of two groups out of one bundle: each open router with the option `groupWeight`. */
+export const GROUP_ROUTERS: readonly string[] = Object.freeze(OPEN_ROUTERS.filter((name) => Object.hasOwn((openRouterOf(name) as { readonly defaults?: object }).defaults ?? {}, "groupWeight")));
+
+/**
+ * This function gives a router of `GROUP_ROUTERS` with the weight of a rule. The input must have the groups of the rule (`withEdgeGroups`).
+ * The weight of a rule is above 0 and has no upper limit, and `groupWeight` is from 0 to 1. So the option gets `weight / (1 + weight)`: a weight of 1 halves the compatibility of two groups.
+ * It throws a `RangeError` for a router with no group term, and for a weight that is not a finite number above 0.
+ */
+export function groupedRouter(router: string | RouterEntry, rule: Pick<AttractRule, "id" | "weight">): RouterEntry {
+  const entry = routerEntryOf(router);
+  if (!GROUP_ROUTERS.includes(entry.router)) throw new RangeError(`The router "${entry.router}" has no group term. The routers with this term are ${GROUP_ROUTERS.join(", ")}.`);
+  if (!(rule.weight > 0 && Number.isFinite(rule.weight))) throw new RangeError(`groupedRouter: the weight of the rule "${rule.id}" is not a finite number above 0.`);
+  return { ...entry, id: `${entry.id}~${rule.id}`, options: { ...entry.options, groupWeight: rule.weight / (1 + rule.weight) } };
+}
+
+/** The votes of an ablation: the measures that the objectives read, and the objectives. */
+export interface VoteOptions {
   /** The pack entry that gives the start. */
   readonly pack: PackEntry;
   readonly router: string | RouterEntry;
@@ -42,6 +55,12 @@ export interface AblationOptions extends Omit<OptimizeOptions, "terms"> {
   readonly objectives?: readonly Objective[];
   /** The id of the objective that decides if the term stays. The default is the first objective. */
   readonly decide?: string;
+}
+
+/** The options of `ablateTerm`. */
+export interface AblationOptions extends Omit<OptimizeOptions, "terms">, VoteOptions {
+  /** The energy without the tested term. The default is `DEFAULT_ENERGY`. */
+  readonly base?: readonly WeightedTerm[];
 }
 
 /** The result of one objective over the inputs. */
@@ -70,23 +89,20 @@ export interface Ablation {
 /** The level of the claim that a term pays. */
 export const ABLATION_LEVEL = 0.05;
 
-/**
- * This function runs the optimizer on each input with the term and without it, routes the two layouts and compares the two drawings.
- * The two runs of one input have the same start and the same seed. An input that the optimizer cannot read, or with no routes, does not count.
- */
-export function ablateTerm(inputs: readonly LayoutInput[], tested: WeightedTerm, options: AblationOptions): Ablation {
-  const { base = DEFAULT_ENERGY, pack, router, registry, objectives = [CLARITY_OBJECTIVE, ...NEAT_OBJECTIVES], decide = objectives[0]?.id, ...run } = options;
-  if (!objectives.some((o) => o.id === decide)) throw new RangeError(`ablateTerm: no objective has the id "${decide}".`);
-  const pairs = inputs.flatMap((input) => {
-    const start = packEntry(pack, packInputOf(input, { links: readsLinks(pack) }), input.seed ?? 0);
-    const one = (terms: readonly WeightedTerm[]): Record<string, number> | undefined => {
-      const { output, skipped } = optimizePack(input, start, { ...run, terms });
-      return skipped === undefined ? drawingMeasures(input, output, router) : undefined;
-    };
-    const without = one(base);
-    const withTerm = one([...base, tested]);
-    return without === undefined || withTerm === undefined || without["route.ink"] === undefined || withTerm["route.ink"] === undefined ? [] : [{ without, withTerm }];
-  });
+/** The measures of one input: the drawing without the term and the drawing with it. */
+interface AblationPair {
+  readonly without: Readonly<Record<string, number>>;
+  readonly withTerm: Readonly<Record<string, number>>;
+}
+
+/** This function gives the objectives of an ablation and the id of the one that decides. */
+function votersOf({ objectives = [CLARITY_OBJECTIVE, ...NEAT_OBJECTIVES], decide = objectives[0]?.id }: VoteOptions, caller: string): { readonly objectives: readonly Objective[]; readonly decide: string } {
+  if (decide === undefined || !objectives.some((o) => o.id === decide)) throw new RangeError(`${caller}: no objective has the id "${decide}".`);
+  return { objectives, decide };
+}
+
+/** This function lets each objective vote on each pair of drawings. */
+function votesOf(term: string, pairs: readonly AblationPair[], { objectives, decide }: ReturnType<typeof votersOf>, registry: readonly MeasureEntry[]): Ablation {
   const counts = objectives.map((objective) => {
     const count = { objective: objective.id, better: 0, worse: 0, equal: 0 };
     for (const { without, withTerm } of pairs) {
@@ -105,5 +121,43 @@ export function ablateTerm(inputs: readonly LayoutInput[], tested: WeightedTerm,
     if (steps.length === pairs.length) change[id] = median(steps);
   }
   const vote = votes.find((v) => v.objective === decide)!;
-  return { term: tested.term.id, votes, change, pays: vote.better > vote.worse && vote.p < ABLATION_LEVEL, inputs: pairs.length };
+  return { term, votes, change, pays: vote.better > vote.worse && vote.p < ABLATION_LEVEL, inputs: pairs.length };
+}
+
+/**
+ * This function runs the optimizer on each input with the term and without it, routes the two layouts and compares the two drawings.
+ * The two runs of one input have the same start and the same seed. An input that the optimizer cannot read, or with no routes, does not count.
+ */
+export function ablateTerm(inputs: readonly LayoutInput[], tested: WeightedTerm, options: AblationOptions): Ablation {
+  const { base = DEFAULT_ENERGY, pack, router, registry, objectives: _objectives, decide: _decide, ...run } = options;
+  const voters = votersOf(options, "ablateTerm");
+  const pairs = inputs.flatMap((input) => {
+    const start = packEntry(pack, packInputOf(input, { links: readsLinks(pack) }), input.seed ?? 0);
+    const one = (terms: readonly WeightedTerm[]): Record<string, number> | undefined => {
+      const { output, skipped } = optimizePack(input, start, { ...run, terms });
+      return skipped === undefined ? drawingMeasures(input, output, router) : undefined;
+    };
+    const without = one(base);
+    const withTerm = one([...base, tested]);
+    return without === undefined || withTerm === undefined || without["route.ink"] === undefined || withTerm["route.ink"] === undefined ? [] : [{ without, withTerm }];
+  });
+  return votesOf(tested.term.id, pairs, voters, registry);
+}
+
+/**
+ * This function draws one pack of each input two times with a router of `GROUP_ROUTERS`: with the group term of the rule and without it.
+ * The two drawings have the same boxes and the same groups on the edges, so only the bundles can differ. An input with no edges does not count.
+ */
+export function ablateBundleRule(inputs: readonly LayoutInput[], rule: AttractRule, options: VoteOptions): Ablation {
+  const { pack, router, registry } = options;
+  const voters = votersOf(options, "ablateBundleRule");
+  const grouped = groupedRouter(router, rule);
+  const pairs = inputs.flatMap((plain): AblationPair[] => {
+    if ((plain.edges?.length ?? 0) === 0) return [];
+    const input = withEdgeGroups(plain, rule);
+    const output = packEntry(pack, packInputOf(input, { links: readsLinks(pack) }), input.seed ?? 0);
+    const [without, withTerm] = [drawingMeasures(input, output, router), drawingMeasures(input, output, grouped)];
+    return [{ without, withTerm }];
+  });
+  return votesOf(`bundle:${rule.id}`, pairs, voters, registry);
 }

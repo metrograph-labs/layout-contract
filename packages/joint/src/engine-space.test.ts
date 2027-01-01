@@ -1,6 +1,6 @@
 // The joint space of the published spaces of the two engines: its names, its adapter and its records.
 import { checkConfig, checkSpace, enumerateSpace, type LayoutInput, type LayoutRecord, type StrategySpace } from "@mark1russell7/layout-contract";
-import { routeSpace } from "@mark1russell7/highways";
+import { ROUTE_SPACE_NOT_DRAWN, routeSpace } from "@mark1russell7/highways";
 import { packSpace } from "@mark1russell7/packing";
 import { describe, expect, it } from "vitest";
 import { jointInput, jointSpecs, SET } from "./corpus.ts";
@@ -12,11 +12,11 @@ const SPACE = engineJointSpace();
 const ADAPTER = engineAdapter();
 const ROUTE_SPACE = routeSpace as unknown as StrategySpace;
 
-/** This function gives the first input of `joint-v1` with 5 to 30 boxes and an edge or more. */
+/** This function gives the first input of `joint-v1` with 5 to 30 boxes, an edge or more and a rectangle container of fixed size. Most packers of `packSpace` refuse a container of free area. */
 function smallInput(): LayoutInput {
   for (const spec of jointSpecs(SET)) {
     const { input } = jointInput(spec, spec.seeds[0]!, SET);
-    if (input.boxes.length >= 5 && input.boxes.length <= 30 && (input.edges?.length ?? 0) > 0) return input;
+    if (input.container?.fixed === "size" && input.container.shape === undefined && input.boxes.length >= 5 && input.boxes.length <= 30 && (input.edges?.length ?? 0) > 0) return input;
   }
   throw new RangeError("joint-v1 has no small input.");
 }
@@ -37,15 +37,24 @@ describe("the joint space of the two engine spaces", () => {
     expect(SPACE.stages.map((stage) => stage.name)).toEqual([...parts, LANE_STAGE]);
   });
 
-  it("names each config of the bench, apart from the configs with the router portfolio", () => {
+  it("leaves out each router that highways does not draw, and keeps each other router", () => {
+    const optionsOf = (space: StrategySpace, name: string): readonly string[] => space.stages.find((stage) => stage.name === name)!.options.map((option) => option.id);
+    const routing = optionsOf(SPACE, "highways.routing");
+    const notDrawn = Object.keys(ROUTE_SPACE_NOT_DRAWN);
+    expect(notDrawn.length).toBeGreaterThan(0);
+    expect(notDrawn.filter((id) => routing.includes(id))).toEqual([]);
+    expect(optionsOf(ROUTE_SPACE, "routing").filter((id) => !routing.includes(id)).sort()).toEqual([...notDrawn].sort());
+  });
+
+  it("names each config of the bench, also the configs with the router portfolio", () => {
     expect(Object.keys(benchPackPoints())).toEqual(PACK_ENTRIES.map((e) => e.id));
-    expect(ROUTERS.filter((r) => benchRoutePoints()[r] === undefined)).toEqual([PORTFOLIO_ROUTER]);
+    expect(ROUTERS.filter((r) => benchRoutePoints()[r] === undefined)).toEqual([]);
     const all = Object.keys(JOINT_SPACE.named!);
-    const gone = configsWithNoPoint(SPACE);
     expect(all).toHaveLength(336);
-    expect(gone.every((name) => name.endsWith(`+${PORTFOLIO_ROUTER}`))).toBe(true);
-    // The router portfolio has 20 pairs, 9 lane pairs and 9 iteration pairs.
-    expect([gone.length, Object.keys(SPACE.named!).length]).toEqual([38, 298]);
+    // The router portfolio has 20 pairs, 9 lane pairs and 9 iteration pairs. Before `highways` 0.23.2, these 38 configs had no point.
+    expect(all.filter((name) => name.endsWith(`+${PORTFOLIO_ROUTER}`))).toHaveLength(38);
+    expect(configsWithNoPoint(SPACE)).toEqual([]);
+    expect(Object.keys(SPACE.named!)).toHaveLength(336);
     for (const [name, config] of Object.entries(SPACE.named!)) expect(checkConfig(SPACE, config), name).toEqual([]);
   });
 

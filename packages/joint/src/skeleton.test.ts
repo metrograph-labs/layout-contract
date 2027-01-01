@@ -182,7 +182,7 @@ describe("runInput with skeleton pairs", () => {
     expect(pair!.packed!.input.obstacles ?? []).toEqual([]);
     expect(r.hard["pack.no-overlap"]).toBe(0);
     // The boxes between two corridors still touch, so the breaks can stay the same.
-    expect(r.hard["route.no-pass-through"] ?? 0).toBeLessThanOrEqual(base!.record.hard["route.no-pass-through"]!);
+    expect(r.hard["route.no-pass-through"] ?? 0).toBeLessThanOrEqual(base!.record.hard["route.no-pass-through"] ?? 0);
   });
 
   it("has the time of 2 packs and 1 route, and gives the same output two times", () => {

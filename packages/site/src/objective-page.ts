@@ -7,9 +7,10 @@ import { CHOICES_KEY, parseChoices, weightsOf } from "./choices.ts";
 import { initBuild, initTheme } from "./chrome.ts";
 import { catalog } from "./joint-catalog.ts";
 import { DEFAULT_SPACING, registryOf } from "./objectives.ts";
+import { readStored } from "./stored.ts";
 import "./style.css";
 import { byId, esc } from "./ui.ts";
-import { ANSWER_CHOICES, answerNew, answerObjectiveOf, answerParams, type AnswerState, featureChoices, featureText, leaderCard, MAX_WEIGHT, MIX, MIX_PARTS, newAnswerHtml, readAnswerState, regionTable, skillText } from "./your-objective.ts";
+import { ANSWER_CHOICES, answerNew, answerObjectiveOf, answerParams, type AnswerState, type ChoiceSkill, choiceSkills, countText, factsText, featureChoices, featureText, leaderCard, MAX_WEIGHT, MIX, MIX_PARTS, newAnswerHtml, readAnswerState, regionTable, skillText } from "./your-objective.ts";
 
 initTheme();
 initBuild();
@@ -35,7 +36,7 @@ async function load(): Promise<VectorFile> {
 /** This function connects the controls to the answers. */
 function start(file: VectorFile, fit: VectorFit): void {
   const registry = registryOf(catalog.measures);
-  const learned = weightsOf(parseChoices(localStorage.getItem(CHOICES_KEY)), registry);
+  const learned = weightsOf(parseChoices(readStored(CHOICES_KEY)), registry);
   const values = featureChoices(file);
   let state: AnswerState = readAnswerState(new URLSearchParams(), values);
   let only = false;
@@ -90,6 +91,18 @@ function start(file: VectorFile, fit: VectorFit): void {
     show();
   });
   byId("page").hidden = false;
+  // The count does not depend on the state, so the page makes it one time, with a wait between two objectives.
+  const skills = choiceSkills(file, fit, DEFAULT_SPACING, learned, registry);
+  const done: ChoiceSkill[] = [];
+  const count = (): void => {
+    const next = skills.next();
+    if (next.done === true) byId("count").textContent = countText(done);
+    else {
+      done.push(next.value);
+      setTimeout(count);
+    }
+  };
+  setTimeout(count, SKILL_WAIT_MS);
   followAddress((params) => {
     state = readAnswerState(params, values);
     show();
@@ -100,8 +113,7 @@ facts.textContent = "The stored results load.";
 load()
   .then((file) => {
     start(file, fitVectors(file));
-    const engines = Object.entries(file.versions).map(([name, version]) => `${name} ${version}`).join(" and ");
-    facts.textContent = `${file.configs.length} pairs on ${file.inputs.length} inputs of ${file.corpus}, each with 100 boxes or fewer. Measured on ${file.date} with ${engines}.`;
+    facts.textContent = factsText(file);
   })
   .catch((error: unknown) => {
     facts.setAttribute("role", "alert");

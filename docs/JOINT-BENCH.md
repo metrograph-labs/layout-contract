@@ -140,7 +140,7 @@ A code bridge is a bridge only. The next carry measures each record with `carrie
 
 A pull request that changes the measure code ends the plain carry of each earlier run with the code of the base. The workflow `carry-sources.yml` names each such run before the merge:
 
-1. It reads the list of each manual start of `joint-bench.yml` in the last 30 days.
+1. It reads the list of each manual run and each weekly run of `joint-bench.yml` of the last 30 days. A later weekly run carries the records of such a run.
 2. It compares the text of the measure files at the commit of each run with the text at the base (`carrySourceCheck` of `src/carry-sources.ts`).
 3. For each run with the code of the base, it gives the line "This pull request ends the plain carry of run <run>".
 4. It fails until a line `Carry-Source: <run>` names each such run. The line goes in the body or in a commit message of the pull request.
@@ -365,12 +365,16 @@ node scripts/staleness.ts read --base base.jsonl --first first --second second -
 | `changed` | 1 | One or more cases moved. The text names them, and counts them by pack entry and by router. |
 | `no read` | 2 | A case has two hashes on one engine, has no result, or lost its record of the full run. |
 
-- A version of `rigor-bench` without `stalenessVerdict` gives `no read`, and the file `reads.json` has the hashes.
+- The file `reads.json` has the hashes of each case. The verdict needs `rigor-bench` 0.4.0 or later.
 - A change of the measure code also changes a hash. The read counts the moved cases with the same placement and the same routes.
 - The sample is a grid and not a random draw, so the read gives no rate for the other pairs.
 - A sample that matches does not prove that the cases outside the sample match.
 
+`read` also writes `verdict.json` (`staleness-verdict/1`): the full run, the engines, the time, the outcome and the counts. The script `data:weekly` of the site takes the newest verdict of the run of the stamps into `packages/site/data/staleness.json`. Each site build starts this script. The stamp line of each measured page then gives the result of the read and its limit. The page uses the file only for the run of its stamp, and only while npm has the minor versions of the read. Without such a read, the page tells that it does not know if the minor versions change the result.
+
 Run the sample in CI only. Some inputs have 1,000 boxes.
+
+**The first reads.** The read of 2026-12-30 (run `52862117959`) compared `packing` 0.22.1 and `highways` 0.24.2 with the full run `50792850490`. The outcome is `changed`: each of the 300 cases moved, and 73 of them moved only their measures. So the full run does not stand for these versions, and the next full run gives the new results. A run of the workflow with this outcome is red by design, because its status is 1.
 
 ## The iteration pairs
 
@@ -499,6 +503,8 @@ The runner runs each pack and each route two times. The field `deterministic` of
 - The line lists the first 20 pairs that differ, in the order of the strategy and the input.
 - `pnpm bench analyze` writes the report, and then fails when a record differs.
 - A record with `oneRun: true` and `deterministic: null` makes no claim. The check counts it apart, and it does not fail on it.
+- The result file of the site has the counts in the field `sameTwice`. The section "Joint benchmark" of the home page states how many layouts have two timed runs and how many have one.
+- A result file from before this field has no counts, and the page says so.
 
 The base of the check: the 4 nights of the runs 41270043640, 41384329446, 41573500756 and 41962938304 have 31,590 records in 82 files. Each of them has `deterministic: true`.
 
@@ -674,9 +680,9 @@ The manifest of `joint-v1` does not change. Thus its claims are in the code (`JO
 The workflow uses the check as a gate:
 
 1. The job `check` writes the manifest of the code, and compares it with the committed manifest. Then it starts `checkCorpus`. A difference or a broken claim stops the run.
-2. The job `smoke` takes 1 input of each value of `spacing`, with count 10, seed 1 and edges. It packs it and routes it with `corners`.
+2. The job `smoke` takes 1 input of each value of `spacing`, with count 10, seed 1 and edges. It packs it and routes it with `corners`, or with `straight` for a stress input. Each input of `joint-v1` counts as a stress input.
 3. `smoke` takes the first pack entry with no overflow and no overlap. It fails when an input outside the stress cell breaks `no-pass-through`.
-4. `smoke` also fails when a stress input with routes does not break `no-pass-through`.
+4. `smoke` also fails when the router `straight` does not break `no-pass-through` on a stress input with routes. This control shows that the counter works. Up to `highways` 0.20.0 the control was `corners`. With 0.23.2, `corners` breaks the rule on 19 of 56 layouts of 10 stress boxes, and `straight` breaks it on each one.
 5. The jobs of the run start only after `check` and `smoke`.
 
 The test `check.test.ts` makes a corpus that breaks each claim.
@@ -741,6 +747,7 @@ Each job writes `paired.jsonl` and `aa.jsonl`. Each line is one `PairedTime` rec
 
 - The command `verdict` reads each `meta.json` with the `.jsonl` files of its folder. Each folder gives one job: its label, its records and its skip records.
 - `pooledVerdict` refuses a record with the label of another job.
+- `timeJobsProblem` compares the settings of the jobs: the pair, the cases, the rounds, the corpus and the commit. The command stops when two jobs have different settings or one label. Thus the records of two runs do not go into one verdict.
 - A case that a job skipped leaves all jobs. The field `dropped` of the result lists these cases, and the Markdown names them.
 - The ratio of a case is `exp(median(log(b / a)))` over its rounds of all jobs.
 - The rule gives the bootstrap interval of the candidate median ratio over the A/A median ratio. The A/A arm of the same runs gives the resolution. The rule has no fixed floor in milliseconds.
@@ -781,6 +788,23 @@ Each job writes `paired.jsonl` and `aa.jsonl`. Each line is one `PairedTime` rec
 5. The plan takes the inputs from the most cost to the least cost. Each input goes to the shard with the least load.
 6. An input does not go to a shard with an input of the same spec, while another shard has none. Thus a lost shard loses 1 seed of a spec, not 3.
 7. In a shard, the inputs run from the least cost to the most cost. Thus a timeout loses only the costly inputs at the end.
+
+### The parts of a large input
+
+One input ran on one shard before this rule. In run 50792850490, 2 shards stopped at the deadline of 330 minutes, and one of them had 131 missing pairs. Since 2026-12-24, the analysis fails on such a shard. Thus the next weekly run fails without this rule.
+
+- `planParts` divides each input over 165 planned minutes (`PART_LIMIT_MS`). This time is one half of the deadline. The other half is for the error of the plan.
+- A part holds whole pack entries of the input, because the pairs of a pack entry share the pack.
+- The parts of an input have the spec of the input. When a spec has more parts than the plan has shards, one shard holds parts of many seeds. Then rule 6 does not hold, and a lost shard loses some pairs of each of these seeds.
+- Each part has the id of its input and its number, for example `<input>#2`. The plan prints the divided inputs with their counts of parts.
+- A shard counts the pairs of the other parts as done (`shardParts`). Thus the budget, the supervisor, the end file and a resume work with no change.
+- The analysis joins the records of all shards by input and pair, so a part changes no number of the report.
+- Some runs have lane pairs, iteration pairs, skeleton pairs or optimizer pairs. These pairs read the routes of other pairs, so such a run keeps each input on one shard.
+- The option `--part-minutes <n>` gives another limit. Each command of one run needs the same value.
+
+At `packing` 0.21.1 and `highways` 0.23.2, the longest shard of the plain cover goes from 650.9 to 164.2 predicted minutes.
+
+### The cost model of the plan
 
 The file `packages/joint/data/cost-margins.json` holds the cost model. The script `scripts/fit-cost.ts` writes it from the logs of the shard jobs of a full run.
 The script only reads the logs and writes the file. `fitCostModel` and `parseLogLine` of `src/fit-cost.ts` do the fit, and `marginsOf` of `src/margin-sets.ts` gives the margins.
@@ -1486,7 +1510,7 @@ Routers run in the process of the runner and do not yield, so only a hard stop e
 - A new child runs the pairs that are left. The pairs before it stay on the disk. Only an overrun costs a new child, so the other pairs keep the caches of a normal run.
 - After 2 pairs of one router pass the budget on one input, the other pairs of that router on that input get the reason `not run: over budget on this input`. These records name the 2 pairs. The same rule holds for 2 pack stages of one pack entry. An overrun is measured, and a skip is not.
 - An overrun in a pack stage counts for the pack entry, and an overrun in a route stage counts for the router. A slow router thus does not count against a packer.
-- A lane pair and a skeleton pair have the same 2 stages. Their stage `route` is the last route, and their stage `pack` holds each step before it. Such a pair has its own pack group, and its last route counts for the router.
+- A lane pair, a skeleton pair and an optimizer pair have the same 2 stages. Their stage `route` is the last route, and their stage `pack` holds each step before it. Such a pair has its own pack group, and its last route counts for the router.
 - The budget does not go with the iteration pairs or with the option `--confirm`.
 - A tagged pair is a result, so a resume does not run it again. Its time does not go into the costs of the plan. A run with a larger budget has another stamp, and that run can fill these rows.
 - A resume counts the overruns of the earlier run, so a stop does not change the rows. A group with 1 overrun before a stop reaches its limit at the next overrun.
@@ -1509,23 +1533,24 @@ Two runs of the same pairs differ by a factor of approximately 1.6, also for the
 The hand lists of the bench missed strategies and routers. `packages/joint/src/cover.ts` derives the rest from the registries, so a new strategy or a new router joins without a change here.
 
 - `coverEntries` gives one entry to each strategy with no entry in `PACK_ENTRIES`.
-- `aspect-fit` needs the strategy that it wraps, and `push` needs the mode `incremental`. `COVER_SETTINGS` gives both.
+- `aspect-fit` and `compact` need the strategy that they wrap, and `push` needs the mode `incremental`. `COVER_SETTINGS` gives both.
 - `push` starts each item with no earlier place, so it does not test a change of an input. It tests only that the strategy runs.
 - A cell that a strategy does not support gives a skipped record with the reason. A test fails when a strategy runs on no input.
 - Each new entry meets `corners`, `portfolio` and 2 other routers in turn. Each open router meets `maxrects-cp` and `select`.
 - `COVER_EXCEPTIONS` is a closed list. It is empty since L94. A test fails when the list grows, and when an exception starts to run.
-- `hole-degree` and `circle-quasi-physical` pack only circles, and `exact-strip` takes only small strips of whole sizes with no gap. The array `shapes` of `joint-v3` has inputs for the three. On `joint-v2`, they skip each input, so a cover run of `joint-v2` does not count them.
+- `hole-degree`, `circle-quasi-physical`, `circle-threshold` and `front-chain` pack only circles, and `exact-strip` takes only small strips of whole sizes with no gap. The array `shapes` of `joint-v3` has inputs for the five. On `joint-v2`, they skip each input, so a cover run of `joint-v2` does not count them.
 - The test reads `strategies`, `composites` and `shapeStrategies` of `packing`. It changes to the single list when `packing` exports one.
 
 ### A cover that grows
 
-The plain cover has 710 pairs at `packing` 0.20.0 and `highways` 0.20.0. The list `fullCoverPairs` ends with each strategy and each keyed router as a pair.
+The plain cover has 868 pairs at `packing` 0.21.1 and `highways` 0.23.2. It had 710 pairs at 0.20.0 of each engine. The list `fullCoverPairs` ends with each strategy and each keyed router as a pair.
 
 - The option `--cover-size <n>` runs the first `n` pairs of this list. The plan prints the size and the count of the full list.
 - The plain cover comes first. Then each turn gives each strategy one more router, so each prefix of the list spreads over the two catalogs.
 - A larger size keeps each pair of a smaller size. Thus a weekly run with a carry keeps the earlier records and measures only the new pairs.
 - The growth adds no member form of the portfolio, because a member form is not in the registry of `highways`.
-- `notes/all-workflow-changes.workflow.patch` adds the input `cover-size`. With it, each weekly run adds 300 pairs. The largest input then gets approximately 225 predicted minutes more, below the stop of 330 minutes.
+- The input `cover-size` of `joint-bench.yml` gives the size. Each weekly run adds 300 pairs to the size of the run that it carries.
+- With 1,010 pairs, the largest input has 757 predicted minutes. The plan divides it, and the longest shard has 178 minutes ("The parts of a large input").
 - `kpi.json` gives the state: `pairs-covered` counts the pairs with a result, and `pairs-keyed` counts all of them.
 - More pairs give a better floor on some inputs. Thus the misses of two runs with different sizes do not compare.
 
@@ -1564,11 +1589,26 @@ The rule is `confirmDefault`, and it does not change after the run.
 
 ### The predictions
 
-- The chosen cap beats both baselines.
-- The chosen cap beats `lanes-sides`. On the seeds 1 to 3, the gain was +0.013 [0.007, 0.020].
-- The gain over `maxrects-cp+corners` stays unproven. Its interval held 0 on 6 of 6 pairs in L11 (H10).
-- The cap 3 does not beat the cap 2, so the run chooses the cap 2.
-- No guard is worse against `lanes-sides`.
+`CONFIRM_PREDICTIONS` of `packages/joint/src/confirm.ts` holds these claims as data. The report of the run gives the result of each one. A run with a lost headline record gives no result. The predictions do not read the stress inputs.
+
+| Claim | Prediction | The numbers before the run |
+|---|---|---|
+| C1 | The chosen cap beats both baselines. | |
+| C2 | The chosen cap beats `lanes-sides`. | On the seeds 1 to 3, the gain was +0.013 [0.007, 0.020]. |
+| C3 | The gain over `maxrects-cp+corners` stays unproven. | Its interval held 0 on 6 of 6 pairs in L11 (H10). |
+| C4 | The cap 3 does not beat the cap 2, so the run chooses the cap 2. | |
+| C5 | No guard is worse against `lanes-sides`. | |
+
+### The start of the run
+
+`CONFIRM_PLAN` gives the corpus, the seeds, the pairs, the 9 comparisons, the limits and the guards as data. No run of the plan exists on 2026-12-28.
+The queue of the first runs starts it ([SITE.md](SITE.md)). This command starts it before its turn:
+
+```sh
+gh workflow run joint-bench.yml -R metrograph-labs/layout-contract --ref main -f confirm=true
+```
+
+The run uses the engines of the lock file, and L11 used older engines. The predictions stay as they are.
 
 ## The result of iteration pairs (L11)
 
@@ -1831,6 +1871,8 @@ The gate takes its inputs from the bench, so it cannot leave out a family.
 - Until 2026-12-03, the gate ran each night. A gate held up to 72 jobs in the queue of the account for a day. Since then, the end of a sweep on another day starts only the plan job, and the plan stops.
 - A Sunday with no sweep gets the gate at 05:28 UTC. This scheduled run stops when a sweep on main started on the same day.
 - A nightly gate stops at its start when the last nightly gate examined the same commit of main. You can also start the gate. The full gate costs about as many CI minutes as one full bench.
+- A trial night of the sweep on a named space starts no gate. It can overlap the scheduled sweep, and the gate follows only that sweep.
+- A skip on another day can follow a failed gate of an earlier commit. The plan then ends green with a warning that names that commit. The warning comes back until a gate passes.
 - The gate runs 3 probe jobs at the same time. The account runs at most 20 jobs at once for all repos, and a rule of 2026-10-30 gives a heavy workflow 3 of them.
 
 ### The prediction for a gate with 3 jobs at once
@@ -2187,11 +2229,20 @@ The table of the body gives these columns for the live heap and the allocation o
 
 Each rise past the noise needs a named cause before the merge. The cause is a change of a version, with the commit of that engine if its history shows it. A rise with no cause is a finding for the owner of its engine, and it does not become a new limit. A fall stays in the refit as a ratchet.
 
+The command `refit-pr` holds this rule. When a measure rises and the causes are not complete, the command stops before the push. It writes a file `causes.json` with one entry for each rise:
+
+```json
+[{ "input": "joint-v2/…/s1", "measure": "live heap", "engine": "highways", "why": "The commit abc1234 keeps the index of each lane." }]
+```
+
+Fill in `why`, and start the command again with `--causes <file>`. The field `engine` is `node`, `highways` or `packing`, and its version changed between the two sets. The body then gives the cause at each rise.
+
 The command `refit-pr` refuses these refits:
 
 - A refit with fewer than 5 probes of an input, a probe without `engines.json`, or probes on more than one set of versions.
 - A refit of a commit that is not an ancestor of `origin/main`.
 - A refit of a commit before a change of `data/memory-limits.json` on `origin/main`.
+- A refit with a rise past the noise that has no cause, or whose cause names an engine with no change of version (`causeProblems`).
 
 The command prints the change of each input before it pushes. A pull request of the workflow token starts no checks, so a person or a session runs this command. Its push starts the checks of the pull request.
 
@@ -2327,6 +2378,7 @@ The script `packages/joint/scripts/response.ts` turns the records of a run into 
 
 ```
 node scripts/response.ts --records <dir> --corpus <corpus.json> --out <file> [--run <id>] [--seeds <n>] [--folds <n>]
+node scripts/response.ts --records <dir> --corpus <corpus.json> --out <file> --report on
 ```
 
 - Each record is one point. The dimensions are the pack, the router and each field of a cell with 2 or more levels. The count is an ordinal dimension on a log scale.
@@ -2355,7 +2407,24 @@ The cost of a fit of 5761 synthetic points with 829 terms was 92 s on one core a
 - Each spec gives its first measured input, so a run of 101 specs gives 3636 records.
 - A view shows a point only when each held value agrees. A free draw from 700 pairs left almost each view with no point, so the sample is crossed.
 - The file states the seed, the names of the arms, the count of its records and the count of the records of the run.
-- On synthetic values, the sample and the fit took 1.5 s on one core and 198 MB. The file had 4.7 MB.
+- On synthetic values, the sample and the fit took 1.5 s on one core and 198 MB.
+- A point has a short id, because the file writes each id 9 times. Its packer, its router and its group name the record.
+
+The option `--report on` of `response.ts` writes the same file from the records of a run whose report has none. The script reads one record file at a time. For the 700 MB of records of the run 50792850490, it used 1 GB.
+
+The run 50792850490 of 2026-12-21 gave the first real file: 3636 of 214,915 records on 101 specs. With full names as ids, the file had 6.1 million characters. That is more than the limit of 6 million of the site, and the short ids make 2.7 million.
+
+| Measure | Fit | Mean |
+| --- | --- | --- |
+| `joint.fill` | 0.192 | 0.273 |
+| `joint.spill` | 0.111 | 0.127 |
+| `route.crossings` | 0.706 | 1.51 |
+| `route.crossings.pairs` | 0.721 | 1.59 |
+| `route.overlap.peak` | 0.398 | 0.606 |
+| `route.detour.mean` | 0.175 | 0.212 |
+| `joint.ms` | 0.356 | 0.824 |
+
+On this sample, the fit is better than the mean for each measure, also for the fill.
 
 `docs/SITE.md` tells how the file goes to the page.
 
@@ -2442,7 +2511,7 @@ Start `joint-bench.yml` with the corpus `joint-v2` and these 8 ids in the input 
 lanes-skeleton.rows.corners+corners,lanes-skeleton.rows.portfolio+portfolio,lanes-skeleton.maxrects-cp.corners+corners,lanes-skeleton.maxrects-cp.portfolio+portfolio,lanes-skeleton.select.corners+corners,lanes-skeleton.select.portfolio+portfolio,lanes-sides.maxrects-cp.corners+corners,lanes-sides.rows.corners+corners
 ```
 
-Set the input `pair-budget` to `5`. The job plan refuses a run of chosen pairs with no pair budget. A resume does not take a lane pair or a skeleton pair, so a new run replaces a run that a deadline stopped.
+Set the input `pair-budget` to `5`. The job plan refuses a run of chosen pairs with no pair budget. A resume takes no lane pair, no skeleton pair and no optimizer pair. Thus a new run replaces a run that a deadline stopped.
 
 ## The learned select rule (L38)
 

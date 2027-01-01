@@ -1,8 +1,10 @@
 // The compaction after the route on the site: the section with the results over the corpus, and the picture before and after of the playground.
 import type { CompactPair, CompactReport, RatioSpread } from "@layout-contract/joint/browser";
+import { isRecord } from "@mark1russell7/optional/read";
 import { pairSvg } from "./draw.ts";
 import type { PairView } from "./protocol.ts";
 import { esc, f3, pct } from "./ui.ts";
+import { isCount, isRatio } from "./values.ts";
 
 /** The data of the section: the report, and the versions of the engines of its run. */
 export interface CompactionData extends CompactReport {
@@ -12,30 +14,26 @@ export interface CompactionData extends CompactReport {
 /** The schema of the file `data/joint-compact.json`. */
 export const COMPACTION_SCHEMA = "joint-compact/1";
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
-const isRatio = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0;
-
 /** This function tells if a value is a spread with its five ratios in order. */
 function isSpread(v: unknown): v is RatioSpread {
-  if (!isObj(v)) return false;
+  if (!isRecord(v)) return false;
   const all = [v["least"], v["low"], v["median"], v["high"], v["most"]];
   return all.every(isRatio) && all.every((x, i) => i === 0 || (all[i - 1] as number) <= (x as number));
 }
 
 /** This function gives the faults of a file of the compaction. An empty list tells that the file is good. */
 export function checkCompaction(v: unknown): string[] {
-  if (!isObj(v)) return ["the file is not an object"];
+  if (!isRecord(v)) return ["the file is not an object"];
   const out: string[] = [];
   if (v["schema"] !== COMPACTION_SCHEMA) out.push(`the schema is not ${COMPACTION_SCHEMA}`);
   const { versions, pairs, inputs } = v;
-  if (!isObj(versions) || !Object.values(versions).every((x) => typeof x === "string")) out.push("versions is not a record of texts");
+  if (!isRecord(versions) || !Object.values(versions).every((x) => typeof x === "string")) out.push("versions is not a record of texts");
   if (typeof v["corpus"] !== "string" || !isCount(v["maxBoxes"]) || !isCount(inputs) || !isCount(v["skipped"])) out.push("corpus, maxBoxes, inputs or skipped is not good");
   if (!Array.isArray(pairs) || pairs.length === 0) return [...out, "pairs is not a list with pairs"];
   pairs.forEach((p: unknown, k) => {
-    if (!isObj(p) || typeof p["pair"] !== "string" || ![p["inputs"], p["moved"], p["refused"], p["crossed"]].every(isCount) || !isSpread(p["area"]) || !isSpread(p["length"])) return void out.push(`pairs[${k}] is not a pair of the compaction`);
+    if (!isRecord(p) || typeof p["pair"] !== "string" || ![p["inputs"], p["moved"], p["refused"], p["crossed"]].every(isCount) || !isSpread(p["area"]) || !isSpread(p["length"])) return void out.push(`pairs[${k}] is not a pair of the compaction`);
     const { shaped } = p;
-    if (shaped !== undefined && !(isObj(shaped) && isCount(shaped["inputs"]) && isCount(shaped["moved"]) && isRatio(shaped["area"]))) out.push(`shaped of pairs[${k}] is not good`);
+    if (shaped !== undefined && !(isRecord(shaped) && isCount(shaped["inputs"]) && isCount(shaped["moved"]) && isRatio(shaped["area"]))) out.push(`shaped of pairs[${k}] is not good`);
     if ((p["moved"] as number) > (p["inputs"] as number) || (isCount(inputs) && (p["inputs"] as number) > inputs)) out.push(`pairs[${k}] counts more inputs than it has`);
   });
   return out;

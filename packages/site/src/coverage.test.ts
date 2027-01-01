@@ -141,6 +141,8 @@ describe("the index of sweep-data", () => {
   it("gives the problems of a bad index", () => {
     expect(checkSweepIndex({ ...INDEX, schema: "x" })).toEqual(["schema is not sweep-index/1"]);
     expect(checkSweepIndex({ ...INDEX, latest: "other" })).toEqual(["epochs has no entry for other"]);
+    // The line of the last night does arithmetic with this date, so a text with no date is a problem of the index.
+    for (const last of ["Nov 3", "2026-13-40", ""]) expect(checkSweepIndex({ ...INDEX, epochs: { [EPOCH]: { ...INDEX.epochs[EPOCH]!, last } } })).toEqual([`the entry of ${EPOCH} has no corpus, nights, last or configs`]);
   });
 });
 
@@ -192,6 +194,27 @@ describe("the section", () => {
     expect(sweepHtml(state)).toContain("no trend record yet");
   });
 
+  it("tells that an epoch of the engine spaces gets no trend record, and promises no next night", async () => {
+    const epoch = "joint-v2_packing-0.22.3_highways-0.26.0_space-engines-1";
+    const index = JSON.parse(JSON.stringify(INDEX).replaceAll(EPOCH, epoch)) as unknown;
+    const html = sweepHtml(await loadSweep(fake({ [`${SWEEP_RAW}/index.json`]: JSON.stringify(index), [trendPath.replace(EPOCH, epoch)]: "" })));
+    expect(html).toContain("this epoch gets no trend record");
+    expect(html).not.toContain("next night");
+  });
+
+  it("gives each read its own time limit", async () => {
+    const step = { from: "old", pairs: 1, dropped: {}, metrics: {} };
+    const index = { ...INDEX, epochs: { ...INDEX.epochs, [EPOCH]: { ...INDEX.epochs[EPOCH]!, step }, old: INDEX.epochs[EPOCH]! } };
+    const signals: unknown[] = [];
+    await loadSweep(async (url, init) => {
+      signals.push(init?.signal);
+      return fake({ [`${SWEEP_RAW}/index.json`]: JSON.stringify(index), [trendPath]: `${FIRST}\n` })(url, init);
+    });
+    expect(signals).toHaveLength(3);
+    expect(signals.every((s) => s instanceof AbortSignal)).toBe(true);
+    expect(new Set(signals).size).toBe(3);
+  });
+
   it("shows the loading state", () => {
     expect(sweepHtml({ kind: "loading" })).toContain("Loading");
   });
@@ -234,10 +257,29 @@ describe("the step between two epochs", () => {
   });
 
   it("states the ratios and the dropped pairs, or that no pair passed", () => {
-    const facts = { from: "old-epoch", pairs: 909, dropped: 3, fill: 1.002, hard: 1, crossings: 0.98, routes: [] };
+    const facts = { from: "old-epoch", pairs: 909, dropped: 3, fill: 1.002, hard: 1, crossings: 0.98, zeros: [], routes: [] };
     expect(stepNote(facts)).toContain("fill ×1.002, hard constraints ×1.000 and crossings ×0.980, over 909 pairs, with 3 dropped");
     expect(stepNote({ ...facts, pairs: 0 })).toContain("no pair passed the rule");
     expect(stepNote(null)).toBe("");
+  });
+
+  it("gives no ratio for a metric whose pairs all have an old value of 0", () => {
+    // The sweep stores the median 0 over 0 pairs. That is not a fall to 0.
+    const metrics = { ...step.metrics, hard: { n: 0, median: 0, q10: 0, q90: 0 } };
+    const entry = { corpus: "joint-v2", nights: 1, last: "2026-11-05", configs: 9, step: { ...step, metrics } };
+    const read = checkSweepIndex({ schema: "sweep-index/1", latest: EPOCH, epochs: { [EPOCH]: entry } });
+    if (Array.isArray(read)) throw new Error("the index did not read");
+    expect(read.entry.step).toMatchObject({ fill: 1.002, hard: null, crossings: 0.98 });
+    expect(stepNote(read.entry.step)).toContain("fill ×1.002, hard constraints no ratio and crossings ×0.980");
+  });
+
+  it("states the pairs that rose from zero, because the ratio does not have them", () => {
+    const entry = { corpus: "joint-v2", nights: 1, last: "2026-11-05", configs: 9, step: { ...step, zeros: { hard: { pairs: 700, above: 12 }, "joint.fill": { pairs: 0, above: 0 }, "joint.straight.crossings": { pairs: "x" } } } };
+    const read = checkSweepIndex({ schema: "sweep-index/1", latest: EPOCH, epochs: { [EPOCH]: entry } });
+    expect(read).toMatchObject({ entry: { step: { zeros: [{ label: "hard constraints", pairs: 700, above: 12 }] } } });
+    const facts = { from: "old-epoch", pairs: 909, dropped: 3, fill: 1.002, hard: 1, crossings: 0.98, routes: [] };
+    expect(stepNote({ ...facts, zeros: [{ label: "hard constraints", pairs: 700, above: 12 }] })).toContain("The ratios leave out the pairs with an old value of 0: hard constraints 700 pairs, 12 now above 0.");
+    expect(stepNote({ ...facts, zeros: [] })).not.toContain("old value of 0");
   });
 
   it("reads the route values of a step, and leaves out a value in a bad form", () => {
@@ -268,7 +310,7 @@ describe("the step between two epochs", () => {
   });
 
   it("states the route values with their limits, and no old value is no pass", () => {
-    const facts = { from: "old-epoch", pairs: 909, dropped: 3, fill: 1.002, hard: 1, crossings: 0.98 };
+    const facts = { from: "old-epoch", pairs: 909, dropped: 3, fill: 1.002, hard: 1, crossings: 0.98, zeros: [] };
     const route = { label: "mean detour", median: 1.01, n: 900, noOld: 9, noNew: 0, oldZero: 0, mixed: 0 };
     const shown = stepNote({ ...facts, routes: [route] });
     expect(shown).toContain("mean detour ×1.010 over 900 pairs, 9 with no old value");
@@ -473,6 +515,17 @@ describe("the week view across epochs (L52)", () => {
     expect(lost).toMatchObject({ kind: "ready", week: { kind: "young", steps: 1 } });
   });
 
+  it("keeps the week view of the older epochs while the newest epoch has no trend file", async () => {
+    const path = (e: string): string => `${SWEEP_RAW}/epochs/${e}/surrogate-trend.jsonl`;
+    const lineOf = (...records: TrendRecord[]): string => records.map((r) => JSON.stringify(r)).join("\n");
+    const state = await loadSweep(fake({ [`${SWEEP_RAW}/index.json`]: JSON.stringify(chained), [path(B)]: lineOf(at(B, "2026-11-05", 0.078)), [path(A)]: lineOf(at(A, "2026-10-28", 0.109)) }));
+    expect(state).toMatchObject({ kind: "ready", line: [], week: { kind: "falling", steps: 1 } });
+    const html = sweepHtml(state);
+    expect(html).toContain("no trend record yet");
+    expect(html).toContain("The next note is of the epochs before it.");
+    expect(html).toContain("Falling");
+  });
+
   it("shows the latest epoch when the read of the epoch before the step fails", async () => {
     const path = (e: string): string => `${SWEEP_RAW}/epochs/${e}/surrogate-trend.jsonl`;
     const files = {
@@ -481,7 +534,8 @@ describe("the week view across epochs (L52)", () => {
       [path(A)]: `${JSON.stringify(at(A, "2026-11-03", 0.109))}\n`,
     };
     const cut: Fetch = async () => ({ ok: true, status: 200, text: async () => Promise.reject(new Error("the body was cut")) });
-    for (const bad of [async () => Promise.reject(new Error("offline")), cut] satisfies Fetch[]) {
+    const refused: Fetch = async () => ({ ok: false, status: 503, text: async () => "" });
+    for (const bad of [async () => Promise.reject(new Error("offline")), cut, refused] satisfies Fetch[]) {
       const reads: string[] = [];
       const state = await loadSweep(async (url, init) => {
         reads.push(url);

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package",
   "name": "@mark1russell7/layout-contract",
-  "version": "0.13.3",
+  "version": "0.14.3",
   "description": "The shared contract of the packing and highways layout engines: the input and record formats, the turn rule, margins, tolerances and hard rules.",
   "keywords": [
     "layout",
@@ -29,6 +29,12 @@
   "exports": {
     ".": "./src/index.ts",
     "./text": "./src/text.ts",
+    "./records": "./src/records.ts",
+    "./drawing-measures": "./src/drawing-measures.ts",
+    "./verdict": "./src/verdict.ts",
+    "./preference": "./src/preference.ts",
+    "./grid-walk": "./src/grid-walk.ts",
+    "./structure": "./src/structure-entry.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -49,6 +55,30 @@
         "types": "./build/text.d.ts",
         "default": "./build/text.js"
       },
+      "./records": {
+        "types": "./build/records.d.ts",
+        "default": "./build/records.js"
+      },
+      "./drawing-measures": {
+        "types": "./build/drawing-measures.d.ts",
+        "default": "./build/drawing-measures.js"
+      },
+      "./verdict": {
+        "types": "./build/verdict.d.ts",
+        "default": "./build/verdict.js"
+      },
+      "./preference": {
+        "types": "./build/preference.d.ts",
+        "default": "./build/preference.js"
+      },
+      "./grid-walk": {
+        "types": "./build/grid-walk.d.ts",
+        "default": "./build/grid-walk.js"
+      },
+      "./structure": {
+        "types": "./build/structure-entry.d.ts",
+        "default": "./build/structure-entry.js"
+      },
       "./package.json": "./package.json"
     }
   },
@@ -62,12 +92,14 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
   },
   "devDependencies": {
-    "@mark1russell7/cue": "^2.1.1",
-    "@mark1russell7/rigor-bench": "^0.3.2",
+    "@mark1russell7/cue": "^9.0.0",
+    "@mark1russell7/rigor-bench": "^0.5.1",
+    "@mark1russell7/rigor-testkit": "^0.3.14",
+    "@mark1russell7/structures": "^0.2.0",
     "@types/node": "^26.6.4",
     "@vitest/coverage-v8": "^5.0.3",
     "esbuild": "^0.28.2",
-    "fast-check": "^4.10.2",
+    "fast-check": "^5.0.0",
     "layout-contract-0221": "npm:@mark1russell7/layout-contract@0.2.21",
     "polite-crawler": "^0.7.14",
     "tsdown": "^0.23.1",
@@ -81,6 +113,6 @@
     "@mark1russell7/rigor-generators": "^0.2.0",
     "@mark1russell7/rigor-statistics": "^0.2.19",
     "@mark1russell7/strategy-space": "^0.1.1",
-    "@mark1russell7/typeset": "^0.8.1"
+    "@mark1russell7/typeset": "^0.8.6"
   }
 }

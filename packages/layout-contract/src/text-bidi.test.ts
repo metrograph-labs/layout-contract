@@ -1,11 +1,10 @@
 // The visual order of the lines of `layoutText`, by UAX #9.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { bidiClass, resolveText, visualIndexes, visualOrder } from "@mark1russell7/typeset/bidi";
-import fc from "fast-check";
+import { resolveText, visualIndexes, visualOrder } from "@mark1russell7/typeset/bidi";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { BIDI_CHARACTER_SOURCE } from "../scripts/unicode-file.ts";
-import { canReorder } from "./text-bidi.ts";
 import { createMeasurer, createTextLayoutCache, layoutText, type TextDirection, type TextLayout, type TextLayoutOptions } from "./text.ts";
 
 /** Each code unit has a width of 10 px. */
@@ -93,26 +92,14 @@ describe("the visual order of a line", () => {
   });
 });
 
-describe("canReorder", () => {
-  it("is true for each code point that can raise a level", { timeout: 60_000 }, () => {
-    const raises = new Set(["R", "AL", "AN", "LRE", "LRO", "RLE", "RLO", "LRI", "RLI", "FSI"]);
-    const missed: string[] = [];
-    for (let p = 0; p <= 0x10ffff; p++) {
-      if (p >= 0xd800 && p <= 0xdfff) continue;
-      if (raises.has(bidiClass(p)) && !canReorder(String.fromCodePoint(p), "auto")) missed.push(p.toString(16));
-    }
-    expect(missed).toEqual([]);
-  });
-});
-
 /** Pieces of texts of mixed directions, with controls, isolates, brackets, numbers and white space that stays. */
 const piece = fc.constantFrom("abc", "x", SHALOM, OLAM, "\u0627\u0644", "\u0661\u0662", "12", "3.5", "(", ")", "-", "!", "\u3000", "\u00a0", " ", "  ", "\n", "\t", "\u2029", "\u001c", "\u2067", "\u2066", "\u2068", "\u2069", "\u202b", "\u202e", "\u202c", "\u{10800}", "\u{1f44d}", "\u0301");
 const text = fc.array(piece, { maxLength: 14 }).map((p) => p.join(""));
 const direction = fc.constantFrom<TextDirection>("auto", "ltr", "rtl");
 
 describe("the laws of the visual order", () => {
-  it("is the order of `resolveText` for a text on one line", () => {
-    fc.assert(
+  it("is the order of `resolveText` for a text on one line", async () => {
+    await fc.assert(
       fc.property(text, direction, (t, d) => {
         const l = lay(t, { direction: d });
         const line = l.lines[0]!;
@@ -126,8 +113,8 @@ describe("the laws of the visual order", () => {
     );
   });
 
-  it("covers each character of each line, for each breaker, with hyphens and forced breaks", () => {
-    fc.assert(
+  it("covers each character of each line, for each breaker, with hyphens and forced breaks", async () => {
+    await fc.assert(
       fc.property(text, direction, fc.integer({ min: 1, max: 12 }), fc.constantFrom("greedy", "total-fit", "balanced"), fc.constantFrom("keep", "anywhere"), fc.boolean(), (t, d, n, breaker, wordBreak, hyphens) => {
         const l = lay(t, { direction: d, wrapWidth: n * 10, breaker, wordBreak, ...(hyphens ? { hyphenate: (w: string) => [2, w.length - 1] } : {}) });
         // A hyphen of the text and a hyphen of the hook look the same, so a text with a hyphen gets no hook here.

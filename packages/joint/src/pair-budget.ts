@@ -59,20 +59,20 @@ export function budgetCases(inputs: readonly BudgetInput[], pairs: readonly stri
   return inputs.flatMap((input) => pairs.map((pair) => ({ id: doneKey(input.id, pair), budgetMs: pairBudgetMs(budget, input.boxes), groups: stages(input.id, pair) })));
 }
 
-/** The lane pairs and the skeleton pairs of a run. */
-export type DerivedPairs = Required<Pick<RunOptions, "lanes" | "skeletons">>;
+/** The lane pairs, the skeleton pairs and the optimizer pairs of a run. */
+export type DerivedPairs = Required<Pick<RunOptions, "lanes" | "skeletons" | "optimized">>;
 
-/** This function gives the ids of the pairs of each input: the plain pairs, then the lane pairs and the skeleton pairs. */
+/** This function gives the ids of the pairs of each input: the plain pairs, then the lane pairs, the skeleton pairs and the optimizer pairs. */
 export function runPairIds(plain: readonly string[], derived: DerivedPairs): string[] {
-  return [...plain, ...[...derived.lanes, ...derived.skeletons].map((entry) => pairId(entry.id, entry.router))];
+  return [...plain, ...[...derived.lanes, ...derived.skeletons, ...derived.optimized].map((entry) => pairId(entry.id, entry.router))];
 }
 
-/** This function gives the run options of a part of the pairs of `runPairIds`. A plain id is an id that no lane pair and no skeleton pair has. */
+/** This function gives the run options of a part of the pairs of `runPairIds`. A plain id is an id that no pair of `derived` has. */
 export function pairOptions(ids: readonly string[], derived: DerivedPairs): DerivedPairs & { readonly pairs: readonly string[] } {
   const wanted = new Set(ids);
   const of = <T extends { readonly id: string; readonly router: string }>(entries: readonly T[]): T[] => entries.filter((entry) => wanted.has(pairId(entry.id, entry.router)));
   const other = new Set(runPairIds([], derived));
-  return { pairs: ids.filter((id) => !other.has(id)), lanes: of(derived.lanes), skeletons: of(derived.skeletons) };
+  return { pairs: ids.filter((id) => !other.has(id)), lanes: of(derived.lanes), skeletons: of(derived.skeletons), optimized: of(derived.optimized) };
 }
 
 /** This function gives the longest time of one pair of `cases` under its budget. That time is the budget of a stage times the count of the stages of the pair. A case with no groups has 1 stage. */

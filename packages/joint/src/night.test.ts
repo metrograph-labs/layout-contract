@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LayoutRecord } from "@mark1russell7/layout-contract";
 import { nightLine, nightVerdict } from "./night-check.ts";
-import { applyRecords, emptyState, labelLine, lostLine, lostPairs, noReferenceRecords, noteLost, planRound1, planRound2, raceLines, raceNight, RACE_NOTE_2026_11_02, statusCounts, valueMaps, applyKept, censoredLimit, censoredLines, nightOf, noteMisses, settleRows, waitingLine, waitAgeLines, WAIT_BOUND, epochEnd, epochEndLines, checkStateSpace, type SweepState } from "./night.ts";
+import { applyRecords, emptyState, labelLine, lostLine, lostPairs, noReferenceRecords, noteLost, planDesign, planRound1, planRound2, raceLines, raceNight, RACE_NOTE_2026_11_02, statusCounts, valueMaps, applyKept, censoredLimit, censoredLines, nightOf, noteMisses, settleRows, waitingLine, waitAgeLines, WAIT_BOUND, epochEnd, epochEndLines, checkStateSpace, type SweepState } from "./night.ts";
 import { configRun, JOINT_SPACE, spaceFingerprint } from "./space.ts";
 import { baselineIds, jobCost, SWEEP_FILL, takeBudget, takeFitting, type SweepInput } from "./sweep.ts";
 
@@ -54,6 +54,59 @@ describe("a night of the sweep on small inputs", () => {
     // The same date gives the same plan.
     const again = planRound1(emptyState("test", "test", INPUTS), INPUTS, OPTIONS);
     expect(Object.keys(again.configs)).toEqual(Object.keys(night.configs));
+  });
+
+  it("counts each input of a design config one time, also when the race dropped the config before", () => {
+    const options = { ...OPTIONS, n: 2 };
+    // The date seeds the design, so a second state gets the same configs.
+    const planned = emptyState("test", "test", INPUTS);
+    planDesign(planned, INPUTS, options);
+    const [id, facts] = Object.entries(planned.configs).find(([, c]) => c.status === "design")!;
+    // An earlier night measured the config on the screen, and its race dropped it.
+    const state = emptyState("test", "test", INPUTS);
+    state.configs[id] = { ...facts, status: "screened", first: "2026-10-27" };
+    state.values[id] = INPUTS.map(() => null);
+    const screen = INPUTS.filter((i) => i.seed === 1);
+    const base = baselineIds();
+    const run = (date: string) => applyRecords(state, screen.flatMap((i) => [...base, id].map((c) => record(c, i.id, 0.5))), INPUTS, date);
+    const counted = () => state.summary.filter((r) => r.config === id).reduce((sum, r) => sum + r.n, 0);
+    run("2026-10-27");
+    expect(counted()).toBe(screen.length);
+    state.configs[id].status = "dropped";
+    const baseRows = structuredClone(state.summary.filter((r) => base.includes(r.config)));
+    planDesign(state, INPUTS, options);
+    expect(counted()).toBe(0);
+    expect(state.summary.filter((r) => base.includes(r.config))).toEqual(baseRows);
+    run(options.date);
+    expect(counted()).toBe(screen.length);
+  });
+
+  it("runs a restarted design config on each input of the screen, also on an input with a censored row", () => {
+    const options = { ...OPTIONS, n: 2 };
+    const planned = emptyState("test", "test", INPUTS);
+    planDesign(planned, INPUTS, options);
+    const [id, facts] = Object.entries(planned.configs).find(([, c]) => c.status === "design")!;
+    const state = emptyState("test", "test", INPUTS);
+    const screen = INPUTS.filter((i) => i.seed === 1);
+    const miss = { nights: ["2026-10-25", "2026-10-26"], atLeastMs: null };
+    const row = { ...miss, input: screen[0]!.id, tag: "censored" as const, reason: "no-record" as const };
+    state.configs[id] = { ...facts, status: "dropped", first: "2026-10-25", ran: "2026-10-26", label: "worse", mean: -0.2, carried: "old_space-1", misses: { [screen[1]!.id]: miss }, censored: { [screen[0]!.id]: row }, waited: ["2026-10-26"] };
+    const night = planDesign(state, INPUTS, options);
+    const jobs = night.plan.units.filter((u) => u.configs.includes(id)).map((u) => u.input);
+    expect(jobs.sort()).toEqual(screen.map((i) => i.id).sort());
+    // Only the config and its first night stay. Each other field is of the values that went.
+    expect(state.configs[id]).toEqual({ config: facts.config, status: "design", first: "2026-10-25" });
+  });
+
+  it("races a screened config that misses exactly a fifth of the screen", () => {
+    const inputs: SweepInput[] = ["a", "b", "c", "d", "e"].map((s) => ({ id: `test/${s}/s1`, spec: `test/${s}`, kind: "cards", seed: 1, stress: false, boxes: 20, edges: 19 }));
+    const state = emptyState("test", "test", inputs);
+    const night = planRound1(state, inputs, OPTIONS);
+    const base = new Set(baselineIds());
+    const records = night.plan.units.flatMap((u) => u.configs.filter((c) => base.has(c) || u.input !== inputs[0]!.id).map((c) => record(c, u.input, 0.5)));
+    applyRecords(state, records, inputs, OPTIONS.date);
+    raceNight(state, inputs, { date: OPTIONS.date, runs: 200, draws: 400 });
+    expect(state.nights.at(-1)!.race).toMatchObject({ raced: night.facts.sampled, held: [] });
   });
 
   it("keeps the time of each value, and no time for a skip or for a config that the race stops", () => {

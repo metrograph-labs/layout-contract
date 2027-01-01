@@ -559,20 +559,9 @@ function refitCell(from: number | undefined, next: number | undefined): string {
   return from === undefined ? String(next) : `${from} to ${next} (${signedChange(from, next)})`;
 }
 
-/**
- * This function gives the body of the pull request of a refit as Markdown.
- * The body names the runs and the versions of the old limits and of the new limits. A refused refit gives its reasons.
- * For each measure of each input, the body gives the two noise bands, the change of the limit and a verdict (`noiseVerdict`).
- * Each rise past the noise gets a line for its cause.
- */
-export function refitMarkdown(refit: Refit, run: RefitRun, old: LimitData = LIMIT_DATA): string {
-  const head = run.head.slice(0, 7);
-  if (refit.data === undefined) {
-    return ["### Refit of the memory limits: refused", "", `The probes of the run [${run.run}](${run.url}), on commit \`${head}\`, do not give a valid refit:`, "", ...refit.refused.map((r) => `- ${r}`)].join("\n") + "\n";
-  }
-  const source = sourceOf(old);
-  const data = refit.data;
-  const measures = refit.rows.flatMap((r) => {
+/** This function gives the measures of a valid refit: the live heap and the allocation of each input, with their noise bands and verdicts. */
+function refitMeasures(refit: Refit, data: LimitData, old: LimitData): RefitMeasure[] {
+  return refit.rows.flatMap((r) => {
     const values = data.probes[r.input];
     if (values === undefined) return [];
     const was = old.probes[r.input];
@@ -583,8 +572,94 @@ export function refitMarkdown(refit: Refit, run: RefitRun, old: LimitData = LIMI
     };
     return [of("live heap", "liveMaxMb", refitCell(r.old?.liveMaxMb, r.next?.liveMaxMb)), of("allocation", "allocMb", refitCell(r.old?.allocMb, r.next?.allocMb))];
   });
+}
+
+/** The cause of one rise past the noise. The command `refit-pr` reads a list of them from the file of `--causes`. */
+export interface RiseCause {
+  readonly input: string;
+  /** The measure of the rise: `live heap` or `allocation`. */
+  readonly measure: string;
+  /** The name of `ENGINE_NAMES` whose change of version causes the rise. */
+  readonly engine: string;
+  /** What changed in that version, with the commit or the pull request if the history of the engine shows it. */
+  readonly why: string;
+}
+
+/** This function gives the names of the versions that differ between the old limits and a refit. */
+function changedEngines(data: LimitData, old: LimitData): string[] {
+  return ENGINE_NAMES.filter((name) => data.engines[name] !== old.engines[name]);
+}
+
+/**
+ * This function gives a cause to fill in for each rise past the noise of a refit. The text `why` is empty.
+ * The field `engine` has a name only when one version changed, because only then the versions leave one engine.
+ */
+export function causeTemplate(refit: Refit, old: LimitData = LIMIT_DATA): RiseCause[] {
+  if (refit.data === undefined) return [];
+  const changed = changedEngines(refit.data, old);
+  const engine = changed.length === 1 ? changed[0]! : "";
+  return refitMeasures(refit, refit.data, old)
+    .filter((m) => m.verdict === "rise")
+    .map((m) => ({ input: m.input, measure: m.name, engine, why: "" }));
+}
+
+/** This function tells if a cause is the cause of the rise `of`. */
+function isCauseOf(cause: RiseCause, of: Pick<RiseCause, "input" | "measure">): boolean {
+  return cause.input === of.input && cause.measure === of.measure;
+}
+
+/**
+ * This function gives each reason why the causes do not explain the rises of a refit. An empty list lets the refit through.
+ * Each rise past the noise has one cause. Its engine has a change of version, and its text is not empty.
+ * A cause of a measure that does not rise is also a reason, because it comes from another refit or has an incorrect name.
+ */
+export function causeProblems(refit: Refit, causes: readonly RiseCause[], old: LimitData = LIMIT_DATA): string[] {
+  if (refit.data === undefined) return [];
+  const rises = causeTemplate(refit, old);
+  const changed = changedEngines(refit.data, old);
+  const problems = rises.flatMap((rise) => {
+    const name = `${rise.input}, ${rise.measure}`;
+    const own = causes.filter((c) => isCauseOf(c, rise));
+    if (own.length === 0) return [`The rise of ${name} has no cause.`];
+    if (own.length > 1) return [`The rise of ${name} has ${own.length} causes, and it needs one.`];
+    if (!changed.includes(own[0]!.engine)) return [`The cause of ${name} names "${own[0]!.engine}", and the versions that changed are: ${changed.join(", ") || "none"}.`];
+    return own[0]!.why.trim() === "" ? [`The cause of ${name} has no text.`] : [];
+  });
+  const loose = causes.filter((c) => !rises.some((rise) => isCauseOf(c, rise)));
+  return [...problems, ...loose.map((c) => `The refit has no rise of ${c.input}, ${c.measure}.`)];
+}
+
+/** This function reads the text of a file of causes: a JSON list, and each entry has the four texts of `RiseCause`. */
+export function parseCauses(text: string): RiseCause[] {
+  const raw = JSON.parse(text) as unknown;
+  const keys = ["input", "measure", "engine", "why"] as const;
+  const good = (c: unknown): c is RiseCause => typeof c === "object" && c !== null && keys.every((key) => typeof (c as Record<string, unknown>)[key] === "string");
+  if (!Array.isArray(raw) || !raw.every(good)) throw new RangeError(`The file of causes is a list, and each entry has the texts ${keys.join(", ")}.`);
+  return raw;
+}
+
+/**
+ * This function gives the body of the pull request of a refit as Markdown.
+ * The body names the runs and the versions of the old limits and of the new limits. A refused refit gives its reasons.
+ * For each measure of each input, the body gives the two noise bands, the change of the limit and a verdict (`noiseVerdict`).
+ * Each rise past the noise gets a line with its cause from `causes`. A rise with no cause gets an open box.
+ */
+export function refitMarkdown(refit: Refit, run: RefitRun, old: LimitData = LIMIT_DATA, causes: readonly RiseCause[] = []): string {
+  const head = run.head.slice(0, 7);
+  if (refit.data === undefined) {
+    return ["### Refit of the memory limits: refused", "", `The probes of the run [${run.run}](${run.url}), on commit \`${head}\`, do not give a valid refit:`, "", ...refit.refused.map((r) => `- ${r}`)].join("\n") + "\n";
+  }
+  const source = sourceOf(old);
+  const data = refit.data;
+  const measures = refitMeasures(refit, data, old);
   const rises = measures.filter((m) => m.verdict === "rise");
-  const causes =
+  const causeLine = (m: RefitMeasure): string => {
+    const cause = causes.find((c) => isCauseOf(c, { input: m.input, measure: m.name }));
+    const bands = `${m.input}, ${m.name}: ${bandText(m.old)} MB to ${bandText(m.next)} MB. Cause:`;
+    if (cause === undefined) return `- [ ] ${bands}`;
+    return `- [x] ${bands} ${cause.engine} ${old.engines[cause.engine] ?? "none"} to ${data.engines[cause.engine] ?? "none"}. ${cause.why.trim()}`;
+  };
+  const riseLines =
     rises.length === 0
       ? ["No measure rises past the noise."]
       : [
@@ -593,7 +668,7 @@ export function refitMarkdown(refit: Refit, run: RefitRun, old: LimitData = LIMI
           "Each rise past the noise needs a named cause before the merge. The cause is a change of a version above, with the commit of that engine if its history shows it.",
           "A rise with no cause is a finding for the owner of its engine, and it does not become a new limit.",
           "",
-          ...rises.map((m) => `- [ ] ${m.input}, ${m.name}: ${bandText(m.old)} MB to ${bandText(m.next)} MB. Cause:`),
+          ...rises.map(causeLine),
         ];
   return [
     "### Refit of the memory limits",
@@ -610,7 +685,7 @@ export function refitMarkdown(refit: Refit, run: RefitRun, old: LimitData = LIMI
     "| --- | --- | --- | --- | --- | --- | --- |",
     ...measures.map((m) => `| ${m.input} | ${m.name} | ${m.probes} | ${bandText(m.old)} | ${bandText(m.next)} | ${m.limit} | ${VERDICT_TEXT[m.verdict]} |`),
     "",
-    ...causes,
+    ...riseLines,
     "",
     "The gate does not change its own limits. Read the change of each input before the merge.",
   ].join("\n") + "\n";

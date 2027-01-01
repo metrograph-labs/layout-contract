@@ -1,6 +1,6 @@
 # The verdict over families
 
-`verdict` of `layout-contract` compares two strategies on one measure, with the family as the unit. `highways`, `packing` and the joint bench use the same function. Thus the three give the same verdict on the same records.
+`verdict` of `@mark1russell7/layout-contract/verdict` compares two strategies on one measure, with the family as the unit. `highways`, `packing` and the joint bench use the same function. Thus the three give the same verdict on the same records.
 
 The rule is the shared block "The verdict over families" of `docs/PROMOTION.md`. This note tells the function, its arguments and its result.
 

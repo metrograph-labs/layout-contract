@@ -1,5 +1,5 @@
 // The messages between the joint pages and their worker, and the view of one pair. The worker packs and routes, and the page draws.
-import type { IterEntry, LaneEntry } from "@layout-contract/joint/browser";
+import type { IterEntry, LaneEntry, OptimizeEntry } from "@layout-contract/joint/browser";
 import { passThroughOf, THROUGH_RULE } from "@layout-contract/joint/pass-through";
 import type { LayoutRecord, StageChoice } from "@mark1russell7/layout-contract";
 import type { PackChoice, RouterChoice } from "./catalog.ts";
@@ -10,7 +10,7 @@ export type InputRef =
   | { readonly kind: "build"; readonly dims: Readonly<Record<string, string>>; readonly count: number; readonly seed: number };
 
 /**
- * A job for the worker: each pair of the packs and the routers on one input, then the lane pairs and the iteration pairs.
+ * A job for the worker: each pair of the packs and the routers on one input, then the joint pairs.
  * With `lane`, the worker operates only the variant of each pair that the lane choice gives, and not the pair without lanes.
  */
 export interface RunJob {
@@ -23,6 +23,8 @@ export interface RunJob {
   readonly lanes?: readonly LaneEntry[];
   /** The iteration pairs of L11. */
   readonly iterate?: readonly IterEntry[];
+  /** The optimizer pairs. */
+  readonly optimized?: readonly OptimizeEntry[];
   /** The choice of the stage `lanes.mode` of the joint space: `max`, `sides` or `iter`, with its params. */
   readonly lane?: StageChoice;
   /** With `true`, the worker compacts each layout after its route. The message of a pair then also has the view before the compaction. */

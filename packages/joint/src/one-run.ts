@@ -35,9 +35,9 @@ function packerOf(record: LayoutRecord): string {
   return typeof record.options["pack"] === "string" ? record.options["pack"] : record.strategy;
 }
 
-/** This function tells if a record is a measured record of a plain pair. The lane pairs, the iteration pairs and the skeleton pairs have no sentinel, because their time holds more than one pack. */
+/** This function tells if a record is a measured record of a plain pair. The lane pairs, the iteration pairs, the skeleton pairs and the optimizer pairs have no sentinel, because their time holds more than one pack. */
 function isPlain(record: LayoutRecord): boolean {
-  return record.skipped === undefined && record.options["lanes"] === undefined && record.options["iterate"] === undefined && record.options["skeleton"] === undefined;
+  return record.skipped === undefined && record.options["lanes"] === undefined && record.options["iterate"] === undefined && record.options["skeleton"] === undefined && record.options["optimize"] === undefined;
 }
 
 /** This function makes the plan from timed cases. `stablePick` of the seed chooses the rotating sentinel of each group. */

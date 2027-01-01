@@ -19,6 +19,13 @@ if (line) {
 }
 ```
 
+## The entries
+
+| Entry | Contents |
+|---|---|
+| `@mark1russell7/layout-geometry` | Each export of the package. |
+| `/plane` | The plane geometry and the paths, with no 3D box and no curve. A page that uses no bundler loads less code with it. |
+
 ## The contents
 
 | Part | Exports |
@@ -27,6 +34,7 @@ if (line) {
 | Segments and polylines | `segmentsCross`, `crossingPoint`, `pointSegmentDistance`, `nearestOnSegment`, `pointPolylineDistance`, `PolylinePlace`, `locateOnPolyline`, `pointAlongPolyline`, `chainPolylines`, `clipPolyline` |
 | Rings and regions | `Ring`, `regionArea`, `regionPerimeter`, `pointInRing`, `pointInRings`, `pointRegionDistance`, `clipRing`, `clipRingToRect`, `convexCorners`, `convexOverlap`, `cornersInConvex` |
 | Paths | `PathSegment`, `pathOf`, `samplePath`, `pathBounds`, `pathStart`, `pathEnd`, `toSvgPath`, `cubicAt`, `checkPath` |
+| Vectors and transforms | `addPoints2`, `subtractPoints2`, `scalePoint2`, `Rotation2`, `Transform2`, `unionRects`, `intersectRects`, `moveRect` and the other functions of `src/plane.ts` |
 | Geometry in 3D | `Point3`, `Box3`, `Rotation3`, `Transform3` and their functions. See [`docs/GEOMETRY-3D.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/GEOMETRY-3D.md). |
 | Curves on a grid | The Hilbert, Moore and Morton curves, from a place on the curve to a cell and back. |
 

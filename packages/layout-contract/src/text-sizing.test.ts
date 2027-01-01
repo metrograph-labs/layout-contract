@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { mulberry32 } from "@mark1russell7/rigor-generators";
 import * as released from "layout-contract-0221/text";
 import { describe, expect, it } from "vitest";
@@ -123,9 +123,9 @@ describe("createTextCharset", () => {
 
 describe("the bound is a true upper bound", () => {
   for (const host of HOSTS) {
-    it(`holds for each text of the set: ${host.name}`, () => {
+    it(`holds for each text of the set: ${host.name}`, async () => {
       const charset = createTextCharset(PRINTABLE_ASCII, { pairMargin: host.pairMargin ?? 0 });
-      fc.assert(
+      await fc.assert(
         fc.property(asciiText, (text) => {
           const bound = fresh(text, { sizing: "bound", charset }, host.advance);
           const exact = fresh(text, {}, host.advance);
@@ -137,8 +137,8 @@ describe("the bound is a true upper bound", () => {
     });
   }
 
-  it("holds for digits and for the labels of the bench", () => {
-    fc.assert(fc.property(digitText, (text) => void expect(fresh(text, { sizing: "bound", charset: DIGIT_SET }).widths[0]!).toBeGreaterThanOrEqual(fresh(text, {}).widths[0]!)), FAST_CHECK);
+  it("holds for digits and for the labels of the bench", async () => {
+    await fc.assert(fc.property(digitText, (text) => void expect(fresh(text, { sizing: "bound", charset: DIGIT_SET }).widths[0]!).toBeGreaterThanOrEqual(fresh(text, {}).widths[0]!)), FAST_CHECK);
     for (const text of LETTER_LABELS) expect(fresh(text, { sizing: "bound", charset: ASCII }).widths[0]!).toBeGreaterThanOrEqual(fresh(text, {}).widths[0]!);
     for (const text of DIGIT_LABELS) expect(fresh(text, { sizing: "bound", charset: DIGIT_SET }).widths[0]!).toBeGreaterThanOrEqual(fresh(text, {}).widths[0]!);
   });
@@ -160,8 +160,8 @@ describe("the bound is a true upper bound", () => {
     expect(held).toBeGreaterThanOrEqual(fresh(label, {}, advance).widths[0]!);
   });
 
-  it("gives more lines or the same count than exact with the greedy breaker", () => {
-    fc.assert(
+  it("gives more lines or the same count than exact with the greedy breaker", async () => {
+    await fc.assert(
       fc.property(asciiText, fc.integer({ min: 30, max: 300 }), (text, wrapWidth) => {
         expect(fresh(text, { wrapWidth, sizing: "bound", charset: ASCII }).lineCount).toBeGreaterThanOrEqual(fresh(text, { wrapWidth }).lineCount);
       }),
@@ -215,16 +215,16 @@ const planOptions: fc.Arbitrary<Plain> = fc.record(
 );
 
 describe("B1: a label that bound-first skips is one line, and a measured label is exact", () => {
-  it("holds on 300 seeded ASCII texts with seeded options", () => {
+  it("holds on 300 seeded ASCII texts with seeded options", async () => {
     const branches = { skipped: 0, measured: 0 };
-    fc.assert(fc.property(asciiText, planOptions, (text, options) => checkBoundFirst(text, options, ASCII, branches)), FAST_CHECK);
+    await fc.assert(fc.property(asciiText, planOptions, (text, options) => checkBoundFirst(text, options, ASCII, branches)), FAST_CHECK);
     expect(branches.skipped).toBeGreaterThan(30);
     expect(branches.measured).toBeGreaterThan(30);
   });
 
-  it("holds on 300 seeded digit texts with seeded options", () => {
+  it("holds on 300 seeded digit texts with seeded options", async () => {
     const branches = { skipped: 0, measured: 0 };
-    fc.assert(fc.property(digitText, planOptions, (text, options) => checkBoundFirst(text, options, DIGIT_SET, branches)), FAST_CHECK);
+    await fc.assert(fc.property(digitText, planOptions, (text, options) => checkBoundFirst(text, options, DIGIT_SET, branches)), FAST_CHECK);
     expect(branches.skipped).toBeGreaterThan(30);
     expect(branches.measured).toBeGreaterThan(30);
   });
@@ -435,8 +435,8 @@ describe("sizing: bound", () => {
 describe("the default stays exact", () => {
   const OPTIONS: readonly Plain[] = [{}, { wrapWidth: 60 }, { wrapWidth: 60, maxLines: 2 }, { maxChars: 6 }, { wrapWidth: 40, wordBreak: "anywhere" }, { wrapWidth: 90, breaker: "total-fit" }, { padding: 8, minWidth: 40, maxWidth: 90 }];
 
-  it("gives the result and the measurer counts of no option, for sizing exact and for a charset alone", () => {
-    fc.assert(
+  it("gives the result and the measurer counts of no option, for sizing exact and for a charset alone", async () => {
+    await fc.assert(
       fc.property(asciiText, fc.constantFrom(...OPTIONS), (text, options) => {
         const plain = createMeasurer(helveticaAdvance);
         const want = fields(layoutText(text, { font: FONT, lineHeight: 16, ...options, measurer: plain }));
@@ -450,8 +450,16 @@ describe("the default stays exact", () => {
     );
   });
 
-  it("gives the result and the counts of the npm build of 0.2.21 for each text with the same words", () => {
-    fc.assert(
+  it("gives letters and spaces the words of 0.2.21, so the next test leaves out no such text", async () => {
+    const letters = fc.string({ unit: fc.constantFrom(..."abcxyzW     "), maxLength: 200 });
+    await fc.assert(fc.property(letters, (text) => {
+      expect(breakWords(text)).toBe(JSON.stringify(text.split(" ").filter((word) => word !== "")));
+      expect(oldWords(text)).toBe(breakWords(text));
+    }), FAST_CHECK);
+  });
+
+  it("gives the result and the counts of the npm build of 0.2.21 for each text with the same words", async () => {
+    await fc.assert(
       fc.property(asciiText, fc.constantFrom(...OPTIONS.filter((o) => o.breaker === undefined)), (text, options) => {
         // A text with other words, for example a space before ".", gets other lines or counts (CHANGELOG 0.6.0).
         fc.pre(oldWords(text) === breakWords(text));

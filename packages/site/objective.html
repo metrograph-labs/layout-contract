@@ -10,20 +10,10 @@
   </head>
   <body>
     <a class="skip" href="#main">Skip to the content</a>
-    <header class="top">
-      <div class="wrap">
-        <div class="brand">
-          <p class="wordmark"><a class="home" href="./"><span class="logo" aria-hidden="true"></span>layout-contract</a></p>
-          <div class="links">
-            <a href="https://github.com/metrograph-labs/layout-contract">GitHub</a>
-            <button type="button" class="theme" id="theme">Theme: auto</button>
-          </div>
-        </div>
-      </div>
-    </header>
+    <!-- The shared site bar of site-pages (site-bar in .github/site.json) has the links of the site. The build moves the theme button into the bar. -->
+    <header class="top"><button type="button" class="theme" id="theme" data-site-bar-tool>Theme: auto</button></header>
     <nav class="nav" aria-label="Pages">
       <div class="wrap">
-        <a href="./">Home</a>
         <a href="compare.html">Compare all pairs</a>
         <a href="playground.html">Playground</a>
         <a href="objective.html" aria-current="page">Your objective</a>
@@ -49,6 +39,7 @@
           <div id="regions"></div>
           <h2 class="panel-title">A new input</h2>
           <p class="hint">Give the features of your input. The page predicts its measures from the measured inputs, and it starts no layout.</p>
+          <p id="count" class="hint" role="status">The page counts the objectives where the prediction is the better choice.</p>
           <div id="features" class="fields grid-dims"></div>
           <div id="new" aria-live="polite"></div>
           <details class="more"><summary>The objective as data</summary><pre id="data" class="code scroll-cue" tabindex="0" aria-label="The objective as data"></pre></details>

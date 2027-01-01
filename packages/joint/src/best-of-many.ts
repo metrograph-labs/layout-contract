@@ -27,7 +27,8 @@ export interface BestOfManyOptions {
 
 /**
  * This function tests the best of many configs against one reference. Each item of `differences` has the differences of one config, with one value for each spec.
- * - The test flips the sign of all differences of a spec together, so the relation of the configs stays. The p is the share of the sign sets with a largest standardized mean at or above the observed one.
+ * - The test flips the sign of all differences of a spec together, so the relation of the configs stays. Each sign set gives the largest standardized mean of all configs. The p is the share of the sets where it is at or above the standardized mean of the chosen config.
+ *   The p is thus of the same config as the estimate. Another config with a smaller mean and less spread does not lend it its evidence.
  * - The interval is `estimate ± q * se`. The value `q` is the quantile of the largest standardized distance of a bootstrap mean from its mean, over all configs.
  * A config with no difference on each spec does not count. When no config counts, the p is 1 and the interval is 0 to 0.
  */
@@ -67,7 +68,8 @@ export function bestOfMany(differences: readonly (readonly number[])[], options:
   const norms = differences.map((d) => Math.sqrt(d.reduce((s, v) => s + v * v, 0)));
   const signed = tableOf((c, s) => differences[c]![s]! / norms[c]!);
   const signs = new Float64Array(n).fill(1);
-  const observed = largest(signed, signs, false);
+  // The chosen config can have no difference at all, when each other config is worse. Its standardized mean is then 0.
+  const observed = norms[index]! > 0 ? differences[index]!.reduce((s, v) => s + v / norms[index]!, 0) : 0;
   const exact = 2 ** n <= runs;
   const count = exact ? 2 ** n : runs;
   const rng = random(options.seed ?? 1);

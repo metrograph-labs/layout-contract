@@ -6,123 +6,229 @@
 
 ## . (build/index.d.ts): names
 
-Box3: build/index.d.ts#Box3
-CURVE_MAX_SIDE: build/index.d.ts#CURVE_MAX_SIDE
-CURVE_SYMMETRIES: build/index.d.ts#CURVE_SYMMETRIES
-CurvePattern: build/index.d.ts#CurvePattern
-CurveQuadrant: build/index.d.ts#CurveQuadrant
-CurveSpec: build/index.d.ts#CurveSpec
-CurveSymmetry: build/index.d.ts#CurveSymmetry
-HILBERT_CURVE: build/index.d.ts#HILBERT_CURVE
-HILBERT_PATTERN: build/index.d.ts#HILBERT_PATTERN
-MOORE_CURVE: build/index.d.ts#MOORE_CURVE
-MOORE_PATTERN: build/index.d.ts#MOORE_PATTERN
-MORTON_CURVE: build/index.d.ts#MORTON_CURVE
-Margin: build/index.d.ts#Margin
-NO_ROTATION3: build/index.d.ts#NO_ROTATION3
-NO_TRANSFORM3: build/index.d.ts#NO_TRANSFORM3
-ORIGIN3: build/index.d.ts#ORIGIN3
-PATH_KINDS: build/index.d.ts#PATH_KINDS
-PathArc: build/index.d.ts#PathArc
-PathCubic: build/index.d.ts#PathCubic
-PathLine: build/index.d.ts#PathLine
-PathMove: build/index.d.ts#PathMove
-PathSegment: build/index.d.ts#PathSegment
-PathTangent: build/index.d.ts#PathTangent
-Point: build/index.d.ts#Point
-Point3: build/index.d.ts#Point3
-PolylinePlace: build/index.d.ts#PolylinePlace
-Rect: build/index.d.ts#Rect
-Region: build/index.d.ts#Region
-Ring: build/index.d.ts#Ring
-Rotation3: build/index.d.ts#Rotation3
-SIDES: build/index.d.ts#SIDES
-Side: build/index.d.ts#Side
-Sides: build/index.d.ts#Sides
-SizedRect: build/index.d.ts#SizedRect
-Transform3: build/index.d.ts#Transform3
-addPoints3: build/index.d.ts#addPoints3
-applySymmetry: build/index.d.ts#applySymmetry
-boundsOf: build/index.d.ts#boundsOf
-boundsOf3: build/index.d.ts#boundsOf3
-box3Center: build/index.d.ts#box3Center
-box3Corners: build/index.d.ts#box3Corners
-box3Volume: build/index.d.ts#box3Volume
-boxCenterDistance: build/index.d.ts#boxCenterDistance
-chainPolylines: build/index.d.ts#chainPolylines
-checkPath: build/index.d.ts#checkPath
-clipPolyline: build/index.d.ts#clipPolyline
-clipRing: build/index.d.ts#clipRing
-clipRingToRect: build/index.d.ts#clipRingToRect
-composeRotations3: build/index.d.ts#composeRotations3
-composeTransforms3: build/index.d.ts#composeTransforms3
-convexCorners: build/index.d.ts#convexCorners
-convexOverlap: build/index.d.ts#convexOverlap
-cornersInConvex: build/index.d.ts#cornersInConvex
-cross3: build/index.d.ts#cross3
-crossingPoint: build/index.d.ts#crossingPoint
-cubicAt: build/index.d.ts#cubicAt
-curveCell: build/index.d.ts#curveCell
-curveCells: build/index.d.ts#curveCells
-curveIndex: build/index.d.ts#curveIndex
-distance3: build/index.d.ts#distance3
-dot3: build/index.d.ts#dot3
-dropIndex: build/index.d.ts#dropIndex
-grow: build/index.d.ts#grow
-hilbertCell: build/index.d.ts#hilbertCell
-hilbertIndex: build/index.d.ts#hilbertIndex
-inverseRotation3: build/index.d.ts#inverseRotation3
-inverseSymmetry: build/index.d.ts#inverseSymmetry
-inverseTransform3: build/index.d.ts#inverseTransform3
-length3: build/index.d.ts#length3
-locateOnPolyline: build/index.d.ts#locateOnPolyline
-marginSides: build/index.d.ts#marginSides
-mooreCell: build/index.d.ts#mooreCell
-mooreIndex: build/index.d.ts#mooreIndex
-mortonCell: build/index.d.ts#mortonCell
-mortonIndex: build/index.d.ts#mortonIndex
-nearestOnSegment: build/index.d.ts#nearestOnSegment
-nearestShare: build/index.d.ts#nearestShare
-normalizeRotation3: build/index.d.ts#normalizeRotation3
-overlapOf: build/index.d.ts#overlapOf
-overlapOf3: build/index.d.ts#overlapOf3
-pathBounds: build/index.d.ts#pathBounds
-pathEnd: build/index.d.ts#pathEnd
-pathOf: build/index.d.ts#pathOf
-pathStart: build/index.d.ts#pathStart
-pointAlongPolyline: build/index.d.ts#pointAlongPolyline
-pointInRing: build/index.d.ts#pointInRing
-pointInRings: build/index.d.ts#pointInRings
-pointPolylineDistance: build/index.d.ts#pointPolylineDistance
-pointRegionDistance: build/index.d.ts#pointRegionDistance
-pointSegmentDistance: build/index.d.ts#pointSegmentDistance
-rectCenter: build/index.d.ts#rectCenter
-rectPolylineDistance: build/index.d.ts#rectPolylineDistance
-regionArea: build/index.d.ts#regionArea
-regionPerimeter: build/index.d.ts#regionPerimeter
-ringCentroid: build/index.d.ts#ringCentroid
-ringDistance: build/index.d.ts#ringDistance
-rotatePoint3: build/index.d.ts#rotatePoint3
-rotationAbout: build/index.d.ts#rotationAbout
-samplePath: build/index.d.ts#samplePath
-scalePoint3: build/index.d.ts#scalePoint3
-scaleRect: build/index.d.ts#scaleRect
-segmentsCross: build/index.d.ts#segmentsCross
-signedArea: build/index.d.ts#signedArea
-signedRegionDistance: build/index.d.ts#signedRegionDistance
-snapRect: build/index.d.ts#snapRect
-subtractPoints3: build/index.d.ts#subtractPoints3
-toRect: build/index.d.ts#toRect
-toSizedRect: build/index.d.ts#toSizedRect
-toSvgPath: build/index.d.ts#toSvgPath
-transformMatrix4: build/index.d.ts#transformMatrix4
-transformPoint3: build/index.d.ts#transformPoint3
-transformedBounds3: build/index.d.ts#transformedBounds3
-translate: build/index.d.ts#translate
+Box3: .#Box3
+CURVE_MAX_SIDE: .#CURVE_MAX_SIDE
+CURVE_SYMMETRIES: .#CURVE_SYMMETRIES
+CurvePattern: .#CurvePattern
+CurveQuadrant: .#CurveQuadrant
+CurveSpec: .#CurveSpec
+CurveSymmetry: .#CurveSymmetry
+HILBERT_CURVE: .#HILBERT_CURVE
+HILBERT_PATTERN: .#HILBERT_PATTERN
+MOORE_CURVE: .#MOORE_CURVE
+MOORE_PATTERN: .#MOORE_PATTERN
+MORTON_CURVE: .#MORTON_CURVE
+Margin: .#Margin
+NO_ROTATION2: .#NO_ROTATION2
+NO_ROTATION3: .#NO_ROTATION3
+NO_TRANSFORM2: .#NO_TRANSFORM2
+NO_TRANSFORM3: .#NO_TRANSFORM3
+ORIGIN2: .#ORIGIN2
+ORIGIN3: .#ORIGIN3
+PATH_KINDS: .#PATH_KINDS
+PathArc: .#PathArc
+PathCubic: .#PathCubic
+PathLine: .#PathLine
+PathMove: .#PathMove
+PathSegment: .#PathSegment
+PathTangent: .#PathTangent
+Point: .#Point
+Point3: .#Point3
+PolylinePlace: .#PolylinePlace
+Rect: .#Rect
+Region: .#Region
+Ring: .#Ring
+Rotation2: .#Rotation2
+Rotation3: .#Rotation3
+SIDES: .#SIDES
+Side: .#Side
+Sides: .#Sides
+SizedRect: .#SizedRect
+Transform2: .#Transform2
+Transform3: .#Transform3
+addPoints2: .#addPoints2
+addPoints3: .#addPoints3
+applySymmetry: .#applySymmetry
+boundsOf: .#boundsOf
+boundsOf3: .#boundsOf3
+box3Center: .#box3Center
+box3Corners: .#box3Corners
+box3Volume: .#box3Volume
+boxCenterDistance: .#boxCenterDistance
+chainPolylines: .#chainPolylines
+checkPath: .#checkPath
+clipPolyline: .#clipPolyline
+clipRing: .#clipRing
+clipRingToRect: .#clipRingToRect
+composeRotations2: .#composeRotations2
+composeRotations3: .#composeRotations3
+composeTransforms2: .#composeTransforms2
+composeTransforms3: .#composeTransforms3
+convexCorners: .#convexCorners
+convexOverlap: .#convexOverlap
+cornersInConvex: .#cornersInConvex
+cross3: .#cross3
+crossingPoint: .#crossingPoint
+cubicAt: .#cubicAt
+curveCell: .#curveCell
+curveCells: .#curveCells
+curveIndex: .#curveIndex
+distance3: .#distance3
+dot3: .#dot3
+dropIndex: .#dropIndex
+grow: .#grow
+hilbertCell: .#hilbertCell
+hilbertIndex: .#hilbertIndex
+intersectBoxes3: .#intersectBoxes3
+intersectRects: .#intersectRects
+inverseRotation2: .#inverseRotation2
+inverseRotation3: .#inverseRotation3
+inverseSymmetry: .#inverseSymmetry
+inverseTransform2: .#inverseTransform2
+inverseTransform3: .#inverseTransform3
+length3: .#length3
+locateOnPolyline: .#locateOnPolyline
+marginSides: .#marginSides
+mooreCell: .#mooreCell
+mooreIndex: .#mooreIndex
+mortonCell: .#mortonCell
+mortonIndex: .#mortonIndex
+moveBox3: .#moveBox3
+moveRect: .#moveRect
+nearestOnSegment: .#nearestOnSegment
+nearestShare: .#nearestShare
+normalizeRotation2: .#normalizeRotation2
+normalizeRotation3: .#normalizeRotation3
+overlapOf: .#overlapOf
+overlapOf3: .#overlapOf3
+pathBounds: .#pathBounds
+pathEnd: .#pathEnd
+pathOf: .#pathOf
+pathStart: .#pathStart
+pointAlongPolyline: .#pointAlongPolyline
+pointInRing: .#pointInRing
+pointInRings: .#pointInRings
+pointPolylineDistance: .#pointPolylineDistance
+pointRegionDistance: .#pointRegionDistance
+pointSegmentDistance: .#pointSegmentDistance
+rectCenter: .#rectCenter
+rectPolylineDistance: .#rectPolylineDistance
+regionArea: .#regionArea
+regionPerimeter: .#regionPerimeter
+ringCentroid: .#ringCentroid
+ringDistance: .#ringDistance
+rotatePoint2: .#rotatePoint2
+rotatePoint3: .#rotatePoint3
+rotationAbout: .#rotationAbout
+rotationBy: .#rotationBy
+samplePath: .#samplePath
+scalePoint2: .#scalePoint2
+scalePoint3: .#scalePoint3
+scaleRect: .#scaleRect
+segmentsCross: .#segmentsCross
+signedArea: .#signedArea
+signedRegionDistance: .#signedRegionDistance
+snapRect: .#snapRect
+subtractPoints2: .#subtractPoints2
+subtractPoints3: .#subtractPoints3
+toRect: .#toRect
+toSizedRect: .#toSizedRect
+toSvgPath: .#toSvgPath
+transformMatrix4: .#transformMatrix4
+transformPoint2: .#transformPoint2
+transformPoint3: .#transformPoint3
+transformedBounds3: .#transformedBounds3
+translate: .#translate
+unionBoxes3: .#unionBoxes3
+unionRects: .#unionRects
+
+## ./plane (build/plane-entry.d.ts): names
+
+Margin: .#Margin
+NO_ROTATION2: .#NO_ROTATION2
+NO_TRANSFORM2: .#NO_TRANSFORM2
+ORIGIN2: .#ORIGIN2
+PATH_KINDS: .#PATH_KINDS
+PathArc: .#PathArc
+PathCubic: .#PathCubic
+PathLine: .#PathLine
+PathMove: .#PathMove
+PathSegment: .#PathSegment
+PathTangent: .#PathTangent
+Point: .#Point
+PolylinePlace: .#PolylinePlace
+Rect: .#Rect
+Region: .#Region
+Ring: .#Ring
+Rotation2: .#Rotation2
+SIDES: .#SIDES
+Side: .#Side
+Sides: .#Sides
+SizedRect: .#SizedRect
+Transform2: .#Transform2
+addPoints2: .#addPoints2
+boundsOf: .#boundsOf
+boxCenterDistance: .#boxCenterDistance
+chainPolylines: .#chainPolylines
+checkPath: .#checkPath
+clipPolyline: .#clipPolyline
+clipRing: .#clipRing
+clipRingToRect: .#clipRingToRect
+composeRotations2: .#composeRotations2
+composeTransforms2: .#composeTransforms2
+convexCorners: .#convexCorners
+convexOverlap: .#convexOverlap
+cornersInConvex: .#cornersInConvex
+crossingPoint: .#crossingPoint
+cubicAt: .#cubicAt
+dropIndex: .#dropIndex
+grow: .#grow
+intersectRects: .#intersectRects
+inverseRotation2: .#inverseRotation2
+inverseTransform2: .#inverseTransform2
+locateOnPolyline: .#locateOnPolyline
+marginSides: .#marginSides
+moveRect: .#moveRect
+nearestOnSegment: .#nearestOnSegment
+nearestShare: .#nearestShare
+normalizeRotation2: .#normalizeRotation2
+overlapOf: .#overlapOf
+pathBounds: .#pathBounds
+pathEnd: .#pathEnd
+pathOf: .#pathOf
+pathStart: .#pathStart
+pointAlongPolyline: .#pointAlongPolyline
+pointInRing: .#pointInRing
+pointInRings: .#pointInRings
+pointPolylineDistance: .#pointPolylineDistance
+pointRegionDistance: .#pointRegionDistance
+pointSegmentDistance: .#pointSegmentDistance
+rectCenter: .#rectCenter
+rectPolylineDistance: .#rectPolylineDistance
+regionArea: .#regionArea
+regionPerimeter: .#regionPerimeter
+ringCentroid: .#ringCentroid
+ringDistance: .#ringDistance
+rotatePoint2: .#rotatePoint2
+rotationBy: .#rotationBy
+samplePath: .#samplePath
+scalePoint2: .#scalePoint2
+scaleRect: .#scaleRect
+segmentsCross: .#segmentsCross
+signedArea: .#signedArea
+signedRegionDistance: .#signedRegionDistance
+snapRect: .#snapRect
+subtractPoints2: .#subtractPoints2
+toRect: .#toRect
+toSizedRect: .#toSizedRect
+toSvgPath: .#toSvgPath
+transformPoint2: .#transformPoint2
+translate: .#translate
+unionRects: .#unionRects
 
 ## Declarations
 
-### build/index.d.ts#Box3
+### .#Box3
 export interface Box3 {
   readonly x: number;
   readonly y: number;
@@ -132,19 +238,19 @@ export interface Box3 {
   readonly d: number;
 }
 
-### build/index.d.ts#CURVE_MAX_SIDE
+### .#CURVE_MAX_SIDE
 export declare const CURVE_MAX_SIDE: number;
 
-### build/index.d.ts#CURVE_SYMMETRIES
+### .#CURVE_SYMMETRIES
 export declare const CURVE_SYMMETRIES: readonly CurveSymmetry[];
 
-### build/index.d.ts#CurvePattern
+### .#CurvePattern
 export type CurvePattern = readonly [CurveSymmetry, CurveSymmetry, CurveSymmetry, CurveSymmetry];
 
-### build/index.d.ts#CurveQuadrant
+### .#CurveQuadrant
 export type CurveQuadrant = readonly [0 | 1, 0 | 1];
 
-### build/index.d.ts#CurveSpec
+### .#CurveSpec
 export interface CurveSpec {
   readonly name: string;
   readonly order: readonly [CurveQuadrant, CurveQuadrant, CurveQuadrant, CurveQuadrant];
@@ -152,40 +258,49 @@ export interface CurveSpec {
   readonly child: CurvePattern;
 }
 
-### build/index.d.ts#CurveSymmetry
+### .#CurveSymmetry
 export type CurveSymmetry = "same" | "swap" | "back" | "half" | "rise" | "fall" | "flip-s" | "flip-t";
 
-### build/index.d.ts#HILBERT_CURVE
+### .#HILBERT_CURVE
 export declare const HILBERT_CURVE: CurveSpec;
 
-### build/index.d.ts#HILBERT_PATTERN
+### .#HILBERT_PATTERN
 export declare const HILBERT_PATTERN: CurvePattern;
 
-### build/index.d.ts#MOORE_CURVE
+### .#MOORE_CURVE
 export declare const MOORE_CURVE: CurveSpec;
 
-### build/index.d.ts#MOORE_PATTERN
+### .#MOORE_PATTERN
 export declare const MOORE_PATTERN: CurvePattern;
 
-### build/index.d.ts#MORTON_CURVE
+### .#MORTON_CURVE
 export declare const MORTON_CURVE: CurveSpec;
 
-### build/index.d.ts#Margin
+### .#Margin
 export type Margin = number | Sides;
 
-### build/index.d.ts#NO_ROTATION3
+### .#NO_ROTATION2
+export declare const NO_ROTATION2: Rotation2;
+
+### .#NO_ROTATION3
 export declare const NO_ROTATION3: Rotation3;
 
-### build/index.d.ts#NO_TRANSFORM3
+### .#NO_TRANSFORM2
+export declare const NO_TRANSFORM2: Transform2;
+
+### .#NO_TRANSFORM3
 export declare const NO_TRANSFORM3: Transform3;
 
-### build/index.d.ts#ORIGIN3
+### .#ORIGIN2
+export declare const ORIGIN2: Point;
+
+### .#ORIGIN3
 export declare const ORIGIN3: Point3;
 
-### build/index.d.ts#PATH_KINDS
+### .#PATH_KINDS
 export declare const PATH_KINDS: readonly ["move", "line", "cubic", "arc"];
 
-### build/index.d.ts#PathArc
+### .#PathArc
 export interface PathArc {
   readonly kind: "arc";
   readonly center: Point;
@@ -195,7 +310,7 @@ export interface PathArc {
   readonly to: Point;
 }
 
-### build/index.d.ts#PathCubic
+### .#PathCubic
 export interface PathCubic {
   readonly kind: "cubic";
   readonly c1: Point;
@@ -203,41 +318,41 @@ export interface PathCubic {
   readonly to: Point;
 }
 
-### build/index.d.ts#PathLine
+### .#PathLine
 export interface PathLine {
   readonly kind: "line";
   readonly to: Point;
 }
 
-### build/index.d.ts#PathMove
+### .#PathMove
 export interface PathMove {
   readonly kind: "move";
   readonly to: Point;
 }
 
-### build/index.d.ts#PathSegment
+### .#PathSegment
 export type PathSegment = PathMove | PathLine | PathCubic | PathArc;
 
-### build/index.d.ts#PathTangent
+### .#PathTangent
 export interface PathTangent {
   readonly point: Point;
   readonly direction: Point;
 }
 
-### build/index.d.ts#Point
+### .#Point
 export interface Point {
   readonly x: number;
   readonly y: number;
 }
 
-### build/index.d.ts#Point3
+### .#Point3
 export interface Point3 {
   readonly x: number;
   readonly y: number;
   readonly z: number;
 }
 
-### build/index.d.ts#PolylinePlace
+### .#PolylinePlace
 export interface PolylinePlace {
   readonly point: Point;
   readonly along: number;
@@ -246,7 +361,7 @@ export interface PolylinePlace {
   readonly side: -1 | 0 | 1;
 }
 
-### build/index.d.ts#Rect
+### .#Rect
 export interface Rect {
   readonly x: number;
   readonly y: number;
@@ -254,7 +369,7 @@ export interface Rect {
   readonly h: number;
 }
 
-### build/index.d.ts#Region
+### .#Region
 export type Region = {
   readonly kind: "rect";
   readonly x: number;
@@ -278,10 +393,16 @@ export type Region = {
   readonly ry: number;
 };
 
-### build/index.d.ts#Ring
+### .#Ring
 export type Ring = readonly (readonly [number, number])[];
 
-### build/index.d.ts#Rotation3
+### .#Rotation2
+export interface Rotation2 {
+  readonly cos: number;
+  readonly sin: number;
+}
+
+### .#Rotation3
 export interface Rotation3 {
   readonly x: number;
   readonly y: number;
@@ -289,13 +410,13 @@ export interface Rotation3 {
   readonly w: number;
 }
 
-### build/index.d.ts#SIDES
+### .#SIDES
 export declare const SIDES: readonly Side[];
 
-### build/index.d.ts#Side
+### .#Side
 export type Side = "top" | "right" | "bottom" | "left";
 
-### build/index.d.ts#Sides
+### .#Sides
 export interface Sides {
   readonly top: number;
   readonly right: number;
@@ -303,7 +424,7 @@ export interface Sides {
   readonly left: number;
 }
 
-### build/index.d.ts#SizedRect
+### .#SizedRect
 export interface SizedRect {
   readonly x: number;
   readonly y: number;
@@ -311,245 +432,302 @@ export interface SizedRect {
   readonly height: number;
 }
 
-### build/index.d.ts#Transform3
+### .#Transform2
+export interface Transform2 {
+  readonly position: Point;
+  readonly rotation: Rotation2;
+}
+
+### .#Transform3
 export interface Transform3 {
   readonly position: Point3;
   readonly rotation: Rotation3;
 }
 
-### build/index.d.ts#addPoints3
+### .#addPoints2
+export declare function addPoints2(a: Point, b: Point): Point;
+
+### .#addPoints3
 export declare function addPoints3(a: Point3, b: Point3): Point3;
 
-### build/index.d.ts#applySymmetry
+### .#applySymmetry
 export declare function applySymmetry(symmetry: CurveSymmetry, s: number, t: number, size?: number): [number, number];
 
-### build/index.d.ts#boundsOf
+### .#boundsOf
 export declare function boundsOf(region: Region): Rect;
 
-### build/index.d.ts#boundsOf3
+### .#boundsOf3
 export declare function boundsOf3(points: readonly Point3[]): Box3 | undefined;
 
-### build/index.d.ts#box3Center
+### .#box3Center
 export declare function box3Center(box: Box3): Point3;
 
-### build/index.d.ts#box3Corners
+### .#box3Corners
 export declare function box3Corners(box: Box3): readonly Point3[];
 
-### build/index.d.ts#box3Volume
+### .#box3Volume
 export declare function box3Volume(box: Box3): number;
 
-### build/index.d.ts#boxCenterDistance
+### .#boxCenterDistance
 export declare function boxCenterDistance(a: Rect, b: Rect): number;
 
-### build/index.d.ts#chainPolylines
+### .#chainPolylines
 export declare function chainPolylines(lines: readonly (readonly Point[])[]): Point[][];
 
-### build/index.d.ts#checkPath
+### .#checkPath
 export declare function checkPath(value: unknown): string[];
 
-### build/index.d.ts#clipPolyline
+### .#clipPolyline
 export declare function clipPolyline(points: readonly Point[], rect: Rect): Point[][];
 
-### build/index.d.ts#clipRing
+### .#clipRing
 export declare function clipRing(ring: Ring, a: number, b: number, c: number): Ring;
 
-### build/index.d.ts#clipRingToRect
+### .#clipRingToRect
 export declare function clipRingToRect(ring: Ring, rect: Rect): Ring;
 
-### build/index.d.ts#composeRotations3
+### .#composeRotations2
+export declare function composeRotations2(outer: Rotation2, inner: Rotation2): Rotation2;
+
+### .#composeRotations3
 export declare function composeRotations3(outer: Rotation3, inner: Rotation3): Rotation3;
 
-### build/index.d.ts#composeTransforms3
+### .#composeTransforms2
+export declare function composeTransforms2(outer: Transform2, inner: Transform2): Transform2;
+
+### .#composeTransforms3
 export declare function composeTransforms3(outer: Transform3, inner: Transform3): Transform3;
 
-### build/index.d.ts#convexCorners
+### .#convexCorners
 export declare function convexCorners(region: Region): Ring | undefined;
 
-### build/index.d.ts#convexOverlap
+### .#convexOverlap
 export declare function convexOverlap(a: Ring, b: Ring): number;
 
-### build/index.d.ts#cornersInConvex
+### .#cornersInConvex
 export declare function cornersInConvex(inner: Ring, outer: Ring, inset?: number, tolerance?: number): boolean;
 
-### build/index.d.ts#cross3
+### .#cross3
 export declare function cross3(a: Point3, b: Point3): Point3;
 
-### build/index.d.ts#crossingPoint
+### .#crossingPoint
 export declare function crossingPoint(a: Point, b: Point, c: Point, d: Point): Point | undefined;
 
-### build/index.d.ts#cubicAt
+### .#cubicAt
 export declare function cubicAt(p0: Point, p1: Point, p2: Point, p3: Point, t: number): Point;
 
-### build/index.d.ts#curveCell
+### .#curveCell
 export declare function curveCell(curve: CurveSpec, index: number, side: number): [number, number];
 
-### build/index.d.ts#curveCells
+### .#curveCells
 export declare function curveCells(curve: CurveSpec, side: number): [number, number][];
 
-### build/index.d.ts#curveIndex
+### .#curveIndex
 export declare function curveIndex(curve: CurveSpec, x: number, y: number, side: number): number;
 
-### build/index.d.ts#distance3
+### .#distance3
 export declare function distance3(a: Point3, b: Point3): number;
 
-### build/index.d.ts#dot3
+### .#dot3
 export declare function dot3(a: Point3, b: Point3): number;
 
-### build/index.d.ts#dropIndex
+### .#dropIndex
 export declare function dropIndex(point: Point, centers: readonly Point[], rowTolerance?: number): number;
 
-### build/index.d.ts#grow
+### .#grow
 export declare function grow(rect: Rect, margin: Margin | undefined): Rect;
 
-### build/index.d.ts#hilbertCell
+### .#hilbertCell
 export declare function hilbertCell(index: number, side: number): [number, number];
 
-### build/index.d.ts#hilbertIndex
+### .#hilbertIndex
 export declare function hilbertIndex(x: number, y: number, side: number): number;
 
-### build/index.d.ts#inverseRotation3
+### .#intersectBoxes3
+export declare function intersectBoxes3(a: Box3 | undefined, b: Box3 | undefined): Box3 | undefined;
+
+### .#intersectRects
+export declare function intersectRects(a: Rect | undefined, b: Rect | undefined): Rect | undefined;
+
+### .#inverseRotation2
+export declare function inverseRotation2(rotation: Rotation2): Rotation2;
+
+### .#inverseRotation3
 export declare function inverseRotation3(rotation: Rotation3): Rotation3;
 
-### build/index.d.ts#inverseSymmetry
+### .#inverseSymmetry
 export declare function inverseSymmetry(symmetry: CurveSymmetry): CurveSymmetry;
 
-### build/index.d.ts#inverseTransform3
+### .#inverseTransform2
+export declare function inverseTransform2(transform: Transform2): Transform2;
+
+### .#inverseTransform3
 export declare function inverseTransform3(transform: Transform3): Transform3;
 
-### build/index.d.ts#length3
+### .#length3
 export declare function length3(vector: Point3): number;
 
-### build/index.d.ts#locateOnPolyline
+### .#locateOnPolyline
 export declare function locateOnPolyline(p: Point, points: readonly Point[]): PolylinePlace | undefined;
 
-### build/index.d.ts#marginSides
+### .#marginSides
 export declare function marginSides(margin: Margin | undefined): Sides;
 
-### build/index.d.ts#mooreCell
+### .#mooreCell
 export declare function mooreCell(index: number, side: number): [number, number];
 
-### build/index.d.ts#mooreIndex
+### .#mooreIndex
 export declare function mooreIndex(x: number, y: number, side: number): number;
 
-### build/index.d.ts#mortonCell
+### .#mortonCell
 export declare function mortonCell(index: number, side: number): [number, number];
 
-### build/index.d.ts#mortonIndex
+### .#mortonIndex
 export declare function mortonIndex(x: number, y: number, side: number): number;
 
-### build/index.d.ts#nearestOnSegment
+### .#moveBox3
+export declare function moveBox3(box: Box3, by: Point3): Box3;
+
+### .#moveRect
+export declare function moveRect(rect: Rect, by: Point): Rect;
+
+### .#nearestOnSegment
 export declare function nearestOnSegment(p: Point, a: Point, b: Point): Point;
 
-### build/index.d.ts#nearestShare
+### .#nearestShare
 export declare function nearestShare(p: Point, a: Point, b: Point): number;
 
-### build/index.d.ts#normalizeRotation3
+### .#normalizeRotation2
+export declare function normalizeRotation2(rotation: Rotation2): Rotation2;
+
+### .#normalizeRotation3
 export declare function normalizeRotation3(rotation: Rotation3): Rotation3;
 
-### build/index.d.ts#overlapOf
+### .#overlapOf
 export declare function overlapOf(a: Rect, b: Rect): {
   readonly x: number;
   readonly y: number;
 };
 
-### build/index.d.ts#overlapOf3
+### .#overlapOf3
 export declare function overlapOf3(a: Box3, b: Box3): Point3;
 
-### build/index.d.ts#pathBounds
+### .#pathBounds
 export declare function pathBounds(segments: readonly PathSegment[]): Rect;
 
-### build/index.d.ts#pathEnd
+### .#pathEnd
 export declare function pathEnd(segments: readonly PathSegment[]): PathTangent;
 
-### build/index.d.ts#pathOf
+### .#pathOf
 export declare function pathOf(points: readonly Point[]): PathSegment[];
 
-### build/index.d.ts#pathStart
+### .#pathStart
 export declare function pathStart(segments: readonly PathSegment[]): PathTangent;
 
-### build/index.d.ts#pointAlongPolyline
+### .#pointAlongPolyline
 export declare function pointAlongPolyline(points: readonly Point[], along: number, offset?: number): Point | undefined;
 
-### build/index.d.ts#pointInRing
+### .#pointInRing
 export declare function pointInRing(x: number, y: number, ring: Ring): boolean;
 
-### build/index.d.ts#pointInRings
+### .#pointInRings
 export declare function pointInRings(x: number, y: number, rings: readonly Ring[]): boolean;
 
-### build/index.d.ts#pointPolylineDistance
+### .#pointPolylineDistance
 export declare function pointPolylineDistance(p: Point, points: readonly Point[]): number;
 
-### build/index.d.ts#pointRegionDistance
+### .#pointRegionDistance
 export declare function pointRegionDistance(p: Point, region: Region): number;
 
-### build/index.d.ts#pointSegmentDistance
+### .#pointSegmentDistance
 export declare function pointSegmentDistance(p: Point, a: Point, b: Point): number;
 
-### build/index.d.ts#rectCenter
+### .#rectCenter
 export declare function rectCenter(rect: Rect): Point;
 
-### build/index.d.ts#rectPolylineDistance
+### .#rectPolylineDistance
 export declare function rectPolylineDistance(rect: Rect, points: readonly Point[]): number;
 
-### build/index.d.ts#regionArea
+### .#regionArea
 export declare function regionArea(region: Region): number;
 
-### build/index.d.ts#regionPerimeter
+### .#regionPerimeter
 export declare function regionPerimeter(region: Region): number;
 
-### build/index.d.ts#ringCentroid
+### .#ringCentroid
 export declare function ringCentroid(ring: Ring): Point;
 
-### build/index.d.ts#ringDistance
+### .#ringDistance
 export declare function ringDistance(p: Point, ring: Ring): number;
 
-### build/index.d.ts#rotatePoint3
+### .#rotatePoint2
+export declare function rotatePoint2(rotation: Rotation2, point: Point): Point;
+
+### .#rotatePoint3
 export declare function rotatePoint3(rotation: Rotation3, point: Point3): Point3;
 
-### build/index.d.ts#rotationAbout
+### .#rotationAbout
 export declare function rotationAbout(axis: Point3, angle: number): Rotation3;
 
-### build/index.d.ts#samplePath
+### .#rotationBy
+export declare function rotationBy(angle: number): Rotation2;
+
+### .#samplePath
 export declare function samplePath(segments: readonly PathSegment[], tolerance?: number): Point[];
 
-### build/index.d.ts#scalePoint3
+### .#scalePoint2
+export declare function scalePoint2(point: Point, factor: number): Point;
+
+### .#scalePoint3
 export declare function scalePoint3(point: Point3, factor: number): Point3;
 
-### build/index.d.ts#scaleRect
+### .#scaleRect
 export declare function scaleRect(rect: Rect, factor: number): Rect;
 
-### build/index.d.ts#segmentsCross
+### .#segmentsCross
 export declare function segmentsCross(a: Point, b: Point, c: Point, d: Point): boolean;
 
-### build/index.d.ts#signedArea
+### .#signedArea
 export declare function signedArea(ring: Ring): number;
 
-### build/index.d.ts#signedRegionDistance
+### .#signedRegionDistance
 export declare function signedRegionDistance(p: Point, region: Region): number;
 
-### build/index.d.ts#snapRect
+### .#snapRect
 export declare function snapRect(rect: Rect): Rect;
 
-### build/index.d.ts#subtractPoints3
+### .#subtractPoints2
+export declare function subtractPoints2(a: Point, b: Point): Point;
+
+### .#subtractPoints3
 export declare function subtractPoints3(a: Point3, b: Point3): Point3;
 
-### build/index.d.ts#toRect
+### .#toRect
 export declare function toRect(rect: SizedRect): Rect;
 
-### build/index.d.ts#toSizedRect
+### .#toSizedRect
 export declare function toSizedRect(rect: Rect): SizedRect;
 
-### build/index.d.ts#toSvgPath
+### .#toSvgPath
 export declare function toSvgPath(segments: readonly PathSegment[], digits?: number): string;
 
-### build/index.d.ts#transformMatrix4
+### .#transformMatrix4
 export declare function transformMatrix4(transform: Transform3): readonly number[];
 
-### build/index.d.ts#transformPoint3
+### .#transformPoint2
+export declare function transformPoint2(transform: Transform2, point: Point): Point;
+
+### .#transformPoint3
 export declare function transformPoint3(transform: Transform3, point: Point3): Point3;
 
-### build/index.d.ts#transformedBounds3
+### .#transformedBounds3
 export declare function transformedBounds3(box: Box3, transform: Transform3): Box3;
 
-### build/index.d.ts#translate
+### .#translate
 export declare function translate(region: Region, dx: number, dy: number): Region;
+
+### .#unionBoxes3
+export declare function unionBoxes3(a: Box3 | undefined, b: Box3 | undefined): Box3 | undefined;
+
+### .#unionRects
+export declare function unionRects(a: Rect | undefined, b: Rect | undefined): Rect | undefined;
