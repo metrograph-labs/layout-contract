@@ -6,7 +6,7 @@ import type { PromoteReport, PromoteRow } from "./promote.ts";
 import type { JointTimeResult } from "./time-arms.ts";
 
 const record = (input: string, strategy: string, cpu: string | undefined, skipped?: string): LayoutRecord =>
-  ({ input, strategy, ...(cpu === undefined ? {} : { env: { cpu } }), ...(skipped === undefined ? {} : { skipped }) }) as unknown as LayoutRecord;
+  ({ input, strategy, options: {}, ...(cpu === undefined ? {} : { env: { cpu } }), ...(skipped === undefined ? {} : { skipped }) }) as unknown as LayoutRecord;
 
 const scope = (name: "headline" | "stress", inputs: number, incomplete: number) => ({ scope: name, inputs, incomplete, pairs: [], compares: [] });
 
@@ -77,6 +77,11 @@ describe("the no-read lines", () => {
     expect(analysisNoReads(records)).toEqual([
       'no read: 3 of 4 records are skipped (1 "not run: over budget on this input", 2 "over budget"): i2 p, i3 q, i4 q. The CPU is A.',
     ]);
+  });
+
+  it("names a pair that ended its process apart from a pair over the budget", () => {
+    const ended = { ...record("i2", "p", "A", "over budget"), options: { budget: { cause: "process ended" } } };
+    expect(analysisNoReads([ended, record("i3", "p", "A", "over budget")])).toEqual(['no read: 2 of 2 records are skipped (1 "over budget", 1 "process ended"): i2 p, i3 p. The CPU is A.']);
   });
 
   it("gives each line with no line break, so one line is one annotation", () => {

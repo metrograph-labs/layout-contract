@@ -1507,8 +1507,9 @@ The stage `route` holds the 2 timed routes of a pair. A budget of 5 minutes is t
 Routers run in the process of the runner and do not yield, so only a hard stop ends a slow pair. The supervisor of `@mark1russell7/rigor-bench/supervise` runs the pairs of a shard in one child process.
 
 - A stage over the budget stops the child. The pair gets a record with the reason `over budget`, and the record gives the budget as a lower bound of its time. A statistic treats this time as censored, not as a value.
-- A new child runs the pairs that are left. The pairs before it stay on the disk. Only an overrun costs a new child, so the other pairs keep the caches of a normal run.
-- After 2 pairs of one router pass the budget on one input, the other pairs of that router on that input get the reason `not run: over budget on this input`. These records name the 2 pairs. The same rule holds for 2 pack stages of one pack entry. An overrun is measured, and a skip is not.
+- A pair that ends its process, for example with a full heap, runs one more time, as the first pair of a new process. After a second such end, it also gets the reason `over budget`. Its facts have `cause` with the text `process ended`, and `atLeastMs` is the time to that end. The shard then goes on with the other pairs. The report names each such pair, and it does not count them as over budget. After 40 ended processes, the shard fails (`packages/joint/src/process-stop.ts`).
+- A new child runs the pairs that are left. The pairs before it stay on the disk. Only an overrun or an ended process costs a new child, so the other pairs keep the caches of a normal run.
+- Two pairs of one router can pass the budget or end their process on one input. Then the other pairs of that router on that input get the reason `not run: over budget on this input`. These records name the 2 pairs. The same rule holds for 2 pack stages of one pack entry. An overrun is measured, and a skip is not.
 - An overrun in a pack stage counts for the pack entry, and an overrun in a route stage counts for the router. A slow router thus does not count against a packer.
 - A lane pair, a skeleton pair and an optimizer pair have the same 2 stages. Their stage `route` is the last route, and their stage `pack` holds each step before it. Such a pair has its own pack group, and its last route counts for the router.
 - The budget does not go with the iteration pairs or with the option `--confirm`.
@@ -2504,6 +2505,26 @@ The reasons for the confidences:
 - When K8 does not hold, the sketch does not predict the real routes. Then a better sketch comes before a better pack.
 
 The report of the run reads the claims K1 to K9 and this decision itself. The section "The predictions of the skeleton pairs" of `report.md` has the results, and `skeletons.json` has the same data. A claim without its records gets "no read". A run with fewer than the 222 headline inputs gives no decision.
+
+### The result of the skeleton pairs
+
+[Run 52119624943](https://github.com/metrograph-labs/layout-contract/actions/runs/52119624943) of 2026-12-27 has the 14 pairs on `joint-v2`. Its engines are `highways` 0.23.2 and `packing` 0.21.1. Six claims hold, and three do not.
+
+| Id | Held | Result |
+|---|---|---|
+| K1 | yes | No skeleton record is skipped while its base pair has a record. |
+| K2 | yes | The mean `joint.fill` of the 6 pairs is 0.345 to 0.472. The base pairs have 0.376 to 0.505, and each skeleton pair is below its base pair. |
+| K3 | yes | `lanes-skeleton.maxrects-cp.corners+corners` misses the floor on 102 of 222 inputs, and `maxrects-cp+corners` misses it on 115. |
+| K4 | yes | `lanes-sides.maxrects-cp.corners+corners` misses the floor on 65 inputs, and the skeleton pair misses it on 102. |
+| K5 | no | Two skeleton pairs have 64 broken records of 81. The claim needs 65. The other four have 67 or 68. |
+| K6 | yes | Each skeleton pair has fewer breaks than its base pair. For example, `lanes-skeleton.maxrects-cp.corners+corners` has 13,076 against 15,142. |
+| K7 | no | No interval of the 6 pairs is above 0. The gains are -0.008 to 0.003. |
+| K8 | no | The mean of `skeleton.use` is 0.091, and the claim needs 0.2. |
+| K9 | yes | The time of a skeleton pair is 0.99 to 1.56 times that of its base pair. |
+
+Decision: the skeleton pairs stay out of the default plan. K4 holds and K7 does not hold, so a skeleton gives nothing that the lane margins do not give. K8 does not hold: only 9% of the length of the real routes is in the corridors. Thus a better sketch comes before a better pack.
+
+### The start of a run of the skeleton pairs
 
 Start `joint-bench.yml` with the corpus `joint-v2` and these 8 ids in the input `pairs`. The run adds the 6 base pairs.
 

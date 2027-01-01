@@ -73,6 +73,11 @@ describe("budgetReading", () => {
     expect(read("slow", line("b1", "rows+corners", 299_000))).toMatchObject({ under: 1, near: [] });
   });
 
+  it("leaves out a pair that ended its process, because the load does not change that result", () => {
+    const ended = line("b1", "rows+corners", 20_000, { tag: "over-budget", stage: "route", cause: "process ended" });
+    for (const shard of ["slow", "fast", "none"]) expect(read(shard, ended)).toEqual({ near: [], over: 0, under: 0, unread: 0 });
+  });
+
   it("counts a pair of a shard with no factor as unread, and leaves out a pair that did not run", () => {
     expect(read("none", overrun)).toEqual({ near: [], over: 0, under: 0, unread: 1 });
     expect(read("slow", line("b1", "rows+corners", 0, { tag: "not-run" }))).toEqual({ near: [], over: 0, under: 0, unread: 0 });

@@ -67,9 +67,9 @@ The session checked `layout-contract`, `packing` and `highways` for each row. Fo
 | J4 | Grid-like layout by soft and hard constraints | Kieffer 2013 | graph drawing | built | L91 |
 | J5 | Curved edges by dummy vertices in a force layout | Finkel 2005 | graph drawing | rejected | L87 |
 | J6 | Near-Lombardi drawing by forces | Chernobelskiy 2012 | graph drawing | rejected | L87 |
-| J7 | Minimum-bend shape by network flow | Tamassia 1987 | graph drawing | queued | L48 |
+| J7 | Minimum-bend shape by network flow | Tamassia 1987 | graph drawing | built | L48 |
 | J8 | Three-phase orthogonal drawing | Biedl 2000 | graph drawing | rejected | L14 |
-| J9 | Topology-shape-metrics layout of class diagrams | Eiglsperger 2004 | graph drawing | queued | L48 |
+| J9 | Topology-shape-metrics layout of class diagrams | Eiglsperger 2004 | graph drawing | built | L48 |
 | J10 | Exact compaction of a routed drawing | Klau 1999 | graph drawing | queued | L88 |
 | J11 | One-dimensional compaction after a layered layout | Ruegg 2016 | graph drawing | queued | L88 |
 | J12 | Layered layout with port constraints | Schulze 2013 | graph drawing | built | L14 |
@@ -86,7 +86,7 @@ The session checked `layout-contract`, `packing` and `highways` for each row. Fo
 | J23 | Joint learning of placement and routing | Cheng 2021 | VLSI | rejected | L92 |
 | J24 | A graph network as a differentiable routability term | Hou 2024 | VLSI | built | L92 |
 | J25 | Placement objectives that evolve from routing feedback | Chen 2026 | VLSI | built | L90 |
-| J26 | Early global routing on a floorplan | Kar 2018 | VLSI | queued | L48 |
+| J26 | Early global routing on a floorplan | Kar 2018 | VLSI | built | L48 |
 | J27 | Floorplanning with pin assignment | Pedram 1990 | VLSI | rejected | L14 |
 | J28 | Pin assignment inside the floorplanner | Xu 2025 | VLSI | rejected | L14 |
 

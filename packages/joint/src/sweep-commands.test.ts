@@ -537,6 +537,35 @@ describe("the commands of the bench script on a run that stopped", () => {
     expect(readFileSync(at("skeleton-report/report.md"), "utf8")).toMatch(/\| lanes-optimize\.rows\.corners\+corners \| headline \| \d+ \| \d+\.\d+ \|/);
   });
 
+  it("run goes on after a pair that fills the heap, and the record of that pair gives the cause", { timeout: 120_000 }, () => {
+    // The fault: the child of the shard fills its heap when it makes the text of the first record of one pair. The parent has no fault.
+    const fault = join(dir, "pair-fault.mjs");
+    writeFileSync(
+      fault,
+      `const stringify = JSON.stringify;
+const text = (value, ...rest) => {
+  if (value?.strategy === "rows+shared") for (const full = []; ; ) full.push(new Array(1e5).fill(full.length));
+  return stringify(value, ...rest);
+};
+if (process.argv.includes("--child")) JSON.stringify = text;
+`,
+    );
+    const args = ["run", "--slice", "pr", "--shards", "30", "--shard", "0", "--pairs", "rows+shared,rows+corners,skyline+corners", "--pair-budget", "5", "--out", at("heap-pair")];
+    const run = spawnSync(process.execPath, ["--max-old-space-size=300", "--import", fault, join(root, "scripts", "bench.ts"), ...args], { cwd: root, encoding: "utf8", env: { ...process.env, GITHUB_SHA: "", GITHUB_STEP_SUMMARY: undefined } });
+    expect(run.stderr).toContain("JavaScript heap out of memory");
+    expect(run.stdout).toMatch(/0 pairs missing, 0 over budget, 0 not run, 3 processes, 1 ended their process/);
+    expect(run.stdout).toMatch(/pair rows\+shared on \S+: the process ended\. The pair runs again in a new process\./);
+    expect(run.stdout).toContain("::warning title=A pair ended its process::The pair rows+shared on ");
+    expect(run.status).toBe(0);
+    const records = readFileSync(at("heap-pair/records-0.jsonl"), "utf8").trimEnd().split("\n").map((line) => JSON.parse(line) as { strategy: string; skipped?: string; options: { budget?: object } });
+    const tagged = records.filter((r) => r.strategy === "rows+shared");
+    for (const r of tagged) expect(r).toMatchObject({ skipped: "over budget", options: { budget: { budget: "5", budgetMs: 300_000, stage: "route", cause: "process ended" } } });
+    expect(tagged.length).toBeGreaterThan(0);
+    const pairLines = readFileSync(at("heap-pair/pairs-0.ndjson"), "utf8").trimEnd().split("\n").map((line) => JSON.parse(line) as { strategy: string; cause?: string });
+    expect(pairLines.filter((l) => l.cause === "process ended").map((l) => l.strategy)).toEqual(tagged.map((r) => r.strategy));
+    for (const pair of ["rows+corners", "skyline+corners"]) expect(records.filter((r) => r.strategy === pair && r.skipped !== "over budget")).toHaveLength(tagged.length);
+  });
+
   it("runs a pair with the options of its router, and also the pair with the defaults", { timeout: 120_000 }, () => {
     const pair = "rows+springs?iterations=10&spring=0.5";
     expect(start("bench.ts", ["run", "--slice", "pr", "--pairs", pair, "--pair-budget", "5", "--out", at("options")])).toMatch(/0 pairs missing/);

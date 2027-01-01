@@ -145,6 +145,9 @@ export const SHARD_LIMIT_MINUTES = 60;
 /** The reason of a pair that passed its budget. Its time is a lower bound: the pair ran for at least the budget. */
 export const OVER_BUDGET = "over budget";
 
+/** The cause in the budget facts of a pair that ended its process, for example with a full heap. Its reason is `OVER_BUDGET`, and its time is the time to that end. */
+export const PROCESS_ENDED = "process ended";
+
 /** The reason of a pair that did not run, after 2 pairs of its router or its pack entry passed the budget on the input. This pair has no measurement. */
 export const NOT_RUN_OVER_BUDGET = "not run: over budget on this input";
 
@@ -484,6 +487,8 @@ export interface BudgetReport {
   readonly routers: readonly BudgetRow[];
   /** The tagged pairs of the pack stage. */
   readonly pack: { readonly overBudget: number; readonly notRun: number };
+  /** The pairs that ended their process, each with its input. They do not count as over budget. The list is absent when no pair did that. */
+  readonly ended?: readonly { readonly pair: string; readonly input: string }[];
 }
 
 export interface Report {
@@ -1111,7 +1116,7 @@ export function rankPairs(records: readonly LayoutRecord[], rule: "collection" |
   const hardSum = (pair: string): number => ids.reduce((s, i) => s + (cell.values.get(i)?.get(pair)?.["hard"] ?? 0), 0);
   const out: PairRank[] = (groups.length === 0 ? [] : rankGroups(cell, ids, groups)).map((g) => ({ rank: g.rank, pair: g.group, misses: g.misses, score: g.score, hard: hardSum(g.group) }));
   const skipped = new Map<string, string>();
-  for (const r of records) if (r.skipped !== undefined && !ranked.has(r.strategy) && !skipped.has(r.strategy)) skipped.set(r.strategy, r.skipped);
+  for (const r of records) if (r.skipped !== undefined && !ranked.has(r.strategy) && !skipped.has(r.strategy)) skipped.set(r.strategy, skipReason(r)!);
   for (const [pair, reason] of [...skipped].sort((a, b) => (a[0] < b[0] ? -1 : 1))) out.push({ rank: undefined, pair, misses: Math.max(1, ids.length), score: 0, hard: 0, skipped: reason });
   return out;
 }
@@ -1153,7 +1158,7 @@ export function compositeCheck(records: readonly LayoutRecord[], inputs: readonl
       row.records += 1;
       if (r.skipped !== undefined) {
         row.skipped += 1;
-        skipped[r.skipped] = (skipped[r.skipped] ?? 0) + 1;
+        skipped[skipReason(r)!] = (skipped[skipReason(r)!] ?? 0) + 1;
         continue;
       }
       const twin = all!.get(pairId(member, routerOfPair(r.strategy)));
@@ -1195,6 +1200,12 @@ function routerOrder(names: Iterable<string>): string[] {
   return [...new Set(names)].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
 }
 
+/** This function gives the reason of a skipped record. A pair that ended its process has its own reason here, so no count of the report takes it as over budget. */
+export function skipReason(r: LayoutRecord): string | undefined {
+  const facts = r.options["budget"] as { readonly cause?: string } | undefined;
+  return r.skipped !== undefined && facts?.cause === PROCESS_ENDED ? PROCESS_ENDED : r.skipped;
+}
+
 /** This function gives the median and the maximum `route.ms` of each router on each seed of each spec. A skipped record and a lane pair do not count. */
 export function routeTimes(records: readonly LayoutRecord[], inputs: readonly AnalysisInput[], specs: readonly string[]): SpecTimes[] {
   return specs.map((spec) => {
@@ -1230,12 +1241,17 @@ export function routeTimes(records: readonly LayoutRecord[], inputs: readonly An
  */
 export function budgetReport(records: readonly LayoutRecord[]): BudgetReport | undefined {
   const tagOf = (r: LayoutRecord): "overBudget" | "notRun" | undefined => (r.skipped === OVER_BUDGET ? "overBudget" : r.skipped === NOT_RUN_OVER_BUDGET ? "notRun" : undefined);
-  const factsOf = (r: LayoutRecord): { readonly budget?: string; readonly stage?: string } => (r.options["budget"] ?? {}) as { readonly budget?: string; readonly stage?: string };
+  const factsOf = (r: LayoutRecord): { readonly budget?: string; readonly stage?: string; readonly cause?: string } => (r.options["budget"] ?? {}) as { readonly budget?: string; readonly stage?: string; readonly cause?: string };
   const first = records.find((r) => tagOf(r) !== undefined);
   if (first === undefined) return undefined;
   const rows = new Map<string, { largestFinished: number | undefined; finished: number; overBudget: number; notRun: number }>();
   const pack = { overBudget: 0, notRun: 0 };
+  const ended: { pair: string; input: string }[] = [];
   for (const r of records) {
+    if (factsOf(r).cause === PROCESS_ENDED) {
+      ended.push({ pair: r.strategy, input: r.input });
+      continue;
+    }
     if (isLanePack(packOf(r.strategy))) continue;
     const tag = tagOf(r);
     if (tag !== undefined && factsOf(r).stage === "pack") {
@@ -1253,7 +1269,7 @@ export function budgetReport(records: readonly LayoutRecord[]): BudgetReport | u
     row.finished += 1;
     if (r.nodes > (row.largestFinished ?? 0)) row.largestFinished = r.nodes;
   }
-  return { budget: factsOf(first).budget ?? "", routers: routerOrder(rows.keys()).map((router) => ({ router, ...rows.get(router)! })), pack };
+  return { budget: factsOf(first).budget ?? "", routers: routerOrder(rows.keys()).map((router) => ({ router, ...rows.get(router)! })), pack, ...(ended.length === 0 ? {} : { ended }) };
 }
 
 /** This function gives the minutes from one ISO time to another, or `undefined` without both times. */
@@ -1477,7 +1493,7 @@ export function analyze(allRecords: readonly LayoutRecord[], allInputs: readonly
   const used = records.filter((r) => known.has(r.input));
   const index = indexRecords(used);
   const skipped: Record<string, number> = {};
-  for (const r of used) if (r.skipped !== undefined) skipped[r.skipped] = (skipped[r.skipped] ?? 0) + 1;
+  for (const r of used) if (r.skipped !== undefined) skipped[skipReason(r)!] = (skipped[skipReason(r)!] ?? 0) + 1;
 
   const hashes: Record<string, string[]> = {};
   for (const pair of index.pairs) hashes[pair] = inputs.map((i) => index.at.get(i.id)?.get(pair)?.outputHash ?? "skipped");
@@ -1775,6 +1791,7 @@ export function budgetLines(budget: BudgetReport): string[] {
   ];
   for (const row of budget.routers) lines.push(`| ${row.router} | ${row.largestFinished ?? "none"} | ${row.finished} | ${row.overBudget} | ${row.notRun} |`);
   lines.push("", `The pack stage has ${budget.pack.overBudget} pairs over budget, and ${budget.pack.notRun} pairs that did not run.`);
+  if (budget.ended !== undefined) lines.push("", `Pairs that ended their process, for example with a full heap: ${budget.ended.length}. They do not count as over budget.`, "", ...budget.ended.map(({ pair, input }) => `- \`${pair}\` on \`${input}\``));
   return lines;
 }
 

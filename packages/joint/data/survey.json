@@ -172,8 +172,8 @@
       "itemTitle": "Route-first skeleton",
       "idea": null,
       "related": [],
-      "status": "queued",
-      "note": "The bends come first and the positions follow them, which is the order of L48. The method needs a planar graph, and L48 does not. highways catalogs the flow as RULE-014, at stage cataloged, and as a router only.",
+      "status": "built",
+      "note": "An analog is built, not this algorithm. The skeleton pairs draw a sketch of the routes first, and then they pack the boxes. They find no bends by a flow, and they need no planar graph. The result has no gain (docs/JOINT-BENCH.md). highways catalogs the flow as RULE-014, at stage cataloged, and as a router only.",
       "checked": { "by": "index", "index": "OpenAlex", "claim": "index abstract" },
       "round": 1
     },
@@ -222,8 +222,8 @@
       "itemTitle": "Route-first skeleton",
       "idea": null,
       "related": [],
-      "status": "queued",
-      "note": "This row is the box form of J7: the shape of the routes comes before the sizes and positions. No repo has a topology-shape-metrics layout.",
+      "status": "built",
+      "note": "An analog is built, not this algorithm. This row is the box form of J7: the shape of the routes comes before the sizes and positions. The skeleton pairs use a sketch of the routes. No repo has a topology-shape-metrics layout.",
       "checked": { "by": "index", "index": "OpenAlex", "claim": "index abstract" },
       "round": 1
     },
@@ -654,8 +654,8 @@
       "itemTitle": "Route-first skeleton",
       "idea": null,
       "related": [],
-      "status": "queued",
-      "note": "This row assesses a floorplan, and it does not reserve corridors. L48 uses a sketch route to reserve them.",
+      "status": "built",
+      "note": "An analog is built, not this algorithm. This row assesses a floorplan, and it does not reserve corridors. The skeleton pairs use a sketch route to reserve them.",
       "checked": { "by": "page", "page": "https://arxiv.org/abs/1810.12789", "claim": "page" },
       "round": 1
     },

@@ -6,6 +6,7 @@ export * from "./config-cost.ts";
 export * from "./cost-claim.ts";
 export * from "./crossings-claim.ts";
 export * from "./pair-budget.ts";
+export * from "./process-stop.ts";
 export * from "./plan.ts";
 export * from "./margin-sets.ts";
 export * from "./fit-cost.ts";

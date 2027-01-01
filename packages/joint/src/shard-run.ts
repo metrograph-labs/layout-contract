@@ -22,6 +22,8 @@ export interface PairLine {
   readonly tag?: "over-budget" | "not-run";
   /** The stage of a pair with the tag `over-budget`. A resume counts the overrun for the group of this stage. */
   readonly stage?: string;
+  /** The text `process ended` for a pair that ended its process. Its `wallMs` is the time to that end, and the load of the shard does not change its result. */
+  readonly cause?: string;
 }
 
 /** The counts of one shard. `stopped` is true when the deadline stopped the shard. */

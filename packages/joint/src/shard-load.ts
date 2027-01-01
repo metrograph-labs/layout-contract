@@ -146,6 +146,7 @@ export function runLoad(base: readonly PairLine[], run: readonly PairLine[]): Ru
  * - The time of a pair on the usual load is its wall time divided by the factor of its shard. The quartiles of the factor give its range.
  * - An overrun has only a lower bound of its time, the budget. It stays over the budget when the upper quartile is 1 or less. On a slower shard, it is near the budget.
  * - A finished pair is near the budget when its longest time on the usual load is the budget or more. Its wall time holds all its stages, so this test is an upper bound.
+ * - A pair that ended its process has a fault of memory and not of time, so it does not count.
  * - A pair with the tag `not-run` has no time, so it does not count. A pair of a shard with no factor counts in `unread`.
  */
 export function budgetReading(shards: readonly ShardLines[], loads: readonly ShardLoad[], budget: PairBudget, boxes: ReadonlyMap<string, number>): BudgetReading {
@@ -158,7 +159,7 @@ export function budgetReading(shards: readonly ShardLines[], loads: readonly Sha
     const load = loadOf.get(shard);
     for (const line of lines) {
       const size = boxes.get(line.input);
-      if (line.tag === "not-run" || size === undefined) continue;
+      if (line.tag === "not-run" || line.cause !== undefined || size === undefined) continue;
       if (load?.low === undefined || load.high === undefined) {
         unread += 1;
         continue;

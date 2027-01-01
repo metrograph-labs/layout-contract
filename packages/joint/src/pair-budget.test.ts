@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { budgetCases, budgetMarginError, budgetTag, earlierOverruns, keyParts, longestPairMs, pairBudgetMs, pairOptions, parsePairBudget, runPairIds } from "./pair-budget.ts";
 import type { LayoutRecord } from "@mark1russell7/layout-contract";
-import { budgetLines, budgetReport, NOT_RUN_OVER_BUDGET, OVER_BUDGET } from "./analysis.ts";
+import { budgetLines, budgetReport, NOT_RUN_OVER_BUDGET, OVER_BUDGET, PROCESS_ENDED } from "./analysis.ts";
 import { pairRuns, PACK_ENTRIES } from "./runner.ts";
 import { laneEntries } from "./lanes.ts";
 import { optimizeEntries } from "./optimize-pairs.ts";
@@ -153,6 +153,15 @@ describe("budgetReport", () => {
     expect(lines).toContain("| none | none | 0 | 1 | 0 |");
     expect(lines.join("\n")).toContain("the route stage holds 2 routes");
     expect(lines.join("\n")).toContain("The pack stage has 1 pairs over budget, and 1 pairs that did not run.");
+  });
+});
+
+describe("budgetReport with a pair that ended its process", () => {
+  it("names the pair apart, and does not count it as over budget", () => {
+    const ended = { input: "large", nodes: 1000, strategy: "p+slow", options: { budget: { budget: "5", stage: "route", cause: PROCESS_ENDED } }, measures: {}, hard: {}, skipped: OVER_BUDGET } as unknown as LayoutRecord;
+    const report = budgetReport([ended]);
+    expect(report).toEqual({ budget: "5", routers: [], pack: { overBudget: 0, notRun: 0 }, ended: [{ pair: "p+slow", input: "large" }] });
+    expect(budgetLines(report!)).toContain("- `p+slow` on `large`");
   });
 });
 
