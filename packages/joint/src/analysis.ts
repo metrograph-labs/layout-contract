@@ -1116,7 +1116,7 @@ export function rankPairs(records: readonly LayoutRecord[], rule: "collection" |
   const hardSum = (pair: string): number => ids.reduce((s, i) => s + (cell.values.get(i)?.get(pair)?.["hard"] ?? 0), 0);
   const out: PairRank[] = (groups.length === 0 ? [] : rankGroups(cell, ids, groups)).map((g) => ({ rank: g.rank, pair: g.group, misses: g.misses, score: g.score, hard: hardSum(g.group) }));
   const skipped = new Map<string, string>();
-  for (const r of records) if (r.skipped !== undefined && !ranked.has(r.strategy) && !skipped.has(r.strategy)) skipped.set(r.strategy, r.skipped);
+  for (const r of records) if (r.skipped !== undefined && !ranked.has(r.strategy) && !skipped.has(r.strategy)) skipped.set(r.strategy, skipReason(r)!);
   for (const [pair, reason] of [...skipped].sort((a, b) => (a[0] < b[0] ? -1 : 1))) out.push({ rank: undefined, pair, misses: Math.max(1, ids.length), score: 0, hard: 0, skipped: reason });
   return out;
 }
@@ -1158,7 +1158,7 @@ export function compositeCheck(records: readonly LayoutRecord[], inputs: readonl
       row.records += 1;
       if (r.skipped !== undefined) {
         row.skipped += 1;
-        skipped[r.skipped] = (skipped[r.skipped] ?? 0) + 1;
+        skipped[skipReason(r)!] = (skipped[skipReason(r)!] ?? 0) + 1;
         continue;
       }
       const twin = all!.get(pairId(member, routerOfPair(r.strategy)));
@@ -1198,6 +1198,12 @@ export function compositeCheck(records: readonly LayoutRecord[], inputs: readonl
 function routerOrder(names: Iterable<string>): string[] {
   const rank = (r: string): number => (r === TIME_FIRST ? -1 : ROUTERS.includes(r) ? ROUTERS.indexOf(r) : ROUTERS.length);
   return [...new Set(names)].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+}
+
+/** This function gives the reason of a skipped record. A pair that ended its process has its own reason here, so no count of the report takes it as over budget. */
+function skipReason(r: LayoutRecord): string | undefined {
+  const facts = r.options["budget"] as { readonly cause?: string } | undefined;
+  return r.skipped !== undefined && facts?.cause === PROCESS_ENDED ? PROCESS_ENDED : r.skipped;
 }
 
 /** This function gives the median and the maximum `route.ms` of each router on each seed of each spec. A skipped record and a lane pair do not count. */
@@ -1487,7 +1493,7 @@ export function analyze(allRecords: readonly LayoutRecord[], allInputs: readonly
   const used = records.filter((r) => known.has(r.input));
   const index = indexRecords(used);
   const skipped: Record<string, number> = {};
-  for (const r of used) if (r.skipped !== undefined) skipped[r.skipped] = (skipped[r.skipped] ?? 0) + 1;
+  for (const r of used) if (r.skipped !== undefined) skipped[skipReason(r)!] = (skipped[skipReason(r)!] ?? 0) + 1;
 
   const hashes: Record<string, string[]> = {};
   for (const pair of index.pairs) hashes[pair] = inputs.map((i) => index.at.get(i.id)?.get(pair)?.outputHash ?? "skipped");

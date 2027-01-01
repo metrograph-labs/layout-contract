@@ -439,6 +439,10 @@ async function superviseShard({ rows, budget, done, prior, file, pairFile, progr
       const left = Math.max(0, deadlineMinutes - (Date.now() - started) / 60000);
       return startSupervisedProcess([process.execPath, ...process.execArgv, ...process.argv.slice(1), "--child", "on", "--deadline-minutes", String(left)]);
     },
+    onRetry: (key) => {
+      const { input: id, pair } = keyParts(key);
+      console.log(`  pair ${pair} on ${id}: the process ended. The pair runs again in a new process.`);
+    },
     onEnd: (ended, stopped) => {
       // A pair can write its record just before the stop. That pair has its result.
       if (repair().has(ended.id)) return;
@@ -452,14 +456,14 @@ async function superviseShard({ rows, budget, done, prior, file, pairFile, progr
       appendFileSync(file, JSON.stringify(record) + "\n");
       appendFileSync(pairFile, JSON.stringify({ stamp, input: id, inputHash: input.hash ?? "", strategy: pair, wallMs: ended.kind === "over-budget" ? ended.budgetMs : 0, tag: ended.kind, ...(ended.kind === "over-budget" ? { stage: ended.stage } : {}), ...(stopped ? { cause: PROCESS_ENDED } : {}) }) + "\n");
       console.log(`  pair ${pair} on ${id}: ${tag.reason}, budget ${budget.text} min`);
-      if (stopped) console.log(`::warning title=A pair ended its process::The pair ${pair} on ${id} ended the process of shard ${shard}, for example with a full heap. The shard goes on with the other pairs.`);
+      if (stopped) console.log(`::warning title=A pair ended its process::The pair ${pair} on ${id} ended the process of shard ${shard} two times, for example with a full heap. The shard goes on with the other pairs.`);
     },
   });
   const lines = parsePairLines(readFileSync(pairFile, "utf8"), stamp).lines;
   onEnd({ pairsDone: lines.length, pairsMissing: result.left.length, stopped: result.left.length > 0 && Date.now() - started >= deadlineMinutes * 60000 });
-  const over = lines.filter((line) => line.tag === "over-budget").length;
+  const over = lines.filter((line) => line.tag === "over-budget" && line.cause === undefined).length;
   const notRun = lines.filter((line) => line.tag === "not-run").length;
-  const end = `Shard ${shard}: ${lines.length} pairs done, ${result.left.length} pairs missing, ${over} over budget, ${notRun} not run, ${result.starts} processes, ${result.stopped.length} ended by a pair`;
+  const end = `Shard ${shard}: ${lines.length} pairs done, ${result.left.length} pairs missing, ${over} over budget, ${notRun} not run, ${result.starts} processes, ${lines.filter((line) => line.cause !== undefined).length} ended their process`;
   console.log(end);
   const summary = process.env["GITHUB_STEP_SUMMARY"];
   if (summary !== undefined) appendFileSync(summary, `${end}\n\n${strategyCostTable(strategyCosts(lines), 10)}\n`);

@@ -66,7 +66,7 @@ describe("superviseThroughStops", () => {
       start: (left) => startSupervisedProcess([process.execPath, "--max-old-space-size=40", "-e", script, progressFile, ...left]),
       onEnd: (end, stopped) => ended.push([end, stopped]),
     });
-    expect(result).toMatchObject({ code: 0, starts: 2, left: [] });
+    expect(result).toMatchObject({ code: 0, starts: 3, left: [] });
     expect(ended).toEqual([[{ kind: "over-budget", id: "b+loop", stage: "route", budgetMs: expect.any(Number) as number }, true]]);
     expect(ended[0]![0].budgetMs).toBeGreaterThan(0);
   });
@@ -82,8 +82,43 @@ describe("superviseThroughStops", () => {
       onEnd: (end, stopped) => ends.push(`${end.id} ${end.kind} ${stopped}`),
     });
     expect(ends).toEqual(["a+loop over-budget true", "b+loop over-budget true", "c+loop not-run false", "d+loop not-run false"]);
-    expect(result).toMatchObject({ code: 0, starts: 3, left: [] });
+    expect(result).toMatchObject({ code: 0, starts: 5, left: [] });
     expect(result.ends.map((end) => end.id)).toEqual(["a+loop", "b+loop", "c+loop", "d+loop"]);
+  });
+
+  it("measures a case that ended its process one time, and gives it no end", async () => {
+    const progressFile = join(dir, "retry.log");
+    const retries: string[] = [];
+    let first = true;
+    const fault = (id: string): null | undefined => {
+      if (id !== "b+y" || !first) return undefined;
+      first = false;
+      return null;
+    };
+    const result = await superviseThroughStops({ cases: casesOf("a+x", "b+y", "c+z"), progressFile, pollMs: 1, start: falseChild(progressFile, fault), onRetry: (id) => retries.push(id), onEnd: () => expect.unreachable() });
+    expect(result).toMatchObject({ code: 0, starts: 2, left: [], ends: [], stopped: [] });
+    expect(retries).toEqual(["b+y"]);
+  });
+
+  it("does not count a case two times when the next child ends before its first case", async () => {
+    const progressFile = join(dir, "twice.log");
+    const ends: string[] = [];
+    let children = 0;
+    const result = await superviseThroughStops({
+      cases: [{ id: "a+r", budgetMs: 20, groups: { route: "r" } }, ...casesOf("b+r")],
+      progressFile,
+      pollMs: 1,
+      start: () => {
+        children += 1;
+        if (children > 1) return { stop: () => undefined, exited: Promise.resolve(null) };
+        caseProgress(progressFile).start("a+r", "route");
+        const { promise, resolve } = Promise.withResolvers<number | null>();
+        return { stop: () => resolve(null), exited: promise };
+      },
+      onEnd: (end, stopped) => ends.push(`${end.id} ${end.kind} ${stopped}`),
+    });
+    expect(ends).toEqual(["a+r over-budget false"]);
+    expect(result).toMatchObject({ code: null, starts: 2, left: ["b+r"], stopped: [] });
   });
 
   it("ends the run at an exit code, because that is a fault of the code", async () => {
@@ -95,7 +130,7 @@ describe("superviseThroughStops", () => {
   it("ends the run after the most stops, and when no case ran", async () => {
     const progressFile = join(dir, "most.log");
     const run = (stops: number, fault: (id: string) => null | undefined) => superviseThroughStops({ cases: casesOf("a+x", "b+y", "c+z"), progressFile, pollMs: 1, stops, start: falseChild(progressFile, fault), onEnd: () => undefined });
-    expect(await run(2, () => null)).toMatchObject({ code: null, starts: 3, left: ["c+z"] });
+    expect(await run(4, () => null)).toMatchObject({ code: null, starts: 5, left: ["c+z"] });
     const silent = await superviseThroughStops({ cases: casesOf("a+x"), progressFile, pollMs: 1, start: () => ({ stop: () => undefined, exited: Promise.resolve(null) }), onEnd: () => expect.unreachable() });
     expect(silent).toMatchObject({ code: null, starts: 1, left: ["a+x"] });
   });

@@ -101,6 +101,12 @@ describe("analyze", () => {
     expect(report.predictions.map((p) => p.id)).toEqual(["P1", "P2", "P2b", "P3", "P3b", "P4", "P5"]);
   });
 
+  it("counts a pair that ended its process apart from a pair over the budget", () => {
+    const over = (strategy: string, facts: object): LayoutRecord => ({ ...rec("p/s1", strategy, {}, { skipped: "over budget" }), options: { budget: { budget: "5", stage: "route", ...facts } } });
+    const r = analyze([...records(), over("d+r", {}), over("e+r", { cause: "process ended" })], inputs, { resamples: 50 });
+    expect(r.skipped).toEqual({ "over budget": 1, "process ended": 1 });
+  });
+
   it("ignores skipped records in the picks", () => {
     const list = [...records(), rec("p/s1", "d+r", {}, { skipped: "error: no" })];
     const r = analyze(list, inputs, { resamples: 50 });
