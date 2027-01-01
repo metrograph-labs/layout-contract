@@ -42,5 +42,5 @@ for (const f of search.folds) console.log(`  trained ${f.trained.toFixed(3)}, he
 console.log(`  all: ${shown(search.model.all)}`);
 if (args.out !== undefined) {
   const { model, ...quality } = proxy;
-  writeFileSync(args.out, JSON.stringify({ schema: PLACER_SCHEMA, epoch: epochName(SET_V2), corpus: SET_V2, seeds, base: base.id, maxBoxes, steps, evaluations, proxy: { ...quality, ...model }, objective: { ...search.model, scores: search.folds.map(({ trained, heldOut }) => ({ trained, heldOut })) } }, undefined, 1) + "\n");
+  writeFileSync(args.out, JSON.stringify({ schema: PLACER_SCHEMA, epoch: epochName(SET_V2, "bench"), corpus: SET_V2, seeds, base: base.id, maxBoxes, steps, evaluations, proxy: { ...quality, ...model }, objective: { ...search.model, scores: search.folds.map(({ trained, heldOut }) => ({ trained, heldOut })) } }, undefined, 1) + "\n");
 }
