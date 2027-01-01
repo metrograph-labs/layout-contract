@@ -1,9 +1,10 @@
 import type { LayoutInput } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
 import { jointCorpus, SET_V2 } from "./corpus.ts";
-import { JOINT_SPACE } from "./space.ts";
+import { configRun, JOINT_SPACE } from "./space.ts";
 import { changePair, jointStability, stabilityOfInput, type JointLayout } from "./stability.ts";
-import { INCUMBENT } from "./sweep.ts";
+import { INCUMBENT, sampleConfigs } from "./sweep.ts";
+import { sweepSpace } from "./sweep-space.ts";
 
 const box = (id: string, x: number, y: number) => ({ id, w: 10, h: 10, x, y });
 const input = (boxes: LayoutInput["boxes"], container: LayoutInput["container"] = { w: 100, fixed: "width" }): LayoutInput => ({ schema: "layout-input/1", id: "t/a", container, boxes, edges: [{ id: "e", source: "a", target: "b" }] });
@@ -56,5 +57,15 @@ describe("a change pair", () => {
     expect(read!.mean).toBeGreaterThanOrEqual(0);
     expect(read!.moved).toBeLessThanOrEqual(1);
     expect(stabilityOfInput(small, configs, { corpus: SET_V2 })).toEqual([read]);
+  });
+
+  it("runs the configs of the engine spaces: a named config has the values of the bench, and drawn configs have values", () => {
+    const space = sweepSpace("engines");
+    const bench = stabilityOfInput(small, [JOINT_SPACE.named![INCUMBENT]!], { corpus: SET_V2 });
+    expect(stabilityOfInput(small, [space.named![INCUMBENT]!], { corpus: SET_V2, space })).toEqual(bench);
+    const drawn = sampleConfigs({ n: 24, seed: 3, known: new Set() }, space).filter((c) => configRun(c, space).packEntry !== undefined);
+    // Most packers of the engine space refuse a shaped container, so the drawn configs run on a plain one.
+    const plain = input([box("a", 0, 0), box("b", 0, 0), box("c", 0, 0), box("d", 0, 0)]);
+    expect(stabilityOfInput(plain, drawn, { corpus: SET_V2, space }).filter((read) => read !== undefined).length).toBeGreaterThan(drawn.length / 2);
   });
 });

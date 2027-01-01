@@ -7,7 +7,7 @@
 // With `--configs`, the read has the configs that the map names in its report and in its front of all inputs. Without it, the read has each config of the state with values.
 // The values are exact, so the load of the machine does not change them. The engines of the read must be the engines of the epoch, so the script stops for another epoch name.
 import { readFileSync, writeFileSync } from "node:fs";
-import { jointCorpus, spaceNameOf, stabilityOfInput, STABILITY_SCHEMA, type EfficacyMap, type JointSet, type StabilityRead, type SweepState } from "../src/index.ts";
+import { jointCorpus, spaceNameOf, spaceOfState, stabilityOfInput, STABILITY_SCHEMA, type EfficacyMap, type JointSet, type StabilityRead, type SweepState } from "../src/index.ts";
 import { epochName } from "./epoch-name.ts";
 
 const args = process.argv.slice(2);
@@ -31,9 +31,10 @@ const { manifest, inputs } = jointCorpus(state.corpus as JointSet, { seeds: [1] 
 const stress = new Set(manifest.inputs.filter((e) => e.stress === true).map((e) => e.id));
 const scope = inputs.filter((i) => i.boxes.length <= maxBoxes && !stress.has(i.id));
 
+const space = spaceOfState(state);
 const start = performance.now();
 const rows = scope.map((input, i) => {
-  const read = stabilityOfInput(input, configs, { corpus: state.corpus, seed });
+  const read = stabilityOfInput(input, configs, { corpus: state.corpus, seed, space });
   if (i % 10 === 9) console.log(`${i + 1} of ${scope.length} inputs, ${((performance.now() - start) / 1000).toFixed(0)} s`);
   return read;
 });

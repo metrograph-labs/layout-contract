@@ -101,7 +101,7 @@ How a night knows its space:
 - `plan` refuses a space with no config for a name of the baseline arm. The arm has 2 pairs with the router `portfolio`. That router has a point in `routeSpace` from `highways` 0.23.2.
 - A space with constraints uses the draw `walk` (`drawOf`), and it refuses a Saltelli design. A design mixes the stages of two configs, and a constraint does not permit each mix.
 - The atlas, `scripts/sensitivity.ts` and `scripts/fit-config-cost.ts` read the space from the name of the epoch. On an epoch of the engines, the group of the packer is the stage `packing.combine` or `packing.placement`. The group of the router is the stage `highways.combine` or `highways.routing`.
-- The coverage surrogate needs a Saltelli design, so it refuses an epoch of the engines. The page of the night then gives the reason, and the trend has no record of the night. `scripts/surrogate.ts` writes this reason to `surrogate.md` and an empty `surrogate.json`, and it ends with success. Thus the weekly workflow `surrogate-pairs.yml` does not fail on such an epoch.
+- The coverage surrogate needs a Saltelli design, so it refuses an epoch of the engines. The page of the night and the coverage section of the site then give the reason, and the trend has no record of the night. `scripts/surrogate.ts` writes this reason to `surrogate.md` and an empty `surrogate.json`, and it ends with success. Thus the weekly workflow `surrogate-pairs.yml` does not fail on such an epoch.
 
 The facts of the space:
 
@@ -110,7 +110,7 @@ The facts of the space:
 - Before `highways` 0.23.2, the 38 configs with the router `portfolio` had no point. Since 0.23.2, the router is a point of the stage `combine`, with the routes and the node limit of the bench. `configsWithNoPoint()` gives an empty list.
 - Most packers of `packSpace` refuse a container of free area. In a probe of 36 drawn configs, no config packed such an input.
 - A config with no name in the bench gets the id `cfg-<config id>`. Its run holds its entries (`packEntry`, `routerEntry`), and `entriesOfRuns` gives them to the runner.
-- The sampled wrappers of `packSpace` enter with the switch. `docs/WRAPPERS.md` has their cost, their limits and the plan.
+- The sampled wrappers of `packSpace` can enter after the switch. The sampler does not draw them, because the step that adds them is open (`docs/WRAPPERS.md`, step 5).
 - Draw a sample of the space with `draw: "walk"`. The default draw refuses the space, because its constraints remove most of the points.
 
 The runner has the pack side of step 2 (L148 step 7):
@@ -578,7 +578,10 @@ The first night (L52) gives these values. The sample has 124 configs on 101 shar
 
 The first-order table cannot show the share of an interaction. A design night gives the total indices.
 
-- Start the workflow with the input `design` set to a count of rows `n`. Round 1 then runs a Saltelli design (`planDesign`) instead of a new sample.
+- Start the workflow with two inputs: `design` is a count of rows `n`, and `space` is `bench`.
+- The engine spaces refuse a design.
+- A run with the input `space` does not push. Its state is in the artifact `sweep-data` of the run, at `epochs/<epoch>/state.json`.
+- Round 1 then runs a Saltelli design (`planDesign`) instead of a new sample.
 - `saltelliDesign` takes `2n` configs of the space. The matrix `A` is the first half, and `B` is the second half. `AB_i` is the row of `A` with the choice of stage `i` from `B`.
 - `totalOrder` gives the first index of Saltelli (2010) and the total index of Jansen (1999) for each stage. A bootstrap over the rows gives the intervals.
 - A total index above the first index shows an interaction of that stage. Night 1 showed such an interaction of the lanes with the router.

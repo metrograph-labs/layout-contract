@@ -98,7 +98,7 @@ The three reads over all configs that run:
 
 ## The plan for when they enter
 
-**They enter with the switch to the engine spaces**, in the same epoch ("The switch to the engine spaces" of `docs/SWEEP.md`). `JOINT_SPACE` has no stage `combine`, so a wrapper had no point before the switch. The cost does not hold them back.
+**They can enter after the switch to the engine spaces** ("The switch to the engine spaces" of `docs/SWEEP.md`). `JOINT_SPACE` has no stage `combine`, so a wrapper had no point before the switch. The cost does not hold them back.
 
 | Step | State |
 | --- | --- |
@@ -106,7 +106,7 @@ The three reads over all configs that run:
 | 2. The probe: a config that refuses a small input does not enter | Done: `enteringWrappers` |
 | 3. The planned cost of a sampled wrapper | Done: `jobCost` multiplies by `wrapperFactor` |
 | 4. The switch of the sweep to the engine spaces | Done: `SWEEP_SPACE` is `engines` |
-| 5. The first round of the new epoch takes `enteringWrappers` with 1 config for each wrapper | Open: with step 4 |
+| 5. The first round of the new epoch takes `enteringWrappers` with 1 config for each wrapper | Open: no command calls `enteringWrappers`, so no night has a sampled wrapper |
 | 6. The composites of `packing` accept each member that the space permits | Open: a change in `packing` |
 
 - Step 5 adds 15 configs or fewer to one round. The race then holds or drops them as each other config.
