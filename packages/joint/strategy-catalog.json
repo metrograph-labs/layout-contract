@@ -1534,6 +1534,172 @@
       "options": {}
     },
     {
+      "key": "route/energy",
+      "id": "energy",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "An energy with a barrier at the boxes (RULE-023). The bends of `shared` move down it together, and each step keeps each crossing and each side of a box.",
+      "supports": {
+        "nodePositions": [
+          "host"
+        ]
+      },
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The strategy has no check of this limit. The benchmarks and the router `portfolio` skip a larger input."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "options": {
+        "steps": {
+          "type": "integer",
+          "describe": "The number of steps.",
+          "min": 0,
+          "max": 400,
+          "step": 10,
+          "marks": [
+            15,
+            30,
+            100
+          ],
+          "default": 30
+        },
+        "eta": {
+          "type": "number",
+          "describe": "The first step size, in units of the clearance.",
+          "min": 0.01,
+          "max": 1,
+          "step": 0.01,
+          "marks": [
+            0.1,
+            0.5,
+            1
+          ],
+          "default": 0.5
+        },
+        "clearance": {
+          "type": "number",
+          "describe": "The distance below which a box or a leg of another route pushes.",
+          "min": 4,
+          "max": 32,
+          "step": 1,
+          "marks": [
+            4,
+            8,
+            16
+          ],
+          "default": 8
+        },
+        "pull": {
+          "type": "number",
+          "describe": "The weight of the length.",
+          "min": 0,
+          "max": 8,
+          "step": 0.25,
+          "marks": [
+            0,
+            1,
+            4
+          ],
+          "default": 1
+        },
+        "apart": {
+          "type": "number",
+          "describe": "The weight of the push between two routes.",
+          "min": 0,
+          "max": 8,
+          "step": 0.25,
+          "marks": [
+            0,
+            1,
+            4
+          ],
+          "default": 1
+        },
+        "barrier": {
+          "type": "number",
+          "describe": "The weight of the barrier at the sides of the boxes.",
+          "min": 0,
+          "max": 8,
+          "step": 0.25,
+          "marks": [
+            0,
+            1,
+            4
+          ],
+          "default": 1
+        },
+        "angle": {
+          "type": "number",
+          "describe": "The weight of the turn of each crossing toward a right angle.",
+          "min": 0,
+          "max": 8,
+          "step": 0.25,
+          "marks": [
+            0,
+            1,
+            4
+          ],
+          "default": 1
+        },
+        "spread": {
+          "type": "number",
+          "describe": "The spread of a step along its route (RULE-026). The value 0 moves each bend alone.",
+          "min": 0,
+          "max": 32,
+          "step": 1,
+          "marks": [
+            0,
+            4,
+            16
+          ],
+          "default": 0
+        },
+        "ink": {
+          "type": "number",
+          "describe": "The weight of the ink of the drawn image, over a cap and over the boxes (RULE-027).",
+          "min": 0,
+          "max": 8,
+          "step": 0.25,
+          "marks": [
+            0,
+            1,
+            4
+          ],
+          "default": 0
+        },
+        "clutter": {
+          "type": "number",
+          "describe": "The weight of the direction clutter of the drawn image (RULE-029).",
+          "min": 0,
+          "max": 8,
+          "step": 0.25,
+          "marks": [
+            0,
+            0.5,
+            2
+          ],
+          "default": 0
+        },
+        "levels": {
+          "type": "integer",
+          "describe": "The number of zoom levels of the drawn image (RULE-031). Only `ink` and `clutter` read it.",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "marks": [
+            1,
+            2,
+            3
+          ],
+          "default": 1
+        }
+      }
+    },
+    {
       "key": "route/gaps",
       "id": "gaps",
       "step": "route",
@@ -2630,6 +2796,94 @@
       "deterministic": true,
       "optIn": false,
       "options": {}
+    },
+    {
+      "key": "route/xpbd",
+      "id": "xpbd",
+      "step": "route",
+      "family": "router",
+      "kind": "single",
+      "describe": "Position-based dynamics (RULE-022). The bends of `shared` go to the place where each rule holds, one rule at a time, and the gap to the boxes is a hard rule.",
+      "supports": {
+        "nodePositions": [
+          "host"
+        ]
+      },
+      "limits": {
+        "nodes": {
+          "max": 10000,
+          "describe": "The strategy has no check of this limit. The benchmarks and the router `portfolio` skip a larger input."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "options": {
+        "steps": {
+          "type": "integer",
+          "describe": "The number of passes over the rules.",
+          "min": 0,
+          "max": 200,
+          "step": 5,
+          "marks": [
+            5,
+            15,
+            50
+          ],
+          "default": 15
+        },
+        "clearance": {
+          "type": "number",
+          "describe": "The distance that each leg keeps from a box.",
+          "min": 4,
+          "max": 32,
+          "step": 1,
+          "marks": [
+            4,
+            8,
+            16
+          ],
+          "default": 8
+        },
+        "pull": {
+          "type": "number",
+          "describe": "The weight of the length.",
+          "min": 0,
+          "max": 8,
+          "step": 0.25,
+          "marks": [
+            0,
+            1,
+            4
+          ],
+          "default": 1
+        },
+        "apart": {
+          "type": "number",
+          "describe": "The weight of the gap between two routes.",
+          "min": 0,
+          "max": 8,
+          "step": 0.25,
+          "marks": [
+            0,
+            1,
+            4
+          ],
+          "default": 1
+        },
+        "least": {
+          "type": "number",
+          "describe": "The least gap between two routes, with no compliance (RULE-009). A smaller gap can stay.",
+          "min": 0,
+          "max": 16,
+          "step": 1,
+          "marks": [
+            0,
+            4,
+            8
+          ],
+          "default": 0
+        }
+      }
     }
   ]
 }

@@ -116,7 +116,7 @@ describe("the opt-in routers of highways", () => {
   // `highways` keeps these routers out of `STRATEGIES`, so a list that reads only `STRATEGIES` loses them without a word.
   const optIn = Object.values(OPT_IN_STRATEGIES).map((s) => s.name);
   /** The version of `highways` that added a router after the stored full run. A run of an older version cannot have a row of the router. */
-  const ADDED: Readonly<Record<string, string>> = { rules: "0.21.0" };
+  const ADDED: Readonly<Record<string, string>> = { rules: "0.21.0", energy: "0.26.0", xpbd: "0.26.0" };
   const dir = new URL("../data/joint/", import.meta.url);
   const files = readdirSync(dir).filter((n) => n.endsWith(".json")).map((n) => JSON.parse(readFileSync(new URL(n, dir), "utf8")) as JointData);
   const newest = coverageRun(files)!;
