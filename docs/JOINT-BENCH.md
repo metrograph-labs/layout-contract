@@ -370,9 +370,11 @@ node scripts/staleness.ts read --base base.jsonl --first first --second second -
 - The sample is a grid and not a random draw, so the read gives no rate for the other pairs.
 - A sample that matches does not prove that the cases outside the sample match.
 
-`read` also writes `verdict.json` (`staleness-verdict/1`): the full run, the engines, the time, the outcome and the counts. Copy this file to `packages/site/data/staleness.json`. The stamp line of each measured page then gives the result of the read and its limit. The page uses the file only for the run of its stamp, and only while npm has the minor versions of the read. Without such a read, the page tells that it does not know if the minor versions change the result.
+`read` also writes `verdict.json` (`staleness-verdict/1`): the full run, the engines, the time, the outcome and the counts. The script `data:weekly` of the site takes the newest verdict of the run of the stamps into `packages/site/data/staleness.json`. Each site build starts this script. The stamp line of each measured page then gives the result of the read and its limit. The page uses the file only for the run of its stamp, and only while npm has the minor versions of the read. Without such a read, the page tells that it does not know if the minor versions change the result.
 
 Run the sample in CI only. Some inputs have 1,000 boxes.
+
+**The first reads.** The read of 2026-12-30 (run `52862117959`) compared `packing` 0.22.1 and `highways` 0.24.2 with the full run `50792850490`. The outcome is `changed`: each of the 300 cases moved, and 73 of them moved only their measures. So the full run does not stand for these versions, and the next full run gives the new results. A run of the workflow with this outcome is red by design, because its status is 1.
 
 ## The iteration pairs
 
@@ -1600,7 +1602,7 @@ The rule is `confirmDefault`, and it does not change after the run.
 ### The start of the run
 
 `CONFIRM_PLAN` gives the corpus, the seeds, the pairs, the 9 comparisons, the limits and the guards as data. No run of the plan exists on 2026-12-28.
-The queue of the first runs starts it after the night on the engine spaces ([SITE.md](SITE.md)). This command starts it before its turn:
+The queue of the first runs starts it ([SITE.md](SITE.md)). This command starts it before its turn:
 
 ```sh
 gh workflow run joint-bench.yml -R metrograph-labs/layout-contract --ref main -f confirm=true

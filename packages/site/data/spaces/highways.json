@@ -1,7 +1,7 @@
 {
   "schema": "site-space/1",
-  "source": "highways 0.24.2",
-  "date": "2026-12-30",
+  "source": "highways 0.26.0",
+  "date": "2027-01-01",
   "space": {
     "schema": "strategy-space/1",
     "engine": "highways",
@@ -1615,7 +1615,8 @@
                 "kind": "enum",
                 "values": [
                   "board",
-                  "routes"
+                  "routes",
+                  "moves"
                 ],
                 "default": "board"
               }
@@ -6106,6 +6107,811 @@
                 "min": 2,
                 "max": 16,
                 "default": 2
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "one-trunk",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "perimeter",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "border-walk",
+            "params": [
+              {
+                "name": "leave",
+                "kind": "real",
+                "min": 1,
+                "max": 10,
+                "step": 0.5,
+                "default": 3
+              },
+              {
+                "name": "k",
+                "kind": "int",
+                "min": 4,
+                "max": 24,
+                "default": 12
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "image",
+            "params": [
+              {
+                "name": "side",
+                "kind": "int",
+                "min": 32,
+                "max": 512,
+                "step": 32,
+                "default": 128
+              },
+              {
+                "name": "kernel",
+                "kind": "real",
+                "min": 1,
+                "max": 4,
+                "step": 0.5,
+                "default": 2
+              },
+              {
+                "name": "cap",
+                "kind": "real",
+                "min": 0,
+                "max": 8,
+                "step": 0.25,
+                "default": 1.5
+              },
+              {
+                "name": "density",
+                "kind": "real",
+                "min": 0,
+                "max": 8,
+                "step": 0.25,
+                "default": 1
+              },
+              {
+                "name": "boxInk",
+                "kind": "real",
+                "min": 0,
+                "max": 8,
+                "step": 0.25,
+                "default": 1
+              },
+              {
+                "name": "clutter",
+                "kind": "real",
+                "min": 0,
+                "max": 8,
+                "step": 0.25,
+                "default": 0
+              },
+              {
+                "name": "window",
+                "kind": "real",
+                "min": 1,
+                "max": 16,
+                "step": 1,
+                "default": 4
+              },
+              {
+                "name": "symmetry",
+                "kind": "int",
+                "min": 2,
+                "max": 4,
+                "step": 2,
+                "default": 2
+              },
+              {
+                "name": "levels",
+                "kind": "int",
+                "min": 1,
+                "max": 4,
+                "default": 1
+              },
+              {
+                "name": "steps",
+                "kind": "int",
+                "min": 0,
+                "max": 500,
+                "step": 10,
+                "default": 40
+              },
+              {
+                "name": "eta",
+                "kind": "real",
+                "min": 0.05,
+                "max": 2,
+                "step": 0.05,
+                "default": 0.5
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "rip-up",
+            "params": [
+              {
+                "name": "rounds",
+                "kind": "int",
+                "min": 1,
+                "max": 5,
+                "default": 2
+              },
+              {
+                "name": "scope",
+                "kind": "enum",
+                "values": [
+                  "fault",
+                  "neighbours"
+                ],
+                "default": "neighbours"
+              },
+              {
+                "name": "order",
+                "kind": "enum",
+                "values": [
+                  "fault",
+                  "seed"
+                ],
+                "default": "fault"
+              },
+              {
+                "name": "seed",
+                "kind": "int",
+                "min": 0,
+                "max": 99,
+                "default": 0
+              },
+              {
+                "name": "beta",
+                "kind": "real",
+                "min": 0,
+                "max": 2,
+                "step": 0.05,
+                "default": 0.5
+              },
+              {
+                "name": "gamma",
+                "kind": "real",
+                "min": 0,
+                "max": 0.9,
+                "step": 0.05,
+                "default": 0.5
+              },
+              {
+                "name": "cross",
+                "kind": "real",
+                "min": 0,
+                "max": 64,
+                "step": 1,
+                "default": 16
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "angle-cross",
+            "params": [
+              {
+                "name": "alpha0",
+                "kind": "real",
+                "min": 0,
+                "max": 50,
+                "step": 1,
+                "default": 10
+              },
+              {
+                "name": "alpha",
+                "kind": "real",
+                "min": 0,
+                "max": 100,
+                "step": 1,
+                "default": 40
+              },
+              {
+                "name": "p",
+                "kind": "int",
+                "min": 1,
+                "max": 4,
+                "default": 2
+              },
+              {
+                "name": "rounds",
+                "kind": "int",
+                "min": 1,
+                "max": 5,
+                "default": 1
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "stress",
+            "params": [
+              {
+                "name": "passes",
+                "kind": "int",
+                "min": 0,
+                "max": 100,
+                "step": 5,
+                "default": 20
+              },
+              {
+                "name": "exponent",
+                "kind": "real",
+                "min": -2,
+                "max": 0,
+                "step": 0.5,
+                "default": -2
+              },
+              {
+                "name": "gap",
+                "kind": "real",
+                "min": 0,
+                "max": 16,
+                "step": 1,
+                "default": 4
+              },
+              {
+                "name": "clearance",
+                "kind": "real",
+                "min": 0,
+                "max": 16,
+                "step": 1,
+                "default": 2
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "drainage",
+            "params": [
+              {
+                "name": "gamma",
+                "kind": "real",
+                "min": 0,
+                "max": 1,
+                "step": 0.05,
+                "default": 0.5
+              },
+              {
+                "name": "sweeps",
+                "kind": "int",
+                "min": 0,
+                "max": 50,
+                "step": 5,
+                "default": 20
+              },
+              {
+                "name": "detour",
+                "kind": "real",
+                "min": 1.1,
+                "max": 3,
+                "step": 0.1,
+                "default": 1.5
+              },
+              {
+                "name": "minSize",
+                "kind": "int",
+                "min": 2,
+                "max": 10,
+                "default": 2
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "branched",
+            "params": [
+              {
+                "name": "alpha",
+                "kind": "real",
+                "min": 0,
+                "max": 1,
+                "step": 0.05,
+                "default": 0.5
+              },
+              {
+                "name": "detour",
+                "kind": "real",
+                "min": 1.1,
+                "max": 3,
+                "step": 0.1,
+                "default": 1.5
+              },
+              {
+                "name": "minSize",
+                "kind": "int",
+                "min": 2,
+                "max": 10,
+                "default": 2
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "vascular",
+            "params": [
+              {
+                "name": "order",
+                "kind": "enum",
+                "values": [
+                  "near",
+                  "far"
+                ],
+                "default": "near"
+              },
+              {
+                "name": "murray",
+                "kind": "real",
+                "min": 2,
+                "max": 3,
+                "step": 0.1,
+                "default": 3
+              },
+              {
+                "name": "near",
+                "kind": "int",
+                "min": 1,
+                "max": 50,
+                "default": 10
+              },
+              {
+                "name": "detour",
+                "kind": "real",
+                "min": 1.1,
+                "max": 3,
+                "step": 0.1,
+                "default": 1.5
+              },
+              {
+                "name": "minSize",
+                "kind": "int",
+                "min": 2,
+                "max": 10,
+                "default": 2
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "colonies",
+            "params": [
+              {
+                "name": "step",
+                "kind": "real",
+                "min": 0.01,
+                "max": 0.25,
+                "step": 0.01,
+                "default": 0.05
+              },
+              {
+                "name": "kill",
+                "kind": "real",
+                "min": 0.5,
+                "max": 4,
+                "step": 0.5,
+                "default": 1
+              },
+              {
+                "name": "detour",
+                "kind": "real",
+                "min": 1.1,
+                "max": 3,
+                "step": 0.1,
+                "default": 1.5
+              },
+              {
+                "name": "minSize",
+                "kind": "int",
+                "min": 2,
+                "max": 10,
+                "default": 2
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "multilevel",
+            "params": [
+              {
+                "name": "levels",
+                "kind": "int",
+                "min": 1,
+                "max": 6,
+                "default": 3
+              },
+              {
+                "name": "rounds",
+                "kind": "int",
+                "min": 0,
+                "max": 100,
+                "step": 5,
+                "default": 15
+              },
+              {
+                "name": "leg",
+                "kind": "real",
+                "min": 2,
+                "max": 32,
+                "step": 1,
+                "default": 6
+              },
+              {
+                "name": "clearance",
+                "kind": "real",
+                "min": 2,
+                "max": 40,
+                "step": 2,
+                "default": 8
+              },
+              {
+                "name": "boxPush",
+                "kind": "real",
+                "min": 0,
+                "max": 4,
+                "step": 0.25,
+                "default": 1
+              },
+              {
+                "name": "gap",
+                "kind": "real",
+                "min": 1,
+                "max": 32,
+                "step": 1,
+                "default": 6
+              },
+              {
+                "name": "edgePush",
+                "kind": "real",
+                "min": 0,
+                "max": 4,
+                "step": 0.25,
+                "default": 0.5
+              },
+              {
+                "name": "spring",
+                "kind": "real",
+                "min": 0,
+                "max": 1,
+                "step": 0.05,
+                "default": 0.5
+              },
+              {
+                "name": "moves",
+                "kind": "int",
+                "min": 0,
+                "max": 100000000,
+                "step": 10000,
+                "default": 4000000
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "skeleton",
+            "params": [
+              {
+                "name": "reach",
+                "kind": "real",
+                "min": 0,
+                "max": 128,
+                "step": 4,
+                "default": 48
+              },
+              {
+                "name": "share",
+                "kind": "real",
+                "min": 0,
+                "max": 1,
+                "step": 0.1,
+                "default": 1
+              },
+              {
+                "name": "clearance",
+                "kind": "real",
+                "min": 0,
+                "max": 16,
+                "step": 1,
+                "default": 2
+              },
+              {
+                "name": "moves",
+                "kind": "int",
+                "min": 0,
+                "max": 10000000,
+                "step": 1000,
+                "default": 100000
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "energy",
+            "params": [
+              {
+                "name": "steps",
+                "kind": "int",
+                "min": 0,
+                "max": 400,
+                "step": 10,
+                "default": 30
+              },
+              {
+                "name": "eta",
+                "kind": "real",
+                "min": 0.01,
+                "max": 1,
+                "step": 0.01,
+                "default": 0.5
+              },
+              {
+                "name": "clearance",
+                "kind": "real",
+                "min": 4,
+                "max": 32,
+                "step": 1,
+                "default": 8
+              },
+              {
+                "name": "pull",
+                "kind": "real",
+                "min": 0,
+                "max": 8,
+                "step": 0.25,
+                "default": 1
+              },
+              {
+                "name": "apart",
+                "kind": "real",
+                "min": 0,
+                "max": 8,
+                "step": 0.25,
+                "default": 1
+              },
+              {
+                "name": "barrier",
+                "kind": "real",
+                "min": 0,
+                "max": 8,
+                "step": 0.25,
+                "default": 1
+              },
+              {
+                "name": "angle",
+                "kind": "real",
+                "min": 0,
+                "max": 8,
+                "step": 0.25,
+                "default": 1
+              },
+              {
+                "name": "spread",
+                "kind": "real",
+                "min": 0,
+                "max": 32,
+                "step": 1,
+                "default": 0
+              },
+              {
+                "name": "ink",
+                "kind": "real",
+                "min": 0,
+                "max": 8,
+                "step": 0.25,
+                "default": 0
+              },
+              {
+                "name": "clutter",
+                "kind": "real",
+                "min": 0,
+                "max": 8,
+                "step": 0.25,
+                "default": 0
+              },
+              {
+                "name": "levels",
+                "kind": "int",
+                "min": 1,
+                "max": 4,
+                "default": 1
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "xpbd",
+            "params": [
+              {
+                "name": "steps",
+                "kind": "int",
+                "min": 0,
+                "max": 200,
+                "step": 5,
+                "default": 15
+              },
+              {
+                "name": "clearance",
+                "kind": "real",
+                "min": 4,
+                "max": 32,
+                "step": 1,
+                "default": 8
+              },
+              {
+                "name": "pull",
+                "kind": "real",
+                "min": 0,
+                "max": 8,
+                "step": 0.25,
+                "default": 1
+              },
+              {
+                "name": "apart",
+                "kind": "real",
+                "min": 0,
+                "max": 8,
+                "step": 0.25,
+                "default": 1
+              },
+              {
+                "name": "least",
+                "kind": "real",
+                "min": 0,
+                "max": 16,
+                "step": 1,
+                "default": 0
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "best-response",
+            "params": [
+              {
+                "name": "alpha",
+                "kind": "real",
+                "min": 0,
+                "max": 100,
+                "step": 1,
+                "default": 5
+              },
+              {
+                "name": "beta",
+                "kind": "real",
+                "min": 0,
+                "max": 20,
+                "step": 1,
+                "default": 4
+              },
+              {
+                "name": "rounds",
+                "kind": "int",
+                "min": 1,
+                "max": 10,
+                "default": 4
+              }
+            ],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "elbow",
+            "params": [],
+            "supports": {
+              "shape": [
+                "rect"
+              ]
+            }
+          },
+          {
+            "id": "around",
+            "params": [
+              {
+                "name": "margin",
+                "kind": "real",
+                "min": 0,
+                "max": 40,
+                "step": 1,
+                "default": 10
+              },
+              {
+                "name": "bendCost",
+                "kind": "real",
+                "min": 0,
+                "max": 400,
+                "step": 10,
+                "default": 40
+              },
+              {
+                "name": "nearest",
+                "kind": "int",
+                "min": 1,
+                "max": 256,
+                "default": 32
+              },
+              {
+                "name": "orbitCost",
+                "kind": "real",
+                "min": 0,
+                "max": 32,
+                "step": 1,
+                "default": 4
               }
             ],
             "supports": {
@@ -11418,6 +12224,1046 @@
           "stage": "levels",
           "option": null
         }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "one-trunk"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "one-trunk"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "one-trunk"
+        },
+        "then": {
+          "stage": "gate",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "one-trunk"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "one-trunk"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "one-trunk"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "perimeter"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "perimeter"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "perimeter"
+        },
+        "then": {
+          "stage": "gate",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "perimeter"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "perimeter"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "perimeter"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "border-walk"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "border-walk"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "border-walk"
+        },
+        "then": {
+          "stage": "gate",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "border-walk"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "border-walk"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "border-walk"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "image"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "image"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "image"
+        },
+        "then": {
+          "stage": "gate",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "image"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "image"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "image"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "rip-up"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "rip-up"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "rip-up"
+        },
+        "then": {
+          "stage": "gate",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "rip-up"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "rip-up"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "rip-up"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "angle-cross"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "angle-cross"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "angle-cross"
+        },
+        "then": {
+          "stage": "gate",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "angle-cross"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "angle-cross"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "angle-cross"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "stress"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "stress"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "stress"
+        },
+        "then": {
+          "stage": "gate",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "stress"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "stress"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "stress"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "drainage"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "drainage"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "drainage"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "drainage"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "drainage"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "branched"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "branched"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "branched"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "branched"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "branched"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "vascular"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "vascular"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "vascular"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "vascular"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "vascular"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "colonies"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "colonies"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "colonies"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "colonies"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "colonies"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "multilevel"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "multilevel"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "multilevel"
+        },
+        "then": {
+          "stage": "gate",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "multilevel"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "multilevel"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "multilevel"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "skeleton"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "skeleton"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "skeleton"
+        },
+        "then": {
+          "stage": "gate",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "skeleton"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "skeleton"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "skeleton"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "energy"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "energy"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "energy"
+        },
+        "then": {
+          "stage": "gate",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "energy"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "energy"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "energy"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "xpbd"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "xpbd"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "xpbd"
+        },
+        "then": {
+          "stage": "gate",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "xpbd"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "xpbd"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "xpbd"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "best-response"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "best-response"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "best-response"
+        },
+        "then": {
+          "stage": "gate",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "best-response"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "best-response"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "best-response"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "elbow"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "elbow"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "elbow"
+        },
+        "then": {
+          "stage": "gate",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "elbow"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "elbow"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "elbow"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "around"
+        },
+        "then": {
+          "stage": "grouping",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "around"
+        },
+        "then": {
+          "stage": "plugs",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "around"
+        },
+        "then": {
+          "stage": "gate",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "around"
+        },
+        "then": {
+          "stage": "lane-order",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "around"
+        },
+        "then": {
+          "stage": "smoothing",
+          "option": null
+        }
+      },
+      {
+        "if": {
+          "stage": "routing",
+          "option": "around"
+        },
+        "then": {
+          "stage": "levels",
+          "option": null
+        }
       }
     ],
     "named": {
@@ -12289,6 +14135,150 @@
           },
           "lane-order": {
             "option": "bundle"
+          }
+        }
+      },
+      "one-trunk": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "one-trunk"
+          }
+        }
+      },
+      "perimeter": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "perimeter"
+          }
+        }
+      },
+      "border-walk": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "border-walk"
+          }
+        }
+      },
+      "image": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "image"
+          }
+        }
+      },
+      "rip-up": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "rip-up"
+          }
+        }
+      },
+      "angle-cross": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "angle-cross"
+          }
+        }
+      },
+      "stress": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "stress"
+          }
+        }
+      },
+      "drainage": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "drainage"
+          }
+        }
+      },
+      "branched": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "branched"
+          }
+        }
+      },
+      "vascular": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "vascular"
+          }
+        }
+      },
+      "colonies": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "colonies"
+          }
+        }
+      },
+      "multilevel": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "multilevel"
+          }
+        }
+      },
+      "skeleton": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "skeleton"
+          }
+        }
+      },
+      "energy": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "energy"
+          }
+        }
+      },
+      "xpbd": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "xpbd"
+          }
+        }
+      },
+      "best-response": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "best-response"
+          }
+        }
+      },
+      "elbow": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "elbow"
+          }
+        }
+      },
+      "around": {
+        "space": "highways",
+        "stages": {
+          "routing": {
+            "option": "around"
           }
         }
       }

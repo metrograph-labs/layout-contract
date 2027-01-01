@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { configId, STRATEGY_SPACE_SCHEMA, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
-import { routeSpace } from "@mark1russell7/highways";
+import { routeDrawSpace } from "@mark1russell7/highways";
 import { optionFloor } from "@mark1russell7/rigor-statistics";
 import { conditionText, FLOOR_DELTA, FLOOR_SIGMA, floorLines, floorReach, optionCounts, type OptionCount, rowConditions, STRATUM_SHARE, stageConditions, stageFloors, stratumTarget } from "./option-floor.ts";
 import { JOINT_SPACE } from "./space.ts";
 import { sampleConfigs } from "./sweep.ts";
 
-const ROUTE = routeSpace as unknown as StrategySpace;
+const ROUTE = routeDrawSpace as unknown as StrategySpace;
 
 /** A small space: a stage of 3 options, and an optional stage of 2 options. */
 const SMALL: StrategySpace = {
@@ -36,7 +36,7 @@ describe("the floor of each stage", () => {
     expect(floors).toEqual({ "packing.entry": 20, "highways.router": 19, "lanes.mode": 14 });
   });
 
-  it("pins the floors of routeSpace, and a larger difference gives lower floors", () => {
+  it("pins the floors of routeDrawSpace, and a larger difference gives lower floors", () => {
     const floors = stageFloors(ROUTE);
     expect(floors).toEqual({ grouping: 17, plugs: 18, routing: 25, gate: 16, "lane-order": 14, smoothing: 11, levels: 14, combine: 11 });
     // Flip: twice the difference needs fewer configs for each stage.
@@ -110,7 +110,7 @@ describe("the condition of a row", () => {
     expect(floorLines(floorReach(rows, 1), 1, undefined, tied).at(-1)).toContain("| a has `y` or `z` |");
   });
 
-  it("finds that the levels of routeSpace are behind sections, and the plugs behind corners", () => {
+  it("finds that the levels of routeDrawSpace are behind sections, and the plugs behind corners", () => {
     expect(stageConditions(ROUTE, "levels")).toEqual([{ stage: "routing", options: ["sections"] }]);
     expect(stageConditions(ROUTE, "plugs")).toEqual([{ stage: "routing", options: ["corners"] }]);
     expect(conditionText(ROUTE, stageConditions(ROUTE, "gate"))).toBe("routing has 67 of its 84 choices");
@@ -187,10 +187,10 @@ describe("a sample with a stratum", () => {
     for (const c of out) expect(known.has(configId(JOINT_SPACE, c))).toBe(false);
   });
 
-  // The counts are for `highways` 0.23.2. With 0.15.0, the stratum gave 11 configs to the smallest option of `levels`.
+  // The counts are for `highways` 0.23.2. They stay the same in 0.26.0, because `routeDrawSpace` leaves out each router that came later. With 0.15.0, the stratum gave 11 configs to the smallest option of `levels`.
   // The floors of the read of 2026-12-25 are higher, so 216 picks do not take `levels` to its floor. 324 picks do.
   // Local time of the samples: approximately 3 s. The limit has a margin for a slow shared runner.
-  it("pins the smallest counts of levels and grouping in a routeSpace sample of 216 picks", { timeout: 30000 }, () => {
+  it("pins the smallest counts of levels and grouping in a routeDrawSpace sample of 216 picks", { timeout: 30000 }, () => {
     const floors = stageFloors(ROUTE);
     const base = { n: 216, seed: 20261105, known: new Set<string>(), draw: "walk" } as const;
     const withStratum = sampleConfigs({ ...base, stratum: { share: STRATUM_SHARE, floors } }, ROUTE);

@@ -69,13 +69,28 @@ The counts of version `bench-3`:
 
 ### The switch to the engine spaces
 
-The parts are local copies of the bench options. Both engines publish their spaces at this time, and a night can search them by name. After the switch, each night searches the product of `packSpace`, `routeSpace` and the lane part.
+The bench parts are local copies of the bench options. Both engines publish their spaces, and a night can search them by name. Since the switch, each night searches the product of `packSpace`, `routeSpace` and the lane part.
 
 1. Done: `engineJointSpace()` of `engine-space.ts` gives the joint space of the two engine spaces.
 2. Done: `engineAdapter()` gives the pack entry and the router of a config of this space.
 3. Done: `sweep-space.ts` gives a sweep its space by name. `bench` is `JOINT_SPACE`, and `engines` is the space of step 1 with the adapter of step 2.
-4. Run one night on the engines in CI: `sweep.ts plan --space engines`, or the input `space` of `sweep.yml`. Such a run does not push to the branch `sweep-data`. The queue of the first runs starts it ([SITE.md](SITE.md)).
-5. Set `SWEEP_SPACE` to `engines`. This one value is the switch, and the next night starts a new epoch.
+4. Done: one night on the engines in CI, with the input `space` of `sweep.yml`. Such a run does not push to the branch `sweep-data`.
+5. Done: `SWEEP_SPACE` is `engines`. This one value is the switch, and the next night starts a new epoch.
+
+**The trial night.** The night of step 4 is run `52772926929` of 2026-12-30, on `packing` 0.22.1 and `highways` 0.24.2. It ended with success. The values of the scheduled night of the same date (`52732199531`) are beside it:
+
+| Value | Engine spaces | Bench space |
+| --- | --- | --- |
+| Configs of round 1 and round 2 | 148 and 401 | 49 and 12 |
+| Shards of round 1 and round 2 | 9 and 11 | 6 and 8 |
+| Wall minutes of the two rounds | 181 | 112 |
+| Pairs with a value | 53,906 | 4,141 |
+| Skipped records in these values | 45,590 | 0 |
+| Planned pairs with no record | 2,250 | 0 |
+
+- 85% of the values are skips. In the probe below, most packers refuse a container of free area. A skip gives the score 0.
+- 4 shards stopped at their time limit. The 2,250 pairs with no record are all from round 2.
+- The race dropped 144 of 145 configs.
 
 The epoch of the switch gives no value for the gain of the space, because the space changed.
 
@@ -86,7 +101,7 @@ How a night knows its space:
 - `plan` refuses a space with no config for a name of the baseline arm. The arm has 2 pairs with the router `portfolio`. That router has a point in `routeSpace` from `highways` 0.23.2.
 - A space with constraints uses the draw `walk` (`drawOf`), and it refuses a Saltelli design. A design mixes the stages of two configs, and a constraint does not permit each mix.
 - The atlas, `scripts/sensitivity.ts` and `scripts/fit-config-cost.ts` read the space from the name of the epoch. On an epoch of the engines, the group of the packer is the stage `packing.combine` or `packing.placement`. The group of the router is the stage `highways.combine` or `highways.routing`.
-- The coverage surrogate needs a Saltelli design, so it refuses an epoch of the engines. The page of the night then gives the reason, and the trend has no record of the night. The weekly workflow `surrogate-pairs.yml` does not catch the refusal, so the patch of the switch in `notes/` also changes it.
+- The coverage surrogate needs a Saltelli design, so it refuses an epoch of the engines. The page of the night and the coverage section of the site then give the reason, and the trend has no record of the night. `scripts/surrogate.ts` writes this reason to `surrogate.md` and an empty `surrogate.json`, and it ends with success. Thus the weekly workflow `surrogate-pairs.yml` does not fail on such an epoch.
 
 The facts of the space:
 
@@ -95,7 +110,7 @@ The facts of the space:
 - Before `highways` 0.23.2, the 38 configs with the router `portfolio` had no point. Since 0.23.2, the router is a point of the stage `combine`, with the routes and the node limit of the bench. `configsWithNoPoint()` gives an empty list.
 - Most packers of `packSpace` refuse a container of free area. In a probe of 36 drawn configs, no config packed such an input.
 - A config with no name in the bench gets the id `cfg-<config id>`. Its run holds its entries (`packEntry`, `routerEntry`), and `entriesOfRuns` gives them to the runner.
-- The sampled wrappers of `packSpace` enter with the switch. `docs/WRAPPERS.md` has their cost, their limits and the plan.
+- The sampled wrappers of `packSpace` can enter after the switch. The sampler does not draw them, because the step that adds them is open (`docs/WRAPPERS.md`, step 5).
 - Draw a sample of the space with `draw: "walk"`. The default draw refuses the space, because its constraints remove most of the points.
 
 The runner has the pack side of step 2 (L148 step 7):
@@ -219,7 +234,7 @@ Each night prints the way of each stage to its floor in `night.md` (`floorReach`
 - A stage that does not reach its floor reads families of options. The night gives the size of a family that has the floor at the end of the epoch.
 - When two such families do not fit in the stage, the stage reads no comparison in this epoch.
 
-The pin of `src/option-floor.test.ts` reads a routeSpace sample of 216 picks with the seed 20261105 and the walk draw, on `highways` 0.23.2:
+The pin of `src/option-floor.test.ts` reads a `routeDrawSpace` sample of 216 picks with the seed 20261105 and the walk draw, on `highways` 0.23.2:
 
 | Stage | Floor | Smallest count, no stratum | Smallest count, stratum 0.25 |
 | --- | --- | --- | --- |
@@ -337,7 +352,9 @@ To repeat it, download the artifacts `sweep-night-<round>` and `sweep-records-<r
 
 **The records of the four nights are not lost.** Each failed shard kept its finished records, and each night is on the branch `sweep-data`. The nights lost the rest of the unit in progress and the units after it.
 
-**The nights since the repair.** The night of 2026-12-29 (run `52504240194`) is the first with the repair. It ended with success: 6 shards in round 1 and 9 in round 2, the longest with 45 minutes. The 6 inputs that stopped the shards had 24 pairs with the two routers in that night. Each pair has its record. The proof needs one more night in a row with success.
+**The nights since the repair.** The night of 2026-12-29 (run `52504240194`) is the first with the repair. It ended with success: 6 shards in round 1 and 9 in round 2, the longest with 45 minutes. The 6 inputs that stopped the shards had 24 pairs with the two routers in that night. Each pair has its record. The nights of 2026-12-30 (`52732199531`) and 2026-12-31 (`52949664304`) also ended with success. Their longest shards had 37 and 101 minutes. Three scheduled nights in a row are thus green, and no shard filled its heap.
+
+**A green night can have a stopped shard.** In the night of 2026-12-31, shard 2 of round 1 stopped at the hard deadline of 100 minutes. The cause is the time of one input with 1000 boxes, not the memory. The shard kept the records of 49 of its 54 units. The night has 3 censored rows, and 70 of its 3,740 planned pairs have no record. The two nights before it have no stopped shard and no lost pair.
 
 **The weekly bench had the same fault.** The full run of 2026-12-28 (`52299665425`) started before the repair. By 2026-12-29 at 13:30 UTC, 8 of its 64 shards had failed with a full heap of 6 GB. In 6 of them, the pair before the stop used less than 900 MB. The other 2 stopped before their first pair ended on the input. The records of these shards are in the artifacts of the run. A new run has the repair.
 
@@ -563,7 +580,10 @@ The first night (L52) gives these values. The sample has 124 configs on 101 shar
 
 The first-order table cannot show the share of an interaction. A design night gives the total indices.
 
-- Start the workflow with the input `design` set to a count of rows `n`. Round 1 then runs a Saltelli design (`planDesign`) instead of a new sample.
+- Start the workflow with two inputs: `design` is a count of rows `n`, and `space` is `bench`.
+- The engine spaces refuse a design.
+- A run with the input `space` does not push. Its state is in the artifact `sweep-data` of the run, at `epochs/<epoch>/state.json`.
+- Round 1 then runs a Saltelli design (`planDesign`) instead of a new sample.
 - `saltelliDesign` takes `2n` configs of the space. The matrix `A` is the first half, and `B` is the second half. `AB_i` is the row of `A` with the choice of stage `i` from `B`.
 - `totalOrder` gives the first index of Saltelli (2010) and the total index of Jansen (1999) for each stage. A bootstrap over the rows gives the intervals.
 - A total index above the first index shows an interaction of that stage. Night 1 showed such an interaction of the lanes with the router.
@@ -970,5 +990,5 @@ The workflow needs no change of a setting in the default state of a public repos
 
 1. A surrogate model: a random forest from the config params to the score, fit on `summary.json`. It picks the new configs with the largest expected gain, and the coverage need breaks ties.
 2. The Sobol indices and the response curves of the atlas (L44) from `summary.json`.
-3. The switch of the joint space to the spaces of the engines (refer to "The switch to the engine spaces").
+3. Fewer skips on the engine spaces: a draw that reads which packers accept a container of free area.
 4. A limit on the size of `state.json`, when the alive configs grow.

@@ -234,8 +234,8 @@ importers:
   packages/joint:
     dependencies:
       '@mark1russell7/highways':
-        specifier: ^0.24.2
-        version: 0.24.2
+        specifier: ^0.26.0
+        version: 0.26.0
       '@mark1russell7/layout-contract':
         specifier: workspace:*
         version: link:../layout-contract
@@ -243,8 +243,8 @@ importers:
         specifier: ^1.6.0
         version: 1.12.0
       '@mark1russell7/packing':
-        specifier: ^0.22.1
-        version: 0.22.1
+        specifier: ^0.22.3
+        version: 0.22.3
       '@mark1russell7/rigor-bench':
         specifier: ^0.5.1
         version: 0.5.4(esbuild@0.28.2)
@@ -353,8 +353,8 @@ importers:
         specifier: workspace:*
         version: link:../joint
       '@mark1russell7/highways':
-        specifier: ^0.24.2
-        version: 0.24.2
+        specifier: ^0.26.0
+        version: 0.26.0
       '@mark1russell7/layout-contract':
         specifier: workspace:*
         version: link:../layout-contract
@@ -362,8 +362,8 @@ importers:
         specifier: ^1.6.0
         version: 1.12.0
       '@mark1russell7/packing':
-        specifier: ^0.22.1
-        version: 0.22.1
+        specifier: ^0.22.3
+        version: 0.22.3
       '@mark1russell7/site-pages':
         specifier: ^0.14.2
         version: 0.14.2
@@ -763,8 +763,8 @@ packages:
     resolution: {integrity: sha512-FiiKK/sAbp39ypGv+2XzYRc+s911pdCtu97UQ4LiKmQKHjqPiyocGO48r2YObucxUkQhnm9mCdkiQxW6rFjiAg==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/highways@0.24.2':
-    resolution: {integrity: sha512-kOjCqdZMStef6TDE/F0Fsk6gbwh18bEfgTLoZEQBMRTvFTHiU2YJWJm69CWZEAzVzeXJWRcQttBR5hpyilckrg==}
+  '@mark1russell7/highways@0.26.0':
+    resolution: {integrity: sha512-M8q2ImDfNwl1oMDzve36yhQAcur7mp6YzfGWTXE5xNkoOnf+trFxcZBR6va2d8wcf3raH9ON2ZGMMaFAtn2Tiw==}
 
   '@mark1russell7/integer@0.1.2':
     resolution: {integrity: sha512-8l+uassBEmDKYLUiYMx/IUyftrUTMi5zSOO7UlPNLSrVOOtDdBPNmo7mTA5OW783S8ujIyg0aabBjO1NfKSjIg==}
@@ -782,8 +782,8 @@ packages:
     resolution: {integrity: sha512-YbmkL+FKFcujqrhm7UDFrLJXcc5SWp9vXVLFM25XNzxjR1CalMb+HD93wvNmMoPOJtNhwayHP++J0IbZSb1wwA==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/packing@0.22.1':
-    resolution: {integrity: sha512-wJ6KOkDozjKTqIYwUVUOOSw8zvlgEI+r/V1K66YAw07K6WijaPYzOxf/puagxF9xid4BZIWpBSZDf/8CZhvMqg==}
+  '@mark1russell7/packing@0.22.3':
+    resolution: {integrity: sha512-RBWNStaJIKqunK6ptlyU1sJBtLa6CvHujMEncUacA7Jd29j6+pBcUEyXJPqcQasettxTBPPTB0BdA5ZfEPhC8w==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/predicates@0.1.9':
@@ -2524,7 +2524,7 @@ snapshots:
 
   '@mark1russell7/files@0.0.3': {}
 
-  '@mark1russell7/highways@0.24.2':
+  '@mark1russell7/highways@0.26.0':
     dependencies:
       '@mark1russell7/layout-contract': 0.13.4
       '@mark1russell7/predicates': 0.1.9
@@ -2551,7 +2551,7 @@ snapshots:
 
   '@mark1russell7/optional@1.12.0': {}
 
-  '@mark1russell7/packing@0.22.1':
+  '@mark1russell7/packing@0.22.3':
     dependencies:
       '@mark1russell7/collections': 0.12.5
       '@mark1russell7/layout-contract': 0.13.4

@@ -1,6 +1,6 @@
 {
   "schema": "measure-survey/1",
-  "date": "2026-12-30",
+  "date": "2027-01-01",
   "sources": [
     {
       "package": "@mark1russell7/layout-contract",
@@ -226,7 +226,7 @@
     },
     {
       "package": "@mark1russell7/packing",
-      "version": "0.22.1",
+      "version": "0.22.3",
       "measures": [
         {
           "id": "pack.area",
@@ -612,7 +612,7 @@
     },
     {
       "package": "@mark1russell7/highways",
-      "version": "0.24.2",
+      "version": "0.26.0",
       "measures": [
         {
           "id": "route.alignment",

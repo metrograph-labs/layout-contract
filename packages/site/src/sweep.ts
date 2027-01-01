@@ -1,6 +1,6 @@
 // The section "Sweep coverage": the trend of the coverage surrogate, read from the branch `sweep-data` when the page opens.
 // The build does not read the branch, so the page reads it at runtime. A failed read shows a link to the data.
-import { LOST_METHOD_NOTE, nightDue, nightVerdict } from "@layout-contract/joint/browser";
+import { LOST_METHOD_NOTE, nightDue, nightVerdict, spaceNameOf } from "@layout-contract/joint/browser";
 import { chainLine, checkSweepIndex, type CoverageWeek, coverageWeek, epochStarts, spaceCoverage, type SpaceCoverage, type CostClaimFacts, type CostFacts, dayOf, FLAT_WEEK, mainLine, parseTrend, type StepFacts, type StepMove, type StepRouteFacts, type SweepIndex, type TrendRecord, WEEK_DAYS, type WeekView, weekView } from "./coverage.ts";
 import { esc, f3, pct } from "./ui.ts";
 
@@ -356,6 +356,12 @@ function tiles(r: TrendRecord, line: readonly TrendRecord[]): string {
   </div>`;
 }
 
+/** This function gives the note of an epoch with no trend record. An epoch of the engine spaces gets none at any time, so its note does not name a next night. */
+export function noTrendNote(epoch: string): string {
+  if (spaceNameOf({ epoch }) === "bench") return weekNote({ kind: "none" });
+  return `<p class="week-note"><span class="badge">No trend</span> The nights of this epoch search the spaces of the two engines. The coverage surrogate reads only the bench space, so this epoch gets no trend record.</p>`;
+}
+
 /** This function gives the note of the week view. */
 export function weekNote(week: WeekView): string {
   switch (week.kind) {
@@ -467,7 +473,7 @@ export function sweepHtml(state: SweepState, width: number = START_WIDTH, now: D
   const source = `<a href="${trendFileUrl(index.latest)}"><code>surrogate-trend.jsonl</code></a>`;
   const night = `${nightNote(index, now)}${stepNote(index.entry.step)}${costNote(index.entry.cost)}`;
   if (latest === undefined)
-    return `<p class="dataline"><span class="badge">L52</span> Data of ${source} · epoch <code>${esc(index.latest)}</code></p>${night}${weekNote({ kind: "none" })}${week.kind === "none" ? "" : `<p class="hint">The next note is of the epochs before it.</p>${weekNote(week)}`}${bads}`;
+    return `<p class="dataline"><span class="badge">L52</span> Data of ${source} · epoch <code>${esc(index.latest)}</code></p>${night}${noTrendNote(index.latest)}${week.kind === "none" ? "" : `<p class="hint">The next note is of the epochs before it.</p>${weekNote(week)}`}${bads}`;
   return `
     <p class="dataline"><span class="badge">L52</span> Data of ${source}, night ${esc(latest.night)} · <a href="${runUrl(latest.run)}">CI run ${esc(latest.run)}</a> · epoch <code>${esc(index.latest)}</code> · ${line.length} trend ${line.length === 1 ? "record" : "records"} in ${index.entry.nights} ${index.entry.nights === 1 ? "night" : "nights"}</p>
     ${night}

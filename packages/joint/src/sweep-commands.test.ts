@@ -220,7 +220,13 @@ if (process.argv.includes("--child")) JSON.stringify = text;
     start("sensitivity.ts", ["--state", end, "--draws", "20", "--json", join(dir, "engines", "sensitivity.json")]);
     const { groups } = JSON.parse(readFileSync(join(dir, "engines", "sensitivity.json"), "utf8")) as { groups: { name: string; levels: Record<string, number> }[] };
     for (const name of ["router", "pack"]) expect(Object.keys(groups.find((g) => g.name === name)!.levels).filter((level) => level !== "none").length).toBeGreaterThan(1);
-    expect(() => start("surrogate.ts", [end, join(root, "corpus", SET_V2, "corpus.json"), "blocks", join(dir, "engines", "surrogate")])).toThrow(/has constraints, so it has no Sobol design/);
+    // The surrogate has no fit of this epoch. Two workflows read its two files, so the script gives the reason and no line for the trend, and it ends with success.
+    for (const variant of ["blocks", "pairs"]) {
+      const files = join(dir, "engines", `surrogate-${variant}`);
+      expect(start("surrogate.ts", [end, join(root, "corpus", SET_V2, "corpus.json"), variant, files])).toMatch(/^No fit: .* has constraints, so it has no Sobol design/);
+      expect(readFileSync(join(files, "surrogate.md"), "utf8")).toMatch(/^No fit: the space of the epoch .*_space-engines-\d+ has constraints/);
+      expect(readFileSync(join(files, "surrogate.json"), "utf8")).toBe("");
+    }
   });
 
   it("run two nights, the first on a new epoch and the second on the tree of the first", { timeout: 300_000 }, () => {

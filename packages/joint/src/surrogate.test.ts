@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { SweepState } from "./night.ts";
 import { stageGroup } from "./sensitivity.ts";
 import type { JointEntry } from "./corpus.ts";
+import { epochNameOf } from "./sweep-space.ts";
 import {
   fitSurrogate,
   INPUT_FACTOR,
@@ -12,6 +13,7 @@ import {
   SURROGATE_TREND_SCHEMA,
   surrogateFold,
   surrogateMarkdown,
+  surrogateRefusal,
   surrogateTrendOptions,
   surrogateTrendRecord,
   type SurrogateOptions,
@@ -325,6 +327,16 @@ describe("fitSurrogate", () => {
       expect(Math.abs(by[name]!.first)).toBeLessThan(0.05);
       expect(by[name]!.total).toBeLessThan(0.05);
     }
+  });
+});
+
+describe("surrogateRefusal", () => {
+  it("reads an epoch of the bench space, and gives the reason for an epoch of the engine spaces", () => {
+    const epochOf = (space: "bench" | "engines"): string => epochNameOf("joint-v2", { packing: "1.0.0", highways: "1.0.0" }, space);
+    expect(surrogateRefusal({ epoch: epochOf("bench") })).toBeUndefined();
+    expect(surrogateRefusal({ epoch: epochOf("engines") })).toMatch(/has constraints, so it has no Sobol design/);
+    // The fit itself refuses the same epoch with the same reason.
+    expect(() => fitSurrogate({ ...state(() => 0), epoch: epochOf("engines") })).toThrow(`fitSurrogate: ${surrogateRefusal({ epoch: epochOf("engines") })!}`);
   });
 });
 

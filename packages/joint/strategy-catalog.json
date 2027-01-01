@@ -2092,10 +2092,11 @@
         },
         "guard": {
           "type": "enum",
-          "describe": "What happens when the crossings of the board rise: the first routes of the whole board come back, or one moved route at a time goes back. The presets `torque`, `image` and `magnetic` always use `routes`.",
+          "describe": "What holds the crossings of the board: `board` gives back the first routes of the whole board, `routes` sends back one moved route at a time, and `moves` limits each step (RULE-011). The presets `torque`, `image` and `magnetic` always use `routes`.",
           "values": [
             "board",
-            "routes"
+            "routes",
+            "moves"
           ],
           "default": "board"
         }
