@@ -181,6 +181,7 @@ The local plan of the first night (2026-10-29) with the defaults gives these num
 - Round 1 has 26 plain configs, 91 lane configs and 30 iteration configs.
 - Each night runs approximately 37 shards of less than 30 planned minutes, and screens approximately 290 new configs.
 - The 2 rounds took approximately 180 minutes of wall time with 6 shards at the same time. Since 2026-10-30, `max-parallel` runs 3 shards at the same time. The account runs at most 20 jobs at once for all repos, and a rule gives a heavy workflow 3 of them.
+- Since 2027-01-01, `joint-bench.yml` uses 3 slots or less at each time. Its jobs are one chain, and `plan` waits for `smoke` and for `stop-flip`.
 - Prediction (p 0.6): a night with 3 shards at once takes 300 to 420 minutes of wall time. The night starts at 03:37 UTC.
 - Result: the nights of 2026-10-31 and 2026-11-01 took 671 and 698 minutes, so the prediction is a miss. The real time of a shard was 50 to 55 minutes against a target of 30. One or two shards stopped at the limit of 120 minutes each night.
 - 290 configs are approximately 1.3% of the grid of 3 levels. The integer grid is larger, so the coverage grows each night.
