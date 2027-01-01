@@ -209,6 +209,40 @@ describe("the limits that the entry states", () => {
     expect(worst).toBeLessThan(EPS / 10);
   });
 
+  it("a sum or a product above its limit is not in the domain", () => {
+    const { actor, act, carrier } = PLANE.vectorScale;
+    expect(carrier.contains(PLANE.vectorAdd.op.apply({ x: GRID_LIMIT, y: 0 }, { x: GRID_STEP, y: 0 }))).toBe(false);
+    expect(carrier.contains(act.apply(2, { x: GRID_LIMIT, y: 0 }))).toBe(false);
+    expect(actor.carrier.contains(actor.op.apply(2 ** 27, 2 ** 27))).toBe(false);
+  });
+
+  // The samples of the domain have a length of 1, so this test makes members near the limit. The factor 0.95 leaves space for the rounding of the members.
+  it.each(DIMENSIONS)("the transforms of $name at the limit of the rotation tolerance keep the laws, and equal rotations move a point to equal points", ({ g }) => {
+    const r = random("layout-contract/structure/rotation-limit");
+    const { op, inverse, identity, carrier } = g.transformCompose;
+    const { apply } = g.transformPoint.act;
+    const axes = Object.keys(g.vectorAdd.identity.value);
+    const corner = (): Any => Object.fromEntries(axes.map((axis) => [axis, r.chance(0.5) ? SAMPLE_LIMIT : -SAMPLE_LIMIT]));
+    const changed = (t: Any, by: (value: number) => number): Any => ({ ...t, rotation: Object.fromEntries(Object.entries<number>(t.rotation).map(([key, value]) => [key, by(value)])) });
+    const atLimit = (): Any => {
+      const length = 1 + r.pick([-0.95, 0.95]) * ROTATION_EPS;
+      return changed({ ...carrier.sample(r), position: corner() }, (value) => value * length);
+    };
+    for (let i = 0; i < 5_000; i += 1) {
+      const [a, b, p] = [atLimit(), atLimit(), corner()];
+      expect(carrier.contains(a)).toBe(true);
+      expect(carrier.contains(op.apply(a, b))).toBe(true);
+      expect(carrier.contains(inverse.apply(a))).toBe(true);
+      expect(carrier.equals(op.apply(a, identity.value), a)).toBe(true);
+      expect(carrier.equals(op.apply(a, inverse.apply(a)), identity.value)).toBe(true);
+      expect(carrier.equals(op.apply(inverse.apply(a), a), identity.value)).toBe(true);
+      expect(g.nearPoints.equals(apply(op.apply(a, b), p), apply(a, apply(b, p)))).toBe(true);
+      const near = changed(a, (value) => value + r.pick([-0.95, 0.95]) * ROTATION_EPS);
+      expect(carrier.equals(a, near)).toBe(true);
+      expect(g.nearPoints.equals(apply(a, p), apply(near, p))).toBe(true);
+    }
+  });
+
   it("a rotation of space and its negative quaternion are one rotation, and a small turn is another rotation", () => {
     const { transforms } = SPACE;
     const turn = (angle: number) => ({ position: { x: 0, y: 0, z: 0 }, rotation: rotationAbout({ x: 1, y: 2, z: 3 }, angle) });

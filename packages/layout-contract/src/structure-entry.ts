@@ -21,6 +21,7 @@ import {
   moveBox3,
   NO_ROTATION3,
   NO_TRANSFORM3,
+  normalizeRotation3,
   type Point3,
   type Rotation3,
   rotationAbout,
@@ -37,6 +38,7 @@ import {
   moveRect,
   NO_ROTATION2,
   NO_TRANSFORM2,
+  normalizeRotation2,
   type Rotation2,
   rotationBy,
   scalePoint2,
@@ -55,8 +57,8 @@ export const GRID_LIMIT: number = 2 ** 42;
 /** The largest coordinate of a sample. The tolerance `EPS` of a transform holds for coordinates up to this value. */
 export const SAMPLE_LIMIT: number = 2 ** 20;
 
-/** The tolerance of each number of a rotation. Its effect on a coordinate up to `SAMPLE_LIMIT` is smaller than `EPS`. */
-export const ROTATION_EPS = 1e-12;
+/** The tolerance of each number of a rotation, and of its length. Its effect on a coordinate up to `SAMPLE_LIMIT` is smaller than `EPS`. */
+export const ROTATION_EPS = 1e-14;
 
 /** The structures of the points, the vectors, the boxes and the transforms of one dimension. `undefined` is the empty box. */
 export interface Geometry<P, B, T> {
@@ -77,7 +79,7 @@ export interface Geometry<P, B, T> {
   readonly transformJson: Codec<T>;
   /** The sum of two vectors. It is exact up to `GRID_LIMIT`. */
   readonly vectorAdd: Commutative<Group<P>>;
-  /** The product of an integer and a vector. It keeps the sum. */
+  /** The product of an integer and a vector. It keeps the sum. It is exact up to `GRID_LIMIT`. */
   readonly vectorScale: Action<number, P>;
   /** The move of a point by a vector. */
   readonly pointMove: Action<P, P>;
@@ -85,7 +87,7 @@ export interface Geometry<P, B, T> {
   readonly boxLattice: Lattice<B | undefined> & { readonly join: Monoid<B | undefined> };
   /** The move of a box by a vector. It keeps the union. */
   readonly boxMove: Action<P, B | undefined>;
-  /** The composition of two transforms: the second one, then the first one. */
+  /** The composition of two transforms: the second one, then the first one. The rotation of a result has the length 1 again. */
   readonly transformCompose: Group<T>;
   /** A transform moves a point. One step with a composition gives the point of its two steps, inside `EPS`. */
   readonly transformPoint: Action<T, P>;
@@ -107,6 +109,7 @@ interface Dimension<P, B, R> {
   readonly move: (box: B, by: P) => B;
   readonly union: (a: B | undefined, b: B | undefined) => B | undefined;
   readonly intersect: (a: B | undefined, b: B | undefined) => B | undefined;
+  readonly normalize: (rotation: R) => R;
   readonly compose: (outer: Rigid<P, R>, inner: Rigid<P, R>) => Rigid<P, R>;
   readonly inverse: (transform: Rigid<P, R>) => Rigid<P, R>;
   readonly transform: (transform: Rigid<P, R>, point: P) => P;
@@ -140,18 +143,18 @@ const sampleSide = (random: Random): readonly [number, number] => {
 type Numbers = Readonly<Record<string, number>>;
 
 /** This function makes a record from its keys and the number of each key. A record of the package has only numbers in its fields. */
-const recordOf = <V>(keys: readonly string[], valueOf: (key: string, at: number) => number): V => Object.fromEntries(keys.map((key, at) => [key, valueOf(key, at)])) as V;
+const numbersByKey = <V>(keys: readonly string[], valueOf: (key: string, at: number) => number): V => Object.fromEntries(keys.map((key, at) => [key, valueOf(key, at)])) as V;
 
-const numberOf = (value: unknown, key: string): number => (value as Numbers)[key]!;
+const coordinateAt = (value: unknown, key: string): number => (value as Numbers)[key]!;
 
 const sameNumbers = (keys: readonly string[], a: unknown, b: unknown, tolerance: number): boolean =>
-  keys.every((key) => Math.abs(numberOf(a, key) - numberOf(b, key)) <= tolerance);
+  keys.every((key) => Math.abs(coordinateAt(a, key) - coordinateAt(b, key)) <= tolerance);
 
 /** This function gives the text of the numbers of a record. The two zeros have one text. */
-const textOf = (keys: readonly string[], value: unknown): string => `(${keys.map((key) => `${numberOf(value, key)}`).join(", ")})`;
+const tupleText = (keys: readonly string[], value: unknown): string => `(${keys.map((key) => `${coordinateAt(value, key)}`).join(", ")})`;
 
 /** This function gives a copy of a record with no negative zero, because JSON has one zero. */
-const jsonOf = (keys: readonly string[], value: unknown): Json => recordOf<Record<string, number>>(keys, (key) => numberOf(value, key) + 0);
+const jsonOf = (keys: readonly string[], value: unknown): Json => numbersByKey<Record<string, number>>(keys, (key) => coordinateAt(value, key) + 0);
 
 const decoderOf = <V>(keys: readonly string[]): Decoder<V> => decodeFields(Object.fromEntries(keys.map((key) => [key, decodeNumber])), { unknown: "refuse" }) as Decoder<V>;
 
@@ -185,7 +188,7 @@ const FACTORS: Carrier<number> = {
   show: (a) => `${a}`,
 };
 
-/** The integers under the product. They are the factors of `vectorScale`. */
+/** The integers under the product. They are the factors of `vectorScale`. The product is exact while each product is a safe integer. */
 export const INTEGER_PRODUCT: Commutative<Monoid<number>> = {
   level: "monoid",
   name: "integers (×)",
@@ -202,27 +205,27 @@ const geometryOf = <P, B, R>(d: Dimension<P, B, R>): Geometry<P, B, Rigid<P, R>>
   const { axes, sizes, turns } = d;
   const { position: origin, rotation: noRotation } = d.noTransform;
   const boxKeys = [...axes, ...sizes];
-  const grid = { exact: true, equals: (a: P, b: P) => sameNumbers(axes, a, b, 0), contains: (a: P) => axes.every((key) => isGridNumber(numberOf(a, key))), show: (a: P) => textOf(axes, a) };
-  const sampleGrid = (random: Random): P => recordOf(axes, () => sampleGridNumber(random));
+  const grid = { exact: true, equals: (a: P, b: P) => sameNumbers(axes, a, b, 0), contains: (a: P) => axes.every((key) => isGridNumber(coordinateAt(a, key))), show: (a: P) => tupleText(axes, a) };
+  const sampleGrid = (random: Random): P => numbersByKey(axes, () => sampleGridNumber(random));
   const points: Carrier<P> = { ...grid, name: `points of ${d.name}`, description: `the points of ${d.name} on the grid of ${GRID_STEP}, up to ${GRID_LIMIT}`, sample: sampleGrid };
   const vectors: Carrier<P> = { ...grid, name: `vectors of ${d.name}`, description: `the vectors of ${d.name} on the grid of ${GRID_STEP}, up to ${GRID_LIMIT}`, sample: sampleGrid };
 
-  const endOf = (box: B, at: number): number => numberOf(box, axes[at]!) + numberOf(box, sizes[at]!);
-  const isInside = (a: Box, b: Box): boolean =>
-    a === undefined || (b !== undefined && axes.every((axis, at) => numberOf(b, axis) <= numberOf(a, axis) && endOf(a, at) <= endOf(b, at)));
+  const endOf = (box: B, at: number): number => coordinateAt(box, axes[at]!) + coordinateAt(box, sizes[at]!);
+  const boxWithin = (a: Box, b: Box): boolean =>
+    a === undefined || (b !== undefined && axes.every((axis, at) => coordinateAt(b, axis) <= coordinateAt(a, axis) && endOf(a, at) <= endOf(b, at)));
   const boxes: Carrier<Box> = {
     name: `boxes of ${d.name}`,
     description: `the empty box, and the boxes of ${d.name} with each edge on the grid of ${GRID_STEP}, up to ${GRID_LIMIT}`,
     exact: true,
     equals: (a, b) => (a === undefined || b === undefined ? a === b : sameNumbers(boxKeys, a, b, 0)),
     contains: (a) =>
-      a === undefined || axes.every((axis, at) => isGridNumber(numberOf(a, axis)) && isStep(numberOf(a, sizes[at]!)) && numberOf(a, sizes[at]!) >= 0 && isGridNumber(endOf(a, at))),
+      a === undefined || axes.every((axis, at) => isGridNumber(coordinateAt(a, axis)) && isStep(coordinateAt(a, sizes[at]!)) && coordinateAt(a, sizes[at]!) >= 0 && isGridNumber(endOf(a, at))),
     sample: (random) => {
       if (random.chance(0.1)) return undefined;
       const sides = axes.map(() => sampleSide(random));
-      return recordOf<B>(boxKeys, (_key, at) => (at < axes.length ? sides[at]![0] : sides[at - axes.length]![1] - sides[at - axes.length]![0]));
+      return numbersByKey<B>(boxKeys, (_key, at) => (at < axes.length ? sides[at]![0] : sides[at - axes.length]![1] - sides[at - axes.length]![0]));
     },
-    show: (a) => (a === undefined ? "empty" : `${textOf(axes, a)} with the size ${textOf(sizes, a)}`),
+    show: (a) => (a === undefined ? "empty" : `${tupleText(axes, a)} with the size ${tupleText(sizes, a)}`),
   };
 
   const nearPoints: Carrier<P> = {
@@ -230,25 +233,25 @@ const geometryOf = <P, B, R>(d: Dimension<P, B, R>): Geometry<P, B, Rigid<P, R>>
     description: `the points of ${d.name} with finite coordinates, equal when they differ by ${EPS} or less on each axis`,
     exact: false,
     equals: (a, b) => sameNumbers(axes, a, b, EPS),
-    contains: (a) => axes.every((key) => Number.isFinite(numberOf(a, key))),
-    sample: (random) => (random.chance(0.3) ? sampleGrid(random) : recordOf(axes, () => random.range(-SAMPLE_LIMIT, SAMPLE_LIMIT))),
-    show: (a) => textOf(axes, a),
+    contains: (a) => axes.every((key) => Number.isFinite(coordinateAt(a, key))),
+    sample: (random) => (random.chance(0.3) ? sampleGrid(random) : numbersByKey(axes, () => random.range(-SAMPLE_LIMIT, SAMPLE_LIMIT))),
+    show: (a) => tupleText(axes, a),
   };
-  const sameRotation = (a: R, b: R): boolean => d.signs.some((sign) => turns.every((key) => Math.abs(numberOf(a, key) - sign * numberOf(b, key)) <= ROTATION_EPS));
+  const sameRotation = (a: R, b: R): boolean => d.signs.some((sign) => turns.every((key) => Math.abs(coordinateAt(a, key) - sign * coordinateAt(b, key)) <= ROTATION_EPS));
   /** This function gives the text of a rotation. The records of one rotation have one text: the last number that is not 0 is positive. */
   const rotationText = (rotation: R): string => {
-    const last = turns.findLast((key) => numberOf(rotation, key) !== 0);
-    const sign = d.signs.includes(-1) && last !== undefined && numberOf(rotation, last) < 0 ? -1 : 1;
-    return textOf(turns, recordOf<R>(turns, (key) => sign * numberOf(rotation, key)));
+    const last = turns.findLast((key) => coordinateAt(rotation, key) !== 0);
+    const sign = d.signs.includes(-1) && last !== undefined && coordinateAt(rotation, last) < 0 ? -1 : 1;
+    return tupleText(turns, numbersByKey<R>(turns, (key) => sign * coordinateAt(rotation, key)));
   };
   const transforms: Carrier<T> = {
     name: `transforms of ${d.name}`,
     description: `the rigid transforms of ${d.name}, equal when they differ by ${EPS} or less in the move and by ${ROTATION_EPS} or less in the rotation`,
     exact: false,
     equals: (a, b) => nearPoints.equals(a.position, b.position) && sameRotation(a.rotation, b.rotation),
-    contains: ({ position, rotation }) => nearPoints.contains(position) && Math.abs(Math.hypot(...turns.map((key) => numberOf(rotation, key))) - 1) <= ROTATION_EPS,
+    contains: ({ position, rotation }) => nearPoints.contains(position) && Math.abs(Math.hypot(...turns.map((key) => coordinateAt(rotation, key))) - 1) <= ROTATION_EPS,
     sample: (random) => ({ position: nearPoints.sample(random), rotation: random.chance(0.3) ? random.pick(d.exactRotations) : d.sampleRotation(random) }),
-    show: ({ position, rotation }) => `move ${textOf(axes, position)}, rotation ${rotationText(rotation)}`,
+    show: ({ position, rotation }) => `move ${tupleText(axes, position)}, rotation ${rotationText(rotation)}`,
   };
 
   const vectorAdd: Commutative<Group<P>> = {
@@ -276,12 +279,12 @@ const geometryOf = <P, B, R>(d: Dimension<P, B, R>): Geometry<P, B, Rigid<P, R>>
     claims: { closed: true, associative: true, commutative: true, idempotent: true },
   };
   /** A box of the size 1 with its corner at `at` on each axis. */
-  const unit = (at: number): B => recordOf(boxKeys, (_key, index) => (index < axes.length ? at : 1));
+  const unit = (at: number): B => numbersByKey(boxKeys, (_key, index) => (index < axes.length ? at : 1));
   const boxLattice: Geometry<P, B, T>["boxLattice"] = {
     level: "lattice",
     name: `${boxes.name} (⊆)`,
     carrier: boxes,
-    leq: { name: "inside", symbol: "⊆", arity: 2, apply: isInside },
+    leq: { name: "inside", symbol: "⊆", arity: 2, apply: boxWithin },
     meet: intersection,
     join: union,
     claims: { reflexive: true, antisymmetric: true, transitive: true, meetAgrees: true, joinAgrees: true, meetAbsorbs: true, joinAbsorbs: true },
@@ -290,18 +293,20 @@ const geometryOf = <P, B, R>(d: Dimension<P, B, R>): Geometry<P, B, Rigid<P, R>>
       { law: "distributive", arguments: [unit(2), unit(0), unit(4)], note: "the union of two boxes also holds the box between them" },
     ],
   };
+  /** This function sets the length of the rotation to 1 again. So a composition of many transforms stays in the domain. */
+  const withUnitRotation = ({ position, rotation }: T): T => ({ position, rotation: d.normalize(rotation) });
   const transformCompose: Group<T> = {
     level: "group",
     name: `${transforms.name} (∘)`,
     carrier: transforms,
-    op: { name: "compose", symbol: "∘", arity: 2, apply: d.compose },
+    op: { name: "compose", symbol: "∘", arity: 2, apply: (outer, inner) => withUnitRotation(d.compose(outer, inner)) },
     identity: { name: "no transform", symbol: "id", arity: 0, value: d.noTransform },
-    inverse: { name: "inverse", symbol: "⁻¹", arity: 1, apply: d.inverse },
+    inverse: { name: "inverse", symbol: "⁻¹", arity: 1, apply: (transform) => withUnitRotation(d.inverse(transform)) },
     claims: { closed: true, associative: true, leftIdentity: true, rightIdentity: true, inverseClosed: true, leftInverse: true, rightInverse: true },
   };
 
   const decodePoint = decoderOf<P>(axes);
-  const offGrid = [recordOf<P>(axes, () => 0.1), recordOf<P>(axes, () => 2 * GRID_LIMIT), { ...origin, other: 0 }, axes.map(() => 0)];
+  const offGrid = [numbersByKey<P>(axes, () => 0.1), numbersByKey<P>(axes, () => 2 * GRID_LIMIT), { ...origin, other: 0 }, axes.map(() => 0)];
   return {
     points,
     vectors,
@@ -323,7 +328,7 @@ const geometryOf = <P, B, R>(d: Dimension<P, B, R>): Geometry<P, B, Rigid<P, R>>
       transforms,
       (a) => ({ position: jsonOf(axes, a.position), rotation: jsonOf(turns, a.rotation) }),
       decodeFields({ position: decodePoint, rotation: decoderOf<R>(turns) }, { unknown: "refuse" }),
-      [null, origin, { position: origin }, { position: origin, rotation: recordOf<R>(turns, () => 0) }, { position: origin, rotation: recordOf<R>(turns, () => 1) }, { ...d.noTransform, scale: 2 }],
+      [null, origin, { position: origin }, { position: origin, rotation: numbersByKey<R>(turns, () => 0) }, { position: origin, rotation: numbersByKey<R>(turns, () => 1) }, { ...d.noTransform, scale: 2 }],
     ),
     vectorAdd,
     vectorScale: {
@@ -388,6 +393,7 @@ export const PLANE: Geometry<Point, Rect, Transform2> = /* @__PURE__ */ geometry
   move: moveRect,
   union: unionRects,
   intersect: intersectRects,
+  normalize: normalizeRotation2,
   compose: composeTransforms2,
   inverse: inverseTransform2,
   transform: transformPoint2,
@@ -408,6 +414,7 @@ export const SPACE: Geometry<Point3, Box3, Transform3> = /* @__PURE__ */ geometr
   move: moveBox3,
   union: unionBoxes3,
   intersect: intersectBoxes3,
+  normalize: normalizeRotation3,
   compose: composeTransforms3,
   inverse: inverseTransform3,
   transform: transformPoint3,

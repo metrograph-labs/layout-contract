@@ -50,7 +50,9 @@ A sum of doubles rounds, and then it is not associative. So the points, the vect
 - A coordinate is at most `GRID_LIMIT`, which is 2 to the power 42. It is negative or positive.
 - On this grid, the laws hold with no tolerance. Two values are equal when their numbers are equal.
 
-The sum of two coordinates can go above `GRID_LIMIT`. Then the result is not in the domain, so the closure of a sum has this limit. The samples of the laws go up to `SAMPLE_LIMIT`, which is 2 to the power 20.
+The sum of two coordinates can go above `GRID_LIMIT`, and then the result is not in the domain. So the closure of a sum and of a move has this limit. The product of an integer and a vector has the same limit. The product of two integers is exact while it is a safe integer.
+
+The samples of the laws go up to `SAMPLE_LIMIT`, which is 2 to the power 20. The samples of the integers go up to 64.
 
 The functions of the package accept each double. Only the domains and the codecs of this entry have the grid.
 
@@ -59,7 +61,8 @@ The functions of the package accept each double. Only the domains and the codecs
 A rotation has a sine and a cosine, or a quaternion. These numbers round, so the domains of the transforms have `exact: false`:
 
 - Two points are equal when they differ by `EPS` or less on each axis. `EPS` is 1e-6, the tolerance of the contract.
-- Two rotations are equal when each number differs by `ROTATION_EPS` or less. `ROTATION_EPS` is 1e-12. A quaternion and its negative are one rotation.
+- Two rotations are equal when each number differs by `ROTATION_EPS` or less. `ROTATION_EPS` is 1e-14. A quaternion and its negative are one rotation.
+- The length of a rotation in the domain differs from 1 by `ROTATION_EPS` or less. `transformCompose` sets the length of each result to 1 again. `composeTransforms2` and `composeTransforms3` do not.
 
 The law `actionAssociative` of `transformPoint` uses this tolerance. The point of `composeTransforms2(outer, inner)` is the point of `inner` and then of `outer`.
 
