@@ -8,6 +8,7 @@ import { EDGE_DIMENSIONS } from "../src/corpus.ts";
 import { GROUP_TERM } from "../src/energy.ts";
 import { measureSurvey } from "../src/measure-survey.ts";
 import { DEFAULT_ENERGY, optimizePack } from "../src/optimizer.ts";
+import { orbitSummary, orbitTrial, type OrbitCut } from "../src/orbit-study.ts";
 import { PACK_ENTRIES, type PackEntry, packedInput, packEntry, packInputOf, readsLinks, ROUTERS } from "../src/runner.ts";
 
 const SEEDS = [1, 2, 3];
@@ -117,7 +118,19 @@ console.log(`B1: the median change of the purity over the routers is ${at(median
 console.log(`B2: the median change of the ink over the routers is ${at(median(inks))}`);
 console.log(`B3: the rule pays on ${pays} of ${bundling.length} routers`);
 
-// O1: each box gets half of the orbit as more margin, so each gap grows by the orbit.
+// O1: the engines that read the field. The router has a hard margin of 4, because its default margin of 10 is the orbit of half the gap.
+const ORBIT_MARGIN = 4;
+const cutText = ({ inputs: n, cut, most }: OrbitCut): string => (cut === undefined ? "no input has an intrusion" : `the median cut is ${at(cut)} on ${n} inputs with an intrusion, 0.8 or more on ${most}`);
+for (const entry of PACKS.filter((e) => e.strategy === "maxrects")) {
+  for (const size of [0.5, 1, 2]) {
+    const result = orbitSummary(inputs.flatMap((input) => orbitTrial(input, { pack: entry, share: size, margin: ORBIT_MARGIN }) ?? []));
+    console.log(`O1: ${entry.id}, orbit ${size} of the gap: ${result.inputs} inputs, the area grows by ${at(result.area)} and the ink by ${at(result.ink)}`);
+    console.log(`O1:   boxes: ${cutText(result.boxes)}`);
+    console.log(`O1:   lines: ${cutText(result.lines)}`);
+  }
+}
+
+// O1 without an engine that reads the field: each box gets half of the orbit as more margin, so each gap grows by the orbit.
 const grown: number[] = [];
 const cuts: Record<"structure.orbit.boxes" | "structure.orbit.lines", number[]> = { "structure.orbit.boxes": [], "structure.orbit.lines": [] };
 for (const input of inputs) {
@@ -132,5 +145,5 @@ for (const input of inputs) {
   const [a, b] = [drawingMeasures(plain, before, "corners"), drawingMeasures(roomy, after, "corners")];
   for (const id of ["structure.orbit.boxes", "structure.orbit.lines"] as const) if (a[id]! > 0) cuts[id].push(1 - b[id]! / a[id]!);
 }
-console.log(`O1: the area grows by ${at(median(grown))}`);
-for (const [id, list] of Object.entries(cuts)) console.log(`O1: ${id}: ${list.length} inputs with an intrusion${list.length === 0 ? "" : `, the median cut is ${at(median(list))}, 0.8 or more on ${share(list.map((c) => c >= 0.8))}`}`);
+console.log(`O1 as margin: the area grows by ${at(median(grown))}`);
+for (const [id, list] of Object.entries(cuts)) console.log(`O1 as margin: ${id}: ${list.length} inputs with an intrusion${list.length === 0 ? "" : `, the median cut is ${at(median(list))}, 0.8 or more on ${share(list.map((c) => c >= 0.8))}`}`);
