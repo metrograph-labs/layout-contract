@@ -156,7 +156,15 @@ export interface SampleConfigsOptions {
   readonly draw?: "reject" | "walk";
   /** The stratum of the sample (L122). With no stratum, each pick goes by the coverage need. */
   readonly stratum?: SampleStratum;
+  /**
+   * The share of the inputs of the night that a config packs, from 0 to 1, for example `acceptedShare` of `pack-accept.ts`.
+   * A config with the share 0 does not enter the sample. The share multiplies the coverage need of each other config. The default is 1 for each config.
+   */
+  readonly accepts?: (config: StrategyConfig) => number;
 }
+
+/** The smallest count of configs that the stratum draws for an option with `accepts`. One refused config then does not read as a refused option. */
+export const ACCEPT_DRAWS = 24;
 
 /** This function gives the option draw of a space: `walk` for a space with constraints, else `reject`. The draw `reject` refuses a space whose constraints remove most of the points. */
 export function drawOf(space: StrategySpace): "reject" | "walk" {
@@ -184,6 +192,8 @@ export interface SampleStratum {
  * Each of these picks is the config of the pool with the target option and the largest coverage need.
  * When the pool has no config with the target option, the stratum draws new configs with the sample option `fixed`. It skips an option that the sample refuses.
  * When no target is left, the picks go by the coverage need.
+ *
+ * With `accepts`, the need of a config is its coverage need times the share of the inputs that it packs. A skip gives the score 0, so a config that packs no input tells nothing.
  */
 export function sampleConfigs(options: SampleConfigsOptions, space: StrategySpace = JOINT_SPACE): StrategyConfig[] {
   const { n, seed, known, stratum } = options;
@@ -192,15 +202,23 @@ export function sampleConfigs(options: SampleConfigsOptions, space: StrategySpac
   if (stratum?.picks !== undefined && !(Number.isInteger(stratum.picks) && stratum.picks >= 0 && stratum.picks <= n)) throw new RangeError(`The picks of the stratum are an integer from 0 to ${n}, not ${stratum.picks}.`);
   if (n === 0) return [];
   const draw = options.draw ?? drawOf(space);
-  const pool: { id: string; config: StrategyConfig; strata: string[] }[] = [];
+  const pool: { id: string; config: StrategyConfig; strata: string[]; share: number }[] = [];
   const seen = new Set(known);
-  for (const config of enumerateSpace(space, { mode: "sample", n: n * (options.oversample ?? 8), seed, draw })) {
-    const id = configId(space, config);
-    if (seen.has(id)) continue;
+  /** This function adds a config to the pool, or gives `false` for a config that the sample knows or that packs no input. */
+  const offer = (drawn: StrategyConfig): boolean => {
+    const id = configId(space, drawn);
+    if (seen.has(id)) return false;
     seen.add(id);
-    pool.push({ id, config: canonicalConfig(space, config), strata: strataOf(config, space) });
-  }
+    const config = canonicalConfig(space, drawn);
+    const share = options.accepts?.(config) ?? 1;
+    if (!(share >= 0 && share <= 1)) throw new RangeError(`The share of the inputs that a config packs is from 0 to 1, not ${share}.`);
+    if (share === 0) return false;
+    pool.push({ id, config, strata: strataOf(drawn, space), share });
+    return true;
+  };
   const counts = new Map(options.counts ?? []);
+  const needOf = (k: number): number => coverageNeed(pool[k]!.strata, counts) * pool[k]!.share;
+  for (const config of enumerateSpace(space, { mode: "sample", n: n * (options.oversample ?? 8), seed, draw })) offer(config);
   const out: StrategyConfig[] = [];
   const free = new Set(pool.keys());
   const inStratum = stratum === undefined ? 0 : (stratum.picks ?? Math.round(stratum.share * n));
@@ -212,25 +230,24 @@ export function sampleConfigs(options: SampleConfigsOptions, space: StrategySpac
     const round = draws.get(key) ?? 0;
     draws.set(key, round + 1);
     let added = 0;
+    let sample: StrategyConfig[] = [];
     try {
-      const sample = enumerateSpace(space, {
+      sample = enumerateSpace(space, {
         mode: "sample",
-        n: size,
+        n: options.accepts === undefined ? size : Math.max(size, ACCEPT_DRAWS),
         seed: deriveSeed(seed, `stratum/${key}/${round}`),
         fixed: { [target.stage]: target.option },
         draw,
       });
-      for (const config of sample) {
-        const id = configId(space, config);
-        if (seen.has(id)) continue;
-        seen.add(id);
-        free.add(pool.length);
-        pool.push({ id, config: canonicalConfig(space, config), strata: strataOf(config, space) });
-        added++;
-      }
     } catch (error) {
       // The sample refuses a meta option with no meta draw, and a fixed option that the constraints forbid, with a RangeError. The stratum skips such an option.
       if (!(error instanceof RangeError)) throw error;
+    }
+    // The offers are outside the `try`, so a RangeError of `accepts` stops the sample.
+    for (const config of sample) {
+      if (!offer(config)) continue;
+      free.add(pool.length - 1);
+      added++;
     }
     return added;
   };
@@ -242,7 +259,7 @@ export function sampleConfigs(options: SampleConfigsOptions, space: StrategySpac
       const key = `${target.stage}=${target.option}`;
       for (const k of free) {
         if (!pool[k]!.strata.includes(key)) continue;
-        const v = coverageNeed(pool[k]!.strata, counts);
+        const v = needOf(k);
         if (v > need) [best, need] = [k, v];
       }
       if (best >= 0) break;
@@ -253,7 +270,7 @@ export function sampleConfigs(options: SampleConfigsOptions, space: StrategySpac
     }
     if (best < 0) {
       for (const k of free) {
-        const v = coverageNeed(pool[k]!.strata, counts);
+        const v = needOf(k);
         if (v > need) [best, need] = [k, v];
       }
     }

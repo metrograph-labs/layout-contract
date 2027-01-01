@@ -88,7 +88,7 @@ The bench parts are local copies of the bench options. Both engines publish thei
 | Skipped records in these values | 45,590 | 0 |
 | Planned pairs with no record | 2,250 | 0 |
 
-- 85% of the values are skips. In the probe below, most packers refuse a container of free area. A skip gives the score 0.
+- 85% of the values are skips. In the probe below, most packers refuse a container of free area. A skip gives the score 0. A later draw reads what a config packs (section "The draw reads what a config packs").
 - 4 shards stopped at their time limit. The 2,250 pairs with no record are all from round 2.
 - The race dropped 144 of 145 configs.
 
@@ -200,6 +200,42 @@ The coverage need of a config is the sum of `1 / (1 + count)` over its strata. `
 - Each param in 3 bins of its range, for example `lanes.mode=sides.clearance#1`.
 
 Thus the sample goes first to the options, the pairs and the param bins with the fewest configs.
+
+### The draw reads what a config packs
+
+A packer of the engine space can refuse an input. The runner then writes a skip, and the score is 0. In round 1 of the trial night, 71 of the 148 configs packed no input, and 6 packed each input.
+
+- `plan` (round 1) and `race` (round 2) make a probe of each input of the screen (`packProbes` of `src/pack-accept.ts`). The probe has the container and the obstacles of the input, and its first 2 boxes.
+- `acceptedShare` gives the share of the probes that a config packs. Only `UnsupportedCell` is a refusal. Another error counts as a pack, so the night records it.
+- `sampleConfigs` takes this function as its option `accepts`. A config with the share 0 does not enter the sample.
+- The coverage need of each other config is multiplied by its share. Thus a config that packs more inputs comes earlier.
+- Each round prints the mean share of its new configs.
+
+The probe was compared with the 14,645 pairs of that round:
+
+| Night | Probe packs | Probe refuses |
+| --- | --- | --- |
+| Packed | 2,130 | 0 |
+| Refused | 149 | 12,366 |
+
+Thus the probe lost no config that gives a value. The night had `packing` 0.22.1. With 0.22.3, 140 of the 149 pairs pack the whole input. The other 9 are packers with a limit on the count of the items, and a probe of 2 boxes cannot see such a limit.
+
+These plans of round 1 of a new epoch have 9 shards of 30 minutes and at most 400 configs, on `packing` 0.22.3 and `highways` 0.26.0. The shares come from the probe:
+
+| Date of the seed | Draw | New configs | Mean share | Configs that pack no input | Configs that pack each input | Strata |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-30 | Before | 144 | 16% | 31 | 3 | 6,229 |
+| 2026-12-30 | With the probe | 132 | 52% | 0 | 33 | 4,720 |
+| 2027-01-01 | Before | 145 | 15% | 31 | 2 | 6,223 |
+| 2027-01-01 | With the probe | 154 | 48% | 0 | 32 | 5,033 |
+
+Round 2 can take the full 400 configs, as in the trial night. For such a sample with the seed of round 2 of 2026-12-30, the mean share goes from 15% to 37%. The configs that pack no input go from 80 to 0, and the strata from 9,215 to 7,134.
+
+The 0 in the table is the count of the probe. A packer with a limit on the count of the items can still give skips.
+
+An option whose packers refuse each input gets no config, for example a packer for circles. The table of the floors in `night.md` does not count such an option (`refusedOptions`), and the page names it.
+
+The price is the coverage: the new configs of a round reach approximately 20% fewer strata. A config that packs takes more time than a skip, so the shards of such a night run longer. No night has run with this draw.
 
 ### The floor per option and the stratum
 
@@ -990,5 +1026,5 @@ The workflow needs no change of a setting in the default state of a public repos
 
 1. A surrogate model: a random forest from the config params to the score, fit on `summary.json`. It picks the new configs with the largest expected gain, and the coverage need breaks ties.
 2. The Sobol indices and the response curves of the atlas (L44) from `summary.json`.
-3. Fewer skips on the engine spaces: a draw that reads which packers accept a container of free area.
+3. The share of skips of the first scheduled night on the engine spaces, with the draw that reads what a config packs. The trial night had 85%.
 4. A limit on the size of `state.json`, when the alive configs grow.
