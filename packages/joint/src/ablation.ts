@@ -126,20 +126,17 @@ function votesOf(term: string, pairs: readonly AblationPair[], { objectives, dec
 
 /**
  * This function runs the optimizer on each input with the term and without it, routes the two layouts and compares the two drawings.
- * The two runs of one input have the same start and the same seed. An input that the optimizer cannot read, or with no routes, does not count.
+ * The two runs of one input have the same start and the same seed. An input with no routes does not count.
  */
 export function ablateTerm(inputs: readonly LayoutInput[], tested: WeightedTerm, options: AblationOptions): Ablation {
   const { base = DEFAULT_ENERGY, pack, router, registry, objectives: _objectives, decide: _decide, ...run } = options;
   const voters = votersOf(options, "ablateTerm");
   const pairs = inputs.flatMap((input) => {
     const start = packEntry(pack, packInputOf(input, { links: readsLinks(pack) }), input.seed ?? 0);
-    const one = (terms: readonly WeightedTerm[]): Record<string, number> | undefined => {
-      const { output, skipped } = optimizePack(input, start, { ...run, terms });
-      return skipped === undefined ? drawingMeasures(input, output, router) : undefined;
-    };
+    const one = (terms: readonly WeightedTerm[]): Record<string, number> => drawingMeasures(input, optimizePack(input, start, { ...run, terms }).output, router);
     const without = one(base);
     const withTerm = one([...base, tested]);
-    return without === undefined || withTerm === undefined || without["route.ink"] === undefined || withTerm["route.ink"] === undefined ? [] : [{ without, withTerm }];
+    return without["route.ink"] === undefined || withTerm["route.ink"] === undefined ? [] : [{ without, withTerm }];
   });
   return votesOf(tested.term.id, pairs, voters, registry);
 }

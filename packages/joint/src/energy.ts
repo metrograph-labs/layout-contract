@@ -1,6 +1,6 @@
 // The energy terms of the optimizer (`docs/OPTIMIZER.md`). A term is a plug-in: it reads the placed boxes and gives one number without a unit.
 // It does not use Node, so the site can use it in a Web Worker.
-import { grow, type LayoutBox, type LayoutInput, marginSides, type Point, type Port, segmentsCross } from "@mark1russell7/layout-contract";
+import { boundsOf, EPS, grow, type LayoutBox, type LayoutInput, marginSides, type PairGap, type Point, type Port, type Rect, rectInRegion, type Region, regionRectArea, segmentsCross } from "@mark1russell7/layout-contract";
 
 /** The top-left corners of the boxes, in the order of `EnergyProblem.boxes`. A move changes them in place. */
 export interface Places {
@@ -30,6 +30,12 @@ export interface EnergyProblem {
   readonly unit: number;
   /** The size of the container. */
   readonly size: { readonly w: number; readonly h: number };
+  /** The top-left corner of the container. A container with a shape starts at the corner of the bounding box of the shape. */
+  readonly corner: Point;
+  /** The areas of the obstacles, at their places after the pack. */
+  readonly obstacles: readonly Region[];
+  /** The index of the `parent` of each box that is inside its parent at the start, or -1. A packer that does not read `parent` can put the two side by side. */
+  readonly holder: readonly number[];
 }
 
 /**
@@ -56,6 +62,18 @@ function portOf(box: LayoutBox, id: string | undefined): Port | undefined {
   return id === undefined ? undefined : box.ports?.find((p) => p.id === id);
 }
 
+/** This function tells if the rectangle `inner` is inside `outer`, with an error of `EPS`. */
+export function rectInside(inner: Rect, outer: Rect): boolean {
+  return rectInRegion({ kind: "rect", ...grow(outer, EPS) }, inner);
+}
+
+/** This function gives the indexes of the boxes that hold the box `i`, from its parent up. A loop of parents ends at its first box. */
+export function holdersAbove(holder: readonly number[], i: number): number[] {
+  const above: number[] = [];
+  for (let j = holder[i]!; j !== -1 && j !== i && !above.includes(j); j = holder[j]!) above.push(j);
+  return above;
+}
+
 /** This function gives the problem of a placed input. Each box must have a position. */
 export function energyProblem(input: LayoutInput, size: { readonly w: number; readonly h: number }): EnergyProblem {
   const { boxes } = input;
@@ -78,7 +96,14 @@ export function energyProblem(input: LayoutInput, size: { readonly w: number; re
     const m = marginSides(b.margin);
     area += (b.w + m.left + m.right + gap) * (b.h + m.top + m.bottom + gap);
   }
-  return { boxes, links, incident, unit: boxes.length === 0 ? 1 : Math.sqrt(area / boxes.length), size };
+  const rectOf = (b: LayoutBox): Rect => ({ x: b.x ?? 0, y: b.y ?? 0, w: b.w, h: b.h });
+  const holder = boxes.map((b) => {
+    const j = b.parent === undefined ? undefined : index.get(b.parent);
+    return j !== undefined && boxes[j] !== b && rectInside(rectOf(b), rectOf(boxes[j]!)) ? j : -1;
+  });
+  const shape = input.container?.shape;
+  const { x, y } = shape === undefined ? { x: 0, y: 0 } : boundsOf(shape);
+  return { boxes, links, incident, unit: boxes.length === 0 ? 1 : Math.sqrt(area / boxes.length), size, corner: { x, y }, obstacles: (input.obstacles ?? []).map((o) => o.region), holder };
 }
 
 /** This function gives the places of the boxes of a problem. */
@@ -161,25 +186,61 @@ export const STRESS_TERM: EnergyTerm = {
   },
 };
 
-/** The overlap of the boxes, as a share of the area of all the boxes. The optimizer also refuses more overlap than its start has. */
-export const OVERLAP_TERM: EnergyTerm = {
-  id: "overlap",
-  prepare: ({ boxes }) => {
-    const area = boxes.reduce((s, b) => s + b.w * b.h, 0);
-    return (p, moved) => {
-      let sum = 0;
-      eachPair(boxes.length, moved, (a, b) => {
-        sum += sharedArea(boxes[a]!, p.x[a]!, p.y[a]!, boxes[b]!, p.x[b]!, p.y[b]!);
-      });
-      return area === 0 ? 0 : sum / area;
-    };
-  },
-};
+/** The free space that the boxes keep: their margins, the gap, and the own distance of some pairs. */
+export interface BoxSpace {
+  readonly gap: number;
+  readonly pairGaps?: readonly PairGap[];
+}
+
+/**
+ * This function gives the reader of the overlap: the area that two boxes share, and the area that a box shares with an obstacle. It is a share of the area of all the boxes.
+ *
+ * - With `space`, each box has its margin and half of the gap around it. At an obstacle it has the full gap, as in the packer.
+ * - A pair of `pairGaps` reads its own distance in place of the two margins and the gap. The first entry of a pair wins, as in the contract.
+ * - A box and a box that holds it do not overlap.
+ */
+export function overlapRead(problem: EnergyProblem, space?: BoxSpace): EnergyRead {
+  const { boxes, obstacles, holder } = problem;
+  const n = boxes.length;
+  const gap = space?.gap ?? 0;
+  const sides = boxes.map((b) => marginSides(space === undefined ? undefined : b.margin));
+  const solid = boxes.map((b, i) => ({ ...b, w: b.w + sides[i]!.left + sides[i]!.right + gap, h: b.h + sides[i]!.top + sides[i]!.bottom + gap }));
+  const area = solid.reduce((s, b) => s + b.w * b.h, 0);
+  const keyOf = (a: number, b: number): number => Math.min(a, b) * n + Math.max(a, b);
+  const index = new Map(boxes.map((b, i) => [b.id, i]));
+  /** The own distance of some pairs. The value -1 tells that one box holds the other. */
+  const own = new Map<number, number>();
+  for (const { a, b, gap: d } of space?.pairGaps ?? []) {
+    const [i, j] = [index.get(a), index.get(b)];
+    if (i !== undefined && j !== undefined && i !== j && !own.has(keyOf(i, j))) own.set(keyOf(i, j), d);
+  }
+  boxes.forEach((_, i) => holdersAbove(holder, i).forEach((j) => own.set(keyOf(i, j), -1)));
+  const x = new Float64Array(n);
+  const y = new Float64Array(n);
+  const all = boxes.map((_, i) => i);
+  return (p, moved) => {
+    for (let i = 0; i < n; i++) {
+      x[i] = p.x[i]! - sides[i]!.left - gap / 2;
+      y[i] = p.y[i]! - sides[i]!.top - gap / 2;
+    }
+    let sum = 0;
+    eachPair(n, moved, (a, b) => {
+      const d = own.size === 0 ? undefined : own.get(keyOf(a, b));
+      if (d === undefined) sum += sharedArea(solid[a]!, x[a]!, y[a]!, solid[b]!, x[b]!, y[b]!);
+      else if (d >= 0) sum += sharedArea({ ...boxes[a]!, w: boxes[a]!.w + 2 * d, h: boxes[a]!.h + 2 * d }, p.x[a]! - d, p.y[a]! - d, boxes[b]!, p.x[b]!, p.y[b]!);
+    });
+    for (const region of obstacles) for (const i of moved ?? all) sum += regionRectArea(region, { x: x[i]! - gap / 2, y: y[i]! - gap / 2, w: solid[i]!.w + gap, h: solid[i]!.h + gap });
+    return area === 0 ? 0 : sum / area;
+  };
+}
+
+/** The overlap of the boxes with the other boxes and with the obstacles, as a share of the area of all the boxes. The optimizer also refuses more overlap than its start has. */
+export const OVERLAP_TERM: EnergyTerm = { id: "overlap", prepare: (problem) => overlapRead(problem) };
 
 /** The balance: the distance between the center of mass and the center of the container, as a share of half its diagonal. */
 export const BALANCE_TERM: EnergyTerm = {
   id: "balance",
-  prepare: ({ boxes, size }) => {
+  prepare: ({ boxes, size, corner }) => {
     const mass = boxes.reduce((s, b) => s + b.w * b.h, 0);
     const half = Math.hypot(size.w, size.h) / 2;
     return (p) => {
@@ -190,7 +251,7 @@ export const BALANCE_TERM: EnergyTerm = {
         x += b.w * b.h * (p.x[i]! + b.w / 2);
         y += b.w * b.h * (p.y[i]! + b.h / 2);
       });
-      return Math.hypot(x / mass - size.w / 2, y / mass - size.h / 2) / half;
+      return Math.hypot(x / mass - corner.x - size.w / 2, y / mass - corner.y - size.h / 2) / half;
     };
   },
 };

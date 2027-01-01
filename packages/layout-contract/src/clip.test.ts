@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { clipPolyline, clipRingToRect, regionArea, type Point, type Rect, type Ring } from "./index.ts";
+import { clipPolyline, clipRingToRect, regionArea, regionRectArea, type Point, type Rect, type Region, type Ring } from "./index.ts";
 
 const box: Rect = { x: 0, y: 0, w: 10, h: 10 };
 const p = (x: number, y: number): Point => ({ x, y });
@@ -114,5 +114,41 @@ describe("clipRingToRect", () => {
       [30, 30],
     ];
     expect(clipRingToRect(outer, box)).toEqual([]);
+  });
+});
+
+describe("regionRectArea", () => {
+  const ring = (cx: number, cy: number, rx: number, ry: number): Ring => Array.from({ length: 720 }, (_, i) => [cx + rx * Math.cos((i * Math.PI) / 360), cy + ry * Math.sin((i * Math.PI) / 360)] as const);
+
+  it("has the value of a rectangle, a half circle and a polygon with a hole by hand", () => {
+    expect(regionRectArea({ kind: "rect", x: 5, y: 6, w: 20, h: 20 }, box)).toBe(20);
+    expect(regionRectArea({ kind: "circle", cx: 0, cy: 5, r: 4 }, box)).toBeCloseTo(8 * Math.PI, 9);
+    expect(regionRectArea({ kind: "ellipse", cx: 0, cy: 0, rx: 6, ry: 3 }, box)).toBeCloseTo((18 * Math.PI) / 4, 9);
+    const holed: Region = { kind: "polygon", points: [[-5, -5], [15, -5], [15, 15], [-5, 15]], holes: [[[8, 8], [12, 8], [12, 12], [8, 12]]] };
+    expect(regionRectArea(holed, box)).toBeCloseTo(96, 9);
+  });
+
+  it("gives 0 for a touch, for a region outside and for a rectangle with no inside", () => {
+    expect(regionRectArea({ kind: "rect", x: 10, y: 0, w: 5, h: 5 }, box)).toBe(0);
+    expect(regionRectArea({ kind: "circle", cx: 14, cy: 5, r: 4 }, box)).toBeCloseTo(0, 9);
+    // The bounding boxes overlap at the corner, and the circle does not reach it.
+    expect(regionRectArea({ kind: "circle", cx: 13, cy: 13, r: 4 }, box)).toBeCloseTo(0, 9);
+    expect(regionRectArea({ kind: "circle", cx: 5, cy: 5, r: 4 }, { x: 5, y: 5, w: 0, h: 3 })).toBe(0);
+  });
+
+  it("gives the full region in a large rectangle, and the area of a ring with many corners", async () => {
+    const number = fc.integer({ min: -15, max: 15 });
+    const reach = fc.integer({ min: 1, max: 12 });
+    await fc.assert(
+      fc.property(number, number, reach, reach, number, number, reach, reach, (cx, cy, rx, ry, x, y, w, h) => {
+        const region: Region = { kind: "ellipse", cx, cy, rx, ry };
+        expect(regionRectArea(region, { x: -99, y: -99, w: 198, h: 198 })).toBeCloseTo(regionArea(region), 6);
+        // The corners of the ring are on the border, so the ring is a small part too small.
+        const near = regionRectArea({ kind: "polygon", points: ring(cx, cy, rx, ry) }, { x, y, w, h });
+        const exact = regionRectArea(region, { x, y, w, h });
+        expect(Math.abs(exact - near)).toBeLessThan(2e-5 * regionArea(region) + 1e-9);
+      }),
+      { seed: 170, numRuns: 300 },
+    );
   });
 });

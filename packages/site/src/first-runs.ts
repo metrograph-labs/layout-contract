@@ -4,7 +4,7 @@
  * This module has these runs as data, and it tells which one starts next. It has no file access and no network. The script `scripts/release-run.ts` reads the facts.
  */
 
-import { LANE_PACKS, LANE_ROUTERS, pairId, SET_V4 } from "@layout-contract/joint/browser";
+import { LANE_PACKS, LANE_ROUTERS, optimizeEntries, pairId, SET_V2, SET_V4 } from "@layout-contract/joint/browser";
 import type { JointData } from "./data.ts";
 import { type BenchRun, CONFIRM_TITLE, FULL_TITLE, heldPlan, isFull, type ReleasePlan, RUN_GAP_HOURS, SHORT_TITLE } from "./release-run.ts";
 import { SHAPE_TITLE, type ShapePlan, type TitledRun } from "./shape-run.ts";
@@ -46,6 +46,7 @@ function pairRun(id: string, corpus: string, pairs: readonly string[], more: Pic
  * Remove a run from the list when the docs have its result. The rule does not start a run that ended with success again, for as long as GitHub lists it.
  */
 export const FIRST_RUNS: readonly FirstRun[] = Object.freeze([
+  pairRun("optimizer on each input", SET_V2, optimizeEntries().map((entry) => pairId(entry.id, entry.router))),
   { id: "confirmation", workflow: "joint-bench.yml", title: CONFIRM_TITLE, inputs: { confirm: "true" } },
   { id: "promotion", workflow: "promotion.yml", title: "Promotion", inputs: {} },
   { id: "vectors", workflow: "vectors.yml", title: "Vectors", inputs: { set: "large" } },
