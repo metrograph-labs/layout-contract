@@ -305,10 +305,11 @@ function closure(entry: URL): { files: string[]; external: string[] } {
     if (files.includes(url.href)) continue;
     files.push(url.href);
     const text = readFileSync(url, "utf8");
-    for (const m of text.matchAll(/(?:^|\n)\s*(?:import|export)\s[^;]*?from\s+"([^"]+)"/g)) {
-      const spec = m[1]!;
+    for (const m of text.matchAll(/(?:^|\n)\s*(?:import|export)\s(type\s)?[^;]*?from\s+"([^"]+)"/g)) {
+      const spec = m[2]!;
       if (spec.startsWith(".")) todo.push(new URL(spec, url));
-      else external.add(spec);
+      // The compiler removes an import of types only, so a page does not load that package.
+      else if (m[1] === undefined) external.add(spec);
     }
   }
   return { files, external: [...external] };

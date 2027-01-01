@@ -34,6 +34,7 @@ const ENTRIES: Readonly<Record<string, EntryLimit>> = {
   "./drawing-measures": { packages: ["@mark1russell7/optional", "@mark1russell7/predicates", "@mark1russell7/rigor-generators", STATISTICS], gzip: 6_500 },
   "./verdict": { packages: ["@mark1russell7/optional", "@mark1russell7/predicates", "@mark1russell7/rigor-generators", STATISTICS], gzip: 6_400 },
   "./preference": { packages: ["@mark1russell7/optional", "@mark1russell7/predicates", "@mark1russell7/rigor-generators", STATISTICS], gzip: 8_200 },
+  "./structure": { packages: ["@mark1russell7/optional", "@mark1russell7/predicates"], gzip: 6_300 },
   "./grid-walk": { packages: ["@mark1russell7/algebra", "@mark1russell7/collections", "@mark1russell7/optional", "@mark1russell7/rigor-generators", STATISTICS], gzip: 3_200 },
 };
 

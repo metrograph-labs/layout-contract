@@ -34,6 +34,7 @@
     "./verdict": "./src/verdict.ts",
     "./preference": "./src/preference.ts",
     "./grid-walk": "./src/grid-walk.ts",
+    "./structure": "./src/structure-entry.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -74,6 +75,10 @@
         "types": "./build/grid-walk.d.ts",
         "default": "./build/grid-walk.js"
       },
+      "./structure": {
+        "types": "./build/structure-entry.d.ts",
+        "default": "./build/structure-entry.js"
+      },
       "./package.json": "./package.json"
     }
   },
@@ -90,6 +95,7 @@
     "@mark1russell7/cue": "^9.0.0",
     "@mark1russell7/rigor-bench": "^0.5.1",
     "@mark1russell7/rigor-testkit": "^0.3.14",
+    "@mark1russell7/structures": "^0.2.0",
     "@types/node": "^26.6.4",
     "@vitest/coverage-v8": "^5.0.3",
     "esbuild": "^0.28.2",
