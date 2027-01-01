@@ -1,6 +1,6 @@
+import { mulberry32 } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { toRect, toSizedRect, type Rect, type SizedRect } from "./geometry.ts";
-import { mulberry32 } from "./random.ts";
 
 /** Special values that a conversion must keep exactly. */
 const SPECIAL = [0, -0, 1, -1, 0.1, -2.5, 1e-300, Number.MAX_VALUE, -Number.MAX_VALUE, Number.MIN_VALUE, Number.MAX_SAFE_INTEGER];

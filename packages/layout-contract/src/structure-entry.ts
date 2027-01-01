@@ -11,7 +11,7 @@
 import { type Decoder, decodeFields, decodeNullable, decodeNumber, pathText } from "@mark1russell7/optional/read";
 import type { Random } from "@mark1russell7/rigor-generators";
 import type { Action, Carrier, Codec, Commutative, Group, Homomorphism, Json, Lattice, Monoid, Semigroup, Semilattice, TypeForm } from "@mark1russell7/structures/catalog";
-import type { Point, Rect } from "./geometry.ts";
+import type { Point, Rect } from "@mark1russell7/layout-geometry/plane";
 import {
   addPoints3,
   type Box3,
@@ -29,7 +29,7 @@ import {
   type Transform3,
   transformPoint3,
   unionBoxes3,
-} from "./geometry3.ts";
+} from "@mark1russell7/layout-geometry";
 import {
   addPoints2,
   composeTransforms2,
@@ -45,7 +45,7 @@ import {
   type Transform2,
   transformPoint2,
   unionRects,
-} from "./plane.ts";
+} from "@mark1russell7/layout-geometry/plane";
 import { EPS } from "./tolerance.ts";
 
 /** The step of the grid. A multiple of a power of two is exact as a double, and 0.1 is not. */

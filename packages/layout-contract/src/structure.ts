@@ -1,5 +1,5 @@
 // The clarity of the structure of a drawing: the macro measures of all of it, and the micro measures of one node (`docs/OBJECTIVE-FAMILIES.md`).
-import { type Point, pointAlongPolyline, rectCenter, segmentsCross } from "./geometry.ts";
+import { type Point, pointAlongPolyline, rectCenter, segmentsCross } from "@mark1russell7/layout-geometry/plane";
 import type { LayoutInput } from "./input.ts";
 import { type InteractionState, type MeasureEntry, measureEntry, NO_UNIT, SHARE_UNIT } from "./measure-registry.ts";
 import type { MeasureSpec } from "./measures.ts";

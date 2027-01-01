@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { build, type Plugin } from "esbuild";
 import { describe, expect, it } from "vitest";
 import { SQUARE_COMPACTNESS } from "./cell.ts";
-import { CURVE_MAX_SIDE } from "./curves.ts";
+import { CURVE_MAX_SIDE } from "@mark1russell7/layout-geometry";
 
 // A bundler keeps each top-level call that it cannot prove free of side effects, also when no code uses its value.
 // Each top-level call of the package has the mark /* @__PURE__ */, so a consumer gets only the code that it imports.

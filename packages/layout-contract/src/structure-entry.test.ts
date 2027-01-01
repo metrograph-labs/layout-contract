@@ -2,8 +2,7 @@ import { random, seedOf } from "@mark1russell7/rigor-generators";
 import { assertPackage, checkClaims, checkLaw, checkPackage, LAWS, type AnyLaw, type LawName, type LawReport } from "@mark1russell7/structures/catalog";
 import { describe, expect, it } from "vitest";
 import packageJson from "../package.json" with { type: "json" };
-import { boundsOf3, type Point3, rotationAbout } from "./geometry3.ts";
-import { subtractPoints2, unionRects } from "./plane.ts";
+import { boundsOf3, type Point3, rotationAbout, subtractPoints2, unionRects } from "@mark1russell7/layout-geometry";
 import * as entry from "./structure-entry.ts";
 import { EPS } from "./tolerance.ts";
 

@@ -1,6 +1,6 @@
 export * from "./records.ts";
-export * from "./geometry3.ts";
-export * from "./curves.ts";
+// The entry `/records` gives the plane geometry, and this line adds the 3D geometry and the curves.
+export * from "@mark1russell7/layout-geometry";
 export * from "./balance.ts";
 export * from "./cell.ts";
 export * from "./strategy.ts";

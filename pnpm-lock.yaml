@@ -231,6 +231,40 @@ importers:
         specifier: ^7.0.2
         version: 7.1.2
 
+  packages/geometry:
+    dependencies:
+      '@mark1russell7/predicates':
+        specifier: ^0.1.1
+        version: 0.1.9
+    devDependencies:
+      '@mark1russell7/cue':
+        specifier: ^9.0.0
+        version: 9.0.0
+      '@mark1russell7/rigor-generators':
+        specifier: ^0.2.0
+        version: 0.2.14
+      '@types/node':
+        specifier: ^26.6.4
+        version: 26.6.12
+      '@vitest/coverage-v8':
+        specifier: ^5.0.3
+        version: 5.1.2(vitest@5.1.2)
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      fast-check:
+        specifier: ^5.0.0
+        version: 5.0.1
+      tsdown:
+        specifier: ^0.23.1
+        version: 0.23.11(@arethetypeswrong/core@0.18.5)(publint@0.3.25)(tsx@4.23.16)(typescript@7.1.2)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.1.2
+      vitest:
+        specifier: ^5.0.3
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
+
   packages/joint:
     dependencies:
       '@mark1russell7/highways':
@@ -291,12 +325,12 @@ importers:
       '@mark1russell7/collections':
         specifier: ^0.12.0
         version: 0.12.5
+      '@mark1russell7/layout-geometry':
+        specifier: workspace:^
+        version: link:../geometry
       '@mark1russell7/optional':
         specifier: ^1.6.0
         version: 1.12.0
-      '@mark1russell7/predicates':
-        specifier: ^0.1.1
-        version: 0.1.9
       '@mark1russell7/rigor-generators':
         specifier: ^0.2.0
         version: 0.2.12

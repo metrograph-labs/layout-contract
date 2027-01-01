@@ -1,6 +1,6 @@
 # Geometry in 3D
 
-The module `geometry3` gives the 3D records of the contract: a point, a box, a rotation and a rigid transform. A viewer of a room or of a rack uses them to put boxes in space. The records are plain data, and each function is pure.
+The module `geometry3` of `@mark1russell7/layout-geometry` gives the 3D records of the contract: a point, a box, a rotation and a rigid transform. A viewer of a room or of a rack uses them to put boxes in space. The records are plain data, and each function is pure.
 
 ## The axes
 
@@ -108,7 +108,7 @@ In `unionBoxes3` and `intersectBoxes3`, `undefined` is the empty box. Two boxes 
 
 ## The laws
 
-The tests of `geometry3.test.ts` hold these laws on random values:
+The tests of `packages/geometry/src/geometry3.test.ts` hold these laws on random values:
 
 - A rotation keeps the length of a vector and the dot product of two vectors.
 - A rotation keeps each point on its axis.

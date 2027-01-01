@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { mulberry32 } from "./random.ts";
+import { mulberry32 } from "@mark1russell7/rigor-generators";
 import { rectCenter } from "./geometry.ts";
 import { intersectBoxes3, moveBox3, rotatePoint3, rotationAbout, unionBoxes3 } from "./geometry3.ts";
 import { intersectRects, inverseRotation2, moveRect, normalizeRotation2, NO_TRANSFORM2, rotatePoint2, rotationBy, transformPoint2, unionRects } from "./plane.ts";
 
-// The laws of the sums, the unions and the transforms are in `structure-entry.test.ts`.
+// The laws of the sums, the unions and the transforms are in `packages/layout-contract/src/structure-entry.test.ts`.
 
 describe("the rotations of the plane", () => {
   it("a quarter turn sends the x axis to the y axis", () => {

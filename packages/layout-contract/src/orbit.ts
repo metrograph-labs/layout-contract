@@ -1,6 +1,6 @@
 // The orbit of a box: a soft ring that the layout keeps mostly clear, and the measure of what enters it (`docs/OBJECTIVE-FAMILIES.md`).
 import type { PlacedBox } from "./balance.ts";
-import { grow, type Margin, overlapOf, type Point, type Rect } from "./geometry.ts";
+import { grow, type Margin, overlapOf, type Point, type Rect } from "@mark1russell7/layout-geometry/plane";
 import type { LayoutInput } from "./input.ts";
 import type { Objective } from "./objective.ts";
 

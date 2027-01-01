@@ -1,4 +1,4 @@
-import { SIDES, type Rect, type Side } from "./geometry.ts";
+import { SIDES, type Rect, type Side } from "@mark1russell7/layout-geometry/plane";
 import type { MeasureSpec } from "./measures.ts";
 import { SHAPE_KIND_IDS, type ShapeKind } from "./shapes.ts";
 

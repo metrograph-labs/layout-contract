@@ -2,7 +2,7 @@
 // The statistics come from `@mark1russell7/rigor-statistics`. The root entry does not import it, so a page that reads only the records does not load it.
 import { mean as meanOf, median, quantile } from "@mark1russell7/rigor-statistics";
 import { type Balance, BALANCE_SIDE_DEPTH, nearestGaps } from "./balance.ts";
-import { type Rect, type Side, SIDES } from "./geometry.ts";
+import { type Rect, type Side, SIDES } from "@mark1russell7/layout-geometry/plane";
 import { measureKey } from "./measure-registry.ts";
 import { orbitIntrusion } from "./orbit.ts";
 import { bundlePurity, type Drawing, groupSilhouette, neighborsKept, NODE_QUANTILE, type NodeReading, nodeReadings, type StructureMeasureId } from "./structure.ts";

@@ -6,6 +6,8 @@
 
 ## . (build/index.d.ts): names
 
+* from "@mark1russell7/layout-geometry": @mark1russell7/layout-geometry#* (external)
+* from "@mark1russell7/layout-geometry/plane": @mark1russell7/layout-geometry/plane#* (external)
 ASPECT_SPREADS: .#ASPECT_SPREADS
 type AnyOption: @mark1russell7/strategy-space#AnyOption (external)
 AttractRule: .#AttractRule
@@ -15,7 +17,6 @@ Balance: .#Balance
 BalanceMeasureSuffix: .#BalanceMeasureSuffix
 type BooleanOption: @mark1russell7/strategy-space#BooleanOption (external)
 BoundProof: .#BoundProof
-Box3: .#Box3
 BoxAnchor: .#BoxAnchor
 BoxDraws: .#BoxDraws
 BoxNode: .#BoxNode
@@ -26,8 +27,6 @@ CLARITY_OBJECTIVE: .#CLARITY_OBJECTIVE
 CONTRACT_SOURCE: .#CONTRACT_SOURCE
 CORPUS_DIMENSIONS: .#CORPUS_DIMENSIONS
 CORPUS_MANIFEST_SCHEMA: .#CORPUS_MANIFEST_SCHEMA
-CURVE_MAX_SIDE: .#CURVE_MAX_SIDE
-CURVE_SYMMETRIES: .#CURVE_SYMMETRIES
 Carried: .#Carried
 CarriedCode: .#CarriedCode
 CarryFacts: .#CarryFacts
@@ -52,10 +51,6 @@ CorpusSplit: .#CorpusSplit
 CorpusStep: .#CorpusStep
 CostOrder: .#CostOrder
 CrossEngine: .#CrossEngine
-CurvePattern: .#CurvePattern
-CurveQuadrant: .#CurveQuadrant
-CurveSpec: .#CurveSpec
-CurveSymmetry: .#CurveSymmetry
 DEFAULT_FAMILY_BY: .#DEFAULT_FAMILY_BY
 DEFAULT_RNG: .#DEFAULT_RNG
 DEFAULT_SHAPES: .#DEFAULT_SHAPES
@@ -105,8 +100,6 @@ type GridPoint: .#GridPoint
 type GridSearch: .#GridSearch
 HARD_RULE_VERSION: .#HARD_RULE_VERSION
 HIGHLIGHT_OBJECTIVE: .#HIGHLIGHT_OBJECTIVE
-HILBERT_CURVE: .#HILBERT_CURVE
-HILBERT_PATTERN: .#HILBERT_PATTERN
 HashOptions: .#HashOptions
 HeldOut: .#HeldOut
 INTERACTION_STATES: .#INTERACTION_STATES
@@ -140,13 +133,9 @@ MAX_ASPECT: .#MAX_ASPECT
 MAX_SIDE_SHARE: .#MAX_SIDE_SHARE
 MEASURE_REGISTRY: .#MEASURE_REGISTRY
 MEASURE_SURVEY_SCHEMA: .#MEASURE_SURVEY_SCHEMA
-MOORE_CURVE: .#MOORE_CURVE
-MOORE_PATTERN: .#MOORE_PATTERN
-MORTON_CURVE: .#MORTON_CURVE
 ManifestClaims: .#ManifestClaims
 ManifestField: .#ManifestField
 ManifestTextOptions: .#ManifestTextOptions
-Margin: .#Margin
 MeasureEntry: .#MeasureEntry
 MeasureNormalize: .#MeasureNormalize
 MeasureSpec: .#MeasureSpec
@@ -162,11 +151,7 @@ NODE_POSITIONS_DIMENSION: .#NODE_POSITIONS_DIMENSION
 NODE_QUANTILE: .#NODE_QUANTILE
 NOISE_KINDS: .#NOISE_KINDS
 NO_FINITE_RANGE: .#NO_FINITE_RANGE
-NO_ROTATION2: .#NO_ROTATION2
-NO_ROTATION3: .#NO_ROTATION3
 NO_SPREAD: .#NO_SPREAD
-NO_TRANSFORM2: .#NO_TRANSFORM2
-NO_TRANSFORM3: .#NO_TRANSFORM3
 NO_UNIT: .#NO_UNIT
 NeatId: .#NeatId
 type NextChoice: .#NextChoice
@@ -177,8 +162,6 @@ NodeReading: .#NodeReading
 NoiseKind: .#NoiseKind
 type NumberOption: @mark1russell7/strategy-space#NumberOption (external)
 OBJECTIVE_SCHEMA: .#OBJECTIVE_SCHEMA
-ORIGIN2: .#ORIGIN2
-ORIGIN3: .#ORIGIN3
 OUTPUT_CLASS_MIN_INPUTS: .#OUTPUT_CLASS_MIN_INPUTS
 OUTPUT_GRID_PROPERTIES: .#OUTPUT_GRID_PROPERTIES
 OUTPUT_NEAR_WHOLE: .#OUTPUT_NEAR_WHOLE
@@ -208,7 +191,6 @@ OverflowItem: .#OverflowItem
 OverflowReason: .#OverflowReason
 OwnerDimensionSpec: .#OwnerDimensionSpec
 PACK_HARD_RULES: .#PACK_HARD_RULES
-PATH_KINDS: .#PATH_KINDS
 PICTURE_SCHEMA: .#PICTURE_SCHEMA
 PackFallback: .#PackFallback
 PackFallbackReason: .#PackFallbackReason
@@ -222,12 +204,6 @@ type ParamKind: @mark1russell7/strategy-space#ParamKind (external)
 ParamRoute: .#ParamRoute
 type ParamValue: @mark1russell7/strategy-space#ParamValue (external)
 type ParamWhen: @mark1russell7/strategy-space#ParamWhen (external)
-PathArc: .#PathArc
-PathCubic: .#PathCubic
-PathLine: .#PathLine
-PathMove: .#PathMove
-PathSegment: .#PathSegment
-PathTangent: .#PathTangent
 PickSpec: .#PickSpec
 PictureBox: .#PictureBox
 PictureLabel: .#PictureLabel
@@ -237,10 +213,7 @@ PictureRouteSource: .#PictureRouteSource
 PlacedBox: .#PlacedBox
 PlacedCircle: .#PlacedCircle
 Placement: .#Placement
-Point: .#Point
-Point3: .#Point3
 type PolygonGridOptions: .#PolygonGridOptions
-PolylinePlace: .#PolylinePlace
 Port: .#Port
 Portfolio: .#Portfolio
 PortfolioKey: .#PortfolioKey
@@ -256,23 +229,17 @@ RECORD_SCALE: .#RECORD_SCALE
 RECT_SCATTERED: .#RECT_SCATTERED
 REFUSED_PROBE: .#REFUSED_PROBE
 RecordBaseline: .#RecordBaseline
-Rect: .#Rect
-Region: .#Region
 RegionFacts: .#RegionFacts
 RegistryCell: .#RegistryCell
 RegistryEntry: .#RegistryEntry
 Resize: .#Resize
-Ring: .#Ring
 RngFactory: .#RngFactory
-Rotation2: .#Rotation2
-Rotation3: .#Rotation3
 RuleLevel: .#RuleLevel
 RunEnv: .#RunEnv
 RunFacts: .#RunFacts
 SHAPE_KINDS: .#SHAPE_KINDS
 SHAPE_KIND_IDS: .#SHAPE_KIND_IDS
 SHARE_UNIT: .#SHARE_UNIT
-SIDES: .#SIDES
 SIZE_SPREADS: .#SIZE_SPREADS
 SIZE_SPREAD_STEP: .#SIZE_SPREAD_STEP
 SIZE_SPREAD_STEP_VERSION: .#SIZE_SPREAD_STEP_VERSION
@@ -298,12 +265,9 @@ ShapeLevel: .#ShapeLevel
 ShapeLimit: .#ShapeLimit
 ShapeLink: .#ShapeLink
 ShapeSupport: .#ShapeSupport
-Side: .#Side
-Sides: .#Sides
 SizeBounds: .#SizeBounds
 SizeDraw: .#SizeDraw
 SizeSpreadParams: .#SizeSpreadParams
-SizedRect: .#SizedRect
 SolvedField: .#SolvedField
 SolvedProof: .#SolvedProof
 SolvedRule: .#SolvedRule
@@ -341,8 +305,6 @@ TIER_COMBINES: .#TIER_COMBINES
 TextMeasureId: .#TextMeasureId
 TierCombine: .#TierCombine
 Tolerance: .#Tolerance
-Transform2: .#Transform2
-Transform3: .#Transform3
 TwinConflict: .#TwinConflict
 UNIFORM_DRAW: .#UNIFORM_DRAW
 UnitReading: .#UnitReading
@@ -360,21 +322,12 @@ type VerdictSide: .#VerdictSide
 type VerdictSignTest: .#VerdictSignTest
 WORST_MEAN_PART: .#WORST_MEAN_PART
 WeeksProof: .#WeeksProof
-addPoints2: .#addPoints2
-addPoints3: .#addPoints3
 anchorPoint: .#anchorPoint
 anchorProblems: .#anchorProblems
 applyPack: .#applyPack
-applySymmetry: .#applySymmetry
 balanceMeasureSpecs: .#balanceMeasureSpecs
 balanceMeasures: .#balanceMeasures
-boundsOf: .#boundsOf
-boundsOf3: .#boundsOf3
-box3Center: .#box3Center
-box3Corners: .#box3Corners
-box3Volume: .#box3Volume
 boxArea: .#boxArea
-boxCenterDistance: .#boxCenterDistance
 boxTree: .#boxTree
 bundlePurity: .#bundlePurity
 candidateOfRecord: .#candidateOfRecord
@@ -390,14 +343,12 @@ cellMeasureEntries: .#cellMeasureEntries
 cellMeasureSpecs: .#cellMeasureSpecs
 cellMeasures: .#cellMeasures
 cellsOf: .#cellsOf
-chainPolylines: .#chainPolylines
 checkCatalog: .#checkCatalog
 checkConfig: @mark1russell7/strategy-space#checkConfig (external)
 checkDeclared: .#checkDeclared
 checkInput: .#checkInput
 checkLayoutRecord: .#checkLayoutRecord
 checkOptions: @mark1russell7/strategy-space#checkOptions (external)
-checkPath: .#checkPath
 checkPicture: .#checkPicture
 checkRegistry: .#checkRegistry
 checkSchema: @mark1russell7/strategy-space#checkSchema (external)
@@ -409,19 +360,9 @@ checkSurvey: .#checkSurvey
 circleOverlaps: .#circleOverlaps
 circlesOutside: .#circlesOutside
 clampOptions: @mark1russell7/strategy-space#clampOptions (external)
-clipPolyline: .#clipPolyline
-clipRing: .#clipRing
-clipRingToRect: .#clipRingToRect
 compareMeasure: .#compareMeasure
 composeFamily: .#composeFamily
-composeRotations2: .#composeRotations2
-composeRotations3: .#composeRotations3
-composeTransforms2: .#composeTransforms2
-composeTransforms3: .#composeTransforms3
 configId: @mark1russell7/strategy-space#configId (external)
-convexCorners: .#convexCorners
-convexOverlap: .#convexOverlap
-cornersInConvex: .#cornersInConvex
 corpusHashOf: .#corpusHashOf
 corpusManifestText: .#corpusManifestText
 countAnchorBreaks: .#countAnchorBreaks
@@ -432,12 +373,6 @@ countOverlaps: .#countOverlaps
 countPortsOffBorder: .#countPortsOffBorder
 countResizeBreaks: .#countResizeBreaks
 createFamilyRegistry: .#createFamilyRegistry
-cross3: .#cross3
-crossingPoint: .#crossingPoint
-cubicAt: .#cubicAt
-curveCell: .#curveCell
-curveCells: .#curveCells
-curveIndex: .#curveIndex
 declarationIssues: @mark1russell7/strategy-space#declarationIssues (external)
 declaredClaimOf: .#declaredClaimOf
 declaredCounts: .#declaredCounts
@@ -447,11 +382,8 @@ defaultNormalize: .#defaultNormalize
 dimensionAt: .#dimensionAt
 dimensionSupports: .#dimensionSupports
 dimensionUnit: .#dimensionUnit
-distance3: .#distance3
 documentHash: .#documentHash
-dot3: .#dot3
 drawingOf: .#drawingOf
-dropIndex: .#dropIndex
 edgeGroups: .#edgeGroups
 edgeKeyStep: .#edgeKeyStep
 edgeStep: .#edgeStep
@@ -473,50 +405,27 @@ frameOf: .#frameOf
 ghostEdges: .#ghostEdges
 ghostLinks: .#ghostLinks
 groupSilhouette: .#groupSilhouette
-grow: .#grow
 hardRuleOf: .#hardRuleOf
-hilbertCell: .#hilbertCell
-hilbertIndex: .#hilbertIndex
 inputShapeLevel: .#inputShapeLevel
-intersectBoxes3: .#intersectBoxes3
-intersectRects: .#intersectRects
-inverseRotation2: .#inverseRotation2
-inverseRotation3: .#inverseRotation3
-inverseSymmetry: .#inverseSymmetry
-inverseTransform2: .#inverseTransform2
-inverseTransform3: .#inverseTransform3
 isCostOrder: .#isCostOrder
 isShapeKind: .#isShapeKind
 itemShapeOf: .#itemShapeOf
 joinConfigs: @mark1russell7/strategy-space#joinConfigs (external)
 learnedTier: .#learnedTier
 leaveOneSeedOut: .#leaveOneSeedOut
-length3: .#length3
 levelsOf: .#levelsOf
 lineJson: .#lineJson
 listOptions: @mark1russell7/strategy-space#listOptions (external)
-locateOnPolyline: .#locateOnPolyline
 manifestText: .#manifestText
-marginSides: .#marginSides
 measureEntry: .#measureEntry
 measureKey: .#measureKey
 minEffectOf: .#minEffectOf
-mooreCell: .#mooreCell
-mooreIndex: .#mooreIndex
-mortonCell: .#mortonCell
-mortonIndex: .#mortonIndex
-moveBox3: .#moveBox3
-moveRect: .#moveRect
 mulberry32: .#mulberry32
 nameAfterStage: .#nameAfterStage
 nearestGaps: .#nearestGaps
-nearestOnSegment: .#nearestOnSegment
-nearestShare: .#nearestShare
 neighborsKept: .#neighborsKept
 nodeReadings: .#nodeReadings
 normalizeMeasure: .#normalizeMeasure
-normalizeRotation2: .#normalizeRotation2
-normalizeRotation3: .#normalizeRotation3
 objectiveLeaders: .#objectiveLeaders
 objectiveProblems: .#objectiveProblems
 optionDefaults: @mark1russell7/strategy-space#optionDefaults (external)
@@ -528,8 +437,6 @@ outputHash: .#outputHash
 outputOf: .#outputOf
 outputProblems: .#outputProblems
 outputsChanged: .#outputsChanged
-overlapOf: .#overlapOf
-overlapOf3: .#overlapOf3
 ownerDimension: .#ownerDimension
 packHard: .#packHard
 packLinks: .#packLinks
@@ -543,10 +450,6 @@ paramValue: @mark1russell7/strategy-space#paramValue (external)
 parseLayoutRecord: .#parseLayoutRecord
 parsePicture: .#parsePicture
 parseStrategyCatalog: .#parseStrategyCatalog
-pathBounds: .#pathBounds
-pathEnd: .#pathEnd
-pathOf: .#pathOf
-pathStart: .#pathStart
 perChange: .#perChange
 pickMoves: .#pickMoves
 pictureBounds: .#pictureBounds
@@ -554,12 +457,6 @@ pictureOf: .#pictureOf
 placedCircle: .#placedCircle
 placedConvex: .#placedConvex
 placedRect: .#placedRect
-pointAlongPolyline: .#pointAlongPolyline
-pointInRing: .#pointInRing
-pointInRings: .#pointInRings
-pointPolylineDistance: .#pointPolylineDistance
-pointRegionDistance: .#pointRegionDistance
-pointSegmentDistance: .#pointSegmentDistance
 portPoint: .#portPoint
 portfolio: .#portfolio
 probeHash: .#probeHash
@@ -568,30 +465,15 @@ productSpace: @mark1russell7/strategy-space#productSpace (external)
 randomInt: .#randomInt
 rankByObjective: .#rankByObjective
 readUnit: .#readUnit
-rectCenter: .#rectCenter
 rectInRegion: .#rectInRegion
-rectPolylineDistance: .#rectPolylineDistance
-regionArea: .#regionArea
 regionHitsRect: .#regionHitsRect
-regionPerimeter: .#regionPerimeter
 regionProblems: .#regionProblems
 resizeBox: .#resizeBox
 resizeProblems: .#resizeProblems
 resolveDimensions: .#resolveDimensions
-ringCentroid: .#ringCentroid
-ringDistance: .#ringDistance
 roomInRegion: .#roomInRegion
-rotatePoint2: .#rotatePoint2
-rotatePoint3: .#rotatePoint3
-rotationAbout: .#rotationAbout
-rotationBy: .#rotationBy
 ruleLevel: .#ruleLevel
-samplePath: .#samplePath
-scalePoint2: .#scalePoint2
-scalePoint3: .#scalePoint3
-scaleRect: .#scaleRect
 segmentThroughShape: .#segmentThroughShape
-segmentsCross: .#segmentsCross
 selectBest: .#selectBest
 sha256Hex: .#sha256Hex
 shapeFits: .#shapeFits
@@ -604,12 +486,9 @@ shapesOf: .#shapesOf
 shapesOverlap: .#shapesOverlap
 sharedDimension: .#sharedDimension
 siblingEdges: .#siblingEdges
-signedArea: .#signedArea
-signedRegionDistance: .#signedRegionDistance
 sizeBoundsOf: .#sizeBoundsOf
 sizeFits: .#sizeFits
 sizeSpreadStep: .#sizeSpreadStep
-snapRect: .#snapRect
 solvedProof: .#solvedProof
 spaceShapeKinds: .#spaceShapeKinds
 spaceSize: .#spaceSize
@@ -618,8 +497,6 @@ splitFileName: .#splitFileName
 splitFolds: .#splitFolds
 spreadBoxes: .#spreadBoxes
 stepRandom: .#stepRandom
-subtractPoints2: .#subtractPoints2
-subtractPoints3: .#subtractPoints3
 surveyEntries: .#surveyEntries
 surveyFindings: .#surveyFindings
 sweepGrid: @mark1russell7/strategy-space#sweepGrid (external)
@@ -628,15 +505,7 @@ sweepValues: @mark1russell7/strategy-space#sweepValues (external)
 textMeasures: .#textMeasures
 toLayoutRecord: .#toLayoutRecord
 toPackInput: .#toPackInput
-toRect: .#toRect
-toSizedRect: .#toSizedRect
-toSvgPath: .#toSvgPath
 topBoxes: .#topBoxes
-transformMatrix4: .#transformMatrix4
-transformPoint2: .#transformPoint2
-transformPoint3: .#transformPoint3
-transformedBounds3: .#transformedBounds3
-translate: .#translate
 turnBox: .#turnBox
 turnMargin: .#turnMargin
 turnPoint: .#turnPoint
@@ -644,8 +513,6 @@ turnPort: .#turnPort
 turnRegion: .#turnRegion
 turnResize: .#turnResize
 turnSide: .#turnSide
-unionBoxes3: .#unionBoxes3
-unionRects: .#unionRects
 unitFault: .#unitFault
 withEdgeGroups: .#withEdgeGroups
 withOrbitCost: .#withOrbitCost
@@ -688,6 +555,7 @@ textMeasures: ./text#textMeasures
 
 ## ./records (build/records.d.ts): names
 
+* from "@mark1russell7/layout-geometry/plane": @mark1russell7/layout-geometry/plane#* (external)
 BoxAnchor: .#BoxAnchor
 BoxNode: .#BoxNode
 Carried: .#Carried
@@ -724,16 +592,11 @@ LayoutGenerator: .#LayoutGenerator
 LayoutInput: .#LayoutInput
 LayoutPicture: .#LayoutPicture
 LayoutRecord: .#LayoutRecord
-Margin: .#Margin
 MeasureSpec: .#MeasureSpec
-NO_ROTATION2: .#NO_ROTATION2
-NO_TRANSFORM2: .#NO_TRANSFORM2
-ORIGIN2: .#ORIGIN2
 Obstacle: .#Obstacle
 OverflowItem: .#OverflowItem
 OverflowReason: .#OverflowReason
 PACK_HARD_RULES: .#PACK_HARD_RULES
-PATH_KINDS: .#PATH_KINDS
 PICTURE_SCHEMA: .#PICTURE_SCHEMA
 PackFallback: .#PackFallback
 PackFallbackReason: .#PackFallbackReason
@@ -743,12 +606,6 @@ PackInputOptions: .#PackInputOptions
 PackLink: .#PackLink
 PackOutput: .#PackOutput
 PairGap: .#PairGap
-PathArc: .#PathArc
-PathCubic: .#PathCubic
-PathLine: .#PathLine
-PathMove: .#PathMove
-PathSegment: .#PathSegment
-PathTangent: .#PathTangent
 PictureBox: .#PictureBox
 PictureLabel: .#PictureLabel
 PictureParts: .#PictureParts
@@ -756,24 +613,17 @@ PictureRoute: .#PictureRoute
 PictureRouteSource: .#PictureRouteSource
 PlacedCircle: .#PlacedCircle
 Placement: .#Placement
-Point: .#Point
-PolylinePlace: .#PolylinePlace
 Port: .#Port
 Presence: .#Presence
 RECORD_EPS: .#RECORD_EPS
 RECORD_SCALE: .#RECORD_SCALE
 RecordBaseline: .#RecordBaseline
-Rect: .#Rect
-Region: .#Region
 Resize: .#Resize
-Ring: .#Ring
-Rotation2: .#Rotation2
 RuleLevel: .#RuleLevel
 RunEnv: .#RunEnv
 RunFacts: .#RunFacts
 SHAPE_KINDS: .#SHAPE_KINDS
 SHAPE_KIND_IDS: .#SHAPE_KIND_IDS
-SIDES: .#SIDES
 ShapeBound: .#ShapeBound
 ShapeCheck: .#ShapeCheck
 ShapeGeometry: .#ShapeGeometry
@@ -784,43 +634,26 @@ ShapeLevel: .#ShapeLevel
 ShapeLimit: .#ShapeLimit
 ShapeLink: .#ShapeLink
 ShapeSupport: .#ShapeSupport
-Side: .#Side
-Sides: .#Sides
 SizeBounds: .#SizeBounds
-SizedRect: .#SizedRect
 Stage: .#Stage
 StageTrace: .#StageTrace
 Supports: .#Supports
 Tolerance: .#Tolerance
-Transform2: .#Transform2
 Verdict: .#Verdict
-addPoints2: .#addPoints2
 anchorPoint: .#anchorPoint
 anchorProblems: .#anchorProblems
 applyPack: .#applyPack
-boundsOf: .#boundsOf
 boxArea: .#boxArea
-boxCenterDistance: .#boxCenterDistance
 boxTree: .#boxTree
 canonicalInput: .#canonicalInput
 carryRecord: .#carryRecord
-chainPolylines: .#chainPolylines
 checkInput: .#checkInput
 checkLayoutRecord: .#checkLayoutRecord
-checkPath: .#checkPath
 checkPicture: .#checkPicture
 checkShapes: .#checkShapes
 circleOverlaps: .#circleOverlaps
 circlesOutside: .#circlesOutside
-clipPolyline: .#clipPolyline
-clipRing: .#clipRing
-clipRingToRect: .#clipRingToRect
 compareMeasure: .#compareMeasure
-composeRotations2: .#composeRotations2
-composeTransforms2: .#composeTransforms2
-convexCorners: .#convexCorners
-convexOverlap: .#convexOverlap
-cornersInConvex: .#cornersInConvex
 countAnchorBreaks: .#countAnchorBreaks
 countLinksThroughShapes: .#countLinksThroughShapes
 countObstacleHits: .#countObstacleHits
@@ -828,9 +661,6 @@ countOutside: .#countOutside
 countOverlaps: .#countOverlaps
 countPortsOffBorder: .#countPortsOffBorder
 countResizeBreaks: .#countResizeBreaks
-crossingPoint: .#crossingPoint
-cubicAt: .#cubicAt
-dropIndex: .#dropIndex
 fixedPointMove: .#fixedPointMove
 flatPortId: .#flatPortId
 flattenInput: .#flattenInput
@@ -838,64 +668,31 @@ frameAt: .#frameAt
 frameDifference: .#frameDifference
 frameMove: .#frameMove
 frameOf: .#frameOf
-grow: .#grow
 hardRuleOf: .#hardRuleOf
 inputShapeLevel: .#inputShapeLevel
-intersectRects: .#intersectRects
-inverseRotation2: .#inverseRotation2
-inverseTransform2: .#inverseTransform2
 isShapeKind: .#isShapeKind
 itemShapeOf: .#itemShapeOf
-locateOnPolyline: .#locateOnPolyline
-marginSides: .#marginSides
 minEffectOf: .#minEffectOf
-moveRect: .#moveRect
-nearestOnSegment: .#nearestOnSegment
-nearestShare: .#nearestShare
-normalizeRotation2: .#normalizeRotation2
 outputOf: .#outputOf
 outputProblems: .#outputProblems
-overlapOf: .#overlapOf
 packHard: .#packHard
 packLinks: .#packLinks
 parseLayoutRecord: .#parseLayoutRecord
 parsePicture: .#parsePicture
-pathBounds: .#pathBounds
-pathEnd: .#pathEnd
-pathOf: .#pathOf
-pathStart: .#pathStart
 pictureBounds: .#pictureBounds
 pictureOf: .#pictureOf
 placedCircle: .#placedCircle
 placedConvex: .#placedConvex
 placedRect: .#placedRect
-pointAlongPolyline: .#pointAlongPolyline
-pointInRing: .#pointInRing
-pointInRings: .#pointInRings
-pointPolylineDistance: .#pointPolylineDistance
-pointRegionDistance: .#pointRegionDistance
-pointSegmentDistance: .#pointSegmentDistance
 portPoint: .#portPoint
-rectCenter: .#rectCenter
 rectInRegion: .#rectInRegion
-rectPolylineDistance: .#rectPolylineDistance
-regionArea: .#regionArea
 regionHitsRect: .#regionHitsRect
-regionPerimeter: .#regionPerimeter
 regionProblems: .#regionProblems
 resizeBox: .#resizeBox
 resizeProblems: .#resizeProblems
-ringCentroid: .#ringCentroid
-ringDistance: .#ringDistance
 roomInRegion: .#roomInRegion
-rotatePoint2: .#rotatePoint2
-rotationBy: .#rotationBy
 ruleLevel: .#ruleLevel
-samplePath: .#samplePath
-scalePoint2: .#scalePoint2
-scaleRect: .#scaleRect
 segmentThroughShape: .#segmentThroughShape
-segmentsCross: .#segmentsCross
 shapeFits: .#shapeFits
 shapeKindOf: .#shapeKindOf
 shapeKindProblem: .#shapeKindProblem
@@ -905,20 +702,11 @@ shapeSupportProblems: .#shapeSupportProblems
 shapesOf: .#shapesOf
 shapesOverlap: .#shapesOverlap
 siblingEdges: .#siblingEdges
-signedArea: .#signedArea
-signedRegionDistance: .#signedRegionDistance
 sizeBoundsOf: .#sizeBoundsOf
 sizeFits: .#sizeFits
-snapRect: .#snapRect
-subtractPoints2: .#subtractPoints2
 toLayoutRecord: .#toLayoutRecord
 toPackInput: .#toPackInput
-toRect: .#toRect
-toSizedRect: .#toSizedRect
-toSvgPath: .#toSvgPath
 topBoxes: .#topBoxes
-transformPoint2: .#transformPoint2
-translate: .#translate
 turnBox: .#turnBox
 turnMargin: .#turnMargin
 turnPoint: .#turnPoint
@@ -926,7 +714,6 @@ turnPort: .#turnPort
 turnRegion: .#turnRegion
 turnResize: .#turnResize
 turnSide: .#turnSide
-unionRects: .#unionRects
 
 ## ./drawing-measures (build/drawing-measures.d.ts): names
 
@@ -1041,16 +828,6 @@ export interface BoundProof {
   readonly within: number;
 }
 
-### .#Box3
-export interface Box3 {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly w: number;
-  readonly h: number;
-  readonly d: number;
-}
-
 ### .#BoxAnchor
 export interface BoxAnchor {
   readonly side: Side;
@@ -1096,12 +873,6 @@ export declare const CORPUS_DIMENSIONS: Readonly<Record<string, CorpusDimension>
 
 ### .#CORPUS_MANIFEST_SCHEMA
 export declare const CORPUS_MANIFEST_SCHEMA = "layout-corpus/1";
-
-### .#CURVE_MAX_SIDE
-export declare const CURVE_MAX_SIDE: number;
-
-### .#CURVE_SYMMETRIES
-export declare const CURVE_SYMMETRIES: readonly CurveSymmetry[];
 
 ### .#Carried
 export interface Carried {
@@ -1301,23 +1072,6 @@ export type CostOrder = string;
 
 ### .#CrossEngine
 export type CrossEngine = "exact" | "libm-dependent";
-
-### .#CurvePattern
-export type CurvePattern = readonly [CurveSymmetry, CurveSymmetry, CurveSymmetry, CurveSymmetry];
-
-### .#CurveQuadrant
-export type CurveQuadrant = readonly [0 | 1, 0 | 1];
-
-### .#CurveSpec
-export interface CurveSpec {
-  readonly name: string;
-  readonly order: readonly [CurveQuadrant, CurveQuadrant, CurveQuadrant, CurveQuadrant];
-  readonly root: CurvePattern;
-  readonly child: CurvePattern;
-}
-
-### .#CurveSymmetry
-export type CurveSymmetry = "same" | "swap" | "back" | "half" | "rise" | "fall" | "flip-s" | "flip-t";
 
 ### .#DEFAULT_FAMILY_BY
 export declare const DEFAULT_FAMILY_BY: FamilyBy;
@@ -1538,12 +1292,6 @@ export declare const HARD_RULE_VERSION = 5;
 
 ### .#HIGHLIGHT_OBJECTIVE
 export declare const HIGHLIGHT_OBJECTIVE: Objective;
-
-### .#HILBERT_CURVE
-export declare const HILBERT_CURVE: CurveSpec;
-
-### .#HILBERT_PATTERN
-export declare const HILBERT_PATTERN: CurvePattern;
 
 ### .#HashOptions
 export interface HashOptions {
@@ -1780,15 +1528,6 @@ export declare const MEASURE_REGISTRY: readonly MeasureEntry<JointMeasureId>[];
 ### .#MEASURE_SURVEY_SCHEMA
 export declare const MEASURE_SURVEY_SCHEMA = "measure-survey/1";
 
-### .#MOORE_CURVE
-export declare const MOORE_CURVE: CurveSpec;
-
-### .#MOORE_PATTERN
-export declare const MOORE_PATTERN: CurvePattern;
-
-### .#MORTON_CURVE
-export declare const MORTON_CURVE: CurveSpec;
-
 ### .#ManifestClaims
 export interface ManifestClaims {
   readonly declared?: DeclaredClaim;
@@ -1807,9 +1546,6 @@ export interface ManifestTextOptions {
   readonly style?: JsonStyle;
   readonly emptyRows?: "brackets" | "line";
 }
-
-### .#Margin
-export type Margin = number | Sides;
 
 ### .#MeasureEntry
 export interface MeasureEntry<Id extends string = string> extends MeasureSpec<Id> {
@@ -1907,20 +1643,8 @@ export declare const NOISE_KINDS: readonly NoiseKind[];
 ### .#NO_FINITE_RANGE
 export declare const NO_FINITE_RANGE = "The range is not finite, and the registry has no agreed scale for the measure.";
 
-### .#NO_ROTATION2
-export declare const NO_ROTATION2: Rotation2;
-
-### .#NO_ROTATION3
-export declare const NO_ROTATION3: Rotation3;
-
 ### .#NO_SPREAD
 export declare const NO_SPREAD = "none";
-
-### .#NO_TRANSFORM2
-export declare const NO_TRANSFORM2: Transform2;
-
-### .#NO_TRANSFORM3
-export declare const NO_TRANSFORM3: Transform3;
 
 ### .#NO_UNIT
 export declare const NO_UNIT = "no unit";
@@ -1960,12 +1684,6 @@ export type NoiseKind = "exact" | "sampled" | "timed";
 
 ### .#OBJECTIVE_SCHEMA
 export declare const OBJECTIVE_SCHEMA = "layout-objective/1";
-
-### .#ORIGIN2
-export declare const ORIGIN2: Point;
-
-### .#ORIGIN3
-export declare const ORIGIN3: Point3;
 
 ### .#OUTPUT_CLASS_MIN_INPUTS
 export declare const OUTPUT_CLASS_MIN_INPUTS = 30;
@@ -2101,9 +1819,6 @@ export type OwnerDimensionSpec = Omit<CorpusDimension, "name">;
 ### .#PACK_HARD_RULES
 export declare const PACK_HARD_RULES: readonly ShapeSupport<keyof PackHard>[];
 
-### .#PATH_KINDS
-export declare const PATH_KINDS: readonly ["move", "line", "cubic", "arc"];
-
 ### .#PICTURE_SCHEMA
 export declare const PICTURE_SCHEMA = "layout-picture/1";
 
@@ -2186,45 +1901,6 @@ export type ParamRoute = {
   readonly value?: (value: ParamValue) => unknown;
 };
 
-### .#PathArc
-export interface PathArc {
-  readonly kind: "arc";
-  readonly center: Point;
-  readonly radius: number;
-  readonly start: number;
-  readonly sweep: number;
-  readonly to: Point;
-}
-
-### .#PathCubic
-export interface PathCubic {
-  readonly kind: "cubic";
-  readonly c1: Point;
-  readonly c2: Point;
-  readonly to: Point;
-}
-
-### .#PathLine
-export interface PathLine {
-  readonly kind: "line";
-  readonly to: Point;
-}
-
-### .#PathMove
-export interface PathMove {
-  readonly kind: "move";
-  readonly to: Point;
-}
-
-### .#PathSegment
-export type PathSegment = PathMove | PathLine | PathCubic | PathArc;
-
-### .#PathTangent
-export interface PathTangent {
-  readonly point: Point;
-  readonly direction: Point;
-}
-
 ### .#PickSpec
 export type PickSpec = Pick<MeasureSpec, "direction" | "minEffect">;
 
@@ -2291,32 +1967,10 @@ export interface Placement {
   readonly shape?: Region;
 }
 
-### .#Point
-export interface Point {
-  readonly x: number;
-  readonly y: number;
-}
-
-### .#Point3
-export interface Point3 {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-}
-
 ### .#PolygonGridOptions
 export interface PolygonGridOptions {
   readonly holes?: readonly Ring[] | undefined;
   readonly largest?: number | undefined;
-}
-
-### .#PolylinePlace
-export interface PolylinePlace {
-  readonly point: Point;
-  readonly along: number;
-  readonly distance: number;
-  readonly segment: number;
-  readonly side: -1 | 0 | 1;
 }
 
 ### .#Port
@@ -2413,38 +2067,6 @@ export interface RecordBaseline {
   readonly sameOutput: boolean;
 }
 
-### .#Rect
-export interface Rect {
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly h: number;
-}
-
-### .#Region
-export type Region = {
-  readonly kind: "rect";
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly h: number;
-} | {
-  readonly kind: "polygon";
-  readonly points: Ring;
-  readonly holes?: readonly Ring[];
-} | {
-  readonly kind: "circle";
-  readonly cx: number;
-  readonly cy: number;
-  readonly r: number;
-} | {
-  readonly kind: "ellipse";
-  readonly cx: number;
-  readonly cy: number;
-  readonly rx: number;
-  readonly ry: number;
-};
-
 ### .#RegionFacts
 export interface RegionFacts {
   readonly bound?: {
@@ -2483,25 +2105,8 @@ export interface Resize {
   readonly reshape?: boolean;
 }
 
-### .#Ring
-export type Ring = readonly (readonly [number, number])[];
-
 ### .#RngFactory
 export type RngFactory = (seed: number) => () => number;
-
-### .#Rotation2
-export interface Rotation2 {
-  readonly cos: number;
-  readonly sin: number;
-}
-
-### .#Rotation3
-export interface Rotation3 {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly w: number;
-}
 
 ### .#RuleLevel
 export type RuleLevel = "exact" | "safe" | "none";
@@ -2529,9 +2134,6 @@ export declare const SHAPE_KIND_IDS: readonly ShapeKind[];
 
 ### .#SHARE_UNIT
 export declare const SHARE_UNIT = "share";
-
-### .#SIDES
-export declare const SIDES: readonly Side[];
 
 ### .#SIZE_SPREADS
 export declare const SIZE_SPREADS: Readonly<Record<string, DistributionSpec>>;
@@ -2637,17 +2239,6 @@ export interface ShapeSupport<Id extends string = string> {
   readonly limit?: ShapeLimit;
 }
 
-### .#Side
-export type Side = "top" | "right" | "bottom" | "left";
-
-### .#Sides
-export interface Sides {
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-  readonly left: number;
-}
-
 ### .#SizeBounds
 export interface SizeBounds {
   readonly minW: number;
@@ -2669,14 +2260,6 @@ export interface SizeDraw {
 export interface SizeSpreadParams {
   readonly sizeSpread: string;
   readonly aspectSpread: string;
-}
-
-### .#SizedRect
-export interface SizedRect {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
 }
 
 ### .#SolvedField
@@ -2840,18 +2423,6 @@ export interface Tolerance {
   readonly through: number;
 }
 
-### .#Transform2
-export interface Transform2 {
-  readonly position: Point;
-  readonly rotation: Rotation2;
-}
-
-### .#Transform3
-export interface Transform3 {
-  readonly position: Point3;
-  readonly rotation: Rotation3;
-}
-
 ### .#TwinConflict
 export interface TwinConflict {
   readonly name: string;
@@ -2966,12 +2537,6 @@ export interface WeeksProof {
   readonly until: string;
 }
 
-### .#addPoints2
-export declare function addPoints2(a: Point, b: Point): Point;
-
-### .#addPoints3
-export declare function addPoints3(a: Point3, b: Point3): Point3;
-
 ### .#anchorPoint
 export declare function anchorPoint(box: LayoutBox, anchor: BoxAnchor, size: {
   readonly w: number;
@@ -2984,35 +2549,14 @@ export declare function anchorProblems(input: LayoutInput): string[];
 ### .#applyPack
 export declare function applyPack(input: LayoutInput, output: PackOutput): LayoutInput;
 
-### .#applySymmetry
-export declare function applySymmetry(symmetry: CurveSymmetry, s: number, t: number, size?: number): [number, number];
-
 ### .#balanceMeasureSpecs
 export declare function balanceMeasureSpecs<S extends string>(stage: S): readonly MeasureSpec<`${S}.${BalanceMeasureSuffix}`>[];
 
 ### .#balanceMeasures
 export declare function balanceMeasures<S extends string>(stage: S, balance: Balance): Record<`${S}.${BalanceMeasureSuffix}`, number>;
 
-### .#boundsOf
-export declare function boundsOf(region: Region): Rect;
-
-### .#boundsOf3
-export declare function boundsOf3(points: readonly Point3[]): Box3 | undefined;
-
-### .#box3Center
-export declare function box3Center(box: Box3): Point3;
-
-### .#box3Corners
-export declare function box3Corners(box: Box3): readonly Point3[];
-
-### .#box3Volume
-export declare function box3Volume(box: Box3): number;
-
 ### .#boxArea
 export declare function boxArea(box: LayoutBox): number | undefined;
-
-### .#boxCenterDistance
-export declare function boxCenterDistance(a: Rect, b: Rect): number;
 
 ### .#boxTree
 export declare function boxTree(boxes: readonly LayoutBox[]): BoxNode[];
@@ -3056,9 +2600,6 @@ export declare function cellMeasures<S extends string>(stage: S, cells: Cells): 
 ### .#cellsOf
 export declare function cellsOf(items: readonly CellItem[], containerArea: number): Cells;
 
-### .#chainPolylines
-export declare function chainPolylines(lines: readonly (readonly Point[])[]): Point[][];
-
 ### .#checkCatalog
 export declare function checkCatalog(source: StrategyCatalogSource, registry: readonly RegistryEntry[], options?: CatalogCheckOptions): CatalogCheck;
 
@@ -3070,9 +2611,6 @@ export declare function checkInput(input: LayoutInput): readonly string[];
 
 ### .#checkLayoutRecord
 export declare function checkLayoutRecord(value: unknown): string[];
-
-### .#checkPath
-export declare function checkPath(value: unknown): string[];
 
 ### .#checkPicture
 export declare function checkPicture(value: unknown): string[];
@@ -3101,41 +2639,11 @@ export declare function circleOverlaps(boxes: readonly LayoutBox[], tolerance?: 
 ### .#circlesOutside
 export declare function circlesOutside(input: LayoutInput, tolerance?: number): number;
 
-### .#clipPolyline
-export declare function clipPolyline(points: readonly Point[], rect: Rect): Point[][];
-
-### .#clipRing
-export declare function clipRing(ring: Ring, a: number, b: number, c: number): Ring;
-
-### .#clipRingToRect
-export declare function clipRingToRect(ring: Ring, rect: Rect): Ring;
-
 ### .#compareMeasure
 export declare function compareMeasure(candidate: number, baseline: number, spec: Pick<MeasureSpec, "direction" | "minEffect">): Verdict;
 
 ### .#composeFamily
 export declare function composeFamily(base: CorpusFamily<LayoutInput>, steps: readonly CorpusStep[], options?: ComposeOptions): CorpusFamily<LayoutInput>;
-
-### .#composeRotations2
-export declare function composeRotations2(outer: Rotation2, inner: Rotation2): Rotation2;
-
-### .#composeRotations3
-export declare function composeRotations3(outer: Rotation3, inner: Rotation3): Rotation3;
-
-### .#composeTransforms2
-export declare function composeTransforms2(outer: Transform2, inner: Transform2): Transform2;
-
-### .#composeTransforms3
-export declare function composeTransforms3(outer: Transform3, inner: Transform3): Transform3;
-
-### .#convexCorners
-export declare function convexCorners(region: Region): Ring | undefined;
-
-### .#convexOverlap
-export declare function convexOverlap(a: Ring, b: Ring): number;
-
-### .#cornersInConvex
-export declare function cornersInConvex(inner: Ring, outer: Ring, inset?: number, tolerance?: number): boolean;
 
 ### .#corpusHashOf
 export declare function corpusHashOf(corpus: string, inputs: readonly CorpusEntry[]): string;
@@ -3167,24 +2675,6 @@ export declare function countResizeBreaks(input: LayoutInput, output: PackOutput
 ### .#createFamilyRegistry
 export declare function createFamilyRegistry<O = LayoutInput>(families?: Iterable<CorpusFamily<O>>): FamilyRegistry<O>;
 
-### .#cross3
-export declare function cross3(a: Point3, b: Point3): Point3;
-
-### .#crossingPoint
-export declare function crossingPoint(a: Point, b: Point, c: Point, d: Point): Point | undefined;
-
-### .#cubicAt
-export declare function cubicAt(p0: Point, p1: Point, p2: Point, p3: Point, t: number): Point;
-
-### .#curveCell
-export declare function curveCell(curve: CurveSpec, index: number, side: number): [number, number];
-
-### .#curveCells
-export declare function curveCells(curve: CurveSpec, side: number): [number, number][];
-
-### .#curveIndex
-export declare function curveIndex(curve: CurveSpec, x: number, y: number, side: number): number;
-
 ### .#declaredClaimOf
 export declare function declaredClaimOf(manifest: object): DeclaredClaim | undefined;
 
@@ -3209,23 +2699,14 @@ export declare function dimensionSupports(dim: CorpusDimension, value: unknown):
 ### .#dimensionUnit
 export declare function dimensionUnit(dim: SpaceParam, value: number): number;
 
-### .#distance3
-export declare function distance3(a: Point3, b: Point3): number;
-
 ### .#documentHash
 export declare function documentHash(doc: object, options?: HashOptions): string;
-
-### .#dot3
-export declare function dot3(a: Point3, b: Point3): number;
 
 ### .#drawingOf
 export declare function drawingOf(input: Pick<LayoutInput, "boxes" | "edges">, routes?: readonly {
   readonly edge: string;
   readonly points: readonly Point[];
 }[]): Drawing;
-
-### .#dropIndex
-export declare function dropIndex(point: Point, centers: readonly Point[], rowTolerance?: number): number;
 
 ### .#edgeGroups
 export declare function edgeGroups(input: LayoutInput, rule: AttractRule): Map<string, string>;
@@ -3290,41 +2771,11 @@ export declare function ghostLinks(input: LayoutInput, rules: readonly AttractRu
 ### .#groupSilhouette
 export declare function groupSilhouette(boxes: readonly DrawnBox[]): number | undefined;
 
-### .#grow
-export declare function grow(rect: Rect, margin: Margin | undefined): Rect;
-
 ### .#hardRuleOf
 export declare function hardRuleOf(record: Pick<LayoutRecord, "hardRule">): number;
 
-### .#hilbertCell
-export declare function hilbertCell(index: number, side: number): [number, number];
-
-### .#hilbertIndex
-export declare function hilbertIndex(x: number, y: number, side: number): number;
-
 ### .#inputShapeLevel
 export declare function inputShapeLevel(use: Pick<ShapeSupport, "shapes" | "safe" | "bound" | "limit">, kind: ShapeKind, input: ShapeInput): ShapeLevel;
-
-### .#intersectBoxes3
-export declare function intersectBoxes3(a: Box3 | undefined, b: Box3 | undefined): Box3 | undefined;
-
-### .#intersectRects
-export declare function intersectRects(a: Rect | undefined, b: Rect | undefined): Rect | undefined;
-
-### .#inverseRotation2
-export declare function inverseRotation2(rotation: Rotation2): Rotation2;
-
-### .#inverseRotation3
-export declare function inverseRotation3(rotation: Rotation3): Rotation3;
-
-### .#inverseSymmetry
-export declare function inverseSymmetry(symmetry: CurveSymmetry): CurveSymmetry;
-
-### .#inverseTransform2
-export declare function inverseTransform2(transform: Transform2): Transform2;
-
-### .#inverseTransform3
-export declare function inverseTransform3(transform: Transform3): Transform3;
 
 ### .#isCostOrder
 export declare function isCostOrder(v: unknown): v is CostOrder;
@@ -3341,23 +2792,14 @@ export declare function learnedTier(learned: LearnedWeights): ObjectiveTier;
 ### .#leaveOneSeedOut
 export declare function leaveOneSeedOut(seeds: readonly number[]): SplitFold[];
 
-### .#length3
-export declare function length3(vector: Point3): number;
-
 ### .#levelsOf
 export declare function levelsOf(dim: CorpusDimension, steps?: number): ParamValue[];
 
 ### .#lineJson
 export declare function lineJson(value: unknown, style?: JsonStyle): string;
 
-### .#locateOnPolyline
-export declare function locateOnPolyline(p: Point, points: readonly Point[]): PolylinePlace | undefined;
-
 ### .#manifestText
 export declare function manifestText(fields: readonly ManifestField[], options?: ManifestTextOptions): string;
-
-### .#marginSides
-export declare function marginSides(margin: Margin | undefined): Sides;
 
 ### .#measureEntry
 export declare function measureEntry<Id extends string>(spec: MeasureSpec<Id>, facts: EntryFacts): MeasureEntry<Id>;
@@ -3368,24 +2810,6 @@ export declare function measureKey(id: string, state?: InteractionState): string
 ### .#minEffectOf
 export declare function minEffectOf(spec: Pick<MeasureSpec, "minEffect">, a?: number, b?: number): number;
 
-### .#mooreCell
-export declare function mooreCell(index: number, side: number): [number, number];
-
-### .#mooreIndex
-export declare function mooreIndex(x: number, y: number, side: number): number;
-
-### .#mortonCell
-export declare function mortonCell(index: number, side: number): [number, number];
-
-### .#mortonIndex
-export declare function mortonIndex(x: number, y: number, side: number): number;
-
-### .#moveBox3
-export declare function moveBox3(box: Box3, by: Point3): Box3;
-
-### .#moveRect
-export declare function moveRect(rect: Rect, by: Point): Rect;
-
 ### .#mulberry32
 export declare function mulberry32(seed: number): () => number;
 
@@ -3395,12 +2819,6 @@ export declare function nameAfterStage(id: string): string;
 ### .#nearestGaps
 export declare function nearestGaps(boxes: readonly Rect[]): number[];
 
-### .#nearestOnSegment
-export declare function nearestOnSegment(p: Point, a: Point, b: Point): Point;
-
-### .#nearestShare
-export declare function nearestShare(p: Point, a: Point, b: Point): number;
-
 ### .#neighborsKept
 export declare function neighborsKept(drawing: Drawing): number | undefined;
 
@@ -3409,12 +2827,6 @@ export declare function nodeReadings(drawing: Drawing): NodeReading[];
 
 ### .#normalizeMeasure
 export declare function normalizeMeasure(value: number, entry: Pick<MeasureEntry, "id" | "direction" | "min" | "max" | "normalize" | "planned">): number | undefined;
-
-### .#normalizeRotation2
-export declare function normalizeRotation2(rotation: Rotation2): Rotation2;
-
-### .#normalizeRotation3
-export declare function normalizeRotation3(rotation: Rotation3): Rotation3;
 
 ### .#objectiveLeaders
 export declare function objectiveLeaders(candidates: readonly ObjectiveCandidate[], objectives: readonly Objective[], registry: readonly MeasureEntry[]): ObjectiveLeader[];
@@ -3447,15 +2859,6 @@ export declare function outputProblems(input: LayoutInput, output: PackOutput): 
 ### .#outputsChanged
 export declare function outputsChanged(from: Pick<CatalogEntry, "fingerprint" | "probeSet">, to: Pick<CatalogEntry, "fingerprint" | "probeSet">): boolean | undefined;
 
-### .#overlapOf
-export declare function overlapOf(a: Rect, b: Rect): {
-  readonly x: number;
-  readonly y: number;
-};
-
-### .#overlapOf3
-export declare function overlapOf3(a: Box3, b: Box3): Point3;
-
 ### .#ownerDimension
 export declare function ownerDimension(name: string, spec: OwnerDimensionSpec): CorpusDimension;
 
@@ -3476,18 +2879,6 @@ export declare function parsePicture(value: unknown): LayoutPicture;
 
 ### .#parseStrategyCatalog
 export declare function parseStrategyCatalog(value: unknown): StrategyCatalogParse;
-
-### .#pathBounds
-export declare function pathBounds(segments: readonly PathSegment[]): Rect;
-
-### .#pathEnd
-export declare function pathEnd(segments: readonly PathSegment[]): PathTangent;
-
-### .#pathOf
-export declare function pathOf(points: readonly Point[]): PathSegment[];
-
-### .#pathStart
-export declare function pathStart(segments: readonly PathSegment[]): PathTangent;
 
 ### .#perChange
 export declare function perChange(move: number, changed: number, count: number): number;
@@ -3512,24 +2903,6 @@ export declare function placedConvex(box: LayoutBox): Ring | undefined;
 ### .#placedRect
 export declare function placedRect(box: LayoutBox): Rect | undefined;
 
-### .#pointAlongPolyline
-export declare function pointAlongPolyline(points: readonly Point[], along: number, offset?: number): Point | undefined;
-
-### .#pointInRing
-export declare function pointInRing(x: number, y: number, ring: Ring): boolean;
-
-### .#pointInRings
-export declare function pointInRings(x: number, y: number, rings: readonly Ring[]): boolean;
-
-### .#pointPolylineDistance
-export declare function pointPolylineDistance(p: Point, points: readonly Point[]): number;
-
-### .#pointRegionDistance
-export declare function pointRegionDistance(p: Point, region: Region): number;
-
-### .#pointSegmentDistance
-export declare function pointSegmentDistance(p: Point, a: Point, b: Point): number;
-
 ### .#portPoint
 export declare function portPoint(box: Pick<LayoutBox, "w" | "h">, port: Port): Point | undefined;
 
@@ -3551,23 +2924,11 @@ export declare function rankByObjective(candidates: readonly ObjectiveCandidate[
 ### .#readUnit
 export declare function readUnit(text: string): UnitReading;
 
-### .#rectCenter
-export declare function rectCenter(rect: Rect): Point;
-
 ### .#rectInRegion
 export declare function rectInRegion(region: Region, rect: Rect): boolean;
 
-### .#rectPolylineDistance
-export declare function rectPolylineDistance(rect: Rect, points: readonly Point[]): number;
-
-### .#regionArea
-export declare function regionArea(region: Region): number;
-
 ### .#regionHitsRect
 export declare function regionHitsRect(region: Region, rect: Rect): boolean;
-
-### .#regionPerimeter
-export declare function regionPerimeter(region: Region): number;
 
 ### .#regionProblems
 export declare function regionProblems(region: unknown, at: string): readonly string[];
@@ -3581,47 +2942,14 @@ export declare function resizeProblems(box: LayoutBox): string[];
 ### .#resolveDimensions
 export declare function resolveDimensions(dimensions: readonly CorpusDimension[], dims?: Readonly<Record<string, ParamValue>>, where?: string, by?: string): DimensionValues;
 
-### .#ringCentroid
-export declare function ringCentroid(ring: Ring): Point;
-
-### .#ringDistance
-export declare function ringDistance(p: Point, ring: Ring): number;
-
 ### .#roomInRegion
 export declare function roomInRegion(region: Region, rect: Rect, side: Side): number;
-
-### .#rotatePoint2
-export declare function rotatePoint2(rotation: Rotation2, point: Point): Point;
-
-### .#rotatePoint3
-export declare function rotatePoint3(rotation: Rotation3, point: Point3): Point3;
-
-### .#rotationAbout
-export declare function rotationAbout(axis: Point3, angle: number): Rotation3;
-
-### .#rotationBy
-export declare function rotationBy(angle: number): Rotation2;
 
 ### .#ruleLevel
 export declare function ruleLevel(rule: Pick<ShapeSupport, "shapes" | "safe">, kind: ShapeKind): RuleLevel;
 
-### .#samplePath
-export declare function samplePath(segments: readonly PathSegment[], tolerance?: number): Point[];
-
-### .#scalePoint2
-export declare function scalePoint2(point: Point, factor: number): Point;
-
-### .#scalePoint3
-export declare function scalePoint3(point: Point3, factor: number): Point3;
-
-### .#scaleRect
-export declare function scaleRect(rect: Rect, factor: number): Rect;
-
 ### .#segmentThroughShape
 export declare function segmentThroughShape(a: Point, b: Point, box: LayoutBox, tolerance?: number): boolean;
-
-### .#segmentsCross
-export declare function segmentsCross(a: Point, b: Point, c: Point, d: Point): boolean;
 
 ### .#selectBest
 export declare function selectBest(candidates: readonly SelectCandidate[], levels: readonly SelectLevel[]): Selection;
@@ -3659,12 +2987,6 @@ export declare function sharedDimension(name: string, patch?: Partial<CorpusDime
 ### .#siblingEdges
 export declare function siblingEdges(input: Pick<LayoutInput, "boxes" | "edges">): LayoutEdge[];
 
-### .#signedArea
-export declare function signedArea(ring: Ring): number;
-
-### .#signedRegionDistance
-export declare function signedRegionDistance(p: Point, region: Region): number;
-
 ### .#sizeBoundsOf
 export declare function sizeBoundsOf(box: LayoutBox): SizeBounds;
 
@@ -3673,9 +2995,6 @@ export declare function sizeFits(box: LayoutBox, w: number, h: number): boolean;
 
 ### .#sizeSpreadStep
 export declare function sizeSpreadStep(input: LayoutInput, params: SizeSpreadParams, seed?: number): LayoutInput;
-
-### .#snapRect
-export declare function snapRect(rect: Rect): Rect;
 
 ### .#solvedProof
 export declare function solvedProof(facts: RegionFacts, rule: SolvedRule): SolvedProof | undefined;
@@ -3698,12 +3017,6 @@ export declare function spreadBoxes(input: Pick<LayoutInput, "boxes" | "containe
 ### .#stepRandom
 export declare function stepRandom(seed: number, step: string): () => number;
 
-### .#subtractPoints2
-export declare function subtractPoints2(a: Point, b: Point): Point;
-
-### .#subtractPoints3
-export declare function subtractPoints3(a: Point3, b: Point3): Point3;
-
 ### .#surveyEntries
 export declare function surveyEntries(survey: MeasureSurvey, facts?: Readonly<Record<string, Omit<EntryFacts, "source">>>): MeasureEntry[];
 
@@ -3722,32 +3035,8 @@ export declare function toLayoutRecord(input: LayoutInput, run: RunFacts): Layou
 ### .#toPackInput
 export declare function toPackInput(input: LayoutInput, options?: PackInputOptions): PackInput;
 
-### .#toRect
-export declare function toRect(rect: SizedRect): Rect;
-
-### .#toSizedRect
-export declare function toSizedRect(rect: Rect): SizedRect;
-
-### .#toSvgPath
-export declare function toSvgPath(segments: readonly PathSegment[], digits?: number): string;
-
 ### .#topBoxes
 export declare function topBoxes(boxes: readonly LayoutBox[]): Map<string, string>;
-
-### .#transformMatrix4
-export declare function transformMatrix4(transform: Transform3): readonly number[];
-
-### .#transformPoint2
-export declare function transformPoint2(transform: Transform2, point: Point): Point;
-
-### .#transformPoint3
-export declare function transformPoint3(transform: Transform3, point: Point3): Point3;
-
-### .#transformedBounds3
-export declare function transformedBounds3(box: Box3, transform: Transform3): Box3;
-
-### .#translate
-export declare function translate(region: Region, dx: number, dy: number): Region;
 
 ### .#turnBox
 export declare function turnBox(box: LayoutBox): LayoutBox;
@@ -3769,12 +3058,6 @@ export declare function turnResize(resize: Resize): Resize;
 
 ### .#turnSide
 export declare function turnSide(side: Side): Side;
-
-### .#unionBoxes3
-export declare function unionBoxes3(a: Box3 | undefined, b: Box3 | undefined): Box3 | undefined;
-
-### .#unionRects
-export declare function unionRects(a: Rect | undefined, b: Rect | undefined): Rect | undefined;
 
 ### .#unitFault
 export declare function unitFault(spec: Pick<MeasureSpec, "unit" | "min" | "max">): string | undefined;
