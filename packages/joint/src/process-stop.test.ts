@@ -40,6 +40,11 @@ describe("openCase", () => {
     expect(openCase(text + line({ event: "end", id: "b" }))).toBeUndefined();
     expect(openCase("")).toBeUndefined();
   });
+
+  it("does not read a last line that the stop cut", () => {
+    const start = line({ event: "start", id: "a", stage: "route", at: 1 });
+    expect(openCase(`${start}{"event":"en`)).toEqual({ id: "a", stage: "route", at: 1 });
+  });
 });
 
 describe("superviseThroughStops", () => {

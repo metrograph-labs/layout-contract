@@ -560,6 +560,8 @@ if (process.argv.includes("--child")) JSON.stringify = text;
     const tagged = records.filter((r) => r.strategy === "rows+shared");
     for (const r of tagged) expect(r).toMatchObject({ skipped: "over budget", options: { budget: { budget: "5", budgetMs: 300_000, stage: "route", cause: "process ended" } } });
     expect(tagged.length).toBeGreaterThan(0);
+    const pairLines = readFileSync(at("heap-pair/pairs-0.ndjson"), "utf8").trimEnd().split("\n").map((line) => JSON.parse(line) as { strategy: string; cause?: string });
+    expect(pairLines.filter((l) => l.cause === "process ended").map((l) => l.strategy)).toEqual(tagged.map((r) => r.strategy));
     for (const pair of ["rows+corners", "skyline+corners"]) expect(records.filter((r) => r.strategy === pair && r.skipped !== "over budget")).toHaveLength(tagged.length);
   });
 

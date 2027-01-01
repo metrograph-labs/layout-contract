@@ -9,9 +9,6 @@ import { type SupervisedEnd, type SuperviseOptions, type SuperviseResult, superv
  */
 export const PROCESS_STOPS = 20;
 
-/** The cause in the budget facts of a pair that ended its process. */
-export const PROCESS_ENDED = "process ended";
-
 /** A case that runs at the end of a progress file. */
 export interface OpenCase {
   readonly id: string;
@@ -20,10 +17,10 @@ export interface OpenCase {
   readonly at: number;
 }
 
-/** This function gives the case that started and did not end, from the text of a progress file. */
+/** This function gives the case that started and did not end, from the text of a progress file. A last line with no line end is cut, so the function does not read it. */
 export function openCase(progress: string): OpenCase | undefined {
   let open: OpenCase | undefined;
-  for (const line of progress.split("\n")) {
+  for (const line of progress.split("\n").slice(0, -1)) {
     if (line === "") continue;
     const event = JSON.parse(line) as { readonly event: string; readonly id: string; readonly stage?: string; readonly at?: number };
     if (event.event === "start") open = { id: event.id, stage: event.stage ?? "", at: event.at ?? 0 };

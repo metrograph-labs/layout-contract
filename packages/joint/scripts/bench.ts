@@ -450,7 +450,7 @@ async function superviseShard({ rows, budget, done, prior, file, pairFile, progr
       if (first === undefined) throw new Error(`The pair ${pair} on ${id} gave no record for its tag.`);
       const { record } = first;
       appendFileSync(file, JSON.stringify(record) + "\n");
-      appendFileSync(pairFile, JSON.stringify({ stamp, input: id, inputHash: input.hash ?? "", strategy: pair, wallMs: ended.kind === "over-budget" ? ended.budgetMs : 0, tag: ended.kind, ...(ended.kind === "over-budget" ? { stage: ended.stage } : {}) }) + "\n");
+      appendFileSync(pairFile, JSON.stringify({ stamp, input: id, inputHash: input.hash ?? "", strategy: pair, wallMs: ended.kind === "over-budget" ? ended.budgetMs : 0, tag: ended.kind, ...(ended.kind === "over-budget" ? { stage: ended.stage } : {}), ...(stopped ? { cause: PROCESS_ENDED } : {}) }) + "\n");
       console.log(`  pair ${pair} on ${id}: ${tag.reason}, budget ${budget.text} min`);
       if (stopped) console.log(`::warning title=A pair ended its process::The pair ${pair} on ${id} ended the process of shard ${shard}, for example with a full heap. The shard goes on with the other pairs.`);
     },
