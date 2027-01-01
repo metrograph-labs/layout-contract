@@ -39,8 +39,16 @@ describe("orbitTrial", () => {
     expect(rows!.read.area).toBe(rows!.ignored.area);
   });
 
+  it("ignores the orbits of the input itself in the first drawing", () => {
+    const own = { ...inputs[0]!, boxes: inputs[0]!.boxes.map((b) => ({ ...b, orbit: 40 })) };
+    const trial = orbitTrial(own, { pack: MAXRECTS, share: 0.5, margin: 4 })!;
+    expect(trial.ignored.area).toBe(trials({})[0]!.ignored.area);
+    expect(trial.ignored.boxes).toBeGreaterThan(0);
+    expect(trial.read.boxes).toBeLessThan(0.2 * trial.ignored.boxes);
+  });
+
   it("has nothing to cut when the hard margin of the router is the orbit", () => {
-    expect(orbitSummary(trials({ margin: 10 })).lines).toEqual({ inputs: 0, cut: undefined, most: 0 });
+    expect(orbitSummary(trials({ margin: 10 })).lines).toEqual({ inputs: 0, cut: undefined, least: undefined, most: 0 });
   });
 
   it("gives no trial for an input with no gap or no routes", () => {
@@ -54,7 +62,7 @@ describe("orbitSummary", () => {
   it("gives the medians, and the cut only over the inputs with an intrusion", () => {
     const one = (area: number, before: number, after: number): OrbitTrial => ({ orbit: 1, ignored: { area: 100, boxes: 0, lines: before, ink: 10 }, read: { area, boxes: 0, lines: after, ink: 12 } });
     const result = orbitSummary([one(100, 0, 0), one(110, 0.5, 0.25), one(150, 0.5, 0)]);
-    expect(result).toMatchObject({ inputs: 3, boxes: { inputs: 0, cut: undefined, most: 0 }, lines: { inputs: 2, cut: 0.75, most: 1 } });
+    expect(result).toMatchObject({ inputs: 3, boxes: { inputs: 0, cut: undefined, most: 0 }, lines: { inputs: 2, cut: 0.75, least: 0.5, most: 1 } });
     expect(result.area).toBeCloseTo(0.1, 12);
     expect(result.ink).toBeCloseTo(0.2, 12);
     expect(() => orbitSummary([])).toThrow(RangeError);

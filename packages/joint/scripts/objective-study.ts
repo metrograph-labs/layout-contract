@@ -120,7 +120,7 @@ console.log(`B3: the rule pays on ${pays} of ${bundling.length} routers`);
 
 // O1: the engines that read the field. The router has a hard margin of 4, because its default margin of 10 is the orbit of half the gap.
 const ORBIT_MARGIN = 4;
-const cutText = ({ inputs: n, cut, most }: OrbitCut): string => (cut === undefined ? "no input has an intrusion" : `the median cut is ${at(cut)} on ${n} inputs with an intrusion, 0.8 or more on ${most}`);
+const cutText = ({ inputs: n, cut, least, most }: OrbitCut): string => (cut === undefined || least === undefined ? "no input has an intrusion" : `the median cut is ${at(cut)} on ${n} inputs with an intrusion, the least is ${at(least)}, 0.8 or more on ${most}`);
 for (const entry of PACKS.filter((e) => e.strategy === "maxrects")) {
   for (const size of [0.5, 1, 2]) {
     const result = orbitSummary(inputs.flatMap((input) => orbitTrial(input, { pack: entry, share: size, margin: ORBIT_MARGIN }) ?? []));

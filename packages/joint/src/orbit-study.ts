@@ -40,11 +40,12 @@ export interface OrbitTrial {
 
 /**
  * This function draws one input two times: with engines that ignore the orbits, and with engines that read them as a soft cost.
- * The orbit comes from the median gap of the pack without orbits. An input with no gap or with no routes gives `undefined`.
+ * The orbit comes from the median gap of the pack without orbits. A box with an orbit of its own keeps it, and the first drawing ignores that orbit too.
+ * An input with no gap or with no routes gives `undefined`.
  */
 export function orbitTrial(input: LayoutInput, { pack, share, margin }: OrbitTrialOptions): OrbitTrial | undefined {
   const packOf = (from: LayoutInput): PackOutput => packEntry(pack, packInputOf(from, { links: readsLinks(pack) }), input.seed ?? 0);
-  const plain = packOf(input);
+  const plain = packOf({ ...input, boxes: input.boxes.map(({ orbit: _orbit, ...box }) => box) });
   const orbit = share * medianGap(packedInput(input, plain, "orbit").input.boxes.map((b) => ({ x: b.x!, y: b.y!, w: b.w, h: b.h })));
   if (!(orbit > 0)) return undefined;
   const ringed = withOrbits(input, orbit);
@@ -65,6 +66,8 @@ export interface OrbitCut {
   readonly inputs: number;
   /** The median share of the intrusion that goes away. With no input, it is `undefined`. */
   readonly cut: number | undefined;
+  /** The smallest cut of one input. With no input, it is `undefined`. */
+  readonly least: number | undefined;
   /** The count of the inputs with a cut of `ORBIT_CUT` or more. */
   readonly most: number;
 }
@@ -89,7 +92,7 @@ export function orbitSummary(trials: readonly OrbitTrial[]): OrbitSummary {
   const growth = (of: "area" | "ink"): number => median(trials.map((t) => t.read[of] / t.ignored[of] - 1));
   const cutOf = (of: "boxes" | "lines"): OrbitCut => {
     const cuts = trials.filter((t) => t.ignored[of] > 0).map((t) => 1 - t.read[of] / t.ignored[of]);
-    return { inputs: cuts.length, cut: cuts.length === 0 ? undefined : median(cuts), most: cuts.filter((c) => c >= ORBIT_CUT).length };
+    return { inputs: cuts.length, cut: cuts.length === 0 ? undefined : median(cuts), least: cuts.length === 0 ? undefined : Math.min(...cuts), most: cuts.filter((c) => c >= ORBIT_CUT).length };
   };
   return { inputs: trials.length, area: growth("area"), ink: growth("ink"), boxes: cutOf("boxes"), lines: cutOf("lines") };
 }

@@ -63,7 +63,7 @@ The box field `orbit` holds the ring, as one number or as four sides. `withOrbit
 - A line enters the orbits of its own two boxes for free, because it must reach them.
 - A drawing with no orbit does not have the two measures.
 - `maxrects` of `packing` and the router `around` of `highways` read the field. Each one has the option `orbitCost`, and the value 0 ignores the orbits.
-- Each other engine ignores the field.
+- Some strategies of `packing` pack with `maxrects` as a member, for example `select` and `anneal`. They read the field through that member. Each other strategy ignores it.
 - `orbitTrial(input, options)` of the joint package draws one input with the orbits and without them.
 
 ## A pressed node
@@ -113,7 +113,7 @@ The claims come from 2026-10-29, before the code. The claims B1 to B3 come from 
 | B1: with a group rule of the weight 9, the median purity of a bundling router goes up by 0.05 or more | 0.6 | Does not hold: the median change is 0 for each router |
 | B2: that rule makes the drawn line of a bundling router less than 10% longer in the median | 0.65 | Holds, but it tells little: the median change is 0, because most drawings stay the same |
 | B3: that rule pays on `clarity` for 2 or more of the 4 bundling routers | 0.35 | Does not hold: 0 of 4 |
-| O1: an orbit of half the median gap costs less than 15% area and cuts the intrusion by 80% or more | 0.7 | Holds on engines that read the field: 0% more area, and a cut of 100% on each input with a line in an orbit. Without such an engine it does not hold: 20% more area |
+| O1: an orbit of half the median gap costs less than 15% area and cuts the intrusion by 80% or more | 0.7 | Holds on engines that read the field: 0% more area, and a cut of 99% or more on each input with a line in an orbit. Without such an engine it does not hold: 20% more area |
 
 - The two families are thus not one. In 9 or more of 21 regions, the neatest layout is far from the best one to press a node in.
 - The result of O1 is for an orbit of half the gap only. The next section gives the cost of a larger orbit.
