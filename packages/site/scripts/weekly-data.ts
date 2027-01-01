@@ -6,16 +6,18 @@
 // Give --response with an absolute path for a run whose report has no response.json. The script packages/joint/scripts/response.ts makes that file from the records of the run.
 // It then writes the data file of the newest shape run, when a packer waits for a result (src/shape-run.ts).
 // It also writes the data file of a first run whose corpus the site has no result of (src/first-runs.ts).
+// It then writes data/staleness.json, when a staleness read of the run of the stamps is newer than that file (src/staleness-data.ts).
 // A failed read or a bad result gives a warning, and the committed data stays. The freshness gate then judges the age of that data.
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { lockVersions } from "@layout-contract/joint";
+import { lockVersions, type StalenessVerdictFile } from "@layout-contract/joint";
 import type { JointData } from "../src/data.ts";
 import { newerFirstRun } from "../src/first-runs.ts";
 import { ENGINE_SCOPE } from "../src/kpi.ts";
 import { type ResponseFacts, responseFile } from "../src/response-data.ts";
 import { chosenShapeRun, SHAPE_CORPUS, type TitledRun } from "../src/shape-run.ts";
+import { chosenVerdict, type ListedArtifact, VERDICT_ARTIFACT, verdictRuns } from "../src/staleness-data.ts";
 import { readStamps, stampFaults } from "../src/stamps.ts";
 import { enginesOf, type ListedRun, measuredRun, newerRuns, planFault, sourceWarning, stampedRun, type WeeklyRun, withRun } from "../src/weekly-data.ts";
 import { REPO, run, site, warn } from "./command.ts";
@@ -24,6 +26,7 @@ const STAMPS = "packages/site/data/stamps.json";
 const FIELDS = "databaseId,createdAt,headSha,url";
 
 const stampsFile = join(site, "data", "stamps.json");
+const verdictFile = join(site, "data", "staleness.json");
 const dataFile = (run: string): string => join(site, "data", "joint", `${run}.json`);
 const explorerFile = (run: string): string => join(site, "data", "response", `${run}.json`);
 
@@ -156,6 +159,21 @@ function refreshFirst(dir: string): void {
   addShort(first.run, lockEngines(first.run), first.corpus, "first run", dir);
 }
 
+/** This function writes the verdict of the newest staleness read of the run of the stamps. The stamps can be new, so the function reads them after the weekly run. */
+function refreshVerdict(dir: string): void {
+  const { artifacts } = JSON.parse(run("gh", ["api", `repos/${REPO}/actions/artifacts?name=${VERDICT_ARTIFACT}&per_page=30`])) as { artifacts: ListedArtifact[] };
+  const current = existsSync(verdictFile) ? (JSON.parse(readFileSync(verdictFile, "utf8")) as StalenessVerdictFile) : undefined;
+  const { taken, left, failed } = chosenVerdict(verdictRuns(artifacts), stampedRun(readStamps(readFileSync(stampsFile, "utf8"))).id, current, (id) => {
+    run("gh", ["run", "download", id, "-R", REPO, "-n", VERDICT_ARTIFACT, "-D", join(dir, `verdict-${id}`)]);
+    return JSON.parse(readFileSync(join(dir, `verdict-${id}`, "verdict.json"), "utf8")) as unknown;
+  });
+  for (const line of failed) warn(`The staleness read did not refresh the site from each run, because ${line}`);
+  for (const line of left) console.log(`weekly-data: ${line}.`);
+  if (taken === undefined) return console.log("weekly-data: no staleness read is new.");
+  writeFileSync(verdictFile, `${JSON.stringify(taken, null, 2)}\n`);
+  console.log(`weekly-data: the site has the staleness read of ${taken.at} with the outcome ${taken.outcome}.`);
+}
+
 const stamps = readStamps(readFileSync(stampsFile, "utf8"));
 const old = sourceWarning(stamps, new Date());
 if (old !== undefined) warn(old);
@@ -174,6 +192,11 @@ try {
   refreshFirst(dir);
 } catch (error) {
   warn(`The first run did not refresh the site. ${error instanceof Error ? error.message : String(error)}`);
+}
+try {
+  refreshVerdict(dir);
+} catch (error) {
+  warn(`The staleness read did not refresh the site. ${error instanceof Error ? error.message : String(error)}`);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

@@ -44,9 +44,9 @@ function recordsOf(plan: NightPlan): LayoutRecord[] {
 }
 
 describe("the spaces of a sweep", () => {
-  it("has the bench space as its default, so no night starts a new epoch before the switch", () => {
-    expect([SWEEP_SPACE, sweepSpace() === JOINT_SPACE, sweepSpaceVersion()]).toEqual(["bench", true, BENCH_SPACE_VERSION]);
-    expect(epochNameOf("joint-v2", VERSIONS)).toBe("joint-v2_packing-0.21.1_highways-0.23.2_space-bench-3");
+  it("has the space of the engines as its default, so each night searches the two engine spaces", () => {
+    expect([SWEEP_SPACE, sweepSpace() === ENGINES, sweepSpaceVersion()]).toEqual(["engines", true, ENGINE_SPACE_VERSION]);
+    expect(epochNameOf("joint-v2", VERSIONS)).toBe("joint-v2_packing-0.21.1_highways-0.23.2_space-engines-1");
   });
 
   it("reads the name of a space, and refuses another name", () => {

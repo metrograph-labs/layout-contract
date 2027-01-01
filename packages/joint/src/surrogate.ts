@@ -265,8 +265,8 @@ export function fitSurrogate(state: SweepState, options: SurrogateOptions = {}):
   if (!(floorRatio > 0) || !(minFloor > 0)) throw new RangeError(`fitSurrogate: floorRatio and minFloor are numbers above 0, not ${floorRatio} and ${minFloor}.`);
   const draws = options.draws ?? 4096;
   const space = options.space ?? spaceOfState(state);
-  // The Sobol design puts a stage of one config into another config. The space of the engines has constraints, so a fit of its epoch gives no indices.
-  if ((space.constraints?.length ?? 0) > 0) throw new RangeError(`fitSurrogate: the space of the epoch ${state.epoch} has constraints, so it has no Sobol design. The surrogate reads only an epoch of the bench space.`);
+  const refusal = surrogateRefusal(state, space);
+  if (refusal !== undefined) throw new RangeError(`fitSurrogate: ${refusal}`);
   const groups = options.groups ?? JOINT_GROUPS;
   const kindOfInput = options.kindOf ?? kindOf;
   const featurePairs = options.featurePairs ?? false;
@@ -601,6 +601,15 @@ export function surrogateMarkdown(result: Surrogate, worst = 10): string {
     ...result.cellErrors.slice(0, worst).map((e) => `| ${Object.values(e.levels).join(" · ")} | ${e.rows} | ${f(e.rmse)} | ${f(e.floor)} | ${f(e.ratio)} | ${f(e.skill)} |`),
     "",
   ].join("\n");
+}
+
+/**
+ * This function gives the reason that the surrogate does not read an epoch, or `undefined` when it reads it.
+ * The Sobol design puts a stage of one config into another config. The space of the engines has constraints, so a fit of its epoch gives no indices.
+ */
+export function surrogateRefusal(state: Pick<SweepState, "epoch">, space: StrategySpace = spaceOfState(state)): string | undefined {
+  if ((space.constraints?.length ?? 0) === 0) return undefined;
+  return `the space of the epoch ${state.epoch} has constraints, so it has no Sobol design. The surrogate reads only an epoch of the bench space.`;
 }
 
 /** This function gives the option `features` of `fitSurrogate` from a manifest: the cell of each input, with each value as a string. */

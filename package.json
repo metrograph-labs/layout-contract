@@ -18,7 +18,7 @@
     "check:boundaries": "depcruise --config .dependency-cruiser.ts packages",
     "check:api": "api-report check",
     "check:conventions": "conventions check",
-    "release-train:update": "pnpm --filter @layout-contract/site run data:spaces -- $(date -u +%F) && pnpm --filter @layout-contract/joint exec node scripts/measure-survey.ts $(date -u +%F)"
+    "release-train:update": "pnpm --filter @layout-contract/site run data:spaces -- $(date -u +%F) && pnpm --filter @layout-contract/joint exec node scripts/measure-survey.ts $(date -u +%F) && pnpm --filter @layout-contract/joint run catalog"
   },
   "sitePages": {
     "bareErrors": "fail",

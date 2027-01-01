@@ -7,7 +7,7 @@
 // With `--configs`, the read has the configs that the map names in its report and in its front of all inputs. Without it, the read has each config of the state with values.
 // The values are exact, so the load of the machine does not change them. The engines of the read must be the engines of the epoch, so the script stops for another epoch name.
 import { readFileSync, writeFileSync } from "node:fs";
-import { jointCorpus, stabilityOfInput, STABILITY_SCHEMA, type EfficacyMap, type JointSet, type StabilityRead, type SweepState } from "../src/index.ts";
+import { jointCorpus, spaceNameOf, spaceOfState, stabilityOfInput, STABILITY_SCHEMA, type EfficacyMap, type JointSet, type StabilityRead, type SweepState } from "../src/index.ts";
 import { epochName } from "./epoch-name.ts";
 
 const args = process.argv.slice(2);
@@ -19,7 +19,8 @@ const seed = Number(option("seed") ?? 1);
 if (!(maxBoxes >= 2) || !Number.isInteger(seed)) throw new RangeError("maxBoxes is a number of 2 or more, and seed is an integer.");
 
 const state = JSON.parse(readFileSync(stateFile, "utf8")) as SweepState;
-if (state.epoch !== epochName(state.corpus)) throw new Error(`The state is of the epoch ${state.epoch}, and the engines of this package make the epoch ${epochName(state.corpus)}.`);
+const own = epochName(state.corpus, spaceNameOf(state));
+if (state.epoch !== own) throw new Error(`The state is of the epoch ${state.epoch}, and the engines of this package make the epoch ${own}.`);
 const mapFile = option("configs");
 const map = mapFile === undefined ? undefined : (JSON.parse(readFileSync(mapFile, "utf8")) as EfficacyMap);
 if (map !== undefined && map.epoch !== state.epoch) throw new Error(`The map ${mapFile} is of the epoch ${map.epoch}, and the state is of the epoch ${state.epoch}. The two are of one epoch.`);
@@ -30,9 +31,10 @@ const { manifest, inputs } = jointCorpus(state.corpus as JointSet, { seeds: [1] 
 const stress = new Set(manifest.inputs.filter((e) => e.stress === true).map((e) => e.id));
 const scope = inputs.filter((i) => i.boxes.length <= maxBoxes && !stress.has(i.id));
 
+const space = spaceOfState(state);
 const start = performance.now();
 const rows = scope.map((input, i) => {
-  const read = stabilityOfInput(input, configs, { corpus: state.corpus, seed });
+  const read = stabilityOfInput(input, configs, { corpus: state.corpus, seed, space });
   if (i % 10 === 9) console.log(`${i + 1} of ${scope.length} inputs, ${((performance.now() - start) / 1000).toFixed(0)} s`);
   return read;
 });

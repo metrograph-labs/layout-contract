@@ -1,0 +1,41 @@
+diff --git a/.github/workflows/release-run.yml b/.github/workflows/release-run.yml
+index 927a4e2..58761b2 100644
+--- a/.github/workflows/release-run.yml
++++ b/.github/workflows/release-run.yml
+@@ -55,7 +55,7 @@ jobs:
+         run: |
+           gh run list -R "$GITHUB_REPOSITORY" --workflow joint-bench.yml --branch main --limit 30 --json databaseId,event,status,conclusion,createdAt,displayTitle > "$RUNNER_TEMP/runs.json"
+           # A first run can be older than the 30 newest runs, so its lists have only the manual runs.
+-          for workflow in joint-bench sweep promotion vectors; do
++          for workflow in joint-bench promotion vectors; do
+             gh run list -R "$GITHUB_REPOSITORY" --workflow "$workflow.yml" --branch main --event workflow_dispatch --limit 200 --json databaseId,event,status,conclusion,createdAt,displayTitle > "$RUNNER_TEMP/first-$workflow.json"
+           done
+           node packages/site/scripts/release-run.ts "$RUNNER_TEMP/runs.json" "$RUNNER_TEMP"/first-*.json | tee -a "$GITHUB_STEP_SUMMARY"
+diff --git a/.github/workflows/sweep.yml b/.github/workflows/sweep.yml
+index 5e22407..f4b5239 100644
+--- a/.github/workflows/sweep.yml
++++ b/.github/workflows/sweep.yml
+@@ -12,7 +12,7 @@
+ # A second run of a date that the state has already skips the night.
+ # Only the times of these jobs count. The sweep does not run on a local computer.
+ name: Sweep
+-# A night with a space has its own title, so the queue of the first runs finds it (packages/site/src/first-runs.ts).
++# A night with a space has its own title, because it does not publish.
+ run-name: ${{ inputs.space && format('Sweep, space {0}', inputs.space) || 'Sweep' }}
+ 
+ on:
+diff --git a/packages/site/src/first-runs.test.ts b/packages/site/src/first-runs.test.ts
+index 394b95f..fdcb953 100644
+--- a/packages/site/src/first-runs.test.ts
++++ b/packages/site/src/first-runs.test.ts
+@@ -204,9 +204,7 @@ describe("the list of the first runs", () => {
+ 
+   it("has the runs of each workflow in the facts of the daily check", () => {
+     const loop = /for workflow in (.*); do/.exec(read(".github/workflows/release-run.yml"))![1]!;
+-    // The first run of `sweep.yml` has its result in the docs, and its list changes no decision. `notes/first-run-loop.patch` removes it from the loop.
+-    const ended = ["sweep.yml"];
+-    expect(loop.split(" ").map((one) => `${one}.yml`).sort()).toEqual([...FIRST_WORKFLOWS, ...ended].sort());
++    expect(loop.split(" ").map((one) => `${one}.yml`).sort()).toEqual([...FIRST_WORKFLOWS].sort());
+   });
+ });
+ 

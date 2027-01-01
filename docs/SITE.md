@@ -42,7 +42,7 @@ The data folder has these files:
 | `data/news.json` | `site-news/1` | The news, from the newest item to the oldest. |
 | `data/joint-exact.json` | `joint-exact/1` | The exact reference on small inputs, from `packages/joint/scripts/exact-reference.ts`. |
 | `data/joint-compact.json` | `joint-compact/1` | The compaction after the route over the corpus, from `packages/joint/scripts/compact.ts --report`. |
-| `data/staleness.json` | `staleness-verdict/1` | The verdict of the newest staleness read (`docs/JOINT-BENCH.md`). The file does not exist before the first read. |
+| `data/staleness.json` | `staleness-verdict/1` | The verdict of the newest staleness read (`docs/JOINT-BENCH.md`). The script `data:weekly` writes it from the artifact of the read. |
 | `data/stamps.json` | `data-stamp/1` | The runs of each measured page, with their dates and engine versions, and a run in flight. |
 
 The time `at` of `kpi.json` is the date of the oldest pair that the page shows, and the age of the data reads it (L132). The page shows the newest full run, and each short run of its date or later. The date of a pair is the date of the newest shown run that has it. So a short run refreshes only its own pairs, and old pairs do not read as new. The measure `pairs-shown` counts the shown pairs, with the date of the median pair. The measure `pairs-in-run` counts the newest cover run, with the date of that run. When no run is a cover run, it counts the newest full run. The measures `packers-measured` and `routers-on-compare` count each run with the versions of `packing` and `highways` of that run. Thus a run of some pairs of the cover adds its strategies. The date of such a count is the oldest of the newest dates of its names. So a default run after a cover run does not lower the coverage, and a new date does not make old coverage look new.
@@ -154,7 +154,6 @@ Some code of the bench is ready, and only its first run in CI is open. Such a ru
 | Run | Workflow | What it gives |
 | --- | --- | --- |
 | `skeletons` | `joint-bench.yml` | The claims K1 to K9 and their decision ([JOINT-BENCH.md](JOINT-BENCH.md)) |
-| `engine spaces` | `sweep.yml` | One night on the spaces of the engines, before the switch ([SWEEP.md](SWEEP.md)). It does not push its data |
 | `confirmation` | `joint-bench.yml` | The test of the first joint default on fresh seeds |
 | `promotion` | `promotion.yml` | The test of the 9 configs of night 1 |
 | `vectors` | `vectors.yml` | The large set of vectors for the page `objective.html` |
@@ -215,7 +214,7 @@ The script `scripts/joint-data.ts` keeps the headline cell (the rule `all` with 
 
 Each engine of `ENGINE_SPACES` has a file `packages/site/data/spaces/<engine>.json` with the schema `site-space/1`. Run `pnpm --filter @layout-contract/site run data:spaces -- <YYYY-MM-DD>` to write these files from the installed engines. A test fails if a file is missing, or if its space is not the space that the engine publishes. Thus a new engine version with a new space needs this script.
 
-The release train starts the root script `release-train:update` after the install of each update. That script writes these files and `docs/measure-survey.json` with the date of the update. Thus the pull request of the train that updates an engine holds its new space file.
+The release train starts the root script `release-train:update` after the install of each update. That script writes these files and `docs/measure-survey.json` with the date of the update. It also writes the strategy catalog of the joint bench. Thus the pull request of the train that updates an engine holds its new space file.
 
 ```json
 { "schema": "site-space/1", "source": "packing 0.3.0", "date": "2026-11-02", "space": { "schema": "strategy-space/1", "engine": "pack", "version": "1", "stages": [] } }
@@ -318,7 +317,7 @@ The button **Each stage** of the playground opens a second form of a side. `src/
 - The worker makes the entry with `configEntry` or `routeConfigEntry`, the functions of the benchmark. The entry has the id `cfg-` and the config id.
 - The address holds the config in `packStages` and `routeStages`.
 
-The two forms stay side by side, because `routeSpace` of `highways` 0.24.2 has no point for 11 of the 181 routers of the page. The router `stress` is one of them.
+Since `highways` 0.26.0, `routeSpace` has a point for each of the 188 routers of the page. Up to 0.24.2, 11 routers had no point.
 
 The joint space is `jointSpace(pack, route)` of `@layout-contract/joint`, the function that also makes `JOINT_SPACE`. Thus the site and the benchmark have one joint space. Its named pairs are each pack entry of the site with each router of `ROUTERS`, then the joint pairs. The playground gives the current counts.
 

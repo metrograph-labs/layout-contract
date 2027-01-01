@@ -6,8 +6,8 @@ import { methodNote } from "./joint.ts";
 import { HEADLINE, jointData } from "./joint-data.ts";
 
 const raw = import.meta.glob<string>("../data/**/*.json", { eager: true, query: "?raw", import: "default" });
-/** The folders of the files that a page loads by address. Each one has its own check, in `response-data.test.ts` and `your-objective.test.ts`. */
-const LOADED = ["response/", "vectors/"];
+/** The files that no page imports. Each one has its own check, in `response-data.test.ts`, `your-objective.test.ts` and `staleness-data.test.ts`. */
+const LOADED = ["response/", "vectors/", "staleness.json"];
 const files = Object.entries(raw)
   .map(([path, text]) => [path.replace(/^\.\.\/data\//, ""), text] as const)
   .filter(([path]) => !LOADED.some((folder) => path.startsWith(folder)));

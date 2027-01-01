@@ -56,4 +56,4 @@ console.log("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 for (const r of results)
   console.log(`| \`${r.base}\` | \`${r.arm}\` | ${r.better}, ${r.worse}, ${r.tie} | ${r.wins}, ${r.losses} | ${r.pHolm.toPrecision(2)} | ${r.hard.join(", ")} | ${ratio(r.ratios["joint.fill"])} | ${ratio(r.ratios["joint.route.length"])} | ${ratio(r.ratios["route.crossings.pairs"])} | ${ratio(r.ratios["route.turn.mean"])} | ${r.gaps.join(", ")} |`);
 const r6 = (x: number): number => Number(x.toPrecision(7));
-if (args.out !== undefined) writeFileSync(args.out, JSON.stringify({ schema: CO_SCHEMA, epoch: epochName(args.corpus), corpus: args.corpus, seeds, steps, maxBoxes, results, rows: rows.map((r) => ({ ...r, measures: Object.fromEntries(Object.entries(r.measures).map(([k, v]) => [k, r6(v)])) })) }) + "\n");
+if (args.out !== undefined) writeFileSync(args.out, JSON.stringify({ schema: CO_SCHEMA, epoch: epochName(args.corpus, "bench"), corpus: args.corpus, seeds, steps, maxBoxes, results, rows: rows.map((r) => ({ ...r, measures: Object.fromEntries(Object.entries(r.measures).map(([k, v]) => [k, r6(v)])) })) }) + "\n");
