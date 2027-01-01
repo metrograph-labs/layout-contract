@@ -1600,7 +1600,7 @@ The rule is `confirmDefault`, and it does not change after the run.
 ### The start of the run
 
 `CONFIRM_PLAN` gives the corpus, the seeds, the pairs, the 9 comparisons, the limits and the guards as data. No run of the plan exists on 2026-12-28.
-The queue of the first runs starts it after the night on the engine spaces ([SITE.md](SITE.md)). This command starts it before its turn:
+The queue of the first runs starts it ([SITE.md](SITE.md)). This command starts it before its turn:
 
 ```sh
 gh workflow run joint-bench.yml -R metrograph-labs/layout-contract --ref main -f confirm=true

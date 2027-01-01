@@ -69,13 +69,28 @@ The counts of version `bench-3`:
 
 ### The switch to the engine spaces
 
-The parts are local copies of the bench options. Both engines publish their spaces at this time, and a night can search them by name. After the switch, each night searches the product of `packSpace`, `routeSpace` and the lane part.
+The bench parts are local copies of the bench options. Both engines publish their spaces, and a night can search them by name. Since the switch, each night searches the product of `packSpace`, `routeSpace` and the lane part.
 
 1. Done: `engineJointSpace()` of `engine-space.ts` gives the joint space of the two engine spaces.
 2. Done: `engineAdapter()` gives the pack entry and the router of a config of this space.
 3. Done: `sweep-space.ts` gives a sweep its space by name. `bench` is `JOINT_SPACE`, and `engines` is the space of step 1 with the adapter of step 2.
-4. Run one night on the engines in CI: `sweep.ts plan --space engines`, or the input `space` of `sweep.yml`. Such a run does not push to the branch `sweep-data`. The queue of the first runs starts it ([SITE.md](SITE.md)).
-5. Set `SWEEP_SPACE` to `engines`. This one value is the switch, and the next night starts a new epoch.
+4. Done: one night on the engines in CI, with the input `space` of `sweep.yml`. Such a run does not push to the branch `sweep-data`.
+5. Done: `SWEEP_SPACE` is `engines`. This one value is the switch, and the next night starts a new epoch.
+
+**The trial night.** The night of step 4 is run `52772926929` of 2026-12-30, on `packing` 0.22.1 and `highways` 0.24.2. It ended with success. The values of the scheduled night of the same date (`52732199531`) are beside it:
+
+| Value | Engine spaces | Bench space |
+| --- | --- | --- |
+| Configs of round 1 and round 2 | 148 and 401 | 49 and 12 |
+| Shards of round 1 and round 2 | 9 and 11 | 6 and 8 |
+| Wall minutes of the two rounds | 181 | 112 |
+| Pairs with a value | 53,906 | 4,141 |
+| Skipped records in these values | 45,590 | 0 |
+| Planned pairs with no record | 2,250 | 0 |
+
+- 85% of the values are skips. In the probe below, most packers refuse a container of free area. A skip gives the score 0.
+- 4 shards stopped at their time limit. The 2,250 pairs with no record are all from round 2.
+- The race dropped 144 of 145 configs.
 
 The epoch of the switch gives no value for the gain of the space, because the space changed.
 
@@ -86,7 +101,7 @@ How a night knows its space:
 - `plan` refuses a space with no config for a name of the baseline arm. The arm has 2 pairs with the router `portfolio`. That router has a point in `routeSpace` from `highways` 0.23.2.
 - A space with constraints uses the draw `walk` (`drawOf`), and it refuses a Saltelli design. A design mixes the stages of two configs, and a constraint does not permit each mix.
 - The atlas, `scripts/sensitivity.ts` and `scripts/fit-config-cost.ts` read the space from the name of the epoch. On an epoch of the engines, the group of the packer is the stage `packing.combine` or `packing.placement`. The group of the router is the stage `highways.combine` or `highways.routing`.
-- The coverage surrogate needs a Saltelli design, so it refuses an epoch of the engines. The page of the night then gives the reason, and the trend has no record of the night. The weekly workflow `surrogate-pairs.yml` does not catch the refusal, so the patch of the switch in `notes/` also changes it.
+- The coverage surrogate needs a Saltelli design, so it refuses an epoch of the engines. The page of the night then gives the reason, and the trend has no record of the night. `scripts/surrogate.ts` writes this reason to `surrogate.md` and an empty `surrogate.json`, and it ends with success. Thus the weekly workflow `surrogate-pairs.yml` does not fail on such an epoch.
 
 The facts of the space:
 
@@ -970,5 +985,5 @@ The workflow needs no change of a setting in the default state of a public repos
 
 1. A surrogate model: a random forest from the config params to the score, fit on `summary.json`. It picks the new configs with the largest expected gain, and the coverage need breaks ties.
 2. The Sobol indices and the response curves of the atlas (L44) from `summary.json`.
-3. The switch of the joint space to the spaces of the engines (refer to "The switch to the engine spaces").
+3. Fewer skips on the engine spaces: a draw that reads which packers accept a container of free area.
 4. A limit on the size of `state.json`, when the alive configs grow.

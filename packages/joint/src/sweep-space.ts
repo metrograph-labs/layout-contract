@@ -12,7 +12,7 @@ export const SWEEP_SPACES = ["bench", "engines"] as const;
 export type SweepSpaceName = (typeof SWEEP_SPACES)[number];
 
 /** The space of a sweep with no option `--space`. The switch of the nights changes this one value. */
-export const SWEEP_SPACE: SweepSpaceName = "bench";
+export const SWEEP_SPACE: SweepSpaceName = "engines";
 
 /** The start of each version of the engine space. An epoch with another version has the bench space. */
 const ENGINE_VERSION_PREFIX = "engines-";

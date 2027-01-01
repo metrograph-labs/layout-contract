@@ -1,5 +1,5 @@
 // The joint space of the published spaces of the two engines (roadmap items L34 and L148, `docs/SWEEP.md`): `packSpace` of `packing` and `routeSpace` of `highways`, with the lane options.
-// The nights use `JOINT_SPACE` until the switch, and `sweep-space.ts` gives a night the space by its name. This module gives the space and the adapter of the switch, and names each config of the bench that has no point.
+// The nights use this space since the switch, and `sweep-space.ts` gives a night the space by its name. This module gives the space and its adapter, and names each config of the bench that has no point.
 import { configId, splitConfig, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
 import { configOfMember, MEMBER_FORMS, routeDrawSpace, routeSpace } from "@mark1russell7/highways";
 import { configOfStrategy, packSpace } from "@mark1russell7/packing";

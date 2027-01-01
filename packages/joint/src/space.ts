@@ -1,5 +1,5 @@
-// The joint strategy space of the sweep (roadmap item L35, `docs/SWEEP.md`). It holds the pack entries, the routers and the lane option of the bench as data.
-// The engines publish `packSpace` and `routeSpace`, but the sweep does not read them at this time. `engine-space.ts` has the joint space of them, and `docs/SWEEP.md` gives the steps of the switch.
+// The bench space of the sweep (roadmap item L35, `docs/SWEEP.md`). It holds the pack entries, the routers and the lane option of the bench as data.
+// The nights now search the joint space of `packSpace` and `routeSpace` (`engine-space.ts`). The older epochs keep this space, and the named configs of the two spaces are the same.
 import {
   canonicalConfig,
   configId,
