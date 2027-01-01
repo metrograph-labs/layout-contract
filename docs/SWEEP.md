@@ -352,7 +352,9 @@ To repeat it, download the artifacts `sweep-night-<round>` and `sweep-records-<r
 
 **The records of the four nights are not lost.** Each failed shard kept its finished records, and each night is on the branch `sweep-data`. The nights lost the rest of the unit in progress and the units after it.
 
-**The nights since the repair.** The night of 2026-12-29 (run `52504240194`) is the first with the repair. It ended with success: 6 shards in round 1 and 9 in round 2, the longest with 45 minutes. The 6 inputs that stopped the shards had 24 pairs with the two routers in that night. Each pair has its record. The nights of 2026-12-30 (`52732199531`) and 2026-12-31 (`52949664304`) also ended with success. Their longest shards had 37 and 101 minutes. Three scheduled nights in a row are thus green.
+**The nights since the repair.** The night of 2026-12-29 (run `52504240194`) is the first with the repair. It ended with success: 6 shards in round 1 and 9 in round 2, the longest with 45 minutes. The 6 inputs that stopped the shards had 24 pairs with the two routers in that night. Each pair has its record. The nights of 2026-12-30 (`52732199531`) and 2026-12-31 (`52949664304`) also ended with success. Their longest shards had 37 and 101 minutes. Three scheduled nights in a row are thus green, and no shard filled its heap.
+
+**A green night can have a stopped shard.** In the night of 2026-12-31, shard 2 of round 1 stopped at the hard deadline of 100 minutes. The cause is the time of one input with 1000 boxes, not the memory. The shard kept the records of 49 of its 54 units. The night has 3 censored rows, and 70 of its 3,740 planned pairs have no record. The two nights before it have no stopped shard and no lost pair.
 
 **The weekly bench had the same fault.** The full run of 2026-12-28 (`52299665425`) started before the repair. By 2026-12-29 at 13:30 UTC, 8 of its 64 shards had failed with a full heap of 6 GB. In 6 of them, the pair before the stop used less than 900 MB. The other 2 stopped before their first pair ended on the input. The records of these shards are in the artifacts of the run. A new run has the repair.
 

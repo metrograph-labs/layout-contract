@@ -204,8 +204,9 @@ describe("the list of the first runs", () => {
 
   it("has the runs of each workflow in the facts of the daily check", () => {
     const loop = /for workflow in (.*); do/.exec(read(".github/workflows/release-run.yml"))![1]!;
-    // The check can read a workflow whose first run has its result in the docs. Such a list changes no decision.
-    expect(loop.split(" ").map((one) => `${one}.yml`)).toEqual(expect.arrayContaining([...FIRST_WORKFLOWS]));
+    // The first run of `sweep.yml` has its result in the docs, and its list changes no decision. `notes/first-run-loop.patch` removes it from the loop.
+    const ended = ["sweep.yml"];
+    expect(loop.split(" ").map((one) => `${one}.yml`).sort()).toEqual([...FIRST_WORKFLOWS, ...ended].sort());
   });
 });
 
