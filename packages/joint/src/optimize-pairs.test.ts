@@ -77,6 +77,18 @@ describe("runInput with optimizer pairs", () => {
     }
   });
 
+  it("gives a full record for a box with a parent, when the router reads the layout of the packer", () => {
+    const nested = { ...wall, id: "test/parent/s1", boxes: wall.boxes.map((b) => (b.id === "b3" ? { ...b, parent: "b4" } : b)) };
+    // The packer puts the child next to its parent. The router `straight` draws that layout.
+    const [base, r] = runInput(nested, undefined, { packs, routers: ["straight"], optimized: [{ ...optimized[0]!, router: "straight" }] });
+    expect([base!.skipped, r!.skipped]).toEqual([undefined, undefined]);
+    expect(r!.measures["optimize.end"]).toBeLessThan(r!.measures["optimize.start"]!);
+    // The router `corners` refuses that layout of the packer. Then the two records have its reason, and not a reason of the optimizer.
+    const [refused, same] = run(nested);
+    expect(refused!.skipped).toMatch(/is not inside the box of its frame/);
+    expect(same!.skipped).toBe(refused!.skipped);
+  });
+
   it("moves the boxes of each headline input with a container shape or with obstacles", () => {
     const corpus = jointCorpus("joint-v2", { seeds: [1] });
     const stress = new Set(corpus.manifest.inputs.filter((e) => e.stress === true).map((e) => e.id));

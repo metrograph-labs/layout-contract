@@ -63,7 +63,12 @@ The optimizer reads each kind of input, and it skips none. The count is of the 2
 - A packer does not read `parent`, so it can put a child next to its parent. Such a child moves as each other box. Some engines then refuse the input, and the bench record has the reason of the base pair.
 - The co-optimization arms and the physical methods move the boxes with their own code. They still skip these five kinds, with the reason from `plainMiss`.
 
-**A local measurement of 2027-01-01** compares the energy of the start and of the result, with no router. It has the three starts of the pairs.
+**A local measurement of 2027-01-01** compares the energy of the start and of the result, with no router. It has the three starts of the pairs. This command gives the table again:
+
+```bash
+cd packages/joint
+node scripts/optimizer-kinds.ts
+```
 
 | Kind | Inputs of 120 boxes or fewer | Runs where boxes moved | Runs with more hard breaks |
 | --- | --- | --- | --- |
@@ -71,9 +76,9 @@ The optimizer reads each kind of input, and it skips none. The count is of the 2
 | obstacles | 9 | 27 of 27 | 0 |
 | shape and obstacles | 60 | 179 of 180 | 0 |
 
-- The run with no move has a polygon with holes that is almost full. The optimizer tried its moves, and no layout had a lower energy.
-- The 96 plain inputs give the same layouts as before, in each of the 288 runs.
-- Of the 48 inputs with 1000 boxes, a sample of 16 ran with the start `rows`. Boxes moved in each run, and no run had more hard breaks. The longest run took 25 s.
+- The run with no move has a polygon with holes. The optimizer took 46 tries, and no layout had a lower energy than the start.
+- The 96 plain inputs give the same layouts as before, in each of the 288 runs. The column `Hash` of the script compares the layouts of two commits.
+- Of the 48 inputs with 1000 boxes, the 16 inputs of the seed 1 had a run with the start `rows` (`--seeds 1 --starts rows --min-boxes 500 --max-boxes 2000`). Boxes moved in each run, and no run had more hard breaks. The longest run took 25 s.
 
 ## The search
 
