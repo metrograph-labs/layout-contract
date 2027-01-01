@@ -60,7 +60,7 @@ const COUNT = "count";
 
 /** The reasons of the records that have no measures. The bench writes the text on the left. */
 const SKIP_REASONS: Readonly<Record<string, ResponseReason>> = {
-  "over budget": { id: "over-budget", label: "The pair passed the time budget" },
+  "over budget": { id: "over-budget", label: "The pair passed the time budget or ended its process" },
   "not run: over budget on this input": { id: "not-run", label: "Not run: two other pairs of the router passed the budget on this input" },
 };
 

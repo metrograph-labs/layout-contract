@@ -58,7 +58,7 @@
 import { spawnSync, type SpawnSyncOptions } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { caseProgress, startSupervisedProcess, superviseCases } from "@mark1russell7/rigor-bench/supervise";
+import { caseProgress, startSupervisedProcess } from "@mark1russell7/rigor-bench/supervise";
 import { Session, type HeapProfiler } from "node:inspector";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,6 +68,8 @@ import {
   BASELINE,
   budgetCases,
   budgetTag,
+  PROCESS_ENDED,
+  superviseThroughStops,
   pairOptions,
   runPairIds,
   earlierOverruns,
@@ -425,8 +427,10 @@ async function superviseShard({ rows, budget, done, prior, file, pairFile, progr
     return whole.keys;
   };
   const inputs = rows.map((row) => ({ id: row.entry.id, boxes: row.input.boxes.length }));
-  const result = await superviseCases({
-    cases: budgetCases(inputs, runIds, budget),
+  const cases = budgetCases(inputs, runIds, budget);
+  const budgetOf = new Map(cases.map((item) => [item.id, item.budgetMs]));
+  const result = await superviseThroughStops({
+    cases,
     done,
     earlier: earlierOverruns(prior, inputs),
     progressFile,
@@ -435,29 +439,31 @@ async function superviseShard({ rows, budget, done, prior, file, pairFile, progr
       const left = Math.max(0, deadlineMinutes - (Date.now() - started) / 60000);
       return startSupervisedProcess([process.execPath, ...process.execArgv, ...process.argv.slice(1), "--child", "on", "--deadline-minutes", String(left)]);
     },
-    onEnd: (ended) => {
+    onEnd: (ended, stopped) => {
       // A pair can write its record just before the stop. That pair has its result.
       if (repair().has(ended.id)) return;
       const { input: id, pair } = keyParts(ended.id);
       const { input, entry } = byId.get(id)!;
-      const tag = budgetTag(ended, budget);
+      const plain = budgetTag(ended, budget);
+      const tag = stopped ? { ...plain, facts: { ...plain.facts, budgetMs: budgetOf.get(ended.id), cause: PROCESS_ENDED } } : plain;
       const first = pairRuns(input, entry.cell, { env, corpus: set, ...cover, ...pairOptions([pair], derived), tags: new Map([[pair, tag]]), ...(commit === undefined ? {} : { commit }) }).next().value;
       if (first === undefined) throw new Error(`The pair ${pair} on ${id} gave no record for its tag.`);
       const { record } = first;
       appendFileSync(file, JSON.stringify(record) + "\n");
       appendFileSync(pairFile, JSON.stringify({ stamp, input: id, inputHash: input.hash ?? "", strategy: pair, wallMs: ended.kind === "over-budget" ? ended.budgetMs : 0, tag: ended.kind, ...(ended.kind === "over-budget" ? { stage: ended.stage } : {}) }) + "\n");
       console.log(`  pair ${pair} on ${id}: ${tag.reason}, budget ${budget.text} min`);
+      if (stopped) console.log(`::warning title=A pair ended its process::The pair ${pair} on ${id} ended the process of shard ${shard}, for example with a full heap. The shard goes on with the other pairs.`);
     },
   });
   const lines = parsePairLines(readFileSync(pairFile, "utf8"), stamp).lines;
   onEnd({ pairsDone: lines.length, pairsMissing: result.left.length, stopped: result.left.length > 0 && Date.now() - started >= deadlineMinutes * 60000 });
   const over = lines.filter((line) => line.tag === "over-budget").length;
   const notRun = lines.filter((line) => line.tag === "not-run").length;
-  const end = `Shard ${shard}: ${lines.length} pairs done, ${result.left.length} pairs missing, ${over} over budget, ${notRun} not run, ${result.starts} processes`;
+  const end = `Shard ${shard}: ${lines.length} pairs done, ${result.left.length} pairs missing, ${over} over budget, ${notRun} not run, ${result.starts} processes, ${result.stopped.length} ended by a pair`;
   console.log(end);
   const summary = process.env["GITHUB_STEP_SUMMARY"];
   if (summary !== undefined) appendFileSync(summary, `${end}\n\n${strategyCostTable(strategyCosts(lines), 10)}\n`);
-  // A child that a signal stopped has the code null. Only the supervisor stops a child, and then it starts another child for the pairs that are left.
+  // A child that a signal stopped has the code null. The supervisor then starts another child for the pairs that are left. It leaves pairs only after `PROCESS_STOPS` such children, or when no pair was in progress.
   const failed = result.code !== null ? result.code !== 0 : result.left.length > 0;
   if (failed) process.exit(result.code ?? 1);
 }
