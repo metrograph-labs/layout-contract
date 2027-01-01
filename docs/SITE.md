@@ -154,6 +154,7 @@ Some code of the bench is ready, and only its first run in CI is open. Such a ru
 | Run | Workflow | What it gives |
 | --- | --- | --- |
 | `skeletons` | `joint-bench.yml` | The claims K1 to K9 and their decision ([JOINT-BENCH.md](JOINT-BENCH.md)) |
+| `optimizer on each input` | `joint-bench.yml` | The 6 optimizer pairs on `joint-v2`, with an optimizer that reads each kind of input ([OPTIMIZER.md](OPTIMIZER.md)) |
 | `confirmation` | `joint-bench.yml` | The test of the first joint default on fresh seeds |
 | `promotion` | `promotion.yml` | The test of the 9 configs of night 1 |
 | `vectors` | `vectors.yml` | The large set of vectors for the page `objective.html` |

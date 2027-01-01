@@ -575,6 +575,7 @@ regionArea: .#regionArea
 regionHitsRect: .#regionHitsRect
 regionPerimeter: .#regionPerimeter
 regionProblems: .#regionProblems
+regionRectArea: .#regionRectArea
 resizeBox: .#resizeBox
 resizeProblems: .#resizeProblems
 resolveDimensions: .#resolveDimensions
@@ -883,6 +884,7 @@ regionArea: .#regionArea
 regionHitsRect: .#regionHitsRect
 regionPerimeter: .#regionPerimeter
 regionProblems: .#regionProblems
+regionRectArea: .#regionRectArea
 resizeBox: .#resizeBox
 resizeProblems: .#resizeProblems
 ringCentroid: .#ringCentroid
@@ -3571,6 +3573,9 @@ export declare function regionPerimeter(region: Region): number;
 
 ### .#regionProblems
 export declare function regionProblems(region: unknown, at: string): readonly string[];
+
+### .#regionRectArea
+export declare function regionRectArea(region: Region, rect: Rect): number;
 
 ### .#resizeBox
 export declare function resizeBox(box: LayoutBox, w: number, h: number): LayoutBox;

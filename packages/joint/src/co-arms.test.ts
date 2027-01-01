@@ -67,7 +67,7 @@ describe("the co-optimization arms", () => {
     expect(energyOfPack(free, output, PORTS_TERM)).toBeLessThan(0.8 * energyOfPack(input, start, PORTS_TERM));
   });
 
-  it("refuse an input that the optimizer cannot read", () => {
+  it("refuse an input with more than rectangles in a plain container", () => {
     const input = INPUTS[0]!;
     expect(coMiss({ ...input, edges: [] })).toMatch(/no edges/);
     expect(coMiss({ ...input, obstacles: [{ id: "o", region: { kind: "rect", x: 0, y: 0, w: 1, h: 1 } }] })).toMatch(/obstacles/);

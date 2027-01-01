@@ -7,7 +7,8 @@ import placerWeights from "../data/placer-weights.json" with { type: "json" };
 import { type LayoutFacts, layoutFacts } from "./compact-run.ts";
 import { ALIGN_MOVE, ALIGN_TERM, DEMAND_TERM, PORTS_TERM, WIRE_TERM } from "./co-terms.ts";
 import { CROSSINGS_TERM, OVERLAP_TERM, type WeightedTerm } from "./energy.ts";
-import { LOCAL_MOVES, optimizePack, optimizerMiss } from "./optimizer.ts";
+import { LOCAL_MOVES, optimizePack } from "./optimizer.ts";
+import { plainMiss } from "./plain-input.ts";
 import { repackMove } from "./optimizer-starts.ts";
 import { searchJoint } from "./joint-search.ts";
 import { HEADLINE, lexicographic, PICK_LEVELS, pickValues } from "./pick.ts";
@@ -226,7 +227,7 @@ export function coMiss(input: LayoutInput, maxBoxes = 100): string | undefined {
   if ((input.edges ?? []).length === 0) return "The input has no edges.";
   if (input.boxes.length > maxBoxes) return `The input has more than ${maxBoxes} boxes.`;
   if (input.boxes.some((b) => b.shape !== undefined)) return "A box has a shape.";
-  return optimizerMiss(input);
+  return plainMiss(input);
 }
 
 /** This function routes a layout of an input with a router and gives the facts of the runner. The route runs one time. */

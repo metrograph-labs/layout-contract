@@ -155,7 +155,7 @@ describe("the list of the first runs", () => {
 
   it("has pairs that the bench accepts, on a corpus that it has, with a pair budget", () => {
     const short = FIRST_RUNS.filter((entry) => entry.inputs["pairs"] !== undefined);
-    expect(short.map((entry) => entry.id)).toEqual(["skeletons", "recorded sizes"]);
+    expect(short.map((entry) => entry.id)).toEqual(["skeletons", "optimizer on each input", "recorded sizes"]);
     for (const entry of short) {
       expect(() => chosenOptions(pairsOf(entry))).not.toThrow();
       expect(SETS).toContain(entry.inputs["corpus"]);
@@ -167,6 +167,11 @@ describe("the list of the first runs", () => {
     const doc = /^lanes-skeleton\.\S+$/m.exec(read("docs/JOINT-BENCH.md"))![0].split(",");
     expect([...pairsOf(byId("skeletons"))].sort()).toEqual([...doc].sort());
     expect(chosenOptions(doc).skeletons).toHaveLength(6);
+  });
+
+  it("gives the pairs that the docs give for the optimizer", () => {
+    const doc = /^lanes-optimize\.\S+$/m.exec(read("docs/OPTIMIZER.md"))![0].split(",");
+    expect([...pairsOf(byId("optimizer on each input"))].sort()).toEqual([...doc].sort());
   });
 
   it("gives the recorded sizes the base pairs of the skeletons, on the corpus that the site names", () => {

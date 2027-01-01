@@ -4,7 +4,7 @@
  * This module has these runs as data, and it tells which one starts next. It has no file access and no network. The script `scripts/release-run.ts` reads the facts.
  */
 
-import { LANE_PACKS, LANE_ROUTERS, laneEntries, pairId, SET_V2, SET_V4, skeletonEntries } from "@layout-contract/joint/browser";
+import { LANE_PACKS, LANE_ROUTERS, laneEntries, optimizeEntries, pairId, SET_V2, SET_V4, skeletonEntries } from "@layout-contract/joint/browser";
 import type { JointData } from "./data.ts";
 import { type BenchRun, CONFIRM_TITLE, FULL_TITLE, heldPlan, isFull, type ReleasePlan, RUN_GAP_HOURS, SHORT_TITLE } from "./release-run.ts";
 import { SHAPE_TITLE, type ShapePlan, type TitledRun } from "./shape-run.ts";
@@ -53,6 +53,7 @@ function skeletonPairs(): string[] {
  */
 export const FIRST_RUNS: readonly FirstRun[] = Object.freeze([
   pairRun("skeletons", SET_V2, skeletonPairs()),
+  pairRun("optimizer on each input", SET_V2, optimizeEntries().map((entry) => pairId(entry.id, entry.router))),
   { id: "confirmation", workflow: "joint-bench.yml", title: CONFIRM_TITLE, inputs: { confirm: "true" } },
   { id: "promotion", workflow: "promotion.yml", title: "Promotion", inputs: {} },
   { id: "vectors", workflow: "vectors.yml", title: "Vectors", inputs: { set: "large" } },
