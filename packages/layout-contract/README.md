@@ -19,13 +19,14 @@ A page that uses no bundler loads each file that an entry imports, also the file
 
 | Entry | Contents | Statistics |
 |---|---|---|
-| `@mark1russell7/layout-contract` | Each export of this package that the other rows do not name. It gives the types of the other entries too. | Only through `strategy-space` |
+| `@mark1russell7/layout-contract` | Each export of this package that the other rows do not name. It gives the types of the other entries too, but not those of `/structure`. | Only through `strategy-space` |
 | `/records` | The records and the geometry, for a page that draws a layout or checks it. The root has the same exports. | No |
 | `/text` | Deprecated: a door to the text layout of `@mark1russell7/typeset/label`. | No |
 | `/drawing-measures` | `balanceOf`, `medianGap`, `structureMeasures` and `highlightMeasures`. | Yes |
 | `/verdict` | `verdict` and its constants. | Yes |
 | `/preference` | `learnWeights`, `nextChoice` and `objectiveAgreement`. | Yes |
 | `/grid-walk` | The grid walk inside a polygon. | Through `collections` |
+| `/structure` | The points, the vectors, the boxes and the transforms as structures with laws. | No |
 
 - A page takes `/records`, and not the root. The bundle of `/records` is approximately a third of the bundle of the root.
 - The test `src/entries.test.ts` holds the packages and the size of each entry. A new entry needs a row in it.
@@ -35,7 +36,9 @@ A page that uses no bundler loads each file that an entry imports, also the file
 | Part | Exports |
 |---|---|
 | Geometry | `Point`, `Rect`, `Region`, `Side`, `Sides`, `Margin`, `marginSides`, `grow`, `boundsOf`, `regionArea`, `regionPerimeter`, `translate`, `overlapOf`, `segmentsCross`, `crossingPoint`, `pointSegmentDistance`, `nearestShare`, `nearestOnSegment`, `pointPolylineDistance`, `PolylinePlace`, `locateOnPolyline`, `pointAlongPolyline`, `chainPolylines`, `Ring`, `pointInRing`, `pointInRings`, `signedArea`, `ringDistance`, `pointRegionDistance`, `convexCorners`, `convexOverlap`, `cornersInConvex`, `rectCenter`, `boxCenterDistance`, `signedRegionDistance` |
-| Geometry in 3D | `Point3`, `Box3`, `Rotation3`, `Transform3`, `ORIGIN3`, `NO_ROTATION3`, `NO_TRANSFORM3`, `addPoints3`, `subtractPoints3`, `scalePoint3`, `dot3`, `cross3`, `length3`, `distance3`, `rotationAbout`, `rotatePoint3`, `composeRotations3`, `inverseRotation3`, `normalizeRotation3`, `transformPoint3`, `composeTransforms3`, `inverseTransform3`, `transformMatrix4`, `box3Center`, `box3Volume`, `box3Corners`, `boundsOf3`, `transformedBounds3`, `overlapOf3` |
+| Geometry in 3D | `Point3`, `Box3`, `Rotation3`, `Transform3`, `ORIGIN3`, `NO_ROTATION3`, `NO_TRANSFORM3`, `addPoints3`, `subtractPoints3`, `scalePoint3`, `dot3`, `cross3`, `length3`, `distance3`, `rotationAbout`, `rotatePoint3`, `composeRotations3`, `inverseRotation3`, `normalizeRotation3`, `transformPoint3`, `composeTransforms3`, `inverseTransform3`, `transformMatrix4`, `box3Center`, `box3Volume`, `box3Corners`, `boundsOf3`, `transformedBounds3`, `overlapOf3`, `moveBox3`, `unionBoxes3`, `intersectBoxes3` |
+| Transforms and boxes of the plane | `Rotation2`, `Transform2`, `ORIGIN2`, `NO_ROTATION2`, `NO_TRANSFORM2`, `addPoints2`, `subtractPoints2`, `scalePoint2`, `rotationBy`, `rotatePoint2`, `composeRotations2`, `inverseRotation2`, `normalizeRotation2`, `transformPoint2`, `composeTransforms2`, `inverseTransform2`, `moveRect`, `unionRects`, `intersectRects` |
+| The geometry types, in the entry `/structure` | `TYPES`, `PLANE`, `SPACE`, `Geometry`, `Vector2`, `Vector3`, `INTEGER_PRODUCT`, `GRID_STEP`, `GRID_LIMIT`, `SAMPLE_LIMIT`, `ROTATION_EPS` |
 | The shape kinds | `ShapeKind`, `SHAPE_KINDS`, `SHAPE_KIND_IDS`, `ShapeKindSpec`, `ShapeGeometry`, `DEFAULT_SHAPES`, `ShapeSupport`, `ShapeBound`, `RuleLevel`, `ShapeLevel`, `ShapeCheck`, `isShapeKind`, `shapeKindOf`, `shapeKindsOf`, `itemShapeOf`, `shapeKindProblem`, `shapesOf`, `ruleLevel`, `shapeLevel`, `shapeSupportProblems`, `boxArea`, `checkShapes` |
 | The input `layout-input/1` | `LayoutInput`, `LayoutBox` (`Item` for the packer), `Port`, `portPoint`, `LayoutEdge`, `LayoutContainer`, `Obstacle`, `LayoutCell`, `LayoutGenerator`, `PairGap`, `canonicalInput` |
 | The packer | `PackInput`, `PackLink`, `toPackInput`, `packLinks`, `Placement`, `PackOutput`, `StageTrace`, `applyPack` |
@@ -165,6 +168,7 @@ The comments of the source name each doc as `docs/<NAME>.md`. The docs are in th
 | [`docs/CURVES.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/CURVES.md) | The Hilbert, Moore and Morton curves through a grid, as data |
 | [`docs/FRAMES.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/FRAMES.md) | The frame record `layout-frame/1`, the frames between two layouts and their laws |
 | [`docs/GEOMETRY-3D.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/GEOMETRY-3D.md) | The 3D records: points, boxes, rotations and rigid transforms |
+| [`docs/GEOMETRY-TYPES.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/GEOMETRY-TYPES.md) | The points, the vectors, the boxes and the transforms as structures with laws |
 | [`docs/PICTURE.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/PICTURE.md) | The picture record `layout-picture/1`: the placed boxes, the path of each route and the labels that a viewer draws |
 | [`docs/NESTED.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/NESTED.md) | The boxes in boxes of an input: the tree for a layout engine, and the flat input with ports for a router |
 | [`docs/TEXT.md`](https://github.com/metrograph-labs/layout-contract/blob/main/docs/TEXT.md) | The deprecated subpath `/text`: the new address of each export, the tests and the measures |
