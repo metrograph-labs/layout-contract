@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.4
+
+### Patch Changes
+
+- ad4f7aa: The new function `regionRectArea(region, rect)` gives the exact area that a region and a rectangle share. It reads rectangles, circles, ellipses and polygons with holes. An optimizer can use it as the cost of a box on an obstacle.
+
 ## 0.14.3
 
 ### Patch Changes
