@@ -1201,7 +1201,7 @@ function routerOrder(names: Iterable<string>): string[] {
 }
 
 /** This function gives the reason of a skipped record. A pair that ended its process has its own reason here, so no count of the report takes it as over budget. */
-function skipReason(r: LayoutRecord): string | undefined {
+export function skipReason(r: LayoutRecord): string | undefined {
   const facts = r.options["budget"] as { readonly cause?: string } | undefined;
   return r.skipped !== undefined && facts?.cause === PROCESS_ENDED ? PROCESS_ENDED : r.skipped;
 }

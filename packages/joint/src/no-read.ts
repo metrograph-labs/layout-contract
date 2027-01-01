@@ -1,6 +1,7 @@
 // The "no read" lines of the gates of the joint bench. A gate prints each line as a warning annotation, so a no-read shows on the check and not only in a log.
 // A case that a gate cannot read is not a pass, also while the gate is a report only.
 import type { LayoutRecord } from "@mark1russell7/layout-contract";
+import { skipReason } from "./analysis.ts";
 import { CONFIRM_GUARDS, type ConfirmReport } from "./confirm.ts";
 import { PROMOTE_AA_PAIRS, type PromoteReport } from "./promote.ts";
 import type { JointTimeResult } from "./time-arms.ts";
@@ -89,7 +90,7 @@ export function analysisNoReads(records: readonly LayoutRecord[]): string[] {
   const skipped = records.filter((r) => r.skipped !== undefined);
   if (skipped.length === 0) return [];
   const byReason = new Map<string, number>();
-  for (const r of skipped) byReason.set(r.skipped!, (byReason.get(r.skipped!) ?? 0) + 1);
+  for (const r of skipped) byReason.set(skipReason(r)!, (byReason.get(skipReason(r)!) ?? 0) + 1);
   const reasons = [...byReason].sort(([a], [b]) => a.localeCompare(b)).map(([reason, n]) => `${n} "${reason}"`);
   const first = names(skipped.map((r) => `${r.input} ${r.strategy}`));
   return [line(`${skipped.length} of ${records.length} records are skipped (${reasons.join(", ")}): ${first}. ${cpuText(cpuModels(records))}`)];
