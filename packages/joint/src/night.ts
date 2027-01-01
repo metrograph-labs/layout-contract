@@ -293,6 +293,8 @@ export interface PlanOptions {
   readonly maxUnit?: number;
   /** The space of the configs. The default is the space of the epoch of the state (`spaceOfState`). A plan with no state has `JOINT_SPACE`. */
   readonly space?: StrategySpace;
+  /** The share of the inputs of the screen that a config packs (`accepts` of `sampleConfigs`). With no function, each new config counts the same. */
+  readonly accepts?: (config: StrategyConfig) => number;
 }
 
 /** The plan of a round: the plan of the shards, and the config and the run of each config of the plan. */
@@ -688,14 +690,14 @@ function takeOldest(
   };
 }
 
-/** This function gives the new configs of a round for a budget, in the order of their coverage need. */
+/** This function gives the new configs of a round for a budget, in the order of their coverage need. With `accepts` of the options, a config that packs more inputs comes earlier. */
 function freshFor(state: SweepState, seed: number, screen: readonly SweepInput[], budget: number, options: PlanOptions): StrategyConfig[] {
   const space = options.space ?? spaceOfState(state);
   // The configs of an open carry are known: when the carry passes, their values go on.
   const all = { ...state.carry?.open?.configs, ...Object.fromEntries(Object.entries(state.configs).map(([id, c]) => [id, c.config])) };
   const known = new Set(Object.keys(all));
   const counts = strataCounts(Object.values(all), space);
-  const sample = sampleConfigs({ n: options.maxConfigs, seed, known, counts }, space);
+  const sample = sampleConfigs({ n: options.maxConfigs, seed, known, counts, ...(options.accepts === undefined ? {} : { accepts: options.accepts }) }, space);
   const configCost = (c: StrategyConfig): number => {
     const run = configRun(c, space);
     return screen.reduce((s, i) => s + jobCost(run, i), 0);

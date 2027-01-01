@@ -14,8 +14,10 @@ import { jointCorpus, SET_V2 } from "./corpus.ts";
 import { parseCostModel } from "./plan.ts";
 import type { EpochStep } from "./epoch-step.ts";
 import { NO_GATE_TODAY } from "./memory-gate.ts";
+import type { SweepState } from "./night.ts";
 import { PACK_ENTRIES, ROUTERS, runInput } from "./runner.ts";
 import { PRIOR_PAIRS_FILE, shardEndFile } from "./shard-run.ts";
+import { acceptedShare, packProbes } from "./pack-accept.ts";
 import { pairId } from "./pair-id.ts";
 import type { ConfigRun } from "./space.ts";
 import { armWithNoPoint, spaceNameOf, sweepSpace } from "./sweep-space.ts";
@@ -32,6 +34,11 @@ function start(script: string, args: readonly string[]): string {
 
 /** The flags of the limits of a round in `sweep.yml`, with a budget, as on a night with an end time. */
 const LIMITS = ["--max-shards", "2", "--target-minutes", "30", "--max-configs", "400", "--budget-minutes", "120", "--lanes", "3"];
+
+/** This function gives the state in the folder of a round. */
+function readNight(folder: string): SweepState {
+  return JSON.parse(readFileSync(join(folder, "state.json"), "utf8")) as SweepState;
+}
 
 interface Plan {
   units: { id: string; input: string; cost: number; configs: string[] }[];
@@ -195,12 +202,22 @@ if (process.argv.includes("--child")) JSON.stringify = text;
       return;
     }
     plan("--space", "engines");
-    const state = JSON.parse(readFileSync(join(out, "state.json"), "utf8")) as { epoch: string };
+    const state = readNight(out);
     expect(spaceNameOf(state)).toBe("engines");
+    // Each new config of the two rounds packs an input of the screen.
+    const accepts = acceptedShare(packProbes(jointCorpus(SET_V2, { seeds: [1] }).inputs), sweepSpace("engines"));
+    const sharesOfNew = (now: SweepState, before: readonly string[]): number[] => Object.entries(now.configs).filter(([id, c]) => c.status !== "baseline" && !before.includes(id)).map(([, c]) => accepts(c.config));
+    const first = sharesOfNew(state, []);
+    expect(first.length).toBeGreaterThan(0);
+    expect(first).not.toContain(0);
     // The jobs of the night get no option of the space: the plan and the name of the epoch are enough.
     trim(join("engines", "night"));
     start("sweep.ts", ["run", "--plan", out, "--shard", "0", "--out", join(dir, "engines", "records1"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
-    start("sweep.ts", ["race", "--night", out, "--records", join(dir, "engines", "records1"), "--out", join(dir, "engines", "night2"), ...LIMITS]);
+    // The trimmed units have almost no planned time, so the measured scale is a noise of this machine. A given scale gives round 2 the same budget on each run.
+    start("sweep.ts", ["race", "--night", out, "--records", join(dir, "engines", "records1"), "--out", join(dir, "engines", "night2"), ...LIMITS, "--scale", "1.5"]);
+    const second = sharesOfNew(readNight(join(dir, "engines", "night2")), Object.keys(state.configs));
+    expect(second.length).toBeGreaterThan(0);
+    expect(second).not.toContain(0);
     trim(join("engines", "night2"));
     start("sweep.ts", ["run", "--plan", join(dir, "engines", "night2"), "--shard", "0", "--out", join(dir, "engines", "records2"), "--deadline-minutes", "90", "--hard-deadline-minutes", "100"]);
     start("sweep.ts", ["summarize", "--night", join(dir, "engines", "night2"), "--records", join(dir, "engines", "records2"), "--data", join(dir, "no-data"), "--out", join(dir, "engines", "out"), "--run", "1"]);
@@ -208,8 +225,9 @@ if (process.argv.includes("--child")) JSON.stringify = text;
     const page = readFileSync(join(dir, "engines", "out", "night.md"), "utf8");
     expect(page).toMatch(/^\| highways\.routing \| \d+ \|/m);
     expect(page).not.toContain("| packing.entry |");
+    expect(page).toMatch(/^The table does not count these options, .*`packing\.placement=circle-threshold`/m);
     // The fit of the cost factors and the surrogate read the space from the epoch of the state.
-    const end = join(dir, "engines", "night2", "state.json");
+    const end = join(dir, "engines", "out", "epochs", state.epoch, "state.json");
     // The plan has no runs here, so the script gives each run from the config of the state.
     const plans = join(dir, "engines", "plan-without-runs.json");
     writeFileSync(plans, JSON.stringify({ ...(JSON.parse(readFileSync(join(out, "plan.json"), "utf8")) as object), runs: undefined }));

@@ -273,3 +273,40 @@ export function overlapOf3(a: Box3, b: Box3): Point3 {
     z: Math.min(a.z + a.d, b.z + b.d) - Math.max(a.z, b.z),
   };
 }
+
+/** This function gives a box after a move by a vector. Its size does not change. */
+export function moveBox3(box: Box3, by: Point3): Box3 {
+  return { x: box.x + by.x, y: box.y + by.y, z: box.z + by.z, w: box.w, h: box.h, d: box.d };
+}
+
+/**
+ * This function gives the smallest box that holds two boxes. The value `undefined` is the empty box, which holds no point. `boundsOf3` gives it for no points.
+ * The union of a box and the empty box is that box. A box with the size 0 is not empty: it holds its corner.
+ */
+export function unionBoxes3(a: Box3 | undefined, b: Box3 | undefined): Box3 | undefined {
+  if (a === undefined) return b;
+  if (b === undefined) return a;
+  const x = Math.min(a.x, b.x);
+  const y = Math.min(a.y, b.y);
+  const z = Math.min(a.z, b.z);
+  return {
+    x,
+    y,
+    z,
+    w: Math.max(a.x + a.w, b.x + b.w) - x,
+    h: Math.max(a.y + a.h, b.y + b.h) - y,
+    d: Math.max(a.z + a.d, b.z + b.d) - z,
+  };
+}
+
+/**
+ * This function gives the points that two boxes share, as a box. It gives `undefined`, the empty box, when they share no point.
+ * Two boxes that only touch share a part of a face, so the result has the size 0 on one axis or more. `overlapOf3` measures the insides.
+ */
+export function intersectBoxes3(a: Box3 | undefined, b: Box3 | undefined): Box3 | undefined {
+  if (a === undefined || b === undefined) return undefined;
+  const size = overlapOf3(a, b);
+  return size.x >= 0 && size.y >= 0 && size.z >= 0
+    ? { x: Math.max(a.x, b.x), y: Math.max(a.y, b.y), z: Math.max(a.z, b.z), w: size.x, h: size.y, d: size.z }
+    : undefined;
+}

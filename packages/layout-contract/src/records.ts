@@ -1,6 +1,7 @@
 // The records of a layout and the geometry to draw and to check them: the entry `/records`.
 // It is a part of the root entry. It has no strategy space, no corpus, no search and no statistics, so a page loads little code with it.
 export * from "./geometry.ts";
+export * from "./plane.ts";
 export * from "./shapes.ts";
 export * from "./tolerance.ts";
 export * from "./input.ts";

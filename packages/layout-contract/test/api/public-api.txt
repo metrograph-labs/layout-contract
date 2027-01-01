@@ -162,8 +162,10 @@ NODE_POSITIONS_DIMENSION: .#NODE_POSITIONS_DIMENSION
 NODE_QUANTILE: .#NODE_QUANTILE
 NOISE_KINDS: .#NOISE_KINDS
 NO_FINITE_RANGE: .#NO_FINITE_RANGE
+NO_ROTATION2: .#NO_ROTATION2
 NO_ROTATION3: .#NO_ROTATION3
 NO_SPREAD: .#NO_SPREAD
+NO_TRANSFORM2: .#NO_TRANSFORM2
 NO_TRANSFORM3: .#NO_TRANSFORM3
 NO_UNIT: .#NO_UNIT
 NeatId: .#NeatId
@@ -175,6 +177,7 @@ NodeReading: .#NodeReading
 NoiseKind: .#NoiseKind
 type NumberOption: @mark1russell7/strategy-space#NumberOption (external)
 OBJECTIVE_SCHEMA: .#OBJECTIVE_SCHEMA
+ORIGIN2: .#ORIGIN2
 ORIGIN3: .#ORIGIN3
 OUTPUT_CLASS_MIN_INPUTS: .#OUTPUT_CLASS_MIN_INPUTS
 OUTPUT_GRID_PROPERTIES: .#OUTPUT_GRID_PROPERTIES
@@ -261,6 +264,7 @@ RegistryEntry: .#RegistryEntry
 Resize: .#Resize
 Ring: .#Ring
 RngFactory: .#RngFactory
+Rotation2: .#Rotation2
 Rotation3: .#Rotation3
 RuleLevel: .#RuleLevel
 RunEnv: .#RunEnv
@@ -337,6 +341,7 @@ TIER_COMBINES: .#TIER_COMBINES
 TextMeasureId: .#TextMeasureId
 TierCombine: .#TierCombine
 Tolerance: .#Tolerance
+Transform2: .#Transform2
 Transform3: .#Transform3
 TwinConflict: .#TwinConflict
 UNIFORM_DRAW: .#UNIFORM_DRAW
@@ -355,6 +360,7 @@ type VerdictSide: .#VerdictSide
 type VerdictSignTest: .#VerdictSignTest
 WORST_MEAN_PART: .#WORST_MEAN_PART
 WeeksProof: .#WeeksProof
+addPoints2: .#addPoints2
 addPoints3: .#addPoints3
 anchorPoint: .#anchorPoint
 anchorProblems: .#anchorProblems
@@ -408,7 +414,9 @@ clipRing: .#clipRing
 clipRingToRect: .#clipRingToRect
 compareMeasure: .#compareMeasure
 composeFamily: .#composeFamily
+composeRotations2: .#composeRotations2
 composeRotations3: .#composeRotations3
+composeTransforms2: .#composeTransforms2
 composeTransforms3: .#composeTransforms3
 configId: @mark1russell7/strategy-space#configId (external)
 convexCorners: .#convexCorners
@@ -470,8 +478,12 @@ hardRuleOf: .#hardRuleOf
 hilbertCell: .#hilbertCell
 hilbertIndex: .#hilbertIndex
 inputShapeLevel: .#inputShapeLevel
+intersectBoxes3: .#intersectBoxes3
+intersectRects: .#intersectRects
+inverseRotation2: .#inverseRotation2
 inverseRotation3: .#inverseRotation3
 inverseSymmetry: .#inverseSymmetry
+inverseTransform2: .#inverseTransform2
 inverseTransform3: .#inverseTransform3
 isCostOrder: .#isCostOrder
 isShapeKind: .#isShapeKind
@@ -493,6 +505,8 @@ mooreCell: .#mooreCell
 mooreIndex: .#mooreIndex
 mortonCell: .#mortonCell
 mortonIndex: .#mortonIndex
+moveBox3: .#moveBox3
+moveRect: .#moveRect
 mulberry32: .#mulberry32
 nameAfterStage: .#nameAfterStage
 nearestGaps: .#nearestGaps
@@ -501,6 +515,7 @@ nearestShare: .#nearestShare
 neighborsKept: .#neighborsKept
 nodeReadings: .#nodeReadings
 normalizeMeasure: .#normalizeMeasure
+normalizeRotation2: .#normalizeRotation2
 normalizeRotation3: .#normalizeRotation3
 objectiveLeaders: .#objectiveLeaders
 objectiveProblems: .#objectiveProblems
@@ -566,10 +581,13 @@ resolveDimensions: .#resolveDimensions
 ringCentroid: .#ringCentroid
 ringDistance: .#ringDistance
 roomInRegion: .#roomInRegion
+rotatePoint2: .#rotatePoint2
 rotatePoint3: .#rotatePoint3
 rotationAbout: .#rotationAbout
+rotationBy: .#rotationBy
 ruleLevel: .#ruleLevel
 samplePath: .#samplePath
+scalePoint2: .#scalePoint2
 scalePoint3: .#scalePoint3
 scaleRect: .#scaleRect
 segmentThroughShape: .#segmentThroughShape
@@ -600,6 +618,7 @@ splitFileName: .#splitFileName
 splitFolds: .#splitFolds
 spreadBoxes: .#spreadBoxes
 stepRandom: .#stepRandom
+subtractPoints2: .#subtractPoints2
 subtractPoints3: .#subtractPoints3
 surveyEntries: .#surveyEntries
 surveyFindings: .#surveyFindings
@@ -614,6 +633,7 @@ toSizedRect: .#toSizedRect
 toSvgPath: .#toSvgPath
 topBoxes: .#topBoxes
 transformMatrix4: .#transformMatrix4
+transformPoint2: .#transformPoint2
 transformPoint3: .#transformPoint3
 transformedBounds3: .#transformedBounds3
 translate: .#translate
@@ -624,6 +644,8 @@ turnPort: .#turnPort
 turnRegion: .#turnRegion
 turnResize: .#turnResize
 turnSide: .#turnSide
+unionBoxes3: .#unionBoxes3
+unionRects: .#unionRects
 unitFault: .#unitFault
 withEdgeGroups: .#withEdgeGroups
 withOrbitCost: .#withOrbitCost
@@ -704,6 +726,9 @@ LayoutPicture: .#LayoutPicture
 LayoutRecord: .#LayoutRecord
 Margin: .#Margin
 MeasureSpec: .#MeasureSpec
+NO_ROTATION2: .#NO_ROTATION2
+NO_TRANSFORM2: .#NO_TRANSFORM2
+ORIGIN2: .#ORIGIN2
 Obstacle: .#Obstacle
 OverflowItem: .#OverflowItem
 OverflowReason: .#OverflowReason
@@ -742,6 +767,7 @@ Rect: .#Rect
 Region: .#Region
 Resize: .#Resize
 Ring: .#Ring
+Rotation2: .#Rotation2
 RuleLevel: .#RuleLevel
 RunEnv: .#RunEnv
 RunFacts: .#RunFacts
@@ -766,7 +792,9 @@ Stage: .#Stage
 StageTrace: .#StageTrace
 Supports: .#Supports
 Tolerance: .#Tolerance
+Transform2: .#Transform2
 Verdict: .#Verdict
+addPoints2: .#addPoints2
 anchorPoint: .#anchorPoint
 anchorProblems: .#anchorProblems
 applyPack: .#applyPack
@@ -788,6 +816,8 @@ clipPolyline: .#clipPolyline
 clipRing: .#clipRing
 clipRingToRect: .#clipRingToRect
 compareMeasure: .#compareMeasure
+composeRotations2: .#composeRotations2
+composeTransforms2: .#composeTransforms2
 convexCorners: .#convexCorners
 convexOverlap: .#convexOverlap
 cornersInConvex: .#cornersInConvex
@@ -811,13 +841,18 @@ frameOf: .#frameOf
 grow: .#grow
 hardRuleOf: .#hardRuleOf
 inputShapeLevel: .#inputShapeLevel
+intersectRects: .#intersectRects
+inverseRotation2: .#inverseRotation2
+inverseTransform2: .#inverseTransform2
 isShapeKind: .#isShapeKind
 itemShapeOf: .#itemShapeOf
 locateOnPolyline: .#locateOnPolyline
 marginSides: .#marginSides
 minEffectOf: .#minEffectOf
+moveRect: .#moveRect
 nearestOnSegment: .#nearestOnSegment
 nearestShare: .#nearestShare
+normalizeRotation2: .#normalizeRotation2
 outputOf: .#outputOf
 outputProblems: .#outputProblems
 overlapOf: .#overlapOf
@@ -853,8 +888,11 @@ resizeProblems: .#resizeProblems
 ringCentroid: .#ringCentroid
 ringDistance: .#ringDistance
 roomInRegion: .#roomInRegion
+rotatePoint2: .#rotatePoint2
+rotationBy: .#rotationBy
 ruleLevel: .#ruleLevel
 samplePath: .#samplePath
+scalePoint2: .#scalePoint2
 scaleRect: .#scaleRect
 segmentThroughShape: .#segmentThroughShape
 segmentsCross: .#segmentsCross
@@ -872,12 +910,14 @@ signedRegionDistance: .#signedRegionDistance
 sizeBoundsOf: .#sizeBoundsOf
 sizeFits: .#sizeFits
 snapRect: .#snapRect
+subtractPoints2: .#subtractPoints2
 toLayoutRecord: .#toLayoutRecord
 toPackInput: .#toPackInput
 toRect: .#toRect
 toSizedRect: .#toSizedRect
 toSvgPath: .#toSvgPath
 topBoxes: .#topBoxes
+transformPoint2: .#transformPoint2
 translate: .#translate
 turnBox: .#turnBox
 turnMargin: .#turnMargin
@@ -886,6 +926,7 @@ turnPort: .#turnPort
 turnRegion: .#turnRegion
 turnResize: .#turnResize
 turnSide: .#turnSide
+unionRects: .#unionRects
 
 ## ./drawing-measures (build/drawing-measures.d.ts): names
 
@@ -939,6 +980,20 @@ polylineLength: ./grid-walk#polylineLength
 searchGrid: ./grid-walk#searchGrid
 straightenWalk: ./grid-walk#straightenWalk
 walkCells: ./grid-walk#walkCells
+
+## ./structure (build/structure-entry.d.ts): names
+
+GRID_LIMIT: ./structure#GRID_LIMIT
+GRID_STEP: ./structure#GRID_STEP
+Geometry: ./structure#Geometry
+INTEGER_PRODUCT: ./structure#INTEGER_PRODUCT
+PLANE: ./structure#PLANE
+ROTATION_EPS: ./structure#ROTATION_EPS
+SAMPLE_LIMIT: ./structure#SAMPLE_LIMIT
+SPACE: ./structure#SPACE
+TYPES: ./structure#TYPES
+Vector2: ./structure#Vector2
+Vector3: ./structure#Vector3
 
 ## Declarations
 
@@ -1852,11 +1907,17 @@ export declare const NOISE_KINDS: readonly NoiseKind[];
 ### .#NO_FINITE_RANGE
 export declare const NO_FINITE_RANGE = "The range is not finite, and the registry has no agreed scale for the measure.";
 
+### .#NO_ROTATION2
+export declare const NO_ROTATION2: Rotation2;
+
 ### .#NO_ROTATION3
 export declare const NO_ROTATION3: Rotation3;
 
 ### .#NO_SPREAD
 export declare const NO_SPREAD = "none";
+
+### .#NO_TRANSFORM2
+export declare const NO_TRANSFORM2: Transform2;
 
 ### .#NO_TRANSFORM3
 export declare const NO_TRANSFORM3: Transform3;
@@ -1899,6 +1960,9 @@ export type NoiseKind = "exact" | "sampled" | "timed";
 
 ### .#OBJECTIVE_SCHEMA
 export declare const OBJECTIVE_SCHEMA = "layout-objective/1";
+
+### .#ORIGIN2
+export declare const ORIGIN2: Point;
 
 ### .#ORIGIN3
 export declare const ORIGIN3: Point3;
@@ -2425,6 +2489,12 @@ export type Ring = readonly (readonly [number, number])[];
 ### .#RngFactory
 export type RngFactory = (seed: number) => () => number;
 
+### .#Rotation2
+export interface Rotation2 {
+  readonly cos: number;
+  readonly sin: number;
+}
+
 ### .#Rotation3
 export interface Rotation3 {
   readonly x: number;
@@ -2770,6 +2840,12 @@ export interface Tolerance {
   readonly through: number;
 }
 
+### .#Transform2
+export interface Transform2 {
+  readonly position: Point;
+  readonly rotation: Rotation2;
+}
+
 ### .#Transform3
 export interface Transform3 {
   readonly position: Point3;
@@ -2889,6 +2965,9 @@ export interface WeeksProof {
   readonly since: string;
   readonly until: string;
 }
+
+### .#addPoints2
+export declare function addPoints2(a: Point, b: Point): Point;
 
 ### .#addPoints3
 export declare function addPoints3(a: Point3, b: Point3): Point3;
@@ -3037,8 +3116,14 @@ export declare function compareMeasure(candidate: number, baseline: number, spec
 ### .#composeFamily
 export declare function composeFamily(base: CorpusFamily<LayoutInput>, steps: readonly CorpusStep[], options?: ComposeOptions): CorpusFamily<LayoutInput>;
 
+### .#composeRotations2
+export declare function composeRotations2(outer: Rotation2, inner: Rotation2): Rotation2;
+
 ### .#composeRotations3
 export declare function composeRotations3(outer: Rotation3, inner: Rotation3): Rotation3;
+
+### .#composeTransforms2
+export declare function composeTransforms2(outer: Transform2, inner: Transform2): Transform2;
 
 ### .#composeTransforms3
 export declare function composeTransforms3(outer: Transform3, inner: Transform3): Transform3;
@@ -3220,11 +3305,23 @@ export declare function hilbertIndex(x: number, y: number, side: number): number
 ### .#inputShapeLevel
 export declare function inputShapeLevel(use: Pick<ShapeSupport, "shapes" | "safe" | "bound" | "limit">, kind: ShapeKind, input: ShapeInput): ShapeLevel;
 
+### .#intersectBoxes3
+export declare function intersectBoxes3(a: Box3 | undefined, b: Box3 | undefined): Box3 | undefined;
+
+### .#intersectRects
+export declare function intersectRects(a: Rect | undefined, b: Rect | undefined): Rect | undefined;
+
+### .#inverseRotation2
+export declare function inverseRotation2(rotation: Rotation2): Rotation2;
+
 ### .#inverseRotation3
 export declare function inverseRotation3(rotation: Rotation3): Rotation3;
 
 ### .#inverseSymmetry
 export declare function inverseSymmetry(symmetry: CurveSymmetry): CurveSymmetry;
+
+### .#inverseTransform2
+export declare function inverseTransform2(transform: Transform2): Transform2;
 
 ### .#inverseTransform3
 export declare function inverseTransform3(transform: Transform3): Transform3;
@@ -3283,6 +3380,12 @@ export declare function mortonCell(index: number, side: number): [number, number
 ### .#mortonIndex
 export declare function mortonIndex(x: number, y: number, side: number): number;
 
+### .#moveBox3
+export declare function moveBox3(box: Box3, by: Point3): Box3;
+
+### .#moveRect
+export declare function moveRect(rect: Rect, by: Point): Rect;
+
 ### .#mulberry32
 export declare function mulberry32(seed: number): () => number;
 
@@ -3306,6 +3409,9 @@ export declare function nodeReadings(drawing: Drawing): NodeReading[];
 
 ### .#normalizeMeasure
 export declare function normalizeMeasure(value: number, entry: Pick<MeasureEntry, "id" | "direction" | "min" | "max" | "normalize" | "planned">): number | undefined;
+
+### .#normalizeRotation2
+export declare function normalizeRotation2(rotation: Rotation2): Rotation2;
 
 ### .#normalizeRotation3
 export declare function normalizeRotation3(rotation: Rotation3): Rotation3;
@@ -3484,17 +3590,26 @@ export declare function ringDistance(p: Point, ring: Ring): number;
 ### .#roomInRegion
 export declare function roomInRegion(region: Region, rect: Rect, side: Side): number;
 
+### .#rotatePoint2
+export declare function rotatePoint2(rotation: Rotation2, point: Point): Point;
+
 ### .#rotatePoint3
 export declare function rotatePoint3(rotation: Rotation3, point: Point3): Point3;
 
 ### .#rotationAbout
 export declare function rotationAbout(axis: Point3, angle: number): Rotation3;
 
+### .#rotationBy
+export declare function rotationBy(angle: number): Rotation2;
+
 ### .#ruleLevel
 export declare function ruleLevel(rule: Pick<ShapeSupport, "shapes" | "safe">, kind: ShapeKind): RuleLevel;
 
 ### .#samplePath
 export declare function samplePath(segments: readonly PathSegment[], tolerance?: number): Point[];
+
+### .#scalePoint2
+export declare function scalePoint2(point: Point, factor: number): Point;
 
 ### .#scalePoint3
 export declare function scalePoint3(point: Point3, factor: number): Point3;
@@ -3583,6 +3698,9 @@ export declare function spreadBoxes(input: Pick<LayoutInput, "boxes" | "containe
 ### .#stepRandom
 export declare function stepRandom(seed: number, step: string): () => number;
 
+### .#subtractPoints2
+export declare function subtractPoints2(a: Point, b: Point): Point;
+
 ### .#subtractPoints3
 export declare function subtractPoints3(a: Point3, b: Point3): Point3;
 
@@ -3619,6 +3737,9 @@ export declare function topBoxes(boxes: readonly LayoutBox[]): Map<string, strin
 ### .#transformMatrix4
 export declare function transformMatrix4(transform: Transform3): readonly number[];
 
+### .#transformPoint2
+export declare function transformPoint2(transform: Transform2, point: Point): Point;
+
 ### .#transformPoint3
 export declare function transformPoint3(transform: Transform3, point: Point3): Point3;
 
@@ -3648,6 +3769,12 @@ export declare function turnResize(resize: Resize): Resize;
 
 ### .#turnSide
 export declare function turnSide(side: Side): Side;
+
+### .#unionBoxes3
+export declare function unionBoxes3(a: Box3 | undefined, b: Box3 | undefined): Box3 | undefined;
+
+### .#unionRects
+export declare function unionRects(a: Rect | undefined, b: Rect | undefined): Rect | undefined;
 
 ### .#unitFault
 export declare function unitFault(spec: Pick<MeasureSpec, "unit" | "min" | "max">): string | undefined;
@@ -3708,6 +3835,59 @@ export declare function nextChoice(candidates: readonly ObjectiveCandidate[], le
 
 ### ./preference#objectiveAgreement
 export declare function objectiveAgreement(choices: readonly LayoutChoice[], objective: Objective, registry: readonly MeasureEntry[]): ObjectiveAgreement;
+
+### ./structure#GRID_LIMIT
+export declare const GRID_LIMIT: number;
+
+### ./structure#GRID_STEP
+export declare const GRID_STEP: number;
+
+### ./structure#Geometry
+export interface Geometry<P, B, T> {
+  readonly points: Carrier<P>;
+  readonly vectors: Carrier<P>;
+  readonly boxes: Carrier<B | undefined>;
+  readonly nearPoints: Carrier<P>;
+  readonly transforms: Carrier<T>;
+  readonly pointJson: Codec<P>;
+  readonly vectorJson: Codec<P>;
+  readonly boxJson: Codec<B | undefined>;
+  readonly transformJson: Codec<T>;
+  readonly vectorAdd: Commutative<Group<P>>;
+  readonly vectorScale: Action<number, P>;
+  readonly pointMove: Action<P, P>;
+  readonly boxLattice: Lattice<B | undefined> & {
+    readonly join: Monoid<B | undefined>;
+  };
+  readonly boxMove: Action<P, B | undefined>;
+  readonly transformCompose: Group<T>;
+  readonly transformPoint: Action<T, P>;
+  readonly vectorToTransform: Homomorphism<P, T>;
+}
+
+### ./structure#INTEGER_PRODUCT
+export declare const INTEGER_PRODUCT: Commutative<Monoid<number>>;
+
+### ./structure#PLANE
+export declare const PLANE: Geometry<Point, Rect, Transform2>;
+
+### ./structure#ROTATION_EPS
+export declare const ROTATION_EPS = 1e-14;
+
+### ./structure#SAMPLE_LIMIT
+export declare const SAMPLE_LIMIT: number;
+
+### ./structure#SPACE
+export declare const SPACE: Geometry<Point3, Box3, Transform3>;
+
+### ./structure#TYPES
+export declare const TYPES: readonly TypeForm<any>[];
+
+### ./structure#Vector2
+export type Vector2 = Point;
+
+### ./structure#Vector3
+export type Vector3 = Point3;
 
 ### ./text#AdvanceFn
 export type AdvanceFn = label.AdvanceFn;

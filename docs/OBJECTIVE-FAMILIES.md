@@ -62,7 +62,9 @@ The box field `orbit` holds the ring, as one number or as four sides. `withOrbit
 - `withOrbitCost(objective, weight)` adds the two measures to the last tier of an objective. The weight tells how much another gain must be worth.
 - A line enters the orbits of its own two boxes for free, because it must reach them.
 - A drawing with no orbit does not have the two measures.
-- An engine that does not know the field ignores it. The engines do not read it yet.
+- `maxrects` of `packing` and the router `around` of `highways` read the field. Each one has the option `orbitCost`, and the value 0 ignores the orbits.
+- Some strategies of `packing` pack with `maxrects` as a member, for example `select` and `anneal`. They read the field through that member. Each other strategy ignores it.
+- `orbitTrial(input, options)` of the joint package draws one input with the orbits and without them.
 
 ## A pressed node
 
@@ -98,7 +100,7 @@ A rule tells which boxes belong together, for example "the boxes of one collecti
 
 ## The study
 
-The claims come from 2026-10-29, before the code. The claims B1 to B3 come from 2026-12-25, also before their code. `node packages/joint/scripts/objective-study.ts` gives the values, and they are of 2026-12-25, on `highways` 0.23.2 and `packing` 0.21.1. The newer engines changed the results of N1, N2, C1, I1 and O1. `highways` 0.26.0 and `packing` 0.22.3 give the same values on 2027-01-01. The study is small: 21 regions (7 edge shapes and 3 densities) with 18 boxes, 5 pack entries and 14 routers. It is not the corpus of the joint bench.
+The claims come from 2026-10-29, before the code. The claims B1 to B3 come from 2026-12-25, also before their code. `node packages/joint/scripts/objective-study.ts` gives the values, and they are of 2026-12-25, on `highways` 0.23.2 and `packing` 0.21.1. The newer engines changed the results of N1, N2, C1 and I1. The result of O1 is of 2027-01-01, on engines that read the orbit. `highways` 0.26.0 and `packing` 0.22.3 give the same values on 2027-01-01. The study is small: 21 regions (7 edge shapes and 3 densities) with 18 boxes, 5 pack entries and 14 routers. It is not the corpus of the joint bench.
 
 | Claim | Confidence | Result |
 | --- | --- | --- |
@@ -111,11 +113,30 @@ The claims come from 2026-10-29, before the code. The claims B1 to B3 come from 
 | B1: with a group rule of the weight 9, the median purity of a bundling router goes up by 0.05 or more | 0.6 | Does not hold: the median change is 0 for each router |
 | B2: that rule makes the drawn line of a bundling router less than 10% longer in the median | 0.65 | Holds, but it tells little: the median change is 0, because most drawings stay the same |
 | B3: that rule pays on `clarity` for 2 or more of the 4 bundling routers | 0.35 | Does not hold: 0 of 4 |
-| O1: an orbit of half the median gap costs less than 15% area and cuts the intrusion by 80% or more | 0.7 | Does not hold: 20% more area. The cut holds: on each of the 13 inputs with a line in an orbit, the cut is 100% |
+| O1: an orbit of half the median gap costs less than 15% area and cuts the intrusion by 80% or more | 0.7 | Holds on engines that read the field: 0% more area, and a cut of 99% or more on each input with a line in an orbit. Without such an engine it does not hold: 20% more area |
 
 - The two families are thus not one. In 9 or more of 21 regions, the neatest layout is far from the best one to press a node in.
-- In O1, each margin grows by a quarter of the gap. No box was in an orbit before, so only the lines count. More room clears the orbits, but it costs too much area. A router that reads the field has a chance to clear them with less.
+- The result of O1 is for an orbit of half the gap only. The next section gives the cost of a larger orbit.
 - The ablation of the group rule with the weight 1 gives no gain on `clarity`: 26 inputs are better, and 34 are worse. The rule does not pay as a default. It is for a reader who asks for groups.
 - In B1 to B3, the rule changes few drawings. For `hdbscan`, 57 of 63 drawings are equal on `clarity`, and for `spectral` 49 of 63 are equal. A pack of 18 boxes gives few long parallel lines, so there are few bundles of two groups.
 - The term itself works. On a board with one bundle of two groups, each of the 4 routers splits the bundle, and the purity goes to 1 (`ablation.test.ts`).
 - So the rule in the bundles is also not a default.
+
+### The cost of an orbit
+
+The same 63 inputs give this table. The packer is `maxrects` with two of its rules, and the router is `around`. In the base of each row, the two engines ignore the orbits. Each value is the median over the inputs. A cut counts only the inputs with an intrusion in the base.
+
+| Pack entry | Orbit, in gaps | More area | Cut of `structure.orbit.boxes` | Cut of `structure.orbit.lines` | Inputs with a line in an orbit | More line (`route.ink`) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `maxrects-bl` | 0.5 | 0% | no intrusion | 100% | 62 | -3% |
+| `maxrects-bl` | 1 | 0% | no intrusion | 89% | 63 | 41% |
+| `maxrects-bl` | 2 | 22% | 97% | 87% | 63 | 87% |
+| `maxrects-cp` | 0.5 | 0% | no intrusion | 100% | 21 | 0% |
+| `maxrects-cp` | 1 | 0% | no intrusion | 100% | 63 | 3% |
+| `maxrects-cp` | 2 | 22% | 100% | 100% | 63 | 65% |
+
+- The gap between two boxes is 20, so a box enters an orbit only when the orbit is larger than 1 gap. Below that size, only the router has work.
+- The hard margin of the router is 4 in this table. With its default margin of 10, no line is in an orbit of half the gap, also without a cost.
+- An orbit of 1 gap fills the full space between two boxes. The router then goes around, and the lines get longer.
+- An orbit of 2 gaps costs more than the 15% of the claim. So a larger orbit is a choice of the reader and not a default.
+- Without an engine that reads the field, each margin grows by a quarter of the gap. This clears the lines on each of 13 inputs, but it costs 20% more area.
