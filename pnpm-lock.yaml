@@ -371,8 +371,8 @@ importers:
         specifier: ^0.14.2
         version: 0.14.2
       '@mark1russell7/text':
-        specifier: ^0.2.0
-        version: 0.2.1
+        specifier: ^0.3.0
+        version: 0.3.0
       marked:
         specifier: ^18.1.2
         version: 18.4.4
@@ -1048,6 +1048,10 @@ packages:
 
   '@mark1russell7/text@0.2.1':
     resolution: {integrity: sha512-ct6MZyZMu8jAWH3JRGx63sjQpZUOKxOOSA89kZKAuyslBkJfV1/PUQ9GwoLfd578hJTAVNXuIMpdli1kuIdGkg==}
+    engines: {node: '>=22.12'}
+
+  '@mark1russell7/text@0.3.0':
+    resolution: {integrity: sha512-2OHF4nxqeMi5g7t0b32HiIdpwrJcmxlXaLybXMbwLFf+8Ll56UA4Zq/jWl8qWZsL56Oade/VaPPdGuDyQQ7e8A==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/typeset@0.8.7':
@@ -2742,6 +2746,8 @@ snapshots:
   '@mark1russell7/text@0.0.6': {}
 
   '@mark1russell7/text@0.2.1': {}
+
+  '@mark1russell7/text@0.3.0': {}
 
   '@mark1russell7/typeset@0.8.7':
     dependencies:
