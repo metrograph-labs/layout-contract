@@ -824,6 +824,43 @@ export function clipRingToRect(ring: Ring, rect: Rect): Ring {
   return clipRing(out, 0, 1, rect.y + rect.h);
 }
 
+/** This function gives the exact area that the unit circle around the origin shares with the rectangle from (`x0`, `y0`) to (`x1`, `y1`). */
+function unitDiscArea(x0: number, y0: number, x1: number, y1: number): number {
+  const clamp = (v: number, reach: number): number => Math.max(-reach, Math.min(reach, v));
+  /** The area between the x axis and the upper arc, from 0 to `x`. */
+  const arc = (x: number): number => (x * Math.sqrt(Math.max(0, 1 - x * x)) + Math.asin(x)) / 2;
+  const [a, b] = [clamp(x0, 1), clamp(x1, 1)];
+  /** The signed area between the x axis and the line at `y`, where the arcs stop the line. */
+  const below = (y: number): number => {
+    const reach = Math.sqrt(Math.max(0, 1 - y * y));
+    const [lo, hi] = [clamp(a, reach), clamp(b, reach)];
+    return y * (hi - lo) + Math.sign(y) * (arc(b) - arc(a) - arc(hi) + arc(lo));
+  };
+  return below(y1) - below(y0);
+}
+
+/**
+ * This function gives the exact area that a region and a rectangle share. The holes of a polygon do not count, and the polygon can be concave.
+ * A rectangle with no inside, and a touch of the border, give 0.
+ */
+export function regionRectArea(region: Region, rect: Rect): number {
+  if (!(rect.w > 0 && rect.h > 0)) return 0;
+  const round = (cx: number, cy: number, rx: number, ry: number): number =>
+    rx > 0 && ry > 0 ? Math.max(0, rx * ry * unitDiscArea((rect.x - cx) / rx, (rect.y - cy) / ry, (rect.x + rect.w - cx) / rx, (rect.y + rect.h - cy) / ry)) : 0;
+  switch (region.kind) {
+    case "rect": {
+      const { x, y } = overlapOf(region, rect);
+      return x > 0 && y > 0 ? x * y : 0;
+    }
+    case "circle":
+      return round(region.cx, region.cy, region.r, region.r);
+    case "ellipse":
+      return round(region.cx, region.cy, region.rx, region.ry);
+    case "polygon":
+      return (region.holes ?? []).reduce((area, hole) => area - ringArea(clipRingToRect(hole, rect)), ringArea(clipRingToRect(region.points, rect)));
+  }
+}
+
 /** This function gives the middle of a rectangle. */
 export function rectCenter(rect: Rect): Point {
   return { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };

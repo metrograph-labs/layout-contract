@@ -1,6 +1,7 @@
 import type { LayoutInput, LayoutRecord } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
 import { analyze, type AnalysisInput, laneRows, packOf, reportMarkdown } from "./analysis.ts";
+import { jointCorpus } from "./corpus.ts";
 import { chosenOptions } from "./cover.ts";
 import { DEFAULT_ENERGY, LOCAL_MOVES, optimizePack } from "./optimizer.ts";
 import { isIterPack, laneParts } from "./lanes.ts";
@@ -61,10 +62,37 @@ describe("runInput with optimizer pairs", () => {
     expect(run(wall)[1]!.outputHash).toBe(r!.outputHash);
   });
 
-  it("skips an input that the optimizer does not read, and a base pack that skips, with the reason", () => {
-    const blocked = run({ ...wall, id: "test/blocked/s1", obstacles: [{ id: "o", region: { kind: "rect", x: 0, y: 0, w: 20, h: 20 } }] });
-    expect(blocked[0]!.skipped).toBeUndefined();
-    expect(blocked[1]!.skipped).toBe("The optimizer does not read this input. The input has obstacles.");
+  it("gives a full record with moved boxes for each kind of input", () => {
+    const kinds: Readonly<Record<string, Partial<LayoutInput>>> = {
+      obstacles: { obstacles: [{ id: "o", region: { kind: "rect", x: 0, y: 0, w: 20, h: 20 } }] },
+      shape: { container: { fixed: "width", w: 260, shape: { kind: "circle", cx: 130, cy: 130, r: 130 } } },
+      pairGaps: { pairGaps: [{ a: "b0", b: "b15", gap: 20 }] },
+      anchor: { boxes: wall.boxes.map((b) => (b.id === "b3" ? { ...b, anchor: { side: "top", at: 0 } } : b)) },
+    };
+    for (const [kind, more] of Object.entries(kinds)) {
+      const [base, r] = run({ ...wall, ...more, id: `test/${kind}/s1` });
+      expect([base!.skipped, r!.skipped], kind).toEqual([undefined, undefined]);
+      expect(r!.measures["optimize.end"], kind).toBeLessThan(r!.measures["optimize.start"]!);
+      for (const [rule, n] of Object.entries(r!.hard)) if (rule.startsWith("pack.")) expect(n, `${kind} ${rule}`).toBeLessThanOrEqual(base!.hard[rule] ?? 0);
+    }
+  });
+
+  it("moves the boxes of each headline input with a container shape or with obstacles", () => {
+    const corpus = jointCorpus("joint-v2", { seeds: [1] });
+    const stress = new Set(corpus.manifest.inputs.filter((e) => e.stress === true).map((e) => e.id));
+    const taken = corpus.inputs.filter((i) => !stress.has(i.id) && i.boxes.length > 1 && i.boxes.length <= 12 && (i.container?.shape !== undefined || (i.obstacles ?? []).length > 0));
+    const kindOf = (i: LayoutInput): string => `${i.container?.shape?.kind ?? "none"} ${(i.obstacles ?? []).length > 0}`;
+    // The small inputs have each kind of shape of the corpus, with and without obstacles.
+    expect(new Set(taken.map(kindOf)).size).toBeGreaterThanOrEqual(5);
+    for (const input of taken) {
+      const [base, r] = run(input);
+      expect([base!.skipped, r!.skipped], input.id).toEqual([undefined, undefined]);
+      expect(r!.measures["optimize.end"], input.id).toBeLessThan(r!.measures["optimize.start"]!);
+      for (const [rule, n] of Object.entries(r!.hard)) if (rule.startsWith("pack.")) expect(n, `${input.id} ${rule}`).toBeLessThanOrEqual(base!.hard[rule] ?? 0);
+    }
+  });
+
+  it("skips a base pack that skips, with its reason", () => {
     const off = runInput(wall, { containerSize: "no-such-size" }, { packs, routers: ["corners"], optimized });
     expect(off[1]!.skipped).toBe(off[0]!.skipped);
     expect(off[1]!.skipped).toBeDefined();

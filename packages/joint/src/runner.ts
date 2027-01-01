@@ -86,7 +86,7 @@ import { checkPackId, pairId } from "./pair-id.ts";
 import { compareRecords } from "./pick.ts";
 import { corridorObstacles, corridorUse, growOf, leastMargin, skeletonOf, type SkeletonEntry } from "./skeleton.ts";
 import type { OptimizeEntry } from "./optimize-pairs.ts";
-import { DEFAULT_ENERGY, LOCAL_MOVES, optimizePack, optimizerMiss, type Optimized } from "./optimizer.ts";
+import { DEFAULT_ENERGY, LOCAL_MOVES, optimizePack, type Optimized } from "./optimizer.ts";
 
 export { checkPackId, PAIR_SEPARATOR, pairId, partsOfPair, type PairIdParts } from "./pair-id.ts";
 
@@ -1157,12 +1157,6 @@ export function* pairRuns(input: LayoutInput, cell: Readonly<Record<string, unkn
     packRuns.set(pair.pack, base);
     if (!base.ok) {
       yield skip(base.reason);
-      continue;
-    }
-    // Without the optimizer, the record of the pair would be a copy of its base record.
-    const missed = optimizerMiss(input);
-    if (missed !== undefined) {
-      yield skip(`The optimizer does not read this input. ${missed}`);
       continue;
     }
     let done: Optimized | undefined;
