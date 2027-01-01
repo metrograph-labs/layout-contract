@@ -317,7 +317,7 @@ The button **Each stage** of the playground opens a second form of a side. `src/
 - The worker makes the entry with `configEntry` or `routeConfigEntry`, the functions of the benchmark. The entry has the id `cfg-` and the config id.
 - The address holds the config in `packStages` and `routeStages`.
 
-Since `highways` 0.26.0, `routeSpace` has a point for each of the 188 routers of the page. Up to 0.24.2, 11 routers had no point.
+Since `highways` 0.26.0, `routeSpace` has a point for each of the 188 routers of the page. Version 0.27.0 changes no point. Up to 0.24.2, 11 routers had no point.
 
 The joint space is `jointSpace(pack, route)` of `@layout-contract/joint`, the function that also makes `JOINT_SPACE`. Thus the site and the benchmark have one joint space. Its named pairs are each pack entry of the site with each router of `ROUTERS`, then the joint pairs. The playground gives the current counts.
 

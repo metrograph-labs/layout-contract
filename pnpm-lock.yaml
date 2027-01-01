@@ -234,8 +234,8 @@ importers:
   packages/joint:
     dependencies:
       '@mark1russell7/highways':
-        specifier: ^0.26.0
-        version: 0.26.0
+        specifier: ^0.27.0
+        version: 0.27.0
       '@mark1russell7/layout-contract':
         specifier: workspace:*
         version: link:../layout-contract
@@ -356,8 +356,8 @@ importers:
         specifier: workspace:*
         version: link:../joint
       '@mark1russell7/highways':
-        specifier: ^0.26.0
-        version: 0.26.0
+        specifier: ^0.27.0
+        version: 0.27.0
       '@mark1russell7/layout-contract':
         specifier: workspace:*
         version: link:../layout-contract
@@ -787,8 +787,8 @@ packages:
     resolution: {integrity: sha512-fLusqxHmmj9l5xy/ZTrTUoBp/hoZwP9kRDvElFcD58FQviSw60UFg8/jyPZIXMD7Yvsw0DgvIATVl+kYPtZy0w==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/highways@0.26.0':
-    resolution: {integrity: sha512-M8q2ImDfNwl1oMDzve36yhQAcur7mp6YzfGWTXE5xNkoOnf+trFxcZBR6va2d8wcf3raH9ON2ZGMMaFAtn2Tiw==}
+  '@mark1russell7/highways@0.27.0':
+    resolution: {integrity: sha512-/twBrjA+/eoaZiECGF22TLBU+kgLdOrdy24F6TkMVhUFpin5zNCDG3GPiKoLvks3nGhY/eA8jBWfCvk4eyAJhg==}
 
   '@mark1russell7/integer@0.1.2':
     resolution: {integrity: sha512-8l+uassBEmDKYLUiYMx/IUyftrUTMi5zSOO7UlPNLSrVOOtDdBPNmo7mTA5OW783S8ujIyg0aabBjO1NfKSjIg==}
@@ -2575,7 +2575,7 @@ snapshots:
 
   '@mark1russell7/files@0.1.0': {}
 
-  '@mark1russell7/highways@0.26.0':
+  '@mark1russell7/highways@0.27.0':
     dependencies:
       '@mark1russell7/layout-contract': 0.13.4
       '@mark1russell7/predicates': 0.1.9

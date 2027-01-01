@@ -40,9 +40,9 @@ Two joint entries have an id that is the name of another config. The entries `as
 
 With `packing` 0.10.2, 13 of 855 cases differed: 11 of `side-anchors`, and 1 each of `near-rects` and `raster-nofit`.
 
-The cover has 188 routers, and 114 of them are named points of `routeSpace` of `highways` 0.26.0. The test `route-points.test.ts` checks each of these points with `checkConfig`.
+The cover has 188 routers, and 114 of them are named points of `routeSpace` of `highways` 0.27.0. The test `route-points.test.ts` checks each of these points with `checkConfig`.
 It also compares the hash of the routes of the router and of `routeConfig` on 8 inputs of `joint-v1`. These inputs give one input for each container kind and obstacle case, and each hash is equal.
-Since `highways` 0.15.0, the cover takes its routers from `KEYED_STRATEGIES`. In `highways` 0.26.0, this list has 114 router and highway names.
+Since `highways` 0.15.0, the cover takes its routers from `KEYED_STRATEGIES`. In `highways` 0.27.0, this list has 114 router and highway names.
 
 `routeSpace` does not name the other 74 routers. They are member forms of `MEMBER_FORMS`, for example `corners-side` and `w2a:shared-ways+stretch`. `configOfMember` of `highways` gives the point of each of these forms (L148 step 7). The test checks each of these points with `checkConfig`, and compares the hashes of their routes on the 8 inputs. Each hash is equal. Thus each router of the cover has a point.
 
@@ -67,8 +67,8 @@ Each name of `packSpace` and each name of `routeSpace` has an equal output hash.
 | `highways` | `colonies` | It has no recorded screen. |
 | `highways` | `multilevel` | It has a local screen of its quality and no time from CI. |
 | `highways` | `skeleton` | It has a local screen of its quality and no time from CI. |
-| `highways` | `energy` | It has a local screen of its quality and no time from CI. |
-| `highways` | `xpbd` | It has a local screen of its quality and no time from CI. |
+| `highways` | `energy` | It has a time from CI. The plan of the first grammar screen has the measured times of a draw without it, so it enters the draw after that screen. |
+| `highways` | `xpbd` | It has a time from CI. The plan of the first grammar screen has the measured times of a draw without it, so it enters the draw after that screen. |
 | `highways` | `best-response` | It has a local screen of its quality and no time from CI. |
 | `highways` | `elbow` | It has no recorded screen. |
 | `highways` | `around` | It has no recorded screen. |
