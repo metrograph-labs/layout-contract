@@ -169,8 +169,10 @@ jobs:
         working-directory: packages/joint
         run: node scripts/sweep-stop-flip.ts
 
+  # The run uses 3 slots or less at each time: the jobs are one chain, and only smoke and stop-flip start together. A full run
+  # takes approximately two days, so it starts only when the stop rule of a shard is proved.
   plan:
-    needs: smoke
+    needs: [smoke, stop-flip]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -570,8 +572,10 @@ jobs:
           path: packages/joint/report/
           if-no-files-found: error
 
+  # With records-run each job before this one is skipped. The needs only keep it in the chain of the jobs.
   reanalyze:
-    if: ${{ inputs.records-run }}
+    needs: analyze
+    if: ${{ !cancelled() && inputs.records-run }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
