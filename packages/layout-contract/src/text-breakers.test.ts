@@ -131,6 +131,8 @@ describe("layoutText with the typeset breakers", () => {
     console.log(`specificParity: ${same} of ${cases} cases are equal to 0.2.21. The other cases are of ${changed.size} texts with other break places: ${texts.join(", ")}`);
     expect(diffs).toEqual([]);
     expect(same).toBeGreaterThan(0);
+    // Only the two edge texts with a mark after a space and with a no-break space have other words. A lost word of `layoutText` adds a text here.
+    expect([...changed].map((t) => t - TEXTS.length)).toEqual([3, 4]);
   }, 60_000);
 
   it("keeps the greedy line count with balanced, and total fit is not more ragged than greedy on 95% of the cases (specificBreakerOption)", () => {
