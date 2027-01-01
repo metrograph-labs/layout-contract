@@ -127,7 +127,7 @@ A route of `parts` has the fields `edge` and `points`, as a `Route` of `highways
 
 ## The tests
 
-`src/path.test.ts` examines the paths with `fast-check` over generated paths of lines, cubic curves and arcs. `src/picture.test.ts` examines the record.
+`packages/geometry/src/path.test.ts` examines the paths with `fast-check` over generated paths of lines, cubic curves and arcs. `packages/layout-contract/src/picture.test.ts` examines the record.
 
 | Law | Statement |
 | --- | --- |

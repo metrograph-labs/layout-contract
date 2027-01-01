@@ -108,7 +108,7 @@ In `unionBoxes3` and `intersectBoxes3`, `undefined` is the empty box. Two boxes 
 
 ## The laws
 
-The tests of `geometry3.test.ts` hold these laws on random values:
+The tests of `packages/geometry/src/geometry3.test.ts` hold these laws on random values:
 
 - A rotation keeps the length of a vector and the dot product of two vectors.
 - A rotation keeps each point on its axis.
