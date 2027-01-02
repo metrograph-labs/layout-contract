@@ -196,13 +196,13 @@ importers:
         version: 3.2.0
       '@mark1russell7/api-report':
         specifier: ^0.7.3
-        version: 0.7.3
+        version: 0.7.3(@opentelemetry/api@1.10.0)
       '@mark1russell7/boundaries':
         specifier: ^0.4.0
         version: 0.4.3(@swc/core@1.16.32)(dependency-cruiser@18.9.1)
       '@mark1russell7/conventions':
         specifier: ^0.74.20
-        version: 0.74.20
+        version: 0.74.20(@opentelemetry/api@1.10.0)
       '@mark1russell7/cue':
         specifier: ^10.0.0
         version: 10.0.0
@@ -284,7 +284,7 @@ importers:
         version: 7.1.2
       vitest:
         specifier: ^5.0.3
-        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/layout-contract:
     dependencies:
@@ -318,7 +318,7 @@ importers:
         version: 0.5.13(esbuild@0.28.2)
       '@mark1russell7/rigor-testkit':
         specifier: ^0.3.14
-        version: 0.3.14(fast-check@5.0.1)(vitest@5.1.2)
+        version: 0.3.14(@opentelemetry/api@1.10.0)(fast-check@5.0.1)(vitest@5.1.2)
       '@mark1russell7/structures':
         specifier: ^0.2.0
         version: 0.2.0
@@ -338,8 +338,8 @@ importers:
         specifier: npm:@mark1russell7/layout-contract@0.2.21
         version: '@mark1russell7/layout-contract@0.2.21'
       polite-crawler:
-        specifier: ^0.7.14
-        version: 0.7.14
+        specifier: ^0.8.0
+        version: 0.8.12
       tsdown:
         specifier: ^0.23.1
         version: 0.23.11(@arethetypeswrong/core@0.18.5)(publint@0.3.25)(tsx@4.23.16)(typescript@7.1.2)
@@ -348,7 +348,7 @@ importers:
         version: 7.1.2
       vitest:
         specifier: ^5.0.3
-        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/site:
     dependencies:
@@ -397,7 +397,7 @@ importers:
         version: 8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)
       vitest:
         specifier: ^5.0.3
-        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
 
 packages:
 
@@ -965,36 +965,6 @@ packages:
       zod:
         optional: true
 
-  '@mark1russell7/service@0.8.20':
-    resolution: {integrity: sha512-8yo1hu4MMXCdzRk43tSvB1xqb9MBgOqAmKisspOGszqsRCZVjdmSbZ1Hgli6RtE5jrF7I7eaGEQLHADnhxxHGQ==}
-    engines: {node: '>=22.19'}
-    peerDependencies:
-      '@grpc/grpc-js': ^1.14.6
-      '@opentelemetry/api': ^1.9.0
-      amqplib: ^2.2.0
-      ioredis: ^6.0.0
-      mongodb: ^7.7.0
-      pg: ^8.23.1
-      ws: ^8.22.0
-      zod: ^4.1.0
-    peerDependenciesMeta:
-      '@grpc/grpc-js':
-        optional: true
-      '@opentelemetry/api':
-        optional: true
-      amqplib:
-        optional: true
-      ioredis:
-        optional: true
-      mongodb:
-        optional: true
-      pg:
-        optional: true
-      ws:
-        optional: true
-      zod:
-        optional: true
-
   '@mark1russell7/site-pages@0.14.2':
     resolution: {integrity: sha512-b8BmsMbFuRtegEFCsVk0G6pqav7ShKB/HH87oy4kbgIM720tS++LvFtWCG5cIf3Ww/ldwqnRlQsLcMUWaLKc+A==}
     engines: {node: '>=22'}
@@ -1034,6 +1004,10 @@ packages:
     engines: {node: '>=22.12'}
     hasBin: true
 
+  '@mark1russell7/text@0.0.28':
+    resolution: {integrity: sha512-U8yHa7xHpvb//aLjTyowHF4hksms/VKGyDKsyj+2sQcmFZWEUfluUilbhVsj7TxruMb/yv8tp65TtU8ZFAWgbw==}
+    engines: {node: '>=22.12'}
+
   '@mark1russell7/text@0.0.40':
     resolution: {integrity: sha512-YwqEX0rKmUx0FZxwn3iXZ1N9VLdpnnix8VTYAaRowHGalpP39bYttUARkUDxWepuI3tN6kmUa2IUwLfz5lXO2g==}
     engines: {node: '>=22.12'}
@@ -1067,6 +1041,10 @@ packages:
   '@mozilla/readability@0.6.0':
     resolution: {integrity: sha512-juG5VWh4qAivzTAeMzvY9xs9HY5rAcr2E4I7tiSSCokRFi7XIZCAu92ZkSTsIj1OPceCifL3cpfteP3pDT9/QQ==}
     engines: {node: '>=14.0.0'}
+
+  '@opentelemetry/api@1.10.0':
+    resolution: {integrity: sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==}
+    engines: {node: '>=8.0.0'}
 
   '@oxc-project/types@0.163.0':
     resolution: {integrity: sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w==}
@@ -1881,8 +1859,8 @@ packages:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
 
-  polite-crawler@0.7.14:
-    resolution: {integrity: sha512-OI00DyKt/p1MAE3FCvW7xvB1hmqSLI3U03NHRKlYWKCnqSkgZxBi23ZFiNHnCsUAmY56sag4J7wXTrL75Tv9Kw==}
+  polite-crawler@0.8.12:
+    resolution: {integrity: sha512-7ZtHFr5CekpPIv3m5AbRcbqjRsG3qJTb4HPbhyb7x9JYZS5c0a2uedw/yiBDG/CHFQMIUlut7iFXq0jeyGpEIA==}
     engines: {node: '>=22.19'}
     hasBin: true
     peerDependencies:
@@ -2091,13 +2069,15 @@ packages:
     resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
     engines: {node: '>=22.19.0'}
 
-  unpdf@1.9.1:
-    resolution: {integrity: sha512-nO1npM2kNyd4hj1fKzUVU6bvnWjDSxI97eycM/DgzI83dYyW+pNRI9NeMQVEfef8fI3Q06i9lkMeE1HxrQqKoA==}
-    engines: {node: '>=22'}
+  unpdf@3.1.1:
+    resolution: {integrity: sha512-z2oX9nHQRqr2yF2URCVgwwxRGMGLGaCLbSJgKPYkfUhNpPIAR6zFf4GuUxbLQccKuccIE98I593zEOgn0ebLpA==}
     peerDependencies:
       '@napi-rs/canvas': ^0.1.69 || ^1.0.0
+      pdfjs-dist: '*'
     peerDependenciesMeta:
       '@napi-rs/canvas':
+        optional: true
+      pdfjs-dist:
         optional: true
 
   validate-npm-package-name@5.0.1:
@@ -2490,9 +2470,9 @@ snapshots:
       '@mark1russell7/quantity': 0.5.4
       '@mark1russell7/rigor-statistics': 0.2.48
 
-  '@mark1russell7/api-report@0.7.3':
+  '@mark1russell7/api-report@0.7.3(@opentelemetry/api@1.10.0)':
     dependencies:
-      '@mark1russell7/conventions': 0.74.20
+      '@mark1russell7/conventions': 0.74.20(@opentelemetry/api@1.10.0)
       '@mark1russell7/text': 0.0.40
     transitivePeerDependencies:
       - '@grpc/grpc-js'
@@ -2545,18 +2525,20 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
-  '@mark1russell7/conventions@0.74.20':
+  '@mark1russell7/conventions@0.74.20(@opentelemetry/api@1.10.0)':
     dependencies:
       '@mark1russell7/code-shape': 0.0.4
       '@mark1russell7/collections': 0.12.5
       '@mark1russell7/files': 0.0.13
       '@mark1russell7/optional': 1.12.0
       '@mark1russell7/rigor-generators': 0.2.14
-      '@mark1russell7/service': 0.13.9
+      '@mark1russell7/service': 0.13.9(@opentelemetry/api@1.10.0)
       '@mark1russell7/text': 0.0.40
       acorn: 8.19.2
       semver: 7.8.6
       yaml: 2.9.1
+    optionalDependencies:
+      '@opentelemetry/api': 1.10.0
     transitivePeerDependencies:
       - '@grpc/grpc-js'
       - '@mark1russell7/otel-ts'
@@ -2673,7 +2655,7 @@ snapshots:
       '@mark1russell7/optional': 1.12.0
       '@mark1russell7/rigor-generators': 0.3.2
 
-  '@mark1russell7/rigor-testkit@0.3.14(fast-check@5.0.1)(vitest@5.1.2)':
+  '@mark1russell7/rigor-testkit@0.3.14(@opentelemetry/api@1.10.0)(fast-check@5.0.1)(vitest@5.1.2)':
     dependencies:
       '@mark1russell7/files': 0.0.16
       '@mark1russell7/optional': 1.12.0
@@ -2681,10 +2663,11 @@ snapshots:
       '@mark1russell7/rigor-statistics': 0.2.51
       '@mark1russell7/text': 0.0.52
     optionalDependencies:
+      '@opentelemetry/api': 1.10.0
       fast-check: 5.0.1
-      vitest: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
 
-  '@mark1russell7/service@0.13.9':
+  '@mark1russell7/service@0.13.9(@opentelemetry/api@1.10.0)':
     dependencies:
       '@mark1russell7/algebra': 0.9.18
       '@mark1russell7/collections': 0.11.6
@@ -2693,15 +2676,8 @@ snapshots:
       '@mark1russell7/rational': 0.1.5
       '@mark1russell7/rigor-generators': 0.1.19
       '@mark1russell7/text': 0.0.6
-
-  '@mark1russell7/service@0.8.20':
-    dependencies:
-      '@mark1russell7/algebra': 0.8.10
-      '@mark1russell7/collections': 0.11.6
-      '@mark1russell7/quantity': 0.4.8
-      '@mark1russell7/rational': 0.1.5
-      '@mark1russell7/rigor-generators': 0.1.19
-      '@mark1russell7/text': 0.0.6
+    optionalDependencies:
+      '@opentelemetry/api': 1.10.0
 
   '@mark1russell7/site-pages@0.14.2':
     dependencies:
@@ -2739,6 +2715,8 @@ snapshots:
     dependencies:
       '@clack/prompts': 1.9.0
 
+  '@mark1russell7/text@0.0.28': {}
+
   '@mark1russell7/text@0.0.40': {}
 
   '@mark1russell7/text@0.0.52': {}
@@ -2770,6 +2748,8 @@ snapshots:
       - zod
 
   '@mozilla/readability@0.6.0': {}
+
+  '@opentelemetry/api@1.10.0': {}
 
   '@oxc-project/types@0.163.0': {}
 
@@ -2981,7 +2961,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
 
   '@vitest/istanbul-lib-coverage@2.2.0': {}
 
@@ -3364,22 +3344,26 @@ snapshots:
 
   picomatch@4.0.7: {}
 
-  polite-crawler@0.7.14:
+  polite-crawler@0.8.12:
     dependencies:
-      '@mark1russell7/service': 0.8.20
+      '@mark1russell7/service': 0.13.9(@opentelemetry/api@1.10.0)
       '@mark1russell7/sqlite': 0.3.12
+      '@mark1russell7/text': 0.0.28
       '@mozilla/readability': 0.6.0
+      '@opentelemetry/api': 1.10.0
       linkedom: 0.18.15
       undici: 8.14.1
-      unpdf: 1.9.1
+      unpdf: 3.1.1
     transitivePeerDependencies:
       - '@grpc/grpc-js'
+      - '@mark1russell7/otel-ts'
       - '@napi-rs/canvas'
-      - '@opentelemetry/api'
+      - '@opentelemetry/instrumentation-runtime-node'
       - amqplib
       - canvas
       - ioredis
       - mongodb
+      - pdfjs-dist
       - pg
       - ws
       - zod
@@ -3581,7 +3565,7 @@ snapshots:
 
   undici@8.14.1: {}
 
-  unpdf@1.9.1: {}
+  unpdf@3.1.1: {}
 
   validate-npm-package-name@5.0.1: {}
 
@@ -3602,7 +3586,7 @@ snapshots:
       tsx: 4.23.16
       yaml: 2.9.1
 
-  vitest@5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)):
+  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.2(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
@@ -3619,6 +3603,7 @@ snapshots:
       vite: 8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)
       why-is-node-running: 3.2.1
     optionalDependencies:
+      '@opentelemetry/api': 1.10.0
       '@types/node': 26.6.12
       '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
     transitivePeerDependencies:
